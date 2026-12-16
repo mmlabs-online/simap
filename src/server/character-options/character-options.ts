@@ -76,7 +76,8 @@ export async function seedIfMissing(db: Query, scope: OrgScope): Promise<void> {
     `select wardrobe_items_seed(o.org_id) from (select $1::uuid as org_id) o
      where o.org_id = $1::uuid
        and not exists (select 1 from character_option_catalogs k
-                       where k.org_id = $1 and k.wardrobe_seeded_at is not null)`,
+                       where k.org_id = $1 and k.wardrobe_seeded_at is not null
+                         and k.pets_seeded_at is not null)`,
     [],
   );
 }

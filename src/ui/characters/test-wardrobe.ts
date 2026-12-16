@@ -5,6 +5,7 @@ const NAMES: Record<WardrobeSlot, string> = {
   outfit: "Outfit",
   headwear: "Cap",
   face: "Glasses",
+  pet: "Pet",
 };
 
 /** A wardrobe item as the API returns it, with optional overrides (tests only). */
@@ -35,6 +36,7 @@ export function wardrobeItems(over: Partial<WardrobeItemsDto["items"]> = {}): Wa
       outfit: [item("outfit", 0), item("outfit", 1)],
       headwear: [item("headwear", 0), item("headwear", 1)],
       face: [item("face", 0), item("face", 1)],
+      pet: [],
       ...over,
     },
   };

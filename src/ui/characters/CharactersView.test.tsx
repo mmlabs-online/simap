@@ -99,7 +99,7 @@ describe("CharactersView", () => {
     expect(html).toContain(charactersCopy.colours.heading);
     expect(html).toContain(charactersCopy.hairStyles.heading);
     expect(count(html, /<h2/g)).toBe(3);
-    expect(count(html, /<h3/g)).toBe(9);
+    expect(count(html, /<h3/g)).toBe(10);
     for (const k of ["Skin", "Hair", "Shirt", "Pants and shoes"])
       expect(html).toContain(`>${k}</h3>`);
     expect(html).toContain("PREVIEW");
@@ -207,7 +207,7 @@ describe("CharactersView", () => {
       const at = names.map((n) => html.indexOf(`>${n}</h3>`));
       expect(at.every((i) => i > 0)).toBe(true);
       expect([...at].sort((a, b) => a - b)).toEqual(at);
-      expect(count(html, new RegExp(charactersCopy.items.empty, "g"))).toBe(1);
+      expect(count(html, new RegExp(charactersCopy.items.empty, "g"))).toBe(2);
     });
 
     it("loading: aria-busy inside the section only; error: alert with Retry, colours still render", () => {
@@ -341,6 +341,19 @@ describe("CharactersView", () => {
       expect(off(button(capped, "Upload an item to top"))).toBe(true);
       expect(capped).toContain(charactersCopy.upload.capNote(100));
       expect(off(button(render({ busy: "x" }), "Upload an item to face"))).toBe(true);
+    });
+
+    it("Pet group lists pets with Price, Rename, Hide, Move, the price pill and no Upload button", () => {
+      const pets = [item("pet", 0, { price: 500 }), item("pet", 1, { price: 500 })];
+      const html = render({ items: itemsProps({ data: wardrobeItems({ pet: pets }) }) });
+      expect(html).toContain(">Pets</h3>");
+      expect(itemRow(html, "Pet 1")).toContain(">500 cookies<");
+      expect(off(button(html, "Set the price of Pet 1"))).toBe(false);
+      expect(off(button(html, "Rename Pet 1"))).toBe(false);
+      expect(off(button(html, "Hide Pet 1"))).toBe(false);
+      expect(off(button(html, "Move Pet 1 down"))).toBe(false);
+      expect(html).not.toContain("Upload an item to pet");
+      expect(html).toContain("Upload an item to face");
     });
 
     it("Replace sheet shows on uploaded rows only and is disabled while busy", () => {

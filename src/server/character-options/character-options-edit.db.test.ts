@@ -298,14 +298,17 @@ describe("character options edit (db)", () => {
     expect((await listCharacterOptions(pool, o.scope)).hairStyles).toHaveLength(7);
   });
 
-  it("org without a marker row: listCharacterOptions seeds it (23 colours, 7 styles) and the org has 7 items", async () => {
+  it("org without a marker row: listCharacterOptions seeds it (23 colours, 7 styles) and the org has 7 clothing items and 4 pets", async () => {
     const o = newOrg();
     const l = await listCharacterOptions(pool, o.scope);
     expect(Object.values(l.colours).flat()).toHaveLength(23);
     expect(l.hairStyles).toHaveLength(7);
-    const n = await run("select count(*)::int as n from wardrobe_items where org_id = $1", [
-      o.orgId,
-    ]);
-    expect(n.rows[0].n).toBe(7);
+    const n = await run(
+      `select count(*) filter (where slot <> 'pet')::int as clothing,
+              count(*) filter (where slot = 'pet')::int as pets
+         from wardrobe_items where org_id = $1`,
+      [o.orgId],
+    );
+    expect(n.rows[0]).toEqual({ clothing: 7, pets: 4 });
   });
 });

@@ -1,12 +1,13 @@
-import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
+import { isUploadSlot, type UploadSlot, type WardrobeItemDto } from "@/lib/wardrobe/types";
 import { canPreviewItem } from "./characters-state";
 
 /** What the sheet store is asked to load for the selected item; null for builtin items and items that cannot be previewed. */
 export function sheetTarget(
   item: WardrobeItemDto | null,
   generations: ReadonlyMap<string, number>,
-): { id: string; version: number; slot: WardrobeSlot } | null {
+): { id: string; version: number; slot: UploadSlot } | null {
   if (!item || item.builtinKey !== null || !canPreviewItem(item)) return null;
+  if (!isUploadSlot(item.slot)) return null;
   return { id: item.id, version: generations.get(item.id) ?? 0, slot: item.slot };
 }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_ITEMS } from "@/lib/sprites/wardrobe";
-import { SEED_WARDROBE_ITEMS } from "./seed";
+import { BUNDLED_ITEMS, PET_IDS } from "@/lib/sprites/wardrobe";
+import { SEED_PET_ITEMS, SEED_WARDROBE_ITEMS } from "./seed";
+
+const KEY = /^[a-z0-9]+([-_][a-z0-9]+)*$/;
 
 describe("SEED_WARDROBE_ITEMS", () => {
   it("equals BUNDLED_ITEMS with sort 0.. per slot", () => {
@@ -26,10 +28,43 @@ describe("SEED_WARDROBE_ITEMS", () => {
       if (s.recolourable) expect(["top", "outfit"]).toContain(s.slot);
       expect(s.name.trim()).not.toBe("");
       expect(s.name.length).toBeLessThanOrEqual(40);
-      expect(s.builtinKey).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(s.builtinKey).toMatch(KEY);
     }
     expect(new Set(SEED_WARDROBE_ITEMS.map((s) => s.builtinKey)).size).toBe(
       SEED_WARDROBE_ITEMS.length,
     );
+  });
+});
+
+describe("SEED_PET_ITEMS", () => {
+  it("equals PET_IDS in order with OQ-256 names, sort 0..3, price 500, hairMode null, not recolourable", () => {
+    expect(SEED_PET_ITEMS.map((p) => p.builtinKey)).toEqual([...PET_IDS]);
+    expect(SEED_PET_ITEMS.map((p) => p.name)).toEqual([
+      "Orange cat",
+      "Black cat",
+      "Shiba",
+      "Corgi",
+    ]);
+    SEED_PET_ITEMS.forEach((p, i) => {
+      expect(p).toMatchObject({
+        slot: "pet",
+        sort: i,
+        price: 500,
+        hairMode: null,
+        recolourable: false,
+      });
+    });
+  });
+
+  it("satisfies every DB check (key regex, name 1-40, price 1-10000, unique keys incl. clothing)", () => {
+    for (const s of SEED_PET_ITEMS) {
+      expect(s.builtinKey).toMatch(KEY);
+      expect(s.name.trim()).not.toBe("");
+      expect(s.name.length).toBeLessThanOrEqual(40);
+      expect(s.price).toBeGreaterThanOrEqual(1);
+      expect(s.price).toBeLessThanOrEqual(10000);
+    }
+    const keys = [...SEED_WARDROBE_ITEMS, ...SEED_PET_ITEMS].map((s) => s.builtinKey);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

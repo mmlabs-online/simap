@@ -5,7 +5,7 @@ import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { parsePng } from "@/lib/validate/png";
 import { text } from "@/lib/validate/map-item";
 import { validateWardrobeSheet } from "@/lib/validate/wardrobe-sheet";
-import { WARDROBE_LIMITS, type WardrobeItemDto, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS, type WardrobeItemDto, type UploadSlot } from "@/lib/wardrobe/types";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
 import type { MapItemsResult } from "../mapItems/map-items-api";
@@ -29,7 +29,7 @@ export type SheetRead =
 /** Client check before sending: byte size first (no read), then the PNG structure, the size and the decode. */
 export async function readSheetFile(
   file: { size: number; arrayBuffer(): Promise<ArrayBuffer> },
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   decode: SheetDecoder,
 ): Promise<SheetRead> {
   const max = WARDROBE_LIMITS.sheetBytes;
@@ -65,7 +65,7 @@ export type SheetVerdict =
 
 /** The template check on the decoded pixels. `null` pixels (unreadable in this browser) pass as unchecked. */
 export function sheetVerdict(
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   recolourable: boolean,
   pixels: SheetPixels | null,
 ): SheetVerdict {
@@ -96,7 +96,7 @@ export type FileState =
 
 export type UploadForm = {
   mode: "create" | "replace";
-  slot: WardrobeSlot;
+  slot: UploadSlot;
   /** Replace mode: the item whose sheet is replaced. */
   itemId: string | null;
   itemName: string | null;
@@ -107,7 +107,7 @@ export type UploadForm = {
   file: FileState;
 };
 
-export const createForm = (slot: WardrobeSlot): UploadForm => ({
+export const createForm = (slot: UploadSlot): UploadForm => ({
   mode: "create",
   slot,
   itemId: null,
@@ -119,9 +119,13 @@ export const createForm = (slot: WardrobeSlot): UploadForm => ({
   file: { kind: "none" },
 });
 
+/** An item in a slot an upload can fill (never a pet). */
+export type UploadItem = WardrobeItemDto & { slot: UploadSlot };
+
 /** Replace takes the slot and the recolourable flag from the stored item (D-J). */
 export const replaceForm = (item: WardrobeItemDto): UploadForm => ({
-  ...createForm(item.slot),
+  // Replace is offered only for uploaded items; a pet is builtin and never has the button (VIS-08).
+  ...createForm(item.slot as UploadSlot),
   mode: "replace",
   itemId: item.id,
   itemName: item.name,
@@ -150,7 +154,7 @@ export function formVerdict(form: UploadForm): SheetVerdict | null {
  * have art. Headwear with no hair mode chosen yet previews with "full" (`hairDefaulted`). Null otherwise.
  */
 export function draftPreview(form: UploadForm): {
-  item: WardrobeItemDto;
+  item: UploadItem;
   present: ReadonlySet<string>;
   url: string;
   hairDefaulted: boolean;
@@ -221,7 +225,7 @@ export function cellList(cells: readonly string[] | undefined): string {
 /** Upload messages: the 64 KB and template-size limits and the 100-item slot limit, never the device-type texts. */
 export function uploadErrorMessage(
   code: string,
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   extra: { cells?: string[]; px?: Px } = {},
 ): string {
   switch (code) {
@@ -261,7 +265,7 @@ export type UploadOutcome =
 
 export function uploadOutcome(
   result: MapItemsResult<WardrobeItemDto>,
-  slot: WardrobeSlot,
+  slot: UploadSlot,
 ): UploadOutcome {
   if (result.ok) return { kind: "saved", item: result.value };
   if (result.code === "not_found") return { kind: "gone", message: e.gone };

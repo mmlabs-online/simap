@@ -53,3 +53,4 @@ Spec VIS-08 *A pet is one item*, *Starter set*; VIS-06; PTS-09; D208; OQ-256 (na
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+- 2026-12-16 — claude — IMPLEMENT attempt 1 done; M-G7 confirmed (release v0.4.8, image tag 0.4.8, workflow green 2026-12-16T15:44Z); all checks green.

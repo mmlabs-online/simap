@@ -9,7 +9,7 @@ import {
 import type { CharacterOptionsDto, ColourKind } from "@/lib/character-options/types";
 import type { CharacterLook } from "@/lib/sprites/character";
 import type { WornRef } from "@/lib/sprites/worn-sheets";
-import type { WardrobeItemsDto } from "@/lib/wardrobe/types";
+import { isUploadSlot, type WardrobeItemsDto } from "@/lib/wardrobe/types";
 import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
 import type { PixelLookResult } from "./pixel-look-api";
@@ -67,7 +67,7 @@ export function pickerSheetRefs(s: PickerState): WornRef[] {
   );
   const wanted = new Set([...list.top, ...list.headwear, ...list.face].map((o) => o.id));
   return rows.flatMap((i) =>
-    wanted.has(i.id) && i.imageVersion !== null
+    wanted.has(i.id) && i.imageVersion !== null && isUploadSlot(i.slot)
       ? [{ id: i.id, version: i.imageVersion, slot: i.slot }]
       : [],
   );

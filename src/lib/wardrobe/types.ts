@@ -1,15 +1,28 @@
 import { CHARACTER_OPTION_LIMITS, type OptionPatchValue } from "@/lib/character-options/types";
 import type { HairMode } from "@/lib/sprites/character";
-import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+import type { UploadSlot, WardrobeSlot } from "@/lib/sprites/wardrobe";
 
-export type { WardrobeSlot };
+export type { UploadSlot, WardrobeSlot };
 
 export const WARDROBE_SLOTS = [
   "top",
   "outfit",
   "headwear",
   "face",
+  "pet",
 ] as const satisfies readonly WardrobeSlot[];
+
+/** The slots an upload can fill (VIS-07); pets are fixed items (VIS-08). */
+export const UPLOAD_SLOTS = [
+  "top",
+  "outfit",
+  "headwear",
+  "face",
+] as const satisfies readonly UploadSlot[];
+
+export function isUploadSlot(slot: WardrobeSlot): slot is UploadSlot {
+  return (UPLOAD_SLOTS as readonly string[]).includes(slot);
+}
 
 export const WARDROBE_LIMITS = {
   name: 40,

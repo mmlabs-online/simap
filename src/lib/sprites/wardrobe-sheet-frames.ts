@@ -1,14 +1,14 @@
 // Manifest frames of an uploaded wardrobe sheet (VIS-07), so the character resolver can draw the item from the sheet
 // image. Pure lib. The cell geometry is the template's (wardrobe-template.ts); anchors come from the base atlas.
 import type { SpriteFrame, SpriteManifest } from "./types";
-import type { WardrobeSlot } from "./wardrobe";
+import type { UploadSlot } from "./wardrobe";
 import { wardrobeTemplate } from "./wardrobe-template";
 
 const DEFAULT_HEAD_ANCHOR: [number, number] = [8, 1];
 
 /** The template cell suffixes that have at least one pixel with alpha above 0 inside their rect. */
 export function presentCells(
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   pixels: { width: number; height: number; data: Uint8Array | Uint8ClampedArray },
 ): Set<string> {
   const out = new Set<string>();
@@ -37,7 +37,7 @@ const baseAnchor = (base: SpriteManifest, key: string): [number, number] | null 
  * body frame. Headwear and face: the cell cropped at the base head anchor, so the head layers line up.
  */
 export function sheetFrames(
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   keyPrefix: string,
   base: SpriteManifest,
   present: ReadonlySet<string>,

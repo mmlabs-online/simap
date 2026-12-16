@@ -1,5 +1,5 @@
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
-import { itemKeyPrefix, type WardrobeSlot } from "@/lib/sprites/wardrobe";
+import { itemKeyPrefix, type UploadSlot } from "@/lib/sprites/wardrobe";
 import { sheetFrames } from "@/lib/sprites/wardrobe-sheet-frames";
 import type { Atlas } from "./loadAtlas";
 
@@ -32,7 +32,7 @@ export function withSheets(base: Atlas, layers: readonly SheetLayer[]): Atlas {
 /** The layer of an uploaded item whose sheet `image` has finished loading (frames and image exist together). */
 export function sheetLayer(
   base: SpriteManifest,
-  item: { slot: WardrobeSlot; key: string },
+  item: { slot: UploadSlot; key: string },
   present: ReadonlySet<string>,
   image: CanvasImageSource,
 ): SheetLayer {

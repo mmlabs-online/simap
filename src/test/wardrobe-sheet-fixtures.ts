@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { deflateSync } from "node:zlib";
 import { INDEX_COLOURS } from "@/lib/sprites/palette";
-import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+import type { UploadSlot } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -124,7 +124,7 @@ export function encodeRgba(
  * else a plain colour) and a transparent rest. `skip` lists cell labels left empty.
  */
 export function sheetPixels(
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   o: { index?: boolean; skip?: string[]; fill?: string[] } = {},
 ): { width: number; height: number; data: Uint8Array } {
   const tpl = wardrobeTemplate(slot);
@@ -144,7 +144,7 @@ export function sheetPixels(
 
 /** A valid sheet PNG for `slot` (see `sheetPixels`). */
 export function filledSheet(
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   o: { index?: boolean; skip?: string[]; fill?: string[] } = {},
 ): Buffer {
   const p = sheetPixels(slot, o);

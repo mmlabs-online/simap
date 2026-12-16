@@ -25,6 +25,14 @@ describe("validateWardrobeCreateQuery", () => {
     expect(code("slot=face&name=Glasses&recolourable=false&licence=confirmed")).toBe("ok");
   });
 
+  it("refuses slot pet with 422 invalid_option, also without the licence", () => {
+    const bad = { ok: false, status: 422, code: "invalid_option" };
+    expect(
+      validateWardrobeCreateQuery(new URLSearchParams("slot=pet&name=x&licence=confirmed")),
+    ).toEqual(bad);
+    expect(validateWardrobeCreateQuery(new URLSearchParams("slot=pet&name=x"))).toEqual(bad);
+  });
+
   it("normalises a Vietnamese name to NFC and refuses blank or over-long names", () => {
     const nfd = "Áo  dài";
     const r = q(`slot=top&name=${encodeURIComponent(nfd)}&licence=confirmed`);
