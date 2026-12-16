@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-219 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T15:34Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -43,3 +43,9 @@ Spec GAM (§6 Games, GAM-04, GAM-05), D210 (amended 2026-12-16). Split from SIM-
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; split from SIM-219 (batch 2026-12-16-3).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 3, tokens ~0.15M (planner×1 sonnet 49k, implementer×1 51k, reviewer×1 ~50k)
+- Done: read-only SiLoteri card in My Portal → Cookies (SiLoteriCard, lottery slot in PointsTabView, polling in PointsTab); reviewer PASS attempt 1.
+- In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-4).
+- Gotchas: none.
