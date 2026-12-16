@@ -5,7 +5,7 @@ import { lightsKeyAction } from "@/lib/fake-terminal";
 import { Icon } from "../Icon";
 import { lightsCopy } from "../copy/lights";
 
-/** The lightbulb button at the map's bottom-right corner (D210). Pressed means the lights are off. */
+/** The lightbulb button at the map's bottom-right corner (D211). Pressed means the lights are off. */
 export function LightsButton({ off, onToggle }: { off: boolean; onToggle: () => void }) {
   const label = off ? lightsCopy.turnOn : lightsCopy.turnOff;
   return (

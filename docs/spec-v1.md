@@ -1072,7 +1072,7 @@ below). No target number yet.
   pixel layout with LAY-06 and PRE-06 overlays, zoom and pan (works at 390 px); it opens the seat detail (SEA-05) on
   click or keyboard focus. `/rooms/<code>` no longer has a read-only Map tab; the Admin edits the map in the layout
   editor (`/rooms/<code>/edit`).
-- [ ] A lightbulb button at the map's bottom-right turns the lights off (D210): the map is covered by an animated fake
+- [ ] A lightbulb button at the map's bottom-right turns the lights off (D211): the map is covered by an animated fake
   package-install terminal that loops, and the button (`aria-pressed`) or the backtick key outside text fields brings
   the map back. Local to the tab: no request, no stored state, a reload shows the map. With `prefers-reduced-motion`
   the terminal text is shown at once.

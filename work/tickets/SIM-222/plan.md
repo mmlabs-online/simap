@@ -1,9 +1,9 @@
 Status: READY
 
-# Plan — SIM-214: Lightbulb button on the check-in map: "lights off" covers the map with an animated fake package-install terminal
+# Plan — SIM-222: Lightbulb button on the check-in map: "lights off" covers the map with an animated fake package-install terminal
 
 ## Scope summary
-Not in `docs/spec-v1.md`; Ming put it in scope on 2026-12-16 as D210 (`work/decisions.md` line 217): "a lightbulb button at the
+Not in `docs/spec-v1.md`; Ming put it in scope on 2026-12-16 as D211 (`work/decisions.md` line 217): "a lightbulb button at the
 bottom-right of the check-in map hides the map behind an animated fake package-install terminal; the button or the backtick key
 (outside text inputs) brings it back. Client-only, no API or stored state."
 
@@ -49,7 +49,7 @@ clear of the stepper (left), the top-right group and the Capture row. The check-
 | `src/ui/roomlayout/RoomMapSection.tsx` | Modify (~15 lines): new prop `lights?: boolean`; when true holds `useState(false)` for "off", calls `useLightsKey`, passes `bottomRight={<LightsButton/>}` and `cover={off ? <FakeTerminal/> : undefined}` to `RoomMap`. Only the loaded map (not loading/empty/error) gets the button | The section owns map-level state | no |
 | `src/ui/checkin/CheckinPage.tsx` | Modify (1 line, near line 680): pass `lights` to `RoomMapSection`. Alternatively add `lights: true` to `CHECKIN_MAP` in `CheckinView.tsx:19` (spread at line 680), which keeps `CheckinPage.tsx` untouched; prefer this | Only the check-in view gets it; the room page and editor do not | no |
 | `src/ui/checkin/CheckinView.tsx` | Modify (1 line): `lights: true` in `CHECKIN_MAP` | see above | no |
-| `docs/spec-v1.md` | Modify: add one PRE line (new checklist item next to the check-in map item at ~line 1071) describing the lights-off button, backtick shortcut, local-only, reduced motion (D210) | Ticket: "The plan adds a spec line" | no |
+| `docs/spec-v1.md` | Modify: add one PRE line (new checklist item next to the check-in map item at ~line 1071) describing the lights-off button, backtick shortcut, local-only, reduced motion (D211) | Ticket: "The plan adds a spec line" | no |
 
 No file under a High path is touched.
 

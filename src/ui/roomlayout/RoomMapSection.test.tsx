@@ -225,7 +225,7 @@ describe("RoomMapSection top right", () => {
   });
 });
 
-describe("RoomMapSection lights (D210)", () => {
+describe("RoomMapSection lights (D211)", () => {
   const run = (state: MapLoadState, lights: boolean) => {
     seen.length = 0;
     renderToStaticMarkup(

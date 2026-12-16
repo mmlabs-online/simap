@@ -43,7 +43,7 @@ type Props = {
   mapActions?: ReactNode;
   /** Drawn over the map's top-right corner (check-in: the mute button). */
   topRight?: ReactNode;
-  /** The lights-off button and fake terminal over the map (check-in only, D210). */
+  /** The lights-off button and fake terminal over the map (check-in only, D211). */
   lights?: boolean;
 };
 

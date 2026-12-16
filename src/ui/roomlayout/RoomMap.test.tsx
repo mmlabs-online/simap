@@ -398,7 +398,7 @@ describe("RoomMap top right slot", () => {
   });
 });
 
-describe("RoomMap bottomRight and cover slots (D210)", () => {
+describe("RoomMap bottomRight and cover slots (D211)", () => {
   const base = {
     layout: { w: 4, h: 3, floors: [], seats: [], fixtures: [] },
     seatViews: {},

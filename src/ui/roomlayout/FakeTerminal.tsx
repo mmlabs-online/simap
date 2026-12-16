@@ -18,7 +18,7 @@ const TONE: Record<NonNullable<TerminalPart["tone"]>, string> = {
 };
 
 /**
- * The decorative terminal that covers the map while the lights are off (D210): a dark window, fixed colours in
+ * The decorative terminal that covers the map while the lights are off (D211): a dark window, fixed colours in
  * both themes, that types a command, streams warnings, prints the subset lines and starts the next round.
  * Reduced motion shows one whole round and does not loop.
  */

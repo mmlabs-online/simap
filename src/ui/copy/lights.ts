@@ -1,6 +1,6 @@
 import type { TerminalData } from "@/lib/fake-terminal";
 
-/** The check-in map's "lights off" button and its fake terminal (D210). */
+/** The check-in map's "lights off" button and its fake terminal (D211). */
 export const lightsCopy = {
   turnOff: "Turn off the lights",
   turnOn: "Turn on the lights",

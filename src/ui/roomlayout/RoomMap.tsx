@@ -178,9 +178,9 @@ type Props = {
   mapActions?: ReactNode;
   /** Drawn over the map's top-right corner (the mute button, PRE-13), clear of the zoom stepper at the bottom left. */
   topRight?: ReactNode;
-  /** Drawn over the map's bottom-right corner, above the cover (the lights button, D210). */
+  /** Drawn over the map's bottom-right corner, above the cover (the lights button, D211). */
   bottomRight?: ReactNode;
-  /** Covers the scroll area while set (the fake terminal, D210); the map stays mounted and `inert`. */
+  /** Covers the scroll area while set (the fake terminal, D211); the map stays mounted and `inert`. */
   cover?: ReactNode;
 };
 

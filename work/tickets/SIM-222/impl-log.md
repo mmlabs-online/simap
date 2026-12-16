@@ -14,7 +14,7 @@
 | src/ui/roomlayout/RoomMapSection.tsx | `lights` prop, `off` state, useLightsKey; only a loaded, non-empty map gets the button |
 | src/ui/roomlayout/RoomMapSection.test.tsx | Lights prop tests (spy on RoomMap props) |
 | src/ui/checkin/CheckinView.tsx | `lights: true` in CHECKIN_MAP |
-| docs/spec-v1.md | One PRE line (D210) |
+| docs/spec-v1.md | One PRE line (D211) |
 
 ### Tests added / changed
 - src/lib/fake-terminal.test.ts: buildRound order; warnings per pool entry and pid; sizes and tones; rounds loop; formatKb; revealPlan reduced vs delays; lightsKeyAction (toggle, other keys, typing targets, modifiers/repeat)
