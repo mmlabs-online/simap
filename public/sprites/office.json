@@ -7489,7 +7489,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "056f0058e5d0",
+    "version": "a72e63cea66a",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
