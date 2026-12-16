@@ -187,4 +187,37 @@ describe("DashboardView", () => {
     expect(html).toContain('href="/checkin?room=C302&amp;seat=C302-01"');
     expect(html).toContain('href="/checkin?room=C302"');
   });
+
+  it("seat usage slot renders between holders and Rooms", () => {
+    const html = render({
+      seatUsage: <section>SLOT-X</section>,
+      data: {
+        ...base,
+        deactivatedHolders: {
+          total: 1,
+          items: [
+            {
+              member: { id: "m1", displayName: "An" },
+              seatCount: 1,
+              seats: [{ id: "s1", code: "C302-01", roomId: "1", roomCode: "C302" }],
+            },
+          ],
+        },
+      },
+    });
+    const holders = html.indexOf(copy.holders.title(1));
+    const slot = html.indexOf("SLOT-X");
+    const rooms = html.indexOf(`>${copy.roomsHeading}</h2>`);
+    expect(holders).toBeGreaterThan(-1);
+    expect(slot).toBeGreaterThan(holders);
+    expect(rooms).toBeGreaterThan(slot);
+  });
+  it("no slot -> no seat usage heading; slot not rendered while loading or error", () => {
+    expect(render()).not.toContain(copy.usage.heading);
+    const slot = <section>SLOT-X</section>;
+    expect(render({ seatUsage: slot, status: "loading", data: null })).not.toContain("SLOT-X");
+    expect(
+      render({ seatUsage: slot, status: "error", data: null, errorCode: "internal" }),
+    ).not.toContain("SLOT-X");
+  });
 });
