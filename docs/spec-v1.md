@@ -3163,9 +3163,9 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   time is the first slot more than 1 minute away (OQ-261). Sales close **1 minute** before the draw time
   (OQ-261); at that moment the next draw opens for sales, so a purchase after the close goes to the next draw.
 - [ ] **Fairness by commit-reveal** (OQ-262). When a draw opens the server picks its number with a cryptographic random
-  generator (uniform 000–999) and a random salt, stores both, and publishes only the commitment
-  SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`). At draw time the number and salt are revealed with
-  the result, and the panel shows how to check the hash. Nobody, Admins included, can read the number before draw time
+  generator (uniform 000–999) and a random salt, stores both, and the API returns only the commitment
+  SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`). At draw time the API reveals the number and salt with
+  the result; the UI shows no hash, salt or "how to check" (D213). Nobody, Admins included, can read the number before draw time
   through simap; the drawn number never depends on the tickets sold.
 - [ ] **Jackpot.** jackpot = carry in + the seed added (starting jackpot, only for the first draw after enabling and the
   draw after a win) + every active ticket's price paid in the draw. With no winning ticket the whole jackpot carries
