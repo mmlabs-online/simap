@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, db |
 | Gate | none |
 | Depends on | SIM-120 |
 | Needs Ming | M-117 (done), M-130 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-16T00:56Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -56,3 +56,9 @@ cron or snapshot table.
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; M-117 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-117.
+
+### 2026-12-16T01:42Z — batch 2026-12-16-1 — DONE
+- Attempt 1: reviewer PASS (fmt/tc/layers 2332/test 9548/build/schema:check/test:db dashboard 18); security PASS, one 🟡 (full-history replay cost not covered by statement_timeout).
+- Follow-ups: bound the replay cost (row cap, cache or snapshot); spec DSH-03/D124/OQ-91 text (layout save creates no seats); clock_timestamp() for seat audit rows; optional roomId in meta; move the UTC+7 helpers to a neutral lib/time.
+- Perf: 10.5k rows, 365 days in 60 ms, index scan on audit_log_org_entity_idx.
+- Agent calls: consult architect+db, planner, implementer, reviewer, security.
