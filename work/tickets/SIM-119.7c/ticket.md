@@ -59,3 +59,5 @@ Admins start "New room from floor plan" on `/rooms`, review the AI's suggestions
 - Follow-ups: drag and drop; Retry-After seconds; the 'not generated' notice is lost on editor remount.
 - Ming checks: real provider end to end on desktop; the proxy accepts a ~2.7 MB body; button hidden on a narrow window and for a Manager; ?ai= cleared from the URL.
 - Agent calls: consult ux+frontend, planner, implementer, reviewer.
+
+- 2026-12-16T01:49Z merged main after #476 (conflict in RoomsPage/RoomsView: Import rooms and New room from floor plan buttons side by side, notice kept). fmt/tc/layers 2346/test 9628/build green.
