@@ -28,6 +28,14 @@ describe("FollowTags", () => {
     expect(html).not.toContain("<button");
   });
 
+  it("the follow tag dot is the present green, not bg-current (BUG-033)", () => {
+    const m = /data-marker="dot" class="([^"]*)" style="([^"]*)"/.exec(
+      render([{ id: "a", name: "A" }]),
+    );
+    expect(m?.[1]).not.toContain("bg-current");
+    expect(m?.[2]).toContain("background-color:#16a34a");
+  });
+
   it("a bubble only for a follower with text; z-index below the open tags (no z-30)", () => {
     const html = render([
       { id: "a", name: "A", bubble: { text: "Xin chào", image: false } },

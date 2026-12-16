@@ -83,12 +83,12 @@ describe("templates agree in number", () => {
     );
     expect(pointsCopy.grant.notice(1, "Lan")).toBe("Granted 1 cookie to Lan.");
     expect(pointsCopy.grant.notice(0, "Lan")).toBe("Granted 0 cookies to Lan.");
-    expect(pointsCopy.refusals.monthly(1)).toContain("1 cookie left");
-    expect(pointsCopy.refusals.monthly(0)).toContain("0 cookies left");
+    expect(pointsCopy.refusals.weekly(1)).toContain("1 cookie left");
+    expect(pointsCopy.refusals.weekly(0)).toContain("0 cookies left");
     expect(pointsCopy.refusals.perGrant(1)).toBe("A single grant can be at most 1 cookie.");
     expect(pointsCopy.crossOrg.total(1250)).toBe("All my orgs: 1,250 cookies earned");
     expect(pointsCopy.grant.managerSummary(250, 1, 1)).toBe(
-      "Remaining this month: 250 of 1 cookie. Up to 1 cookie per grant.",
+      "Remaining this week: 250 of 1 cookie. Up to 1 cookie per grant.",
     );
     expect(missionsCopy.card.reward(1)).toBe("+1 cookie");
     expect(missionsCopy.card.reward(50)).toBe("+50 cookies");

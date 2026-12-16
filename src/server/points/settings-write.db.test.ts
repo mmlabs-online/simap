@@ -3,6 +3,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { validatePointsSettingsPut } from "@/lib/validate/points";
 import { readPointsSettingsAdmin, savePointsSettings } from "./settings-write";
 
 let pool: pg.Pool;
@@ -129,6 +130,31 @@ describe("points settings write (db)", () => {
     });
     expect((await readPointsSettingsAdmin(pool, other.scope)).settings).toEqual(POINTS_DEFAULTS);
     expect(await audits(other.orgId)).toHaveLength(0);
+  });
+
+  it("saves values above the old maximums and reads them back; the audit row records managerWeeklyBudget; a legacy-key body saves the weekly field", async () => {
+    const { orgId, scope } = newOrg();
+    const big = {
+      ...POINTS_DEFAULTS,
+      kudosPairLimit: 50,
+      kudosWeeklyBudget: 200,
+      adminGrantCap: 5000,
+      managerGrantCap: 2000,
+      managerWeeklyBudget: 100001,
+    };
+    const actor = randomUUID();
+    const v = await savePointsSettings(pool, scope, actor, big);
+    expect(v.settings).toEqual(big);
+    expect((await readPointsSettingsAdmin(pool, scope)).settings).toEqual(big);
+    expect((await audits(orgId))[0].meta).toMatchObject({
+      changed: { managerWeeklyBudget: { old: 300, new: 100001 } },
+    });
+    const { managerWeeklyBudget: _w, ...rest } = big;
+    const put = validatePointsSettingsPut({ ...rest, managerMonthlyBudget: 4000 });
+    expect(put.ok).toBe(true);
+    if (!put.ok) return;
+    await savePointsSettings(pool, scope, actor, put.value);
+    expect((await readPointsSettingsAdmin(pool, scope)).settings.managerWeeklyBudget).toBe(4000);
   });
 
   it("an actor with no member row shows displayName null", async () => {

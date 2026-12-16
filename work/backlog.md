@@ -417,6 +417,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
 | BUG-030 | seat-set-art DB test can time out and hang the pool under load | MERGED | P2 | S | db | — | none | 0 | 2026-12-12 |
 | BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | MERGED | P2 | S | db | — | none | 2 | 2026-12-12 |
+| BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | DONE | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
+| BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
+| BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
+| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

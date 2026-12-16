@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { IconName } from "@/lib/icons";
 import { formatDuration } from "@/lib/music/format";
 import { loungeView, ownTracks } from "@/lib/music/lounge-view";
+import { filterQueue } from "@/lib/music/queue-filter";
 import type { LoungeItemDto, MusicLibraryTrackDto, MusicStateDto } from "@/lib/music/types";
 import { Button } from "../Button";
 import { CLIP } from "../clip";
@@ -49,6 +50,8 @@ export type LoungePanelViewProps = {
   error: string | null;
   announce: string;
   onRemove: (itemId: string) => void;
+  /** Client-side filter over the queue (title or artist). */
+  queueSearch: { query: string; onQuery: (q: string) => void };
   headingRef?: RefObject<HTMLHeadingElement | null>;
   add: {
     open: boolean;
@@ -97,6 +100,17 @@ const Uploader = ({ item }: { item: LoungeItemDto }) => {
   return line ? <p className="break-words text-caption text-text-secondary">{line}</p> : null;
 };
 
+/** The one-line meta of a queue row: artist, added by, duration and the uploader. */
+const queueMeta = (item: LoungeItemDto): string =>
+  [
+    item.track.artist ?? musicCopy.list.noArtist,
+    copy.addedBy(item.addedBy.name),
+    formatDuration(item.track.durationMs),
+    uploaderLine(item),
+  ]
+    .filter((x) => x !== null)
+    .join(" · ");
+
 const Artist = ({ artist }: { artist: string | null }) => (
   <span className={`text-caption text-text-secondary ${CLIP}`}>
     {artist ?? musicCopy.list.noArtist}
@@ -119,6 +133,7 @@ export function LoungePanelView(p: LoungePanelViewProps) {
   const addShown = expectedPriceOf(p.cost, addPrice);
   const uploadShown = expectedPriceOf(p.cost, uploadPrice);
   const uploadBlock = costReason(costCheck(p.cost, uploadPrice));
+  const rows = filterQueue(v.items, p.queueSearch.query);
   const guard = (fn: () => void) => () => {
     if (!p.busy) fn();
   };
@@ -167,7 +182,9 @@ export function LoungePanelView(p: LoungePanelViewProps) {
           </h3>
           {v.items.length > 0 && (
             <span className="text-caption text-text-secondary">
-              {copy.queueCount(v.items.length)}
+              {rows.length === v.items.length
+                ? copy.queueCount(v.items.length)
+                : copy.queueFiltered(rows.length, v.items.length)}
             </span>
           )}
         </div>
@@ -177,73 +194,94 @@ export function LoungePanelView(p: LoungePanelViewProps) {
             <p className="text-label text-text-secondary">{copy.queueEmpty}</p>
           </div>
         ) : (
-          <ol className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl border border-border">
-            {v.items.map((item, i) => {
-              const head = v.playing !== null && i === 0;
-              const label = head ? copy.removePlayingLabel : copy.removeLabel;
-              return (
-                <li
-                  key={item.id}
-                  aria-current={head ? "true" : undefined}
-                  className={`flex items-center gap-3 px-3 py-2 ${head ? "flex-wrap bg-ink-tint" : ""}`}
-                >
-                  <span
-                    aria-hidden
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-caption font-semibold ${
-                      head
-                        ? "bg-workspace-action text-on-action"
-                        : "bg-ink-tint text-text-secondary"
-                    }`}
-                  >
-                    {head ? <Icon name="graphic_eq" size={16} /> : i + 1}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    {head && (
-                      <span className="text-caption font-semibold text-workspace-action">
-                        {copy.nowPlayingBadge}
-                      </span>
-                    )}
-                    <span className={`text-label font-semibold ${CLIP}`}>{item.track.title}</span>
-                    <Artist artist={item.track.artist} />
-                    <span className={`text-caption text-text-secondary ${CLIP}`}>
-                      {copy.addedBy(item.addedBy.name)}
-                      {" · "}
-                      {formatDuration(item.track.durationMs)}
-                      <span className="sr-only">
-                        {" · "}
-                        {copy.position(i + 1, v.items.length)}
-                      </span>
-                    </span>
-                    <Uploader item={item} />
-                  </span>
-                  {v.canRemove && (
-                    <Button
-                      variant="text"
-                      size="sm"
-                      data-item-id={item.id}
-                      aria-label={label(item.track.title, item.addedBy.name)}
-                      aria-disabled={p.busy || undefined}
-                      onClick={guard(() => p.onRemove(item.id))}
+          <>
+            <label className="flex flex-col gap-1">
+              <span className="text-caption text-text-secondary">{copy.queueSearchLabel}</span>
+              <input
+                type="search"
+                value={p.queueSearch.query}
+                placeholder={copy.queueSearchPlaceholder}
+                onChange={(e) => p.queueSearch.onQuery(e.target.value)}
+                className="min-h-control rounded-lg border border-border-strong bg-surface px-3 text-label text-text-primary outline-none placeholder:text-text-secondary"
+              />
+            </label>
+            {rows.length === 0 ? (
+              <p className="text-label text-text-secondary">{copy.queueNoMatch}</p>
+            ) : (
+              <ol className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl border border-border">
+                {rows.map(({ item, index: i }) => {
+                  const head = v.playing !== null && i === 0;
+                  const label = head ? copy.removePlayingLabel : copy.removeLabel;
+                  return (
+                    <li
+                      key={item.id}
+                      aria-current={head ? "true" : undefined}
+                      className={`flex items-center gap-3 px-3 py-2 ${head ? "flex-wrap bg-ink-tint" : ""}`}
                     >
-                      {copy.remove}
-                    </Button>
-                  )}
-                  {head && v.skip?.itemId === item.id && (
-                    <SkipControl
-                      item={item}
-                      own={v.skip.own}
-                      cost={p.cost}
-                      busy={p.busy}
-                      confirm={p.skip.confirm?.itemId === item.id ? p.skip.confirm : null}
-                      onAsk={(price) => p.skip.onAsk(item.id, price)}
-                      onCancel={p.skip.onCancel}
-                      onSkip={(price) => p.skip.onSkip(item, v.skip!.own, price)}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                      <span
+                        aria-hidden
+                        className={`flex size-7 shrink-0 items-center justify-center rounded-full text-caption font-semibold ${
+                          head
+                            ? "bg-workspace-action text-on-action"
+                            : "bg-ink-tint text-text-secondary"
+                        }`}
+                      >
+                        {head ? <Icon name="graphic_eq" size={16} /> : i + 1}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        {head && (
+                          <span className="text-caption font-semibold text-workspace-action">
+                            {copy.nowPlayingBadge}
+                          </span>
+                        )}
+                        <span
+                          className="truncate text-label font-semibold"
+                          title={item.track.title}
+                        >
+                          {item.track.title}
+                        </span>
+                        <span
+                          data-queue-meta
+                          className="truncate text-caption text-text-secondary"
+                          title={queueMeta(item)}
+                        >
+                          {queueMeta(item)}
+                          <span className="sr-only">
+                            {" · "}
+                            {copy.position(i + 1, v.items.length)}
+                          </span>
+                        </span>
+                      </span>
+                      {v.canRemove && (
+                        <Button
+                          variant="text"
+                          size="sm"
+                          data-item-id={item.id}
+                          aria-label={label(item.track.title, item.addedBy.name)}
+                          aria-disabled={p.busy || undefined}
+                          onClick={guard(() => p.onRemove(item.id))}
+                        >
+                          {copy.remove}
+                        </Button>
+                      )}
+                      {head && v.skip?.itemId === item.id && (
+                        <SkipControl
+                          item={item}
+                          own={v.skip.own}
+                          cost={p.cost}
+                          busy={p.busy}
+                          confirm={p.skip.confirm?.itemId === item.id ? p.skip.confirm : null}
+                          onAsk={(price) => p.skip.onAsk(item.id, price)}
+                          onCancel={p.skip.onCancel}
+                          onSkip={(price) => p.skip.onSkip(item, v.skip!.own, price)}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </>
         )}
       </section>
 
@@ -638,6 +676,7 @@ export type LoungePanelProps = {
 /** The lounge body with its state and actions. It is the `lounge` slot of `MusicPanel`, so it mounts only while open. */
 export function LoungePanel(p: LoungePanelProps) {
   const m = useLoungePanel(p);
+  const [queueQuery, setQueueQuery] = useState("");
   const { state } = p;
   if (state === null || state.source !== "lounge") return null;
   return (
@@ -652,6 +691,7 @@ export function LoungePanel(p: LoungePanelProps) {
       error={m.ui.error}
       announce={m.ui.announce}
       onRemove={(id) => void m.actions.remove(p.roomId, state, id)}
+      queueSearch={{ query: queueQuery, onQuery: setQueueQuery }}
       headingRef={m.headingRef}
       add={{
         open: m.addOpen,

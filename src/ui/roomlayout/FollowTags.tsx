@@ -5,6 +5,7 @@ import { useLayoutEffect } from "react";
 import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
 import type { Emote } from "@/lib/realtime/emotes";
 import { EMOTE_BOX } from "@/lib/sprites/emote-layout";
+import { PRESENCE_DOT } from "@/lib/sprites/overlay";
 import { pillWidth, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
 import type { PresenceStatus } from "@/lib/presence/status";
 import { presenceCopy } from "../copy/presence";
@@ -70,7 +71,11 @@ export function FollowTags({
               className="pointer-events-none absolute top-0 left-0 z-10 flex invisible -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-text-primary px-3 py-1 text-caption font-semibold whitespace-nowrap text-surface"
               style={{ height: TAG_H }}
             >
-              <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
+              <span
+                data-marker="dot"
+                className="size-2 shrink-0 rounded-full ring-1 ring-surface"
+                style={{ backgroundColor: PRESENCE_DOT.present }}
+              />
               <span>{s.name}</span>
             </span>
             {s.status ? (

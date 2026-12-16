@@ -64,6 +64,7 @@ const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps =
   error: null,
   announce: "",
   onRemove: noop,
+  queueSearch: { query: "", onQuery: noop },
   add: {
     open: false,
     onToggle: noop,
@@ -141,6 +142,94 @@ describe("LoungePanelView queue", () => {
     expect(html).toContain(copy.queueCount(3));
     expect(html).toContain(copy.position(2, 3));
     expect(render({ state: st([]) })).not.toContain(copy.queueCount(0));
+  });
+});
+
+const searchItems = () => [
+  item(1),
+  item(2, { track: { id: "t2", title: "Other", artist: "Art 2", durationMs: 1000 } }),
+  item(3, { track: { id: "t3", title: "TINH HÀ", artist: "Ca sĩ", durationMs: 1000 } }),
+];
+const liCount = (html: string) => (html.match(/<li[ >]/g) ?? []).length;
+
+describe("LoungePanelView queue search", () => {
+  it("queue search renders a field and filters rows by artist or diacritic-free title, keeping real positions", () => {
+    const state = st(searchItems());
+    const all = render({ state });
+    expect(all).toContain(`type="search"`);
+    expect(all).toContain(copy.queueSearchLabel);
+    expect(liCount(all)).toBe(3);
+
+    const byTitle = render({ state, queueSearch: { query: "tinh ha", onQuery: noop } });
+    expect(liCount(byTitle)).toBe(1);
+    expect(byTitle).toContain("TINH HÀ");
+    expect(byTitle.slice(byTitle.indexOf("<ol"))).not.toContain("Song 1");
+    expect(byTitle).toContain(">3<");
+    expect(byTitle).toContain(copy.position(3, 3));
+
+    const byArtist = render({ state, queueSearch: { query: "ART 2", onQuery: noop } });
+    expect(liCount(byArtist)).toBe(1);
+    expect(byArtist).toContain("Other");
+  });
+  it("no match shows the no-match message and no list; empty queue shows no search field", () => {
+    const none = render({
+      state: st(searchItems()),
+      queueSearch: { query: "zzz", onQuery: noop },
+    });
+    expect(none).toContain(copy.queueNoMatch);
+    expect(none).not.toContain("<ol");
+    expect(none).toContain(`type="search"`);
+    const empty = render({ state: st([]) });
+    expect(empty).not.toContain(`type="search"`);
+    expect(empty).toContain(copy.queueEmpty);
+  });
+  it("filtered rows keep remove target and skip", () => {
+    const state = st(searchItems());
+    const shownHead = render({
+      state,
+      isAdmin: true,
+      checkedInHere: true,
+      ownMemberId: "m1",
+      queueSearch: { query: "song 1", onQuery: noop },
+    });
+    expect(shownHead).toContain(`data-item-id="i1"`);
+    expect(shownHead).not.toContain(`data-item-id="i3"`);
+    expect(shownHead).toContain(`>${copy.nowPlayingBadge}<`);
+    expect(shownHead).toContain(copy.removePlayingLabel("Song 1", "Member 1"));
+    const hiddenHead = render({
+      state,
+      isAdmin: true,
+      checkedInHere: true,
+      ownMemberId: "m1",
+      queueSearch: { query: "tinh ha", onQuery: noop },
+    });
+    expect(hiddenHead).toContain(`data-item-id="i3"`);
+    expect(hiddenHead).toContain(copy.removeLabel("TINH HÀ", "Member 3"));
+    expect(hiddenHead).not.toContain('text-workspace-action">');
+    expect(hiddenHead).not.toContain("aria-current");
+  });
+  it("queue row is two lines: title and one merged meta line", () => {
+    const long = "L".repeat(80);
+    const html = render({
+      state: st([
+        item(1),
+        item(2, {
+          track: { id: "t2", title: long, artist: "Art 2", durationMs: 65_000 },
+          uploadedBy: { name: "Uploader U", deactivated: false },
+          uploadedAt: "2026-01-02T03:04:00Z",
+        }),
+      ]),
+    });
+    const li = html.split("<li")[2]!;
+    expect(li).toContain(`title="${long}"`);
+    expect(li.match(/class="[^"]*\btruncate\b[^"]*"/g)).toHaveLength(2);
+    const at = li.indexOf("data-queue-meta");
+    expect(at).toBeGreaterThan(-1);
+    const meta = li.slice(at);
+    expect(meta).toContain("Art 2");
+    expect(meta).toContain("Member 2");
+    expect(meta).toContain(formatDuration(65_000));
+    expect(meta).toContain("Uploader U");
   });
 });
 
@@ -287,7 +376,8 @@ const mineProps = (over: Partial<LoungePanelViewProps["mine"]> = {}) =>
 describe("LoungePanelView uploader", () => {
   it("now playing and every queue item show Added by and Uploaded by NAME on DATE", () => {
     const html = render({ state: st([item(1, upl), item(2, upl)]) });
-    expect(html.split(`Uploaded by Nguyễn Văn Ánh on ${AT}`)).toHaveLength(4);
+    // now playing once, each queue row twice (meta text and its title attribute)
+    expect(html.split(`Uploaded by Nguyễn Văn Ánh on ${AT}`)).toHaveLength(6);
     expect(html).toContain(copy.addedBy("Member 1"));
   });
   it("shows the deactivated mark and the former member text", () => {
@@ -391,7 +481,7 @@ describe("LoungePanelView prices", () => {
     expect(html).toContain(copy.restartNote);
     expect(html).toMatch(/Add ·[^<]*<span[^>]*><img[^>]*aria-hidden="true"[^>]*\/>1 cookie/);
     expect(html).toMatch(/Upload MP3 ·[^<]*<span[^>]*><img[^>]*\/>2 cookies/);
-    expect(html).not.toContain("truncate");
+    expect(html.slice(html.indexOf("</ol>"))).not.toContain("truncate");
     expect(html).toContain("break-words text-center");
   });
   it("points off: no cookie, no balance, no restart note, plain tab labels", () => {

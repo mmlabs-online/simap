@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { readMemberBalance } from "./balance";
 import { RANKING_SQL, readRanking } from "./ranking";
 
 let pool: pg.Pool;
@@ -64,6 +65,21 @@ describe("readRanking (db)", () => {
     await earn(s.orgId, m.id, 5);
     const r = await readRanking(pool, s.scope, m.sub, "member", "current", NOW);
     expect(r).toEqual({ ok: false, status: 409, code: "points_off" });
+  });
+
+  it("a 2147483647 grant plus another earned row: balance and ranking reads still succeed (clamped)", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 2147483647);
+    await earn(s.orgId, a.id, 5);
+    await earn(s.orgId, b.id, 7);
+    const bal = await readMemberBalance(pool, s.scope, a.id, NOW);
+    expect(bal).toMatchObject({ spend: 2147483647, earnedAllTime: 2147483647 });
+    const r = await readRanking(pool, s.scope, b.sub, "member", "current", NOW);
+    if (!r.ok) throw new Error("ranking off");
+    expect(names(r.value)).toEqual(["A", "B"]);
+    expect(r.value.items[0].points).toBe(2147483647);
   });
 
   it("purchases never lower the rank", async () => {

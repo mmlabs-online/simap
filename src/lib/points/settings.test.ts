@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CUTOFF_STEP_MINUTES,
-  KUDOS_PAIR_LIMIT_MAX,
-  KUDOS_PAIR_LIMIT_MIN,
-  KUDOS_WEEKLY_BUDGET_MAX,
-  MANAGER_MONTHLY_BUDGET_MAX,
+  LIMIT_KEYS,
+  LIMIT_MIN,
   MUSIC_PRICE_MAX,
   MUSIC_PRICE_MIN,
   POINTS_DEFAULTS,
@@ -12,6 +10,8 @@ import {
   POINTS_VALUE_MAX,
   POINTS_VALUE_MIN,
   pointsSettingsFromRow,
+  SETTINGS_INT_MAX,
+  withLegacyBudgetKey,
 } from "./settings";
 
 describe("points settings", () => {
@@ -31,7 +31,7 @@ describe("points settings", () => {
       kudosWeeklyBudget: 3,
       kudosPairLimit: 2,
       managerGrantCap: 50,
-      managerMonthlyBudget: 300,
+      managerWeeklyBudget: 300,
       adminGrantCap: 500,
       musicUploadPrice: 1,
       musicQueuePrice: 1,
@@ -71,11 +71,18 @@ describe("points settings", () => {
       expect(p).toBeGreaterThanOrEqual(MUSIC_PRICE_MIN);
       expect(p).toBeLessThanOrEqual(MUSIC_PRICE_MAX);
     }
-    expect(d.kudosPairLimit).toBeGreaterThanOrEqual(KUDOS_PAIR_LIMIT_MIN);
-    expect(d.kudosPairLimit).toBeLessThanOrEqual(KUDOS_PAIR_LIMIT_MAX);
-    expect(d.kudosWeeklyBudget).toBeLessThanOrEqual(KUDOS_WEEKLY_BUDGET_MAX);
-    expect(d.managerMonthlyBudget).toBeLessThanOrEqual(MANAGER_MONTHLY_BUDGET_MAX);
+    for (const k of LIMIT_KEYS) {
+      expect(d[k]).toBeGreaterThanOrEqual(LIMIT_MIN[k]);
+      expect(d[k]).toBeLessThanOrEqual(SETTINGS_INT_MAX);
+    }
     expect(d.checkinCutoffMinutes % CUTOFF_STEP_MINUTES).toBe(0);
     expect(d.checkinCutoffMinutes).toBeLessThanOrEqual(1425);
+  });
+
+  it("withLegacyBudgetKey adds managerMonthlyBudget equal to managerWeeklyBudget and keeps other fields", () => {
+    const v = withLegacyBudgetKey({ ...POINTS_DEFAULTS, managerWeeklyBudget: 120 });
+    expect(v.managerMonthlyBudget).toBe(120);
+    expect(v.managerWeeklyBudget).toBe(120);
+    expect(v.kudosPairLimit).toBe(POINTS_DEFAULTS.kudosPairLimit);
   });
 });

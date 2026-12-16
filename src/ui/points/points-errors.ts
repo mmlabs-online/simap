@@ -9,7 +9,7 @@ export type ErrorAction =
 
 type Refusal = {
   code: string;
-  limit?: "per_grant" | "monthly";
+  limit?: "per_grant" | "weekly" | "monthly";
   cap?: number;
   remaining?: number | null;
 };
@@ -30,10 +30,11 @@ export function grantErrorAction(r: Refusal): ErrorAction {
           ...(remaining !== undefined ? { remaining } : {}),
         };
       }
-      if (r.limit === "monthly") {
+      // "monthly" = the code of a previous server during rollout (D209).
+      if (r.limit === "weekly" || r.limit === "monthly") {
         return {
           kind: "inline",
-          text: pointsCopy.refusals.monthly(remaining ?? null),
+          text: pointsCopy.refusals.weekly(remaining ?? null),
           ...(remaining !== undefined ? { remaining } : {}),
         };
       }

@@ -58,7 +58,7 @@ describe("paths", () => {
     });
     expect(
       await fake(() =>
-        jsonRes({ perGrantCap: 50, monthlyBudget: 300, used: 0, remaining: 300 }),
+        jsonRes({ perGrantCap: 50, weeklyBudget: 300, used: 0, remaining: 300 }),
       ).api.limits(),
     ).toMatchObject({ ok: true });
   });
@@ -111,13 +111,31 @@ describe("errors", () => {
     const a = fake(() =>
       jsonRes({ error: { code: "grant_limit", limit: "monthly", cap: 50, remaining: 10 } }, 422),
     );
-    expect(await a.api.grant({ memberId: ID, amount: 20, reason: "x", requestId: ID })).toEqual({
+    const expected = {
       ok: false,
       code: "grant_limit",
       status: 422,
-      limit: "monthly",
+      limit: "weekly",
       cap: 50,
       remaining: 10,
+    };
+    // "monthly" (a previous server) and "weekly" both read as "weekly"
+    expect(await a.api.grant({ memberId: ID, amount: 20, reason: "x", requestId: ID })).toEqual(
+      expected,
+    );
+    const b = fake(() =>
+      jsonRes({ error: { code: "grant_limit", limit: "weekly", cap: 50, remaining: 10 } }, 422),
+    );
+    expect(await b.api.grant({ memberId: ID, amount: 20, reason: "x", requestId: ID })).toEqual(
+      expected,
+    );
+  });
+
+  it("limits: the legacy monthlyBudget key reads as weeklyBudget", async () => {
+    const a = fake(() => jsonRes({ perGrantCap: 50, monthlyBudget: 300, used: 5, remaining: 295 }));
+    expect(await a.api.limits()).toMatchObject({
+      ok: true,
+      value: { perGrantCap: 50, weeklyBudget: 300, used: 5, remaining: 295 },
     });
   });
 
@@ -229,6 +247,15 @@ describe("publicSettings", () => {
     expect(Object.keys(PUBLIC)).toHaveLength(16);
   });
 
+  it("publicSettings: accepts values above the old maximums (pair 50, sends 200)", () => {
+    expect(
+      readPublicSettings({ ...PUBLIC, kudosPairLimit: 50, kudosWeeklyBudget: 200 }),
+    ).toMatchObject({
+      kudosPairLimit: 50,
+      kudosWeeklyBudget: 200,
+    });
+  });
+
   it("publicSettings: rejects a bad body", async () => {
     const bad: [string, Record<string, unknown>][] = [
       ["missing key", { ...PUBLIC, kudosPoints: undefined }],
@@ -240,7 +267,8 @@ describe("publicSettings", () => {
       ["cutoff 1440", { ...PUBLIC, checkinCutoffMinutes: 1440 }],
       ["price -1", { ...PUBLIC, musicSkipPrice: -1 }],
       ["price 1001", { ...PUBLIC, musicQueuePrice: 1001 }],
-      ["budget 51", { ...PUBLIC, kudosWeeklyBudget: 51 }],
+      ["budget -1", { ...PUBLIC, kudosWeeklyBudget: -1 }],
+      ["budget above integer", { ...PUBLIC, kudosWeeklyBudget: 2147483648 }],
       ["pair limit 0", { ...PUBLIC, kudosPairLimit: 0 }],
     ];
     for (const [name, body] of bad) {

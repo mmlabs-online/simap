@@ -102,7 +102,7 @@ export function MusicPanelView(p: MusicPanelViewProps) {
         if (pressedOnScrim.current && e.target === e.currentTarget) p.onClose();
         pressedOnScrim.current = false;
       }}
-      className="m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog"
+      className="m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden lg:max-w-3xl rounded-2xl bg-surface p-0 text-text-primary shadow-dialog"
       style={{ animation: "popin var(--duration-ui) ease-out" }}
     >
       <div className="flex max-h-[inherit] flex-col">

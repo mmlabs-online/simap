@@ -321,7 +321,7 @@ describe("editor views", () => {
     expect(html).not.toContain(">Desks<");
     expect(html.indexOf(">Decor<")).toBeLessThan(html.indexOf(">Storage<"));
     expect(html.indexOf("Cây xanh")).toBeLessThan(html.indexOf(">Mug<"));
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Cây xanh/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(<span[^>]*><\/span>)?Cây xanh/);
     const buttons = pal({ disabled: true }).match(/<button[^>]*>/g) ?? [];
     expect(buttons.length).toBe(3);
     expect(buttons.every((b) => b.includes('disabled=""'))).toBe(true);

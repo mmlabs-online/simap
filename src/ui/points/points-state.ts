@@ -1,14 +1,13 @@
 import {
   CUTOFF_STEP_MINUTES,
-  KUDOS_PAIR_LIMIT_MAX,
-  KUDOS_PAIR_LIMIT_MIN,
-  KUDOS_WEEKLY_BUDGET_MAX,
-  MANAGER_MONTHLY_BUDGET_MAX,
+  LIMIT_KEYS,
+  LIMIT_MIN,
   MUSIC_PRICE_MAX,
   MUSIC_PRICE_MIN,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
   POINTS_VALUE_MIN,
+  SETTINGS_INT_MAX,
   type PointsSettings,
 } from "@/lib/points/settings";
 import { atLeastTier, type Tier } from "@/lib/tier";
@@ -53,11 +52,11 @@ const BOUNDS: Record<NumberKey, [number, number]> = {
   deviceReturnOnTimePoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
   profileCompletePoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
   kudosPoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
-  managerGrantCap: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
-  adminGrantCap: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
-  kudosWeeklyBudget: [0, KUDOS_WEEKLY_BUDGET_MAX],
-  kudosPairLimit: [KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX],
-  managerMonthlyBudget: [0, MANAGER_MONTHLY_BUDGET_MAX],
+  managerGrantCap: [LIMIT_MIN.managerGrantCap, SETTINGS_INT_MAX],
+  adminGrantCap: [LIMIT_MIN.adminGrantCap, SETTINGS_INT_MAX],
+  kudosWeeklyBudget: [LIMIT_MIN.kudosWeeklyBudget, SETTINGS_INT_MAX],
+  kudosPairLimit: [LIMIT_MIN.kudosPairLimit, SETTINGS_INT_MAX],
+  managerWeeklyBudget: [LIMIT_MIN.managerWeeklyBudget, SETTINGS_INT_MAX],
   musicUploadPrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
   musicQueuePrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
   musicSkipPrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
@@ -119,10 +118,13 @@ export function validateForm(draft: PointsDraft): FieldErrors {
   const values: Partial<Record<NumberKey, number>> = {};
   for (const key of Object.keys(BOUNDS) as NumberKey[]) {
     const n = parseNumber(draft[key], BOUNDS[key]);
-    if (n === null) errors[key] = pointsCopy.errors.whole(...BOUNDS[key]);
-    else values[key] = n;
+    if (n === null) {
+      errors[key] = (LIMIT_KEYS as readonly string[]).includes(key)
+        ? pointsCopy.errors.wholeAtLeast(BOUNDS[key][0])
+        : pointsCopy.errors.whole(...BOUNDS[key]);
+    } else values[key] = n;
   }
-  const { managerGrantCap: cap, adminGrantCap: admin, managerMonthlyBudget: budget } = values;
+  const { managerGrantCap: cap, adminGrantCap: admin, managerWeeklyBudget: budget } = values;
   if (cap !== undefined && admin !== undefined && cap > admin) {
     errors.managerGrantCap = pointsCopy.errors.managerOverAdmin;
   } else if (cap !== undefined && budget !== undefined && budget !== 0 && cap > budget) {

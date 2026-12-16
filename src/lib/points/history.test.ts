@@ -61,7 +61,7 @@ describe("toPublicSettings", () => {
     const p = toPublicSettings(POINTS_DEFAULTS);
     expect(Object.keys(p).sort()).toEqual(
       Object.keys(POINTS_DEFAULTS)
-        .filter((k) => !["managerGrantCap", "managerMonthlyBudget", "adminGrantCap"].includes(k))
+        .filter((k) => !["managerGrantCap", "managerWeeklyBudget", "adminGrantCap"].includes(k))
         .sort(),
     );
   });
@@ -89,7 +89,12 @@ describe("toPublicSettings", () => {
       "profileCompleteOn",
       "profileCompletePoints",
     ]);
-    for (const k of ["managerGrantCap", "managerMonthlyBudget", "adminGrantCap"]) {
+    for (const k of [
+      "managerGrantCap",
+      "managerWeeklyBudget",
+      "managerMonthlyBudget",
+      "adminGrantCap",
+    ]) {
       expect(k in p).toBe(false);
     }
   });
@@ -97,7 +102,7 @@ describe("toPublicSettings", () => {
   it("toPublicSettings keeps the three music prices and still drops the grant limits", () => {
     const p = toPublicSettings(POINTS_DEFAULTS) as Record<string, unknown>;
     expect([p.musicUploadPrice, p.musicQueuePrice, p.musicSkipPrice]).toEqual([1, 1, 2]);
-    expect("managerGrantCap" in p || "adminGrantCap" in p || "managerMonthlyBudget" in p).toBe(
+    expect("managerGrantCap" in p || "adminGrantCap" in p || "managerWeeklyBudget" in p).toBe(
       false,
     );
   });

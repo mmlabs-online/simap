@@ -7,13 +7,12 @@ import {
   type PointsPublicSettings,
 } from "@/lib/points/history";
 import {
-  KUDOS_PAIR_LIMIT_MAX,
-  KUDOS_PAIR_LIMIT_MIN,
-  KUDOS_WEEKLY_BUDGET_MAX,
+  LIMIT_MIN,
   MUSIC_PRICE_KEYS,
   MUSIC_PRICE_MAX,
   MUSIC_PRICE_MIN,
   POINTS_VALUE_MAX,
+  SETTINGS_INT_MAX,
 } from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
@@ -28,7 +27,7 @@ export type PointsMemberResult<T> =
       code: string;
       /** null: no HTTP answer (network, access error). */
       status: number | null;
-      limit?: "per_grant" | "monthly";
+      limit?: "per_grant" | "weekly";
       cap?: number;
       remaining?: number | null;
     };
@@ -92,8 +91,8 @@ export function readPublicSettings(b: unknown): PointsPublicSettings | undefined
   if (!MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))) return undefined;
   if (typeof b.checkinCutoffMinutes !== "number" || minutesToTime(b.checkinCutoffMinutes) === null)
     return undefined;
-  if (!isInt(b.kudosWeeklyBudget, 0, KUDOS_WEEKLY_BUDGET_MAX)) return undefined;
-  if (!isInt(b.kudosPairLimit, KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX)) return undefined;
+  if (!isInt(b.kudosWeeklyBudget, LIMIT_MIN.kudosWeeklyBudget, SETTINGS_INT_MAX)) return undefined;
+  if (!isInt(b.kudosPairLimit, LIMIT_MIN.kudosPairLimit, SETTINGS_INT_MAX)) return undefined;
   const out: Record<string, unknown> = {};
   for (const k of [
     ...BOOL_KEYS,
@@ -109,14 +108,25 @@ export function readPublicSettings(b: unknown): PointsPublicSettings | undefined
 }
 const readBalance = (b: unknown) =>
   isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
-const readLimits = (b: unknown) =>
-  isRecord(b) &&
-  isNum(b.perGrantCap) &&
-  numOrNull(b.monthlyBudget) &&
-  numOrNull(b.used) &&
-  numOrNull(b.remaining)
-    ? (b as GrantLimits)
-    : undefined;
+/** `weeklyBudget`; a previous server (rollout) names it `monthlyBudget` (D209). */
+const readLimits = (b: unknown): GrantLimits | undefined => {
+  if (!isRecord(b)) return undefined;
+  const budget = b.weeklyBudget !== undefined ? b.weeklyBudget : b.monthlyBudget;
+  if (
+    !isNum(b.perGrantCap) ||
+    !numOrNull(budget) ||
+    !numOrNull(b.used) ||
+    !numOrNull(b.remaining)
+  ) {
+    return undefined;
+  }
+  return {
+    perGrantCap: b.perGrantCap,
+    weeklyBudget: budget as number | null,
+    used: b.used as number | null,
+    remaining: b.remaining as number | null,
+  };
+};
 const readAdminMember = (b: unknown) =>
   isRecord(b) &&
   isBalance(b) &&
@@ -186,7 +196,9 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         code: typeof e.code === "string" ? e.code : "internal",
         status: res.status,
       };
-      if (e.limit === "per_grant" || e.limit === "monthly") out.limit = e.limit;
+      if (e.limit === "per_grant") out.limit = e.limit;
+      // "monthly" = the code of a previous server during rollout (D209).
+      else if (e.limit === "weekly" || e.limit === "monthly") out.limit = "weekly";
       if (isNum(e.cap)) out.cap = e.cap;
       if (isNum(e.remaining) || e.remaining === null) out.remaining = e.remaining as number | null;
       return out;

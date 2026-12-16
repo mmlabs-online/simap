@@ -8,6 +8,10 @@ export const NOT_EARNED_SQL = NOT_EARNED_SOURCES.map((s) => `'${s}'`).join(", ")
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
+/** Clamp a bigint sum into `integer` range so a huge grant plus any other row cannot raise 22003 (D209 keeps caps unbounded). */
+const clampInt = (expr: string) =>
+  `greatest(least(coalesce(${expr}, 0), 2147483647), -2147483648)::int`;
+
 export type MemberBalance = { spend: number; earnedThisMonth: number; earnedAllTime: number };
 
 /**
@@ -24,9 +28,9 @@ export async function readMemberBalance(
   const r = await orgQuery(
     db,
     scope,
-    `select coalesce(sum(amount), 0)::int as spend,
-            coalesce(sum(amount) filter (where source not in (${NOT_EARNED_SQL})), 0)::int as earned_all_time,
-            coalesce(sum(amount) filter (where source not in (${NOT_EARNED_SQL}) and earn_month = $3::date), 0)::int as earned_month
+    `select ${clampInt("sum(amount)")} as spend,
+            ${clampInt(`sum(amount) filter (where source not in (${NOT_EARNED_SQL}))`)} as earned_all_time,
+            ${clampInt(`sum(amount) filter (where source not in (${NOT_EARNED_SQL}) and earn_month = $3::date)`)} as earned_month
      from points_ledger where org_id = $1 and member_id = $2`,
     [memberId, earnMonthUtc7(now)],
   );

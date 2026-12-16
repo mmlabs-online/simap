@@ -5,7 +5,7 @@ import { GrantPointsDialogView, type GrantPointsDialogViewProps } from "./GrantP
 const noop = () => {};
 const base: GrantPointsDialogViewProps = {
   memberName: "Lan",
-  limits: { perGrantCap: 50, monthlyBudget: 300, used: 50, remaining: 250 },
+  limits: { perGrantCap: 50, weeklyBudget: 300, used: 50, remaining: 250 },
   amount: "",
   reason: "Thanks!!",
   submitting: false,
@@ -25,16 +25,16 @@ describe("GrantPointsDialogView", () => {
     const html = render();
     expect(html).toContain("Grant cookies");
     expect(html).toContain("Lan");
-    expect(html).toContain("Remaining this month: 250 of 300 cookies. Up to 50 cookies per grant.");
+    expect(html).toContain("Remaining this week: 250 of 300 cookies. Up to 50 cookies per grant.");
     expect(html).toContain('id="sum"');
     expect(html).toContain('aria-describedby="sum"');
   });
 
   it("shows the Admin summary", () => {
     const html = render({
-      limits: { perGrantCap: 500, monthlyBudget: null, used: null, remaining: null },
+      limits: { perGrantCap: 500, weeklyBudget: null, used: null, remaining: null },
     });
-    expect(html).toContain("Up to 500 cookies per grant. No monthly limit.");
+    expect(html).toContain("Up to 500 cookies per grant. No weekly limit.");
     expect(html).not.toContain("cookie.png");
   });
 
@@ -44,10 +44,10 @@ describe("GrantPointsDialogView", () => {
     expect(submit(render({ limits: null }))).toContain("disabled");
     expect(render({ limits: null })).toContain("Loading your limits");
     const none = render({
-      limits: { perGrantCap: 50, monthlyBudget: 300, used: 300, remaining: 0 },
+      limits: { perGrantCap: 50, weeklyBudget: 300, used: 300, remaining: 0 },
     });
     expect(submit(none)).toContain("disabled");
-    expect(none).toContain("No monthly budget left.");
+    expect(none).toContain("No weekly budget left.");
     expect(submit(render())).not.toContain("disabled");
   });
 

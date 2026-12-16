@@ -182,7 +182,7 @@ export type ApiErrorBody = {
     room?: string;
     cells?: string[];
     /** grant_limit / kudos_budget / kudos_pair_limit: which limit refused, its cap and the remaining budget (null = no budget). */
-    limit?: "per_grant" | "monthly";
+    limit?: "per_grant" | "weekly" | "monthly";
     cap?: number;
     remaining?: number | null;
     /** invalid_mission: the mission field that failed validation. */

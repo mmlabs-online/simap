@@ -8,7 +8,7 @@ import { POINTS_OFF, POINTS_NOT_FOUND, readHistoryEntry } from "@/server/points/
 import type { PointsNotFound, PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
 import { checkGrantLimit, remainingBudget } from "@/lib/points/limits";
-import { earnMonthUtc7 } from "@/lib/points/month";
+import { weekEarnMonthsUtc7, weekWindowUtc7 } from "@/lib/points/week";
 import type { PointsHistoryItem } from "@/lib/points/history";
 import { pointsGranted } from "@/lib/notifications/build";
 import type { GrantInput } from "@/lib/validate/points";
@@ -18,24 +18,26 @@ type GrantTier = "manager" | "admin";
 
 export type GrantLimits = {
   perGrantCap: number;
+  weeklyBudget: number | null;
+  /** Deprecated alias of `weeklyBudget` for tabs loaded before D209. */
   monthlyBudget: number | null;
   used: number | null;
   remaining: number | null;
 };
 
-/** The grantor's grant and mission rows in one earn month (PTS-03, OQ-136); a reversal never changes it (no refund). */
-export async function usedInMonth(
-  db: Db,
-  scope: OrgScope,
-  sub: string,
-  now: Date,
-): Promise<number> {
+/**
+ * The grantor's grant and mission rows in the UTC+7 ISO week (PTS-03, OQ-136, D209); a reversal never changes it (no
+ * refund). The earn months are an index prefilter; the sum is clamped to the integer ceiling.
+ */
+export async function usedInWeek(db: Db, scope: OrgScope, sub: string, now: Date): Promise<number> {
+  const w = weekWindowUtc7(now);
   const r = await orgQuery(
     db,
     scope,
-    `select coalesce(sum(amount), 0)::int as used from points_ledger
-     where org_id = $1 and actor = $2 and source in ('grant', 'mission') and earn_month = $3::date`,
-    [sub, earnMonthUtc7(now)],
+    `select least(coalesce(sum(amount), 0), 2147483647)::int as used from points_ledger
+     where org_id = $1 and actor = $2 and source in ('grant', 'mission')
+       and earn_month = any($3::date[]) and created_at >= $4::timestamptz and created_at < $5::timestamptz`,
+    [sub, weekEarnMonthsUtc7(now), w.from, w.to],
   );
   return r.rows[0].used;
 }
@@ -54,7 +56,7 @@ export async function lockGrantor(db: Db, scope: OrgScope, sub: string): Promise
   );
 }
 
-/** PTS-05: the caps and the Manager's remaining monthly budget for the grant dialog. Admin has no budget. */
+/** PTS-05: the caps and the Manager's remaining weekly budget for the grant dialog. Admin has no budget. */
 export async function readGrantLimits(
   db: Db,
   scope: OrgScope,
@@ -67,17 +69,24 @@ export async function readGrantLimits(
   if (tier === "admin") {
     return {
       ok: true,
-      value: { perGrantCap: s.adminGrantCap, monthlyBudget: null, used: null, remaining: null },
+      value: {
+        perGrantCap: s.adminGrantCap,
+        weeklyBudget: null,
+        monthlyBudget: null,
+        used: null,
+        remaining: null,
+      },
     };
   }
-  const used = await usedInMonth(db, scope, sub, now);
+  const used = await usedInWeek(db, scope, sub, now);
   return {
     ok: true,
     value: {
       perGrantCap: s.managerGrantCap,
-      monthlyBudget: s.managerMonthlyBudget,
+      weeklyBudget: s.managerWeeklyBudget,
+      monthlyBudget: s.managerWeeklyBudget,
       used,
-      remaining: remainingBudget(s.managerMonthlyBudget, used),
+      remaining: remainingBudget(s.managerWeeklyBudget, used),
     },
   };
 }
@@ -92,7 +101,7 @@ export type GrantResult =
       ok: false;
       status: 422;
       code: "grant_limit";
-      limit: "per_grant" | "monthly";
+      limit: "per_grant" | "weekly";
       cap: number;
       remaining: number | null;
     };
@@ -144,12 +153,12 @@ export async function grantPoints(
     ) {
       return { ok: false, status: 422, code: "member_not_assignable" };
     }
-    const usedThisMonth = ctx.tier === "admin" ? 0 : await usedInMonth(c, scope, ctx.sub, now);
+    const usedThisWeek = ctx.tier === "admin" ? 0 : await usedInWeek(c, scope, ctx.sub, now);
     const limit = checkGrantLimit({
       tier: ctx.tier,
       amount: input.amount,
       settings,
-      usedThisMonth,
+      usedThisWeek,
     });
     if (!limit.ok) {
       return {

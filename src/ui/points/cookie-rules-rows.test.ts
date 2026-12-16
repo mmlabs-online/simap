@@ -91,10 +91,10 @@ describe("buildCookieRules", () => {
   it("Send a cookie limits: singular/plural", () => {
     const one = row(build({ kudosWeeklyBudget: 1, kudosPairLimit: 1 }), "kudos").details;
     expect(one[0]).toContain("1 time per week");
-    expect(one[1]).toContain("1 send per month");
+    expect(one[1]).toContain("1 send per week");
     const many = row(build({ kudosWeeklyBudget: 3, kudosPairLimit: 2 }), "kudos").details;
     expect(many[0]).toContain("3 times per week");
-    expect(many[1]).toContain("2 sends per month");
+    expect(many[1]).toContain("2 sends per week");
   });
 
   it("missions count", () => {
@@ -170,7 +170,7 @@ describe("buildCookieRules", () => {
       ...POINTS_DEFAULTS,
       enabled: true,
       managerGrantCap: 777,
-      managerMonthlyBudget: 778,
+      managerWeeklyBudget: 778,
       adminGrantCap: 779,
     } satisfies PointsSettings;
     const s = readPublicSettings(leaky) as PointsPublicSettings;

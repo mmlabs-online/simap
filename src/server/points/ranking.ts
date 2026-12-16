@@ -20,7 +20,7 @@ type Row = { id: string; display_name: string; pixel_look_v2: unknown; earned: n
 
 /** The ranking query (exported so the EXPLAIN test runs the same text). */
 export const RANKING_SQL = `with e as (
-       select member_id, sum(amount)::int as earned from points_ledger
+       select member_id, least(sum(amount), 2147483647)::int as earned from points_ledger
         where org_id = $1 and source not in (${NOT_EARNED_SQL}) and earn_month = $2::date
         group by member_id having sum(amount) > 0)
      select m.id, m.display_name, m.pixel_look_v2, e.earned

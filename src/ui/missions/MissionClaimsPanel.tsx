@@ -255,12 +255,12 @@ export function MissionClaimsPanel({
   const total = totalPoints(reward, selected.size);
   const remaining = limits?.remaining ?? null;
   const budget =
-    dialog === "approve" && limits !== null && limits.monthlyBudget !== null
-      ? missionsCopy.decide.budget(remaining ?? 0, limits.monthlyBudget)
+    dialog === "approve" && limits !== null && limits.weeklyBudget !== null
+      ? missionsCopy.decide.budget(remaining ?? 0, limits.weeklyBudget)
       : null;
   const overBudget =
     dialog === "approve" &&
-    limits?.monthlyBudget != null &&
+    limits?.weeklyBudget != null &&
     reward * selected.size > (remaining ?? 0);
 
   return (

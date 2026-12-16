@@ -188,3 +188,14 @@ describe("MusicPanelView", () => {
     expect(none).not.toContain(copy.skip);
   });
 });
+
+describe("MusicPanelView dialog width", () => {
+  it("dialog is wider than max-w-md on wide viewports and stays full width on phones", () => {
+    const cls = render()
+      .match(/<dialog[^>]*class="([^"]*)"/)![1]!
+      .split(/\s+/);
+    expect(cls.some((c) => /^lg:max-w-/.test(c))).toBe(true);
+    expect(cls).toContain("w-[calc(100%_-_2*var(--space-5))]");
+    expect(cls).toContain("max-w-md");
+  });
+});

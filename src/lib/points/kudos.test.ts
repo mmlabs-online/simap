@@ -21,17 +21,13 @@ describe("kudosWindowsUtc7", () => {
     expect(w("2026-12-09T10:00:00Z").resetsAt).toBe("2026-12-13T17:00:00.000Z");
     expect(w("2026-12-13T17:00:00Z").resetsAt).toBe("2026-12-20T17:00:00.000Z");
   });
-  it("the pair window is the UTC+7 calendar month", () => {
+  it("pair window equals the UTC+7 week (pairFrom = Monday 00:00, pairTo = resetsAt)", () => {
     const m = w("2026-12-09T10:00:00Z");
-    expect(m.pairFrom).toBe("2026-11-30T17:00:00.000Z");
-    expect(m.pairTo).toBe("2026-12-31T17:00:00.000Z");
-    expect(w("2026-11-30T17:00:00Z").pairFrom).toBe("2026-11-30T17:00:00.000Z");
-    expect(w("2026-11-30T16:59:59Z").pairTo).toBe("2026-11-30T17:00:00.000Z");
-  });
-  it("December rolls over to January", () => {
-    const m = w("2026-12-31T17:00:00Z");
-    expect(m.pairFrom).toBe("2026-12-31T17:00:00.000Z");
-    expect(m.pairTo).toBe("2027-01-31T17:00:00.000Z");
+    expect(m.pairFrom).toBe("2026-12-06T17:00:00.000Z");
+    expect(m.pairTo).toBe("2026-12-13T17:00:00.000Z");
+    expect(m.pairTo).toBe(m.resetsAt);
+    expect(w("2026-12-13T16:59:59Z").pairFrom).toBe("2026-12-06T17:00:00.000Z");
+    expect(w("2026-12-13T17:00:00Z").pairFrom).toBe("2026-12-13T17:00:00.000Z");
   });
   it("throws on an invalid Date", () => {
     expect(() => kudosWindowsUtc7(new Date("x"))).toThrow(RangeError);

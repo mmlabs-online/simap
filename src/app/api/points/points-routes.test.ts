@@ -104,7 +104,7 @@ describe("points routes", () => {
       kudosWeeklyBudget: 3,
       kudosPairLimit: 2,
       managerGrantCap: 50,
-      managerMonthlyBudget: 300,
+      managerWeeklyBudget: 300,
       adminGrantCap: 500,
       musicUploadPrice: 1,
       musicQueuePrice: 1,
@@ -203,19 +203,34 @@ describe("points routes", () => {
       ok: false,
       status: 422,
       code: "grant_limit",
-      limit: "monthly",
+      limit: "weekly",
       cap: 300,
       remaining: 10,
     });
     const r = await GRANT(req("/api/points/grants", body), ctx);
     expect(r.status).toBe(422);
     expect(await r.json()).toEqual({
-      error: { code: "grant_limit", limit: "monthly", cap: 300, remaining: 10 },
+      error: { code: "grant_limit", limit: "weekly", cap: 300, remaining: 10 },
     });
     vi.mocked(grantPoints).mockResolvedValueOnce({ ok: false, status: 422, code: "self_grant" });
     const s = await GRANT(req("/api/points/grants", body), ctx);
     expect([s.status, await s.json()]).toEqual([422, { error: { code: "self_grant" } }]);
     vi.mocked(grantPoints).mockResolvedValueOnce({ ok: false, status: 404, code: "not_found" });
     expect((await GRANT(req("/api/points/grants", body), ctx)).status).toBe(404);
+  });
+
+  it("limits body carries weeklyBudget and the deprecated monthlyBudget alias", async () => {
+    fakeAuth([MANAGER]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const value = {
+      perGrantCap: 50,
+      weeklyBudget: 300,
+      monthlyBudget: 300,
+      used: 5,
+      remaining: 295,
+    };
+    vi.mocked(readGrantLimits).mockResolvedValue({ ok: true, value });
+    const r = await LIMITS(req("/api/points/limits"), ctx);
+    expect([r.status, await r.json()]).toEqual([200, value]);
   });
 });
