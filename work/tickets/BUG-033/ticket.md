@@ -8,7 +8,7 @@
 | Priority | P1 |
 | Size | XS |
 | Areas | ui |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | production (unknown version, 2026-12-16) |
 | Introduced in | unknown (present in v0.4.5; the repo history before 2026-12-13 is squashed; the filled `bg-current` dot comes from D149 / BUG-018) |
 | Depends on | — |
