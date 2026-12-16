@@ -434,12 +434,26 @@ describe("lottery_draws guard (db)", () => {
     expect(rows[0]).toEqual({ carry_in: 500, seed_added: 1000 });
   });
 
-  it("open -> settled with the result columns is accepted; with number changed too it is refused", async () => {
+  it("open -> settled with the result columns (and a carry change) is accepted; with number, salt or commitment changed too it is refused", async () => {
     const o = await org();
     await upd(o.orgId, await draw(o.orgId, { drawNo: 1 }), settleSet);
+    await upd(
+      o.orgId,
+      await draw(o.orgId, { drawNo: 3 }),
+      `${settleSet}, carry_in = 5, seed_added = 7`,
+    );
     const id = await draw(o.orgId, { drawNo: 2 });
     await expectRefused(upd(o.orgId, id, `${settleSet}, number = 8`), "55000", G);
-    await expectRefused(upd(o.orgId, id, `${settleSet}, carry_in = 5`), "55000", G);
+    await expectRefused(
+      upd(o.orgId, id, `${settleSet}, salt = decode('00112233445566778899aabbccddeeff', 'hex')`),
+      "55000",
+      G,
+    );
+    await expectRefused(
+      upd(o.orgId, id, `${settleSet}, commitment = decode(repeat('ab', 32), 'hex')`),
+      "55000",
+      G,
+    );
   });
 
   it("a settled draw cannot change (result, carry, anything); settled -> open refused", async () => {

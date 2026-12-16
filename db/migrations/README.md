@@ -413,7 +413,8 @@ The app never migrates.
   that member's `lottery_ticket` row for `-price_paid` with `ref` = the ticket id). A guard on `lottery_draws` (55000
   `lottery_draws_append_only`) refuses delete, truncate and every update except `carry_in`/`seed_added` on a draw that
   stays open and open -> settled changing only the six result columns (status, jackpot, winning_ticket_count,
-  prize_per_ticket, remainder_out, settled_at). There is no ticket cap column: the fixed 500 tickets per member per draw is a
+  prize_per_ticket, remainder_out, settled_at) and, in the same statement, `carry_in`/`seed_added`; number, salt and
+  commitment never change. There is no ticket cap column: the fixed 500 tickets per member per draw is a
   buy-engine rule (SIM-217). `points_ledger_source_check` and `_sign_check` gain `lottery_ticket` (negative) and
   `lottery_prize` (positive); `points_ledger_before_insert()` refuses reversing either; `notifications_kind_check` gains
   `lottery_result` (entity type `points` unchanged). `map_items_seed` lists `kiosk.lottery` (name `kiosk lottery`, group

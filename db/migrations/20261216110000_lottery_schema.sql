@@ -141,8 +141,9 @@ create trigger lottery_tickets_no_truncate_trg before truncate on lottery_ticket
 
 -- 4b. Guard on draws: the commitment, number and salt are fixed from opening. Allowed updates: (a) a draw that stays
 --     open changes only carry_in and seed_added (SIM-215 refills the provisional carry of the selling draw);
---     (b) open -> settled changes only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out and
---     settled_at. A settled draw never changes; no delete or truncate. Same shape as the tickets guard.
+--     (b) open -> settled changes only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out,
+--     settled_at and, in the same statement, carry_in and seed_added (settlement fills the provisional carry).
+--     Number, salt and commitment stay fixed. A settled draw never changes; no delete or truncate. Same shape as the tickets guard.
 create function lottery_draws_guard() returns trigger language plpgsql as $$
 begin
   if tg_op = 'UPDATE' then
@@ -152,9 +153,9 @@ begin
     end if;
     if old.status = 'open' and new.status = 'settled'
        and (to_jsonb(new) - 'status' - 'jackpot' - 'winning_ticket_count' - 'prize_per_ticket' - 'remainder_out'
-            - 'settled_at')
+            - 'settled_at' - 'carry_in' - 'seed_added')
          = (to_jsonb(old) - 'status' - 'jackpot' - 'winning_ticket_count' - 'prize_per_ticket' - 'remainder_out'
-            - 'settled_at') then
+            - 'settled_at' - 'carry_in' - 'seed_added') then
       return new;
     end if;
   end if;

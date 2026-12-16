@@ -49,7 +49,7 @@ None. (The `scripts/schema-check.mjs` §33 truncate edit is inside a listed file
 
 ### Guard rules
 - Open -> open: only `carry_in`, `seed_added` (SIM-215 plan step 5 updates exactly `carry_in, seed_added` on the open draw).
-- Open -> settled: only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out, settled_at.
+- Open -> settled: only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out, settled_at, plus carry_in and seed_added in the same statement (rework 2); number, salt, commitment stay fixed.
 - Everything else (settled changes, settled -> open, delete, truncate) refused 55000.
 
 ### Behaviour changes in existing tests (consequences, not scope growth)
@@ -69,3 +69,10 @@ None (migration edited in place on request of the orchestrator).
 
 ### Scope self-check
 - Only the two audited items and the review nit.
+
+## Rework 2
+Fix: review round 2 blocker. The open -> settled clause of `lottery_draws_guard()` refused SIM-215's settle UPDATE, which also sets `carry_in` and `seed_added`.
+- db/migrations/20261216110000_lottery_schema.sql: open -> settled clause excludes `carry_in`, `seed_added` from both sides; comment updated (edited in place, unmerged).
+- db/migrations/README.md: bullet updated.
+- src/server/lottery/schema.db.test.ts, scripts/schema-check.mjs: settle with carry change accepted; settle with number, salt or commitment changed refused (55000).
+- Guard rules above updated.

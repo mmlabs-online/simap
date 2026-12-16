@@ -6050,9 +6050,26 @@ try {
           (await onDraw((id) => upd(id, settleSet))) === null,
       );
       check(
-        "45 draw guard: open -> settled with number or carry_in changed too refused (55000)",
+        "45 draw guard: open -> settled with carry_in and seed_added changed too accepted",
+        (await onDraw((id) => upd(id, `${settleSet}, carry_in = 5, seed_added = 7`))) === null,
+      );
+      check(
+        "45 draw guard: open -> settled with number, salt or commitment changed too refused (55000)",
         refused(await onDraw((id) => upd(id, `${settleSet}, number = 8`)), "55000", G) &&
-          refused(await onDraw((id) => upd(id, `${settleSet}, carry_in = 5`)), "55000", G),
+          refused(
+            await onDraw((id) =>
+              upd(id, `${settleSet}, salt = decode('00112233445566778899aabbccddeeff', 'hex')`),
+            ),
+            "55000",
+            G,
+          ) &&
+          refused(
+            await onDraw((id) =>
+              upd(id, `${settleSet}, commitment = decode(repeat('ab', 32), 'hex')`),
+            ),
+            "55000",
+            G,
+          ),
       );
       const onSettled = (/** @type {string} */ set) =>
         tx(async () => {
