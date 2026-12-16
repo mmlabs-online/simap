@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture, security |
@@ -12,7 +12,7 @@
 | Attempts | 3 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#482](https://github.com/mmlabs-online/simap/pull/482) |
 
 ## Goal
 Add the expand-only schema SiLoteri needs: per-org settings, draws, tickets, the two new ledger sources, the kiosk catalog item and the one-kiosk-per-org rule.
@@ -52,3 +52,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 - 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, db, api) amended for Ming's answers; implemented (migration 20261216110000_lottery_schema.sql, schema-check §45, db tests); review PASS r1, security 🟡×2 fixed in rework 1 (draws guard, ticket↔debit tie), rework 2 let settlement fill a provisional carry; review r3 PASS, security resolved. Checks green (test 9741, test:db 1316, schema:check 655 ok). → DONE; PR next (High, D19 by Ming 2026-12-16).
+
+### 2026-12-16 — batch 2026-12-16-2 — MERGED
+- PR [#482](https://github.com/mmlabs-online/simap/pull/482) squash-merged by the agent (high; D19, Ming 2026-12-16 "4. ok").
