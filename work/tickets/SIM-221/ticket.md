@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, api |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/488 |
+| PR | [#488](https://github.com/mmlabs-online/simap/pull/488) |
 
 ## Goal
 Ticket holders learn the result, winners get the cookie celebration, and the Cookies history and rules page explain SiLoteri.
@@ -51,3 +51,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - Done: celebration line for lottery_prize, own-history lottery labels, SiLoteri rules row; reviewer PASS attempt 1; security no 🔴.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-3).
 - Gotchas: security 🟡 — history.db.test.ts uses the same number for the draw and the ticket, so it cannot catch selecting d.number; recorded as follow-up.
+
+### 2026-12-16 — batch 2026-12-16-3 — MERGED
+- PR [#488](https://github.com/mmlabs-online/simap/pull/488) squash-merged by the agent (medium; Merge approved 2026-12-16, batch 2026-12-16-3).
