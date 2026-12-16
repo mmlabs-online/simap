@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-215 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T12:27Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,3 +49,4 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 - 2026-12-16 — claude — batch 2026-12-16-2: plan ready and amended for Ming's answers; waits for SIM-215 ([#484](https://github.com/mmlabs-online/simap/pull/484)) to merge (no merge approval yet). Claim released; resume with `/run-batch --resume`.
+- 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, api) amended for Ming's answers (500/member, no cap setting, 1-minute close, price_changed kept); implemented after SIM-215 merged (POST /api/lottery/tickets, near/buy/buy-plan/validator, lock order lottery→settle→member); review r1 REWORK (impl-log numbers, missing replay-after-close test), rework 1 (+ deflaked state.db test), review r2 PASS; security PASS (S1 rate limit → follow-up). Checks green (test 9832, test:db 1386, build). → DONE; PR next (Medium; merge needs Ming).
