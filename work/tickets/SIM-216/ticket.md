@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#485](https://github.com/mmlabs-online/simap/pull/485) |
 
 ## Goal
 Admins configure SiLoteri on a new Gaming sub-page of Configurations: switch, draw interval, ticket price, starting jackpot, ticket cap and winner names.
@@ -51,3 +51,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 - 2026-12-16 — claude — batch 2026-12-16-2: plan ready and amended for Ming's answers; waits for SIM-215 ([#484](https://github.com/mmlabs-online/simap/pull/484)) to merge (no merge approval yet). Claim released; resume with `/run-batch --resume`.
 - 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, ux) amended for Ming's answers (no cap field, 1-minute close); implemented after SIM-215 merged (GET/PUT /api/lottery/settings Admin-only, lock + no carried_jackpot write, audit on change, settle after commit; Configurations → Gaming page and nav entry); review PASS, security PASS (3 notes → follow-ups). Checks green (test 9852, test:db 1377, build). → DONE; PR next (Medium; merge needs Ming).
+
+### 2026-12-16 — batch 2026-12-16-2 — MERGED
+- PR [#485](https://github.com/mmlabs-online/simap/pull/485) squash-merged by Ming.
