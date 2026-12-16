@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { roomDetailHref } from "@/lib/nav";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { aiRunParam, roomDetailHref, roomEditorHref } from "@/lib/nav";
 import type { ArtImageEntry } from "@/lib/sprites/item-art";
 import type { MapView } from "@/lib/sprites/map-view";
 import { useList } from "../groups/useList";
@@ -17,6 +18,7 @@ import { resolveRoom } from "../seats/seat-view";
 import { createSeatsApi } from "../seats/seats-api";
 import { useRoomLayout } from "../seats/useRoomLayout";
 import { useSession } from "../session";
+import { useIsDesktop } from "../useIsDesktop";
 import { editorGate } from "./editor-page";
 import { EditorGateView } from "./EditorViews";
 import { LayoutEditor } from "./LayoutEditor";
@@ -24,24 +26,6 @@ import { createPlanImageApi } from "../plan-image/plan-image-api";
 import { createLayoutAiApi } from "./layout-ai-api";
 import { useAiSetting } from "./useAiSetting";
 import { useCatalogImages } from "./useCatalogImages";
-import { MEDIA } from "@/lib/breakpoints";
-
-const DESKTOP = MEDIA.lg;
-
-function subscribe(onChange: () => void) {
-  const mq = window.matchMedia(DESKTOP);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
-
-/** Null on the server and before hydration. */
-function useIsDesktop(): boolean | null {
-  return useSyncExternalStore<boolean | null>(
-    subscribe,
-    () => window.matchMedia(DESKTOP).matches,
-    () => null,
-  );
-}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -53,7 +37,17 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 /** Mounted for admins on a wide screen only, so nobody else fetches rooms or a layout. */
-function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: string }) {
+function AdminEditor({
+  roomCode,
+  backHref,
+  aiRunId,
+  onAiHandoverUsed,
+}: {
+  roomCode: string;
+  backHref: string;
+  aiRunId: string | null;
+  onAiHandoverUsed: () => void;
+}) {
   const apiFetch = useApiFetch();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
@@ -100,6 +94,8 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
         catalogImages={catalogImages}
         onReload={() => map.reload()}
         onArtEntries={setEditorArt}
+        aiRunId={aiRunId}
+        onAiHandoverUsed={onAiHandoverUsed}
       />
     );
   }
@@ -116,6 +112,22 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
   );
 }
 
+/** The floor plan run handed over by "New room from floor plan" (`?ai=`), read once and removed from the URL. */
+function AdminEditorWithHandover({ roomCode, backHref }: { roomCode: string; backHref: string }) {
+  const router = useRouter();
+  const aiRunId = aiRunParam(useSearchParams().get("ai"));
+  return (
+    <AdminEditor
+      roomCode={roomCode}
+      backHref={backHref}
+      aiRunId={aiRunId}
+      onAiHandoverUsed={() => {
+        if (aiRunId) router.replace(roomEditorHref(roomCode), { scroll: false });
+      }}
+    />
+  );
+}
+
 /** `/rooms/<code>/edit`: the layout editor for admins; every other case shows a short state. */
 export function LayoutEditorPage({ roomCode }: { roomCode: string }) {
   const tier = useSession()?.tier;
@@ -125,7 +137,9 @@ export function LayoutEditorPage({ roomCode }: { roomCode: string }) {
   return (
     <Shell>
       {early === "loading" ? (
-        <AdminEditor roomCode={roomCode} backHref={backHref} />
+        <Suspense fallback={null}>
+          <AdminEditorWithHandover roomCode={roomCode} backHref={backHref} />
+        </Suspense>
       ) : (
         <EditorGateView gate={early as Exclude<typeof early, "ready">} backHref={backHref} />
       )}

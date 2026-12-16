@@ -9,6 +9,7 @@ import {
   AI_OPTION_CAP,
   aiDialogReducer,
   aiErrorFor,
+  fromPlanAfter,
   initialAiDialog,
   isBusy,
   needsReloadOnClose,
@@ -18,6 +19,7 @@ import {
   promptLength,
   reloadable,
   replaceNext,
+  showFromPlanNotice,
   sizeFieldError,
   triedForRequest,
   type AiDialogAction,
@@ -679,5 +681,58 @@ describe("floor plan image option (SIM-119.6e)", () => {
   it("close resets the image fields and keeps the prompt", () => {
     const s = run(open(img), { type: "close" });
     expect(s).toMatchObject({ open: false, image: null, useImage: false, prompt: AI_IMAGE_PROMPT });
+  });
+});
+
+describe("resume from a floor plan analysis (SIM-119.7c)", () => {
+  const room = { w: 12, h: 8, minW: 3, minH: 4, layoutVersion: 1 };
+  const resume: AiDialogAction = { type: "resume", runId: RUN, imageVersion: 1, room };
+  const resumed = () => run(initialAiDialog, resume);
+
+  it("opens at ready with runId, image, useImage, imageVersion, room and the default prompt", () => {
+    const s = resumed();
+    expect(s).toMatchObject({
+      open: true,
+      step: "ready",
+      runId: RUN,
+      image: { version: 1 },
+      useImage: true,
+      imageVersion: 1,
+      room,
+      prompt: AI_IMAGE_PROMPT,
+      applied: false,
+    });
+  });
+  it("is ignored while the dialog is open", () => {
+    const open = run(initialAiDialog, { type: "open" });
+    expect(aiDialogReducer(open, resume)).toBe(open);
+  });
+  it("draw is allowed from the resumed state", () => {
+    const s = run(resumed(), { type: "draw", token: 1 });
+    expect(s.step).toBe("drawing");
+    expect(run(s, { type: "drawOk", token: 1, option: option("one") }).step).toBe("result");
+  });
+  it("changePrompt goes to the prompt step with the image checked", () => {
+    const s = run(resumed(), { type: "changePrompt" });
+    expect(s).toMatchObject({ step: "prompt", runId: null, image: { version: 1 }, useImage: true });
+  });
+  it("fromPlanAfter: drafted once options exist; runId cleared on run_expired", () => {
+    const fp = { runId: RUN, drafted: false };
+    expect(fromPlanAfter(null, resumed())).toBeNull();
+    expect(fromPlanAfter(fp, resumed())).toEqual(fp);
+    expect(fromPlanAfter(fp, drawn(resumed()))).toEqual({ runId: RUN, drafted: true });
+    const expired = run(
+      resumed(),
+      { type: "draw", token: 1 },
+      { type: "failed", token: 1, error: { key: "run_expired" } },
+    );
+    expect(fromPlanAfter(fp, expired)).toEqual({ runId: null, drafted: false });
+  });
+  it("showFromPlanNotice only when not drafted and the dialog is closed", () => {
+    const fp = { runId: RUN, drafted: false };
+    expect(showFromPlanNotice(fp, initialAiDialog)).toBe(true);
+    expect(showFromPlanNotice(fp, resumed())).toBe(false);
+    expect(showFromPlanNotice({ ...fp, drafted: true }, initialAiDialog)).toBe(false);
+    expect(showFromPlanNotice(null, initialAiDialog)).toBe(false);
   });
 });

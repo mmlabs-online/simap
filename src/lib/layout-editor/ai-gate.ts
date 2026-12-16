@@ -17,6 +17,11 @@ export type AiSettingState =
   | { status: "error" }
   | { status: "ready"; view: AiSettingView };
 
+/** The org's AI setting is loaded, set up and usable (the Rooms "New room from floor plan" gate). */
+export function aiSettingWorking(setting: AiSettingState): boolean {
+  return setting.status === "ready" && setting.view.configured && !setting.view.needs_reentry;
+}
+
 export type AiDisabledReason =
   | "read_only"
   | "checking"

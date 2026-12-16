@@ -7,7 +7,9 @@ import {
   isGroupActive,
   navItemsFor,
   roomDetailHref,
+  roomEditorAiHref,
   roomEditorHref,
+  aiRunParam,
   ANNOUNCEMENTS_PATH,
   MUSIC_PATH,
   POINTS_PATH,
@@ -226,6 +228,20 @@ describe("roomEditorHref", () => {
     expect(roomEditorHref("A 1")).toBe("/rooms/A%201/edit");
     expect(roomEditorHref("Phòng")).toBe(`/rooms/${encodeURIComponent("Phòng")}/edit`);
     expect(roomEditorHref("Phòng")).not.toContain("ò");
+  });
+});
+
+describe("roomEditorAiHref and aiRunParam", () => {
+  const RUN = "11111111-1111-4111-8111-111111111111";
+  it("roomEditorAiHref encodes the code and appends ?ai=", () => {
+    expect(roomEditorAiHref("A 1", RUN)).toBe(`/rooms/A%201/edit?ai=${RUN}`);
+  });
+  it("aiRunParam accepts only canonical UUIDs", () => {
+    expect(aiRunParam(RUN)).toBe(RUN);
+    expect(aiRunParam("AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA")).toBeNull();
+    expect(aiRunParam("not-a-uuid")).toBeNull();
+    expect(aiRunParam("")).toBeNull();
+    expect(aiRunParam(null)).toBeNull();
   });
 });
 

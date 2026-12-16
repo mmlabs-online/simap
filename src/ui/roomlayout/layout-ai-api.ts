@@ -26,7 +26,7 @@ const isDim = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 1;
 
 /** Safe defaults for anything the error body does not hold; model text goes through `plainText`. */
-async function readErrorBody(res: Response): Promise<{ ok: false } & AiFailure> {
+export async function readErrorBody(res: Response): Promise<{ ok: false } & AiFailure> {
   let e: Record<string, unknown>;
   try {
     const body = (await res.json()) as { error?: unknown } | null;
@@ -40,8 +40,43 @@ async function readErrorBody(res: Response): Promise<{ ok: false } & AiFailure> 
   return fail(e.code, {
     ...(typeof e.reason === "string" ? { reason: plainText(e.reason) } : {}),
     ...(typeof e.runId === "string" ? { runId: e.runId } : {}),
+    ...(typeof e.field === "string" ? { field: e.field } : {}),
     ...(min && isDim(min.w) && isDim(min.h) ? { min: { w: min.w, h: min.h } } : {}),
   });
+}
+
+/** One JSON call through the bearer `apiFetch`: a result, never a throw. `signal` (the caller's abort) joins the wait timeout. */
+export async function aiCall<T>(
+  fetcher: ApiFetch,
+  path: string,
+  method: "POST" | "PUT",
+  body: unknown,
+  waitMs: number,
+  signal: AbortSignal | undefined,
+  read: (raw: unknown) => T | null,
+  unreadable: "bad_response" | "size_unknown",
+): Promise<LayoutAiResult<T>> {
+  const timeout = AbortSignal.timeout(waitMs);
+  let res: Response;
+  try {
+    res = await fetcher(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (e) {
+    if (e instanceof ApiAccessError) return fail(e.code);
+    if (signal?.aborted) return fail("aborted");
+    return fail(timeout.aborted ? "timeout" : "network");
+  }
+  if (!res.ok) return readErrorBody(res);
+  try {
+    const value = read(await res.json());
+    return value === null ? fail(unreadable) : { ok: true, value };
+  } catch {
+    return fail(signal?.aborted ? "aborted" : timeout.aborted ? "timeout" : unreadable);
+  }
 }
 
 /** The three AI layout calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
@@ -52,37 +87,15 @@ export function createLayoutAiApi(
     generate: AI_GENERATE_WAIT_MS,
   },
 ) {
-  async function call<T>(
-    path: string,
+  const call = <T>(
+    p: string,
     method: "POST" | "PUT",
     body: unknown,
     waitMs: number,
     signal: AbortSignal | undefined,
     read: (raw: unknown) => T | null,
     unreadable: "bad_response" | "size_unknown",
-  ): Promise<LayoutAiResult<T>> {
-    const timeout = AbortSignal.timeout(waitMs);
-    let res: Response;
-    try {
-      res = await fetcher(path, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      });
-    } catch (e) {
-      if (e instanceof ApiAccessError) return fail(e.code);
-      if (signal?.aborted) return fail("aborted");
-      return fail(timeout.aborted ? "timeout" : "network");
-    }
-    if (!res.ok) return readErrorBody(res);
-    try {
-      const value = read(await res.json());
-      return value === null ? fail(unreadable) : { ok: true, value };
-    } catch {
-      return fail(signal?.aborted ? "aborted" : timeout.aborted ? "timeout" : unreadable);
-    }
-  }
+  ) => aiCall(fetcher, p, method, body, waitMs, signal, read, unreadable);
 
   const path = (roomId: string, tail: string) =>
     `/api/rooms/${encodeURIComponent(roomId)}/layout/ai/${tail}`;

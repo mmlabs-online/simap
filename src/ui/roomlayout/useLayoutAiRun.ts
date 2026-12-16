@@ -8,6 +8,7 @@ import {
   type AiDialogState,
 } from "@/lib/layout-editor/ai-dialog";
 import type { EditorAction, EditorState } from "@/lib/layout-editor/editor-state";
+import { AI_MIN_GRID } from "@/lib/layout-ai/size-fit";
 import {
   newAiRunLock,
   runClose,
@@ -88,6 +89,24 @@ export function useLayoutAiRun(i: {
             ? { version: propsRef.current.planImage.version }
             : null,
         }),
+      /** Continue at step 2 with a floor plan analysis made before the room existed (SIM-119.7c). */
+      resume: (runId: string) => {
+        const { planImage } = propsRef.current;
+        const e = editorRef.current;
+        if (!planImage) return;
+        dispatch({
+          type: "resume",
+          runId,
+          imageVersion: planImage.version,
+          room: {
+            w: e.baseline.w,
+            h: e.baseline.h,
+            minW: AI_MIN_GRID.w,
+            minH: AI_MIN_GRID.h,
+            layoutVersion: e.baseVersion,
+          },
+        });
+      },
       toggleImage: () => dispatch({ type: "toggleImage" }),
       close: (opts?: { reload?: boolean }) => runClose(deps(), opts),
       stop: () => runStop(deps()),

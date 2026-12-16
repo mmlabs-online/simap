@@ -1,6 +1,7 @@
 import type { RoomDto } from "@/lib/rooms/types";
 import { apiErrorMessage } from "../copy/api";
 import { importCopy } from "../copy/import";
+import { planRoomCopy } from "../copy/plan-room";
 import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
@@ -15,6 +16,8 @@ export type RoomsViewProps = {
   canManage: boolean;
   onRetry: () => void;
   onNew: () => void;
+  /** "New room from floor plan" (LAY-08 phase 3): the button shows only when this is passed. */
+  onNewFromPlan?: () => void;
   onEdit: (room: RoomDto) => void;
   onDelete: (room: RoomDto) => void;
   onDisable: (room: RoomDto) => void;
@@ -39,6 +42,7 @@ export function RoomsView({
   canManage,
   onRetry,
   onNew,
+  onNewFromPlan,
   onEdit,
   onDelete,
   onDisable,
@@ -52,18 +56,23 @@ export function RoomsView({
     <div className="page-content flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-display text-text-primary">{shellCopy.pages.rooms.title}</h1>
-        <div className="flex items-center gap-2">
-          {onImport && (
-            <Button variant="tonal" icon="upload" onClick={onImport}>
-              {importCopy.entry}
-            </Button>
-          )}
-          {canManage && (
+        {canManage && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {onImport && (
+              <Button variant="tonal" icon="upload" onClick={onImport}>
+                {importCopy.entry}
+              </Button>
+            )}
+            {onNewFromPlan && (
+              <Button variant="tonal" icon="auto_awesome" onClick={onNewFromPlan}>
+                {planRoomCopy.button}
+              </Button>
+            )}
             <Button icon="add" onClick={onNew}>
               {roomsCopy.newRoom}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {notice && (

@@ -52,6 +52,8 @@ export type AiFailure = {
   code: string;
   reason?: string;
   runId?: string;
+  /** The offending body field of a 400 `invalid_request` (floor plan create). */
+  field?: string;
   min?: { w: number; h: number };
 };
 
@@ -124,6 +126,12 @@ export const initialAiDialog: AiDialogState = {
 
 export type AiDialogAction =
   | { type: "open"; image?: { version: number } | null }
+  | {
+      type: "resume";
+      runId: string;
+      imageVersion: number;
+      room: { w: number; h: number; minW: number; minH: number; layoutVersion: number };
+    }
   | { type: "toggleImage" }
   | { type: "setImage"; image: { version: number } | null }
   | { type: "close" }
@@ -282,6 +290,20 @@ export function aiDialogReducer(s: AiDialogState, a: AiDialogAction): AiDialogSt
       const prompt = image && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
       return { ...initialAiDialog, prompt, image, useImage: image !== null, open: true };
     }
+    case "resume":
+      // A floor plan suggest run made before the room existed (SIM-119.7c): continue at step 2, the size is saved.
+      if (s.open) return s;
+      return {
+        ...initialAiDialog,
+        open: true,
+        step: "ready",
+        prompt: AI_IMAGE_PROMPT,
+        image: { version: a.imageVersion },
+        useImage: true,
+        imageVersion: a.imageVersion,
+        runId: a.runId,
+        room: { ...a.room },
+      };
     case "toggleImage": {
       if (s.step !== "prompt" || !s.image) return s;
       const useImage = !s.useImage;
@@ -439,3 +461,18 @@ export function planDraftApply(i: {
     },
   };
 }
+
+/** The editor opened from a new room's floor plan analysis (SIM-119.7c): the run to retry and whether a draft came. */
+export type FromPlan = { runId: string | null; drafted: boolean };
+
+/** Next `FromPlan` after the dialog state changed: drafted once an option exists; the run is dropped once it expired. */
+export function fromPlanAfter(prev: FromPlan | null, s: AiDialogState): FromPlan | null {
+  if (prev === null) return null;
+  const runId = s.error?.key === "run_expired" ? null : prev.runId;
+  const drafted = prev.drafted || s.options.length > 0;
+  return runId === prev.runId && drafted === prev.drafted ? prev : { runId, drafted };
+}
+
+/** "Room created. The layout was not generated." shows while no draft came and the dialog is closed. */
+export const showFromPlanNotice = (fp: FromPlan | null, s: AiDialogState): boolean =>
+  fp !== null && !fp.drafted && !s.open;
