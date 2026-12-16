@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -42,6 +42,8 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - Manual: buy as two members; mobile.
 
 ## Notes / answers from Ming
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-3). Merge approved (2026-12-16, batch 2026-12-16-3).
+- 2026-12-16 Split approved: My Portal → Cookies card moved to SIM-219.2.
 - 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
 
 ## Handoff
