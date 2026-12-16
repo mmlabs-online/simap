@@ -36,3 +36,33 @@ Spec note: the "Configurations -> Cookies" text lives in PTS-02 (spec section 8 
 ### Scope self-check
 - Could the diff be smaller? No: TypeScript forces every `managerMonthlyBudget` reference to change together; about half the diff is tests, fixtures and spec text.
 - Diff size: see `git diff --shortstat` (about +600 / -270 tracked lines plus 3 new files). Not committed, as instructed.
+
+## Attempt 2 (REWORK: security-review finding 1, overflow of points sums)
+
+### Choice
+Clamp in SQL (same approach as `usedInWeek`), not bigint + JS parse: the DTOs, `MemberBalance` and the ranking sort stay `number`, with no string parsing and no client change. `sum(integer)` is already `bigint` in Postgres, so it cannot overflow itself; only the `::int` cast raised 22003. D208 (no max on caps) is kept.
+
+### Files touched
+- `src/server/points/balance.ts`: the three sums use `greatest(least(coalesce(sum, 0), 2147483647), -2147483648)::int` (helper `clampInt`). Required because spend/earned reads raised 22003. Lower clamp covers a hugely negative spend.
+- `src/server/points/ranking.ts`: `least(sum(amount), 2147483647)::int as earned` (the `having sum(amount) > 0` stays bigint, so only positives are ranked). Required because the ranking read raised 22003 for the whole org.
+- `src/server/points/ranking.db.test.ts`: new test (below).
+- Grep of `src/` for other `sum(` over `points_ledger`: only `grants.ts` (already clamped); the other `sum(` hits are `size_bytes` (bigint/text).
+
+### Tests added
+- `ranking.db.test.ts > a 2147483647 grant plus another earned row: balance and ranking reads still succeed (clamped)`. Written first and run before the fix: FAILED with `error: integer out of range` in `readMemberBalance`. After the fix it passes (balance 2147483647, ranking lists A with 2147483647 then B).
+
+### Check results (local Postgres 16, throwaway database, dropped and cluster stopped afterwards)
+- `pnpm test:db src/server/points/*.db.test.ts`: Test Files 12 passed (12), Tests 194 passed (194)
+- `pnpm format:check`: All matched files use the correct format.
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: 2293 files, no violations
+- `pnpm test`: Test Files 902 passed | 1 skipped (903); Tests 9407 passed | 7 skipped (9414)
+
+### Out-of-plan files
+None beyond the three above (all under the ticket's points area).
+
+### Follow-ups
+- A displayed clamped value (2147483647) is not the true sum; acceptable as an edge case, noted only.
+
+### Scope self-check
+Only finding 1 fixed; about 6 lines of source plus one test. Not committed.
