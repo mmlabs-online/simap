@@ -16,6 +16,8 @@ export type PointsTabViewProps = {
   history: HistoryListProps;
   /** The cross-org total (PTS-08), rendered below the card. */
   crossOrg?: ReactNode;
+  /** The read-only SiLoteri card (GAM-05), rendered after the shortcut cards. */
+  lottery?: ReactNode;
   /** The Thanks the caller sent (PTS-07), rendered after the History card. */
   sent?: ReactNode;
 };
@@ -44,6 +46,7 @@ export function PointsTabView(p: PointsTabViewProps) {
       )}
       {p.crossOrg}
       <CookieShortcutCards />
+      {p.lottery}
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-subtitle text-text-primary">
           {pointsCopy.history.title} {pointsCopy.history.zone}
