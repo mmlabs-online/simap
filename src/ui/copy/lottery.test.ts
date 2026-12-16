@@ -26,3 +26,19 @@ describe("lotteryCopy.kiosk.prize", () => {
     expect(lotteryCopy.kiosk.prize(1234)).toBe("+1,234 cookies!");
   });
 });
+
+describe("lotteryCopy.buy.success", () => {
+  it("lists up to 10 numbers, else the count", () => {
+    expect(lotteryCopy.buy.success(["042", "117"], 10)).toBe("Bought 042, 117 for 10 cookies.");
+    const ten = Array.from({ length: 10 }, (_, i) => String(i).padStart(3, "0"));
+    expect(lotteryCopy.buy.success(ten, 50)).toContain("000, 001");
+    expect(lotteryCopy.buy.success([...ten, "010"], 55)).toBe("Bought 11 tickets for 55 cookies.");
+  });
+});
+
+describe("lotteryCopy.sheet.yourNumber", () => {
+  it("uses 'blank' for unset digits", () => {
+    expect(lotteryCopy.sheet.yourNumber([0, 4, null])).toBe("Your number: 0 4 blank");
+    expect(lotteryCopy.sheet.yourNumber([null, null, null])).toBe("Your number: blank blank blank");
+  });
+});

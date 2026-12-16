@@ -204,6 +204,20 @@ describe("RoomMap kiosk", () => {
     expect(withKiosk).toContain("data-map-kiosk");
     expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-kiosk");
   });
+
+  it("kiosk.buy passes through to data-map-kiosk-buy; absent without it", () => {
+    loaded.on = true;
+    const kiosk = { onOpen: () => {} };
+    const without = renderToStaticMarkup(<RoomMap {...base} presenceView={{ ...view, kiosk }} />);
+    const withBuy = renderToStaticMarkup(
+      <RoomMap
+        {...base}
+        presenceView={{ ...view, kiosk: { ...kiosk, buy: { onBuy: () => {}, lifted: false } } }}
+      />,
+    );
+    expect(without).not.toContain("data-map-kiosk-buy");
+    expect(withBuy).toContain("data-map-kiosk-buy");
+  });
 });
 
 describe("RoomMap kiosk display", () => {

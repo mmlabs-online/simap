@@ -3,13 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DrawPhase } from "@/lib/lottery/panel";
 import {
+  EMPTY_PICK,
+  addToSlip,
   buyBlock,
   draftIssues,
   draftNumbers,
+  pickFromNumber,
+  pickNumber,
   randomFree,
-  sanitizeDigits,
+  setDigit as setDigitOf,
   type BuyBlock,
+  type Digit,
   type DraftIssue,
+  type Pick,
 } from "@/lib/lottery/picker";
 import type { NextDrawDto, UnsettledDrawDto } from "@/lib/lottery/types";
 import { lotteryCopy } from "../copy/lottery";
@@ -21,7 +27,14 @@ import { settleBuy, type BuyMessage } from "./lottery-buy-flow";
 const randomUint16 = () => crypto.getRandomValues(new Uint16Array(1))[0]!;
 
 export type LotteryBuy = {
-  rows: string[];
+  /** The ticket being built (hundreds, tens, units). */
+  pick: Pick;
+  /** The tickets of this purchase. */
+  slip: string[];
+  /** Why the last Add was refused; null otherwise. */
+  addIssue: "held" | "duplicate" | null;
+  /** The numbers just bought (success view); null while picking. */
+  bought: string[] | null;
   issues: (DraftIssue | null)[];
   block: BuyBlock | null;
   remaining: number;
@@ -29,15 +42,18 @@ export type LotteryBuy = {
   balance: number | null;
   busy: boolean;
   message: BuyMessage | null;
-  setRow: (index: number, raw: string) => void;
-  addRow: () => void;
-  removeRow: (index: number) => void;
+  setDigit: (pos: 0 | 1 | 2, d: Digit) => void;
+  /** Fills the pick with a number not held or on the slip. */
   random: () => void;
+  /** Moves the complete pick onto the slip. */
+  add: () => void;
+  remove: (index: number) => void;
+  clearBought: () => void;
   submit: () => void;
 };
 
 /**
- * The Buy area state (GAM-03, GAM-05): number rows, the request id (D168), the own balance and the submit. The
+ * The Buy sheet state (GAM-03, GAM-05): the pick and the slip, the request id (D168), the own balance and the submit. The
  * target draw is the one on sale, or the next one after `draw_closed` until the next state read replaces it.
  */
 export function useLotteryBuy(o: {
@@ -49,7 +65,10 @@ export function useLotteryBuy(o: {
   refresh: () => void;
 }): LotteryBuy {
   const { lotteryApi, pointsApi, selling, refresh } = o;
-  const [rows, setRows] = useState<string[]>([""]);
+  const [pick, setPick] = useState<Pick>(EMPTY_PICK);
+  const [slip, setSlip] = useState<string[]>([]);
+  const [addIssue, setAddIssue] = useState<"held" | "duplicate" | null>(null);
+  const [bought, setBought] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<BuyMessage | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -77,17 +96,12 @@ export function useLotteryBuy(o: {
   const price = override ? override.ticketPrice : selling.ticketPrice;
   const targetId = override ? override.id : selling.id;
   const phase: DrawPhase = override ? "selling" : o.phase;
-  const issues = draftIssues(rows, held);
-  const block = buyBlock({ rows, held, remaining, price, balance, phase });
-
-  const edit = (fn: (r: string[]) => string[]) => {
-    setMessage(null);
-    setRows(fn);
-  };
+  const issues = draftIssues(slip, held);
+  const block = buyBlock({ rows: slip, held, remaining, price, balance, phase });
 
   const submit = () => {
     if (busy || block !== null) return;
-    const numbers = draftNumbers(rows);
+    const numbers = draftNumbers(slip);
     setBusy(true);
     setMessage(null);
     void lotteryApi
@@ -98,7 +112,10 @@ export function useLotteryBuy(o: {
         requestId.current = e.requestId;
         setBusy(false);
         setMessage(e.message);
-        if (e.clearDraft) setRows([""]);
+        if (e.clearDraft) {
+          setSlip([]);
+          setBought(e.bought);
+        }
         if (e.balance !== null) setBalance(e.balance);
         if (e.target) setOverride(e.target);
         if (e.readBalance) readBalance();
@@ -107,7 +124,10 @@ export function useLotteryBuy(o: {
   };
 
   return {
-    rows,
+    pick,
+    slip,
+    addIssue,
+    bought,
     issues,
     block,
     remaining,
@@ -115,19 +135,43 @@ export function useLotteryBuy(o: {
     balance,
     busy,
     message,
-    setRow: (index, raw) => edit((r) => r.map((v, i) => (i === index ? sanitizeDigits(raw) : v))),
-    addRow: () => edit((r) => [...r, ""]),
-    removeRow: (index) => edit((r) => (r.length > 1 ? r.filter((_, i) => i !== index) : r)),
+    setDigit: (pos, d) => {
+      setAddIssue(null);
+      setMessage(null);
+      setBought(null);
+      setPick((p) => setDigitOf(p, pos, d));
+    },
     random: () => {
-      const n = randomFree([...held, ...draftNumbers(rows)], randomUint16);
+      const n = randomFree([...held, ...slip], randomUint16);
+      setBought(null);
       if (n === null) {
         setMessage({ kind: "error", text: lotteryCopy.buy.randomNone });
         return;
       }
-      edit((r) => {
-        const empty = r.indexOf("");
-        return empty === -1 ? [...r, n] : r.map((v, i) => (i === empty ? n : v));
-      });
+      setAddIssue(null);
+      setMessage(null);
+      setPick(pickFromNumber(n));
+    },
+    add: () => {
+      const n = pickNumber(pick);
+      if (n === null) return;
+      const r = addToSlip(slip, n, held);
+      setMessage(null);
+      if (!r.ok) {
+        setAddIssue(r.reason);
+        return;
+      }
+      setAddIssue(null);
+      setSlip(r.slip);
+      setPick(EMPTY_PICK);
+    },
+    remove: (index) => {
+      setMessage(null);
+      setSlip((s) => s.filter((_, i) => i !== index));
+    },
+    clearBought: () => {
+      setBought(null);
+      setMessage(null);
     },
     submit,
   };
