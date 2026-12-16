@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/488 |
 
 ## Goal
 Ticket holders learn the result, winners get the cookie celebration, and the Cookies history and rules page explain SiLoteri.
@@ -47,7 +47,7 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 
 ### 2026-12-16 — claude — DONE
-- Agent calls: 3, tokens ~0.20M (planner×1 sonnet 78k, implementer×1 67k, reviewer×1 ~?k, security×1 57k)
+- Agent calls: 4, tokens ~0.25M (planner×1 sonnet 78k, implementer×1 67k, reviewer×1 44k, security×1 57k)
 - Done: celebration line for lottery_prize, own-history lottery labels, SiLoteri rules row; reviewer PASS attempt 1; security no 🔴.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-3).
 - Gotchas: security 🟡 — history.db.test.ts uses the same number for the draw and the ticket, so it cannot catch selecting d.number; recorded as follow-up.
