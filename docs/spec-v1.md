@@ -143,7 +143,7 @@ needs to show.
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
-| WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
+| WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). LAY-08 phase 3 (D203): a suggest run for a new room is a `size` run recorded against a server-reserved room id before that room exists (`room` has no foreign key); if the room is never created the run stays like a run of a deleted room (OQ-241). No new columns. |
@@ -1174,6 +1174,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] The choice is stored on the member (Member entity). A member without a stored look keeps the derived look, so
   existing members change nothing until they choose. The server accepts only preset values (422 otherwise); with
   VIS-06, only the org's visible options and items, or a hidden one the member already wears (422 otherwise).
+- [ ] (VIS-08, D208) The picker has a **Pet** section ("No pet" or one pet; priced pets use the PTS-09 Unlock) and
+  the preview shows the equipped pet beside the character. Pets are never recoloured or named by the member.
 - [ ] Open maps show the new look at the next layout load. Every change is audited (SYS-03).
 
 ### DSH — Dashboard
@@ -2452,8 +2454,8 @@ little, and characters that members dress from the options their Admin sets up.
   shows it. The three tones are derived from the colour and previewed on a sample character.
 - [ ] **Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show), their names and
   order. Hair styles are not uploaded.
-- [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other face
-  accessories). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
+- [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode), face (glasses and other face
+  accessories) and, with VIS-08 (D208), pet (one fixed, never recolourable pet that follows the character). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
   Admin-uploaded items follow VIS-07. The Admin renames, reorders, hides or shows items. Hand-slot items come only with
   status hand props (later candidate, D156). Which member colour recolours an item: OQ-98.
 - [ ] **Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4, hair 6,
@@ -2466,7 +2468,7 @@ little, and characters that members dress from the options their Admin sets up.
   (PTS-09, D160): those are worn only after the member unlocks them. Colours and hair styles are never priced.
 - [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
-  optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look` (index form) and its check stay
+  optional item slots `top`/`outfit`, `headwear` and `face` (and `pet`, VIS-08, D208). `members.pixel_look` (index form) and its check stay
   untouched, so the previous image keeps reading and writing it (R2 expand). Reads use `pixel_look_v2` when set,
   else map the index form to the seeded rows. A later contract migration copies remaining index looks into
   `pixel_look_v2` and drops `pixel_look` once no running image writes it. A reference to another org's row is
@@ -2493,6 +2495,76 @@ little, and characters that members dress from the options their Admin sets up.
   the bearer with ETag and `private, no-cache`. The Admin can replace an item's sheet (same checks); open maps show it
   at the next layout load.
 - [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
+
+**VIS-08 Pets** (D208; Ming, 2026-12-16 brainstorm: "thêm tính năng trang bị thú cưng dắt theo, mua bằng cookie"; after
+VIS-06 and PTS-09; amends VIS-06 slots, PTS-09 and POR-06)
+
+*Problem.* Cookies have one sink, the wardrobe shop (PTS-09), and the check-in map has nothing that is about a member
+other than their character. A small pet that follows its owner around the room and naps beside the desk gives members
+something to save cookies for and makes the living office (VIS-05) warmer, without touching presence data (D78).
+
+*Phase 1*
+- [ ] **A pet is one wardrobe item.** A new optional wardrobe slot `pet` (VIS-06). Each pet is one fixed item, for
+  example "Orange cat" or "Shiba"; there is no species chosen first and then customised, and pets wear no clothes
+  (Ming: "Mỗi con là 1 item, không phải chó hay mèo là chủ thể và lựa quần áo"). A pet is never recolourable: no
+  index colours, no member colour (Ming: "không cho chọn màu, chỉ chọn con pet, nó như 1 món hàng vậy không được
+  custom chỉ có thể mua thêm con khác để thay đổi"). To change the look the member equips another pet.
+- [ ] **Name.** The pet's displayed name is the item name, set and renamed by the Admin on Configurations → Characters
+  like any item (VIS-06 name rules); members never name a pet (Ming: "Tên thú cưng như tên món đồ, do admin đặt như là
+  giá vậy"). Where the name shows: OQ-255.
+- [ ] **Starter set.** An expand-only migration (R2) widens the wardrobe slot list with `pet` and seeds, per org, 4
+  bundled pets (names: OQ-256; default Orange cat, Black cat, Shiba, Corgi), visible, each priced 500 cookies (D208).
+  Existing orgs and new orgs get the same set (as the VIS-06 seed). The Admin renames, reorders, hides, shows, reprices
+  or clears the price (empty = free) like any item (PTS-09). The previous image must keep working with `pet` rows and a
+  `pet` key present (it ignores both; the plan shows how). Pets are seeded org data (R6); they are hidden, never
+  deleted.
+- [ ] **Buying.** A priced pet is unlocked through the existing PTS-09 Unlock flow (a `purchase` ledger row and a
+  WardrobeUnlock in one transaction, the same refusals, final, owned forever, kept under "Owned" when hidden or
+  repriced). While points are off every visible pet is free to wear (OQ-143). A member may own many pets.
+- [ ] **Equipping.** One pet at a time, stored under the optional key `pet` of `members.pixel_look_v2` (VIS-06 look
+  storage; empty = no pet). The look save checks it like any item: the org's own `pet`-slot item, visible or already
+  worn (else 422 `not_allowed`), unlocked when priced while points are on (else 422 `item_locked`). Domain refusals
+  only (R7); audited as a look change (SYS-03). Open maps show the new pet at the next layout load (POR-06).
+- [ ] **Art.** Claude draws every pet in MetroCity style (pixel grids in code, as VIS-03); Ming reviews every sheet
+  before it ships (D138); no AI pixel-art generators. Frame set: `walk` 4 directions (`w` mirrored from `e` unless
+  overridden, VIS-01), `sit` and `sleep` (OQ-252); cell size and scale: OQ-251. Packed by `pnpm sprites:pack` (atlas +
+  manifest); keys follow the VIS-01 pattern (`pet.<key>.walk.e.0`, `pet.<key>.sit.s`, `pet.<key>.sleep`). The pet
+  layer has its own shadow. Credits are unchanged (Claude-drawn art needs no new entry).
+- [ ] **Following on the check-in map.** The equipped pet of every character drawn on the check-in map (own and
+  others', PRE-06, PRE-09) follows its owner one tile behind along the owner's PRE-07 / PRE-09 walk path at the same
+  speed: on walk-in it enters behind the owner, on walk-out it leaves behind the owner, and on a free move it walks the
+  owner's path one tile behind. The pet's position is computed in each browser from the owner's drawn path and the
+  room's saved layout only: no server call, no position sync, nothing stored, no audit (display-only, D78; PRE-09
+  shared positions are unchanged). Pets do not block anyone and may overlap characters and each other.
+- [ ] **Resting.** When the owner stands still, the pet sits on the tile behind them. When the owner sits (own seat, a
+  public chair or sofa sit spot), the pet sits on a free tile beside the chair, or overlaps the chair's tile when none
+  is free (rule: OQ-253). If the owner stays seated for a while (delay: OQ-254) the pet plays `sleep` with a
+  code-drawn "zzz" overlay (VIS-01 overlays); it wakes when the owner stands. At a desk-only seat the pet rests beside
+  the standing spot by the same rule.
+- [ ] **Drawing.** Pets are depth-sorted with characters and furniture by tile row (PRE-09 drawing); name tags,
+  bubbles, seat-state overlays and the VIS-05 tint stay above. Pets are decorative: not focusable, not clickable (a
+  click on a pet's tile acts as a click on that tile), not announced by the map's live region. Performance: one extra
+  small sprite per character; a busy room stays within the VIS-05 bar (8 walkers, their pets and ambient animation),
+  pet frames tick with the ambient clock (8 fps or less) and stop while the tab is hidden.
+- [ ] **Reduced motion.** The pet shows its static `sit` frame at its resting tile and jumps with its owner; no walk
+  or sleep animation and no "zzz".
+- [ ] **Room maps.** On room maps that show present members (PRE-06), a present member's pet sits beside their seat
+  by the OQ-253 rule; no follow animation outside the check-in view. The layout editor shows no pets (static, VIS-05).
+- [ ] **Picker and shop.** The POR-06 picker has a **Pet** section: "No pet" plus every visible pet with its name,
+  price and Unlock action (PTS-09), and owned pets under "Owned". The preview shows the pet beside the character in
+  `s`, `e` and `n` (`walk`, `sit`, `sleep`). The Characters page Items section lists pets in their own slot group with
+  a preview (no recolour). Pets are not in management screens (D52); Online cards and chat avatars: OQ-255.
+- [ ] **Not uploadable in phase 1.** The VIS-07 upload refuses slot `pet` (422, as any slot without a template).
+- [ ] Unit tests cover the follow-one-tile-behind maths, the resting-tile rule (free tile order, overlap fallback,
+  deterministic for every viewer), the sleep timer, reduced motion and the look validation of `pet` (another org's
+  item, wrong slot, locked priced pet, hidden but worn).
+
+*Phase 2* (Ming, 2026-12-16: "ok"; each a later ticket, not built with phase 1)
+- [ ] **Hearts.** Clicking or tapping a pet on the check-in map shows a short code-drawn hearts overlay above it,
+  display-only, local or shared (to decide when ticketed); keyboard reach and reduced motion as PRE-11.
+- [ ] **Admin-uploaded pets.** A VIS-07-style template for slot `pet` (the phase 1 frame set and cell), with the VIS-07
+  checks (PNG only, exact size, required cells, 64 KB, licence confirmation, Drive storage), no index colours (pets are
+  never recolourable).
 
 ### PTS — Points, shown as Cookies (tích điểm)
 
@@ -2681,6 +2753,9 @@ header balance; it does not depend on PTS-13.
 - [ ] The server refuses a look that wears a priced item the member has not unlocked (422 `item_locked`), except an
   item the member already wore before it was priced (kept until they change it, like hidden items). While points are
   off every visible item is free to wear (OQ-143).
+- [ ] (VIS-08, D208) Pets are wardrobe items in slot `pet` and go through this shop unchanged: the seeded pets start
+  at 500 cookies each, the Admin changes or clears the price, and an unlocked pet is owned forever. No other shop
+  rule changes.
 
 **PTS-10 Privacy and fairness** (every phase; D160, D164)
 - [ ] No points data in any export (DSH-02), on the Dashboard (DSH-01, DSH-03) or in an audit `meta` beyond ids and
@@ -3104,6 +3179,11 @@ check-in time; it shows only the member's own rows, to the member.
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
   decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35). An
   Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
+- Pet extras beyond VIS-08 (D208), each needing Ming's decision: several pets out at once, member-chosen pet names,
+  pet colours or clothes (Ming ruled both out for phase 1), pets that walk on their own (wander) or play with other
+  pets, pet sounds, pets off the room maps (Online cards, chat avatars: OQ-255), and pet positions shared through the
+  server. VIS-08 phase 2 (hearts on click, Admin-uploaded pets) is approved (Ming, 2026-12-16) and waits for its
+  tickets.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -4116,12 +4196,39 @@ by Ming 2026-12-14 (D203).
   no crop or rotate before analysis, no AI floor or description, no automatic save, no plans in CSV import, no Manager
   access, no mobile. Alternative: allow crop before analysis (helps plans with wide margins; more UI work).
 
-New questions get the next free number (OQ-251).
+- **OQ-251 Pet size and cell (VIS-08).** Default: pets are drawn in a 16 × 16 px cell at 1× map scale (the character
+  cell is 32 × 32), about 10–14 px tall, feet at the bottom centre of their tile, so a pet reads as smaller than a
+  chibi character and needs no change to tile size or zoom steps. Alternative: a 32 × 32 cell with the pet in its
+  lower half (simpler shared template and tooling, more empty pixels in the atlas).
+- **OQ-252 Pet frame set (VIS-08).** Default: `walk` with 4 frames per direction for `s`, `e`, `n` (`w` mirrored;
+  frame 0 doubles as standing), `sit` with 1 frame for `s`, `e`, `n`, and `sleep` with 1 frame (side view, mirrored by
+  facing); about 90 ms per walk frame as VIS-02, so 12 + 3 + 1 = 16 frames per pet. Alternative: a 2-frame walk
+  (half the drawing work per pet, choppier at the 357 ms tile speed).
+- **OQ-253 Where a pet rests at a seat (VIS-08).** Default: candidate tiles in order — left of the chair, right of the
+  chair (as seen from the chair's facing), then behind the chair; the first that is a PRE-09 free tile (in the room,
+  not blocked, not a desk, chair or standing spot) and not already taken by another pet wins. Taken is decided the same
+  way in every browser: pets are placed in member id order. When none is free, the pet overlaps the chair's tile,
+  drawn at the character's feet offset 8 px to the side away from the desk. At a public chair or sofa sit spot the same
+  order applies around the spot. Alternative: always overlap the chair tile (simplest, pets often hidden behind desks).
+- **OQ-254 Sleep delay (VIS-08).** Default: the pet falls asleep ("zzz") after its owner has been seated without
+  moving for 60 seconds, timed in each browser from when that browser drew the owner seated (a reload restarts the
+  timer; no server time). Alternative: 5 minutes (sleepy pets are rarer, the map looks livelier); or sleep only when
+  the owner's PRE-10 status is away-like.
+- **OQ-255 Where pets show besides the maps (VIS-08).** Default: only on the check-in map, on room maps with presence
+  and in the POR-06 picker preview and Characters page; not on Online cards, chat avatar fallbacks, the welcome card,
+  the cookie ranking or management screens (D52). The pet's name (the item name) shows only in the picker, the shop
+  and the Characters page; no name tag on the map. Alternative: a small pet icon on the member's Online card.
+- **OQ-256 Starter set names and keys (VIS-08).** Default: "Orange cat" (`pet.cat_orange`), "Black cat"
+  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), in that order, visible, 500 cookies each (D208).
+  Alternative: other breeds or more pets in the starter set (each adds about 16 frames of drawing and one Ming review).
+
+New questions get the next free number (OQ-257).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-16 | Ming's idea (brainstorm): pets bought with cookies (D208, Ming: "thêm tính năng trang bị thú cưng dắt theo, mua bằng cookie"). New VIS-08 Pets: a pet is one fixed wardrobe item in a new optional slot `pet` (no species customisation, no clothes, never recolourable, name = item name set by the Admin); Claude draws the art in MetroCity style, Ming reviews every sheet (D138); 4 starter pets seeded per org by an expand-only migration at 500 cookies each (Admin may change or clear; free while points are off); bought through the PTS-09 Unlock flow, owned forever, hidden never deleted; one equipped pet under `pixel_look_v2.pet` (422 `item_locked` / `not_allowed` like other items). On the check-in map the pet follows its owner one tile behind along the PRE-07 / PRE-09 path, computed in the browser only (no sync, nothing stored, D78), rests beside the chair and sleeps with a code-drawn "zzz"; reduced motion = static sit frame. Also on room maps with presence and in the POR-06 picker; not on management screens (D52). Phase 2 approved for later tickets: hearts on click, Admin-uploaded pets (VIS-07-style template). §4 WardrobeItem, VIS-06, PTS-09, POR-06 and §10 amended. OQ-251 to OQ-256 opened with PM defaults (OQ-251 skipped). |
 | 2026-12-14 | Ming's idea (LAY-08 phase 3, chosen over "finish phase 2 only" and "one floor plan → many rooms"): "New room from floor plan" on `/rooms`, approved at the defaults (D203, Ming: "cách a. mặc định"; option A, suggest before create, over the architect's create-first option). One dialog: pick a PNG/JPEG and a prefilled prompt; `POST /api/rooms/plan-suggest` runs the phase 2 step 0–1 call with the image against a server-reserved room id, and the AI also suggests code and name (cleaned by the ROO-01 validators, a taken code flagged). The Admin confirms code, name, floor, description and size; `POST /api/rooms/from-plan` creates the room, grid size and plan image in one transaction (image never stored before; sha256 must match the run). Then the editor's SIM-119.6e Generate dialog continues at step 2 with the same run (unsaved draft, D110). Once created the room is kept on failure or cancel; no new rate limit (suggest = size check, D201); no new audit actions (`room.create` meta gains `source`, `runId`, size, `kept`); no migration, env or host. LAY-08 header, ROO-01, §4 AiLayoutRun and Room plan image rows, SYS-03 and §8 Config amended. Depends on SIM-119.6d and SIM-119.6e. OQ-240 to OQ-250 opened with PM defaults. |
 | 2026-12-13 | LAY-08 phase 2 (image input, D20, D121) scoped for SIM-119.6: one Admin-only plan image per room (static PNG/JPEG, browser downscale to ≤ 2,048 px, server ≤ 2 MB, metadata stripped), bytes in a Postgres `room_plan_image` table (D192 precedent), background in the layout editor only ("contain" on the grid, above the floor layer, per-room opacity default 40 %), optional AI input to steps 0–2 loaded server-side by version (409 `plan_image_changed`), Claude image blocks and Gemini `inlineData` through the existing adapters (new 422 `ai_image_unsupported`), runs record the image sha256 and size but never the bytes, set/remove audited. LAY-08 header, §4 AiLayoutRun and new Room plan image row, §8 Config amended. OQ-228 to OQ-239 opened with PM defaults and answered at their defaults by Ming the same day (D200). |
 | 2026-12-11 | D193 (Ming: seated wave ticket, SIM-090.3): PRE-11 `wave` also plays at front seats with seated frames; back and side seats show the emote only. PRE-11 AC 2 and VIS-02 amended. |
