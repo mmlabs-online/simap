@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | DONE |
+| State | MERGED |
 | Severity | S2 |
 | Priority | P2 |
 | Size | S |
@@ -16,7 +16,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/496 |
+| PR | [#496](https://github.com/mmlabs-online/simap/pull/496) |
 
 ## Report
 Ming, 2026-12-16: "có, tạo ticket gộp hai lỗi đó" — the two should-fix findings from the SIM-219 and SIM-220.2 reviews, merged into one ticket.
@@ -69,3 +69,6 @@ Ming, 2026-12-16: "có, tạo ticket gộp hai lỗi đó" — the two should-fi
 - Done: near derived from the last reported own tile (no reset to false), face intent re-sent on each integer rest tile near the kiosk; helpers kioskNearFor/kioskFaceDir with regression tests (failed before the fix); scripted walk check confirmed integer final tile; reviewer PASS attempt 1.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-5).
 - Gotchas: no CheckinPage harness — Ming checks (A) and (B) in a real browser after merge.
+
+### 2026-12-16 — batch 2026-12-16-5 — MERGED
+- PR [#496](https://github.com/mmlabs-online/simap/pull/496) squash-merged by the agent (medium; Merge approved 2026-12-16, batch 2026-12-16-5).
