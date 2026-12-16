@@ -38,6 +38,7 @@ export const ICON_NAMES = [
   "left_panel_open",
   "library_music",
   "light_mode",
+  "lightbulb",
   "lock",
   "login",
   "logout",

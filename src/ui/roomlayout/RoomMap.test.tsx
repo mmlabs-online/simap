@@ -397,3 +397,35 @@ describe("RoomMap top right slot", () => {
     expect(none).not.toContain('class="relative"><div role="region"');
   });
 });
+
+describe("RoomMap bottomRight and cover slots (D210)", () => {
+  const base = {
+    layout: { w: 4, h: 3, floors: [], seats: [], fixtures: [] },
+    seatViews: {},
+    zoom: 1 as const,
+  };
+
+  it("bottomRight sits at the bottom-right, the stepper stays bottom-left", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap
+        {...base}
+        onZoom={() => {}}
+        zoomPlacement="corner"
+        bottomRight={<button type="button">Bulb</button>}
+      />,
+    );
+    expect(html).toMatch(/class="absolute bottom-3 right-3 z-30"><button[^>]*>Bulb/);
+    expect(html).toContain("absolute bottom-3 left-3");
+    expect(html).not.toContain("inert");
+  });
+
+  it("cover fills the map box above it and makes the map inert; the wrapper exists with only these props", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(<RoomMap {...base} cover={<p>Cover</p>} />);
+    expect(html).toContain('class="absolute inset-0 z-20"><p>Cover</p>');
+    expect(html).toMatch(/class="relative"><div role="region"[^>]* inert=""/);
+    const none = renderToStaticMarkup(<RoomMap {...base} />);
+    expect(none).not.toContain("absolute inset-0");
+  });
+});

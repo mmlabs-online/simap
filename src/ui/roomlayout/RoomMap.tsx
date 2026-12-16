@@ -178,6 +178,10 @@ type Props = {
   mapActions?: ReactNode;
   /** Drawn over the map's top-right corner (the mute button, PRE-13), clear of the zoom stepper at the bottom left. */
   topRight?: ReactNode;
+  /** Drawn over the map's bottom-right corner, above the cover (the lights button, D210). */
+  bottomRight?: ReactNode;
+  /** Covers the scroll area while set (the fake terminal, D210); the map stays mounted and `inert`. */
+  cover?: ReactNode;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -200,6 +204,8 @@ export function RoomMap({
   exportName,
   mapActions,
   topRight,
+  bottomRight,
+  cover,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -581,6 +587,7 @@ export function RoomMap({
       role="region"
       tabIndex={0}
       aria-label={roomlayoutCopy.regionLabel}
+      inert={cover ? true : undefined}
       className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"} isolate overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
     >
       {fitting ? (
@@ -737,9 +744,10 @@ export function RoomMap({
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {(onZoom && corner) || topRight ? (
+      {(onZoom && corner) || topRight || bottomRight || cover ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
+          {cover && <div className="absolute inset-0 z-20">{cover}</div>}
           {onZoom && corner && (
             <div className="absolute bottom-3 left-3 z-10">
               <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
@@ -753,6 +761,7 @@ export function RoomMap({
               {topRight}
             </div>
           )}
+          {bottomRight && <div className="absolute bottom-3 right-3 z-30">{bottomRight}</div>}
         </div>
       ) : (
         scroll

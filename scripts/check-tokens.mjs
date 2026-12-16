@@ -24,6 +24,11 @@ export const ALLOWLIST = [
     pattern: "src/lib/snow.ts",
     reason: "canvas snow flake colours (SHL-06, OQ-130), drawn per pixel",
   },
+  {
+    pattern: "src/ui/roomlayout/FakeTerminal.tsx",
+    reason:
+      "the fake terminal window uses fixed colours so it looks the same in light and dark (D210)",
+  },
   { pattern: "src/ui/roomlayout/paint.ts", reason: "canvas paint of the room layout, art colours" },
   { pattern: "src/ui/portal/photo-canvas.ts", reason: "canvas photo rendering colours" },
   {

@@ -14,6 +14,8 @@ const seen: {
   pending: boolean;
   mapActions?: unknown;
   topRight?: unknown;
+  bottomRight?: unknown;
+  cover?: unknown;
 }[] = [];
 // The sheet store needs the signed-in provider; these tests draw the base atlas.
 vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
@@ -30,6 +32,8 @@ vi.mock("./RoomMap", async (orig) => {
         pending: p.onFit !== undefined,
         mapActions: p.mapActions,
         topRight: p.topRight,
+        bottomRight: p.bottomRight,
+        cover: p.cover,
       });
       return actual.RoomMap(p);
     },
@@ -218,5 +222,26 @@ describe("RoomMapSection top right", () => {
       />,
     );
     expect(seen.at(-1)?.topRight).toBe(slot);
+  });
+});
+
+describe("RoomMapSection lights (D210)", () => {
+  const run = (state: MapLoadState, lights: boolean) => {
+    seen.length = 0;
+    renderToStaticMarkup(
+      <RoomMapSection state={state} onRetry={() => {}} onSelect={() => {}} lights={lights} />,
+    );
+    return seen.at(-1);
+  };
+
+  it("passes the lights button to a loaded map only when asked, with the map not covered", () => {
+    const on = run(ready(view()), true);
+    expect(on?.bottomRight).toBeDefined();
+    expect(on?.cover).toBeUndefined();
+    expect(run(ready(view()), false)?.bottomRight).toBeUndefined();
+  });
+
+  it("renders no map, so no lights button, on an empty map", () => {
+    expect(run(ready(view({ empty: true })), true)).toBeUndefined();
   });
 });
