@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | XS |
@@ -81,6 +81,7 @@ From the earlier screenshot of the check-in map: present members' tags above the
   level cannot see the bug.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-16): Ming chose the defaults (green/grey, ring-1 ring-surface, own present seat green).
 Waiting for Ming: plan approval (P1 policy). Open: Q1 ring-1 ring-surface on presence dots for dark-theme contrast (default yes); Q2 own present seat green, not teal (default yes).
 
 ## Handoff
