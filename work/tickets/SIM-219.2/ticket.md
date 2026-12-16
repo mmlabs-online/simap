@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/493 |
 
 ## Goal
 My Portal → Cookies shows a read-only SiLoteri card: jackpot, next draw and countdown, my tickets, my last results, a link to the kiosk; no buying.
