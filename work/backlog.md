@@ -420,6 +420,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
 | BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
 | BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-16 |
+| BUG-035 | SiLoteri kiosk: Buy area can stay hidden after check-in near the kiosk; buying pose skipped after a walk | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-16 |
 | SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | MERGED | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
 | SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | MERGED | P2 | M | db, architecture, security | SIM-213 | plan-approval | 3 | 2026-12-16 |
 | SIM-215 | SiLoteri draw engine: settle on request, split, ceiling, commit-reveal | MERGED | P2 | M | architecture, api, security | SIM-214 | none | 1 | 2026-12-16 |
