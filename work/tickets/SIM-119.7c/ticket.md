@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-119.7b, SIM-119.6e |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-14 |
-| Claimed by | claude@2026-12-16T00:56Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -52,3 +52,10 @@ Admins start "New room from floor plan" on `/rooms`, review the AI's suggestions
 
 ## Handoff
 
+
+### 2026-12-16T01:41Z — batch 2026-12-16-1 — DONE
+- Attempt 1: reviewer PASS (fmt/tc/layers 2339/test 9594/build). UI only, no security trigger.
+- Nits: w/h fields not linked to the size error; create uses aiCall's 30 s timeout (a retry is safe, 200 on repeat); a 400 on w/h/image/ids shows generic copy; stray eslint-disable; Admins on mobile fetch the AI setting.
+- Follow-ups: drag and drop; Retry-After seconds; the 'not generated' notice is lost on editor remount.
+- Ming checks: real provider end to end on desktop; the proxy accepts a ~2.7 MB body; button hidden on a narrow window and for a Manager; ?ai= cleared from the URL.
+- Agent calls: consult ux+frontend, planner, implementer, reviewer.
