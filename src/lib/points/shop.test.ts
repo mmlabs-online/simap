@@ -98,6 +98,19 @@ const opts = (): LookOptions => ({
   ],
 });
 
+describe("lockedLookKey pet", () => {
+  it("priced unowned pet -> pet; owned or worn now -> null; points off -> null", () => {
+    expect(lockedLookKey({ ...required, pet: U(10) }, {}, shop())).toBe("pet");
+    expect(
+      lockedLookKey({ ...required, pet: U(10) }, {}, shop({ owned: new Set([U(10)]) })),
+    ).toBeNull();
+    expect(lockedLookKey({ ...required, pet: U(10) }, { pet: U(10) }, shop())).toBeNull();
+    expect(
+      lockedLookKey({ ...required, pet: U(10) }, {}, shop({ pointsEnabled: false })),
+    ).toBeNull();
+  });
+});
+
 describe("withOwnedVisible", () => {
   it("shows owned hidden items, leaves the rest and does not mutate", () => {
     const o = opts();

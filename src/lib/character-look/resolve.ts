@@ -11,7 +11,7 @@ import {
   resolveLook,
   type PixelLook,
 } from "@/lib/sprites/pixel-look";
-import { uploadedItemKey } from "@/lib/sprites/wardrobe";
+import { itemKeyPrefix, uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { parseStoredLookV2, v1Refs } from "./refs";
 import type { LookOptions, PixelLookV2 } from "./types";
 
@@ -136,6 +136,19 @@ function layer(v: unknown): { item: string | null; colour: string } | null | und
   if (!isObj(v) || !onlyKeys(v, ["item", "colour"])) return undefined;
   if (!(v.item === null || isKey(v.item)) || !isHex(v.colour)) return undefined;
   return { item: v.item, colour: v.colour };
+}
+
+/** A pet draw key from the layout answer: `pet.<key>` with the item-key segment rule. */
+export function isPetDrawKey(v: unknown): v is string {
+  return typeof v === "string" && /^pet\.[a-z0-9][a-z0-9_-]{0,63}$/.test(v);
+}
+
+/** The pet frame prefix a stored look draws (`pet.<builtinKey>`), else null. Hidden rows are drawn: they are worn. */
+export function petOfStored(v2: unknown, opts: LookOptions): string | null {
+  const id = parseStoredLookV2(v2)?.pet;
+  if (!id) return null;
+  const row = opts.items.find((i) => i.id === id && i.slot === "pet");
+  return row?.builtinKey ? itemKeyPrefix({ id: row.builtinKey, slot: "pet" }) : null;
 }
 
 /** Wire check of a `CharacterLook` from the layout answer; null for any defect. */

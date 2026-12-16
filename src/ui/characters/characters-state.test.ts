@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { characterOfStored } from "@/lib/character-look/resolve";
 import { seededOptions } from "@/lib/character-look/test-options";
@@ -354,10 +355,24 @@ describe("items", () => {
     expect(itemsOf({ items: {} } as never, "face")).toEqual([]);
   });
 
-  it("canPreviewItem is false for a pet; lookWithItem(pet) returns the base look", () => {
+  it("canPreviewItem is true for a builtin pet, false without a builtinKey; sampleLook(pet) keeps the base look and returns the pet key and name; samplePreview with a pet is wider", () => {
     const base = lookWithItem({} as never, item("face", 0));
-    expect(canPreviewItem(item("pet", 0))).toBe(false);
+    expect(canPreviewItem(item("pet", 0))).toBe(true);
+    expect(canPreviewItem(item("pet", 0, { builtinKey: null }))).toBe(false);
     expect(lookWithItem(base, item("pet", 0))).toBe(base);
+    const pet = item("pet", 0, { builtinKey: "cat_orange" });
+    const s = sampleLook(o, sel, null, pet)!;
+    expect(s.look).toEqual(sampleLook(o, sel, null)!.look);
+    expect(s.pet).toBe("pet.cat_orange");
+    expect(s.parts.some((p) => p.name === pet.name)).toBe(true);
+    expect(sampleLook(o, sel, null)!.pet).toBeNull();
+    const m = JSON.parse(
+      readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+    ) as SpriteManifest;
+    const alone = samplePreview(m, s.look, "front")!;
+    const beside = samplePreview(m, s.look, "front", s.pet)!;
+    expect(beside.box.width).toBeGreaterThan(alone.box.width);
+    expect(beside.box.ops.some((op) => op.slot === "pet")).toBe(true);
   });
 
   it("canPreviewItem accepts uploaded rows; uploaded headwear without hairMode is false; builtin results unchanged", () => {

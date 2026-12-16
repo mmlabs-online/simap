@@ -1,5 +1,5 @@
 import "server-only";
-import { characterOfStored } from "@/lib/character-look/resolve";
+import { characterOfStored, petOfStored } from "@/lib/character-look/resolve";
 import type { DeviceKind } from "@/lib/sprites/device-slots";
 import type { Tier } from "@/lib/auth/tier";
 import { STANDARD_SEAT_SHAPE, toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
@@ -244,6 +244,7 @@ export async function readLayoutRows(
       occupantId: s.occupant_id,
       occupantName: s.display_name,
     });
+    const pet = s.occupant_id !== null && lookOpts ? petOfStored(s.pixel_look_v2, lookOpts) : null;
     seatViews[s.id] =
       s.occupant_id !== null && lookOpts
         ? {
@@ -252,6 +253,7 @@ export async function readLayoutRows(
               { v2: s.pixel_look_v2, v1: null, seed: s.occupant_id },
               lookOpts,
             ),
+            ...(pet ? { pet } : {}),
           }
         : view;
   }

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux, security |
 | Gate | none |
 | Depends on | GAME-037, GAME-038 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/497 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -49,3 +49,9 @@ Spec VIS-08 *Buying*, *Equipping*; POR-06 (Pet section); PTS-09; D208; OQ-255 (w
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 6, tokens ~471k total (api-platform-engineer×1 default 52k, frontend-developer×1 default 68k, planner×1 default 125k, implementer×1 default 107k, reviewer×1 default 60k, security-ai-generated-code-auditor×1 default 60k; in/out split not reported)
+- Done: consult (api, ui), plan READY (no High path, DM-1..8 defaults), attempt 1 PASS, security no blockers (one 🟡 test gap); PR https://github.com/mmlabs-online/simap/pull/497.
+- In progress / next: Ming confirms DM defaults and merges; then GAME-040 (pets at rest on room maps) reads `SeatView.pet`.
+- Gotchas: GAME-040/041 must use only the `toSeatView`-checked `pet` value; DM-3 maps Type → `sleep`.

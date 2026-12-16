@@ -46,6 +46,8 @@ export type SeatView = {
   look: PixelLook | null;
   /** The occupant's resolved character (VIS-06, set by the server for an occupied seat); older answers lack it. */
   character?: CharacterLook;
+  /** Pet frame prefix `pet.<key>`, set by the server for an occupant who wears a drawable pet; a sibling of `character` (VIS-08). */
+  pet?: string;
 };
 
 /** The catalog type a seat device resolves to (D61): its slot and image version, never the type name. */

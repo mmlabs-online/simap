@@ -390,3 +390,100 @@ describe("own look, priced items (db)", () => {
     ).toEqual(NOT_ALLOWED);
   });
 });
+
+describe("own look, pets (db)", () => {
+  const LOCKED = { ok: false, status: 422, code: "item_locked" };
+  const pointsOn = (orgId: string) =>
+    pool.query("insert into points_settings (org_id, enabled) values ($1, true)", [orgId]);
+  const unlockRow = async (orgId: string, sub: string, itemId: string) => {
+    const mem = (
+      await pool.query("select id from members where org_id = $1 and sub = $2", [orgId, sub])
+    ).rows[0].id;
+    const led = (
+      await pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, actor)
+         values ($1, $2, -500, 'purchase', $3, 'system') returning id`,
+        [orgId, mem, randomUUID()],
+      )
+    ).rows[0].id;
+    await pool.query(
+      "insert into wardrobe_unlocks (org_id, member_id, item_id, ledger_id) values ($1, $2, $3, $4)",
+      [orgId, mem, itemId, led],
+    );
+  };
+  const free = (itemId: string) =>
+    pool.query("update wardrobe_items set price = null where id = $1", [itemId]);
+
+  it("free pet saved and read back; save without pet clears it; audit meta.look.pet set on change", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await free(id("item.cat_orange"));
+    const want = look({ pet: id("item.cat_orange") });
+    expect(await saveOwnLook(pool, m.scope, m.sub, want)).toEqual({ ok: true, value: want });
+    expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: want });
+    expect((await updates(m.orgId))[0].meta.look.pet).toBe(id("item.cat_orange"));
+    expect(await saveOwnLook(pool, m.scope, m.sub, look())).toEqual({ ok: true, value: look() });
+    expect((await cols(m.orgId, m.sub)).pixel_look_v2.pet).toBeUndefined();
+  });
+
+  it("priced pet not unlocked (points on) -> 422 item_locked, nothing written; after unlock -> saved; points off -> saved", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    const shiba = id("item.shiba");
+    await pool.query("update wardrobe_items set price = 500 where id = $1", [shiba]);
+    await pointsOn(m.orgId);
+    expect(await saveOwnLook(pool, m.scope, m.sub, look({ pet: shiba }))).toEqual(LOCKED);
+    expect((await cols(m.orgId, m.sub)).pixel_look_v2).toBeNull();
+    expect(await updates(m.orgId)).toHaveLength(0);
+    await unlockRow(m.orgId, m.sub, shiba);
+    expect(await saveOwnLook(pool, m.scope, m.sub, look({ pet: shiba }))).toMatchObject({
+      ok: true,
+    });
+    const off = await member();
+    const o = await ids(off.orgId);
+    await pool.query("update wardrobe_items set price = 500 where id = $1", [o.id("item.shiba")]);
+    expect(
+      await saveOwnLook(pool, off.scope, off.sub, o.look({ pet: o.id("item.shiba") })),
+    ).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("org B's pet id, a top id in pet and a pet id in top/headwear/face -> 422 not_allowed; column and audit unchanged", async () => {
+    const a = await member();
+    const b = await member();
+    const A = await ids(a.orgId);
+    const B = await ids(b.orgId);
+    await free(A.id("item.cat_orange"));
+    expect(
+      await saveOwnLook(pool, a.scope, a.sub, A.look({ pet: B.id("item.cat_orange") })),
+    ).toEqual(NOT_ALLOWED);
+    expect(await saveOwnLook(pool, a.scope, a.sub, A.look({ pet: A.id("item.casual") }))).toEqual(
+      NOT_ALLOWED,
+    );
+    for (const k of ["top", "headwear", "face"] as const) {
+      expect(
+        await saveOwnLook(pool, a.scope, a.sub, A.look({ [k]: A.id("item.cat_orange") })),
+      ).toEqual(NOT_ALLOWED);
+    }
+    expect((await cols(a.orgId, a.sub)).pixel_look_v2).toBeNull();
+    expect(await updates(a.orgId)).toHaveLength(0);
+  });
+
+  it("hidden pet worn -> saved again; hidden not worn and not owned -> 422 not_allowed", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    const cat = id("item.cat_orange");
+    await free(cat);
+    const want = look({ pet: cat });
+    await saveOwnLook(pool, m.scope, m.sub, want);
+    await hide("wardrobe_items", cat);
+    expect(await saveOwnLook(pool, m.scope, m.sub, want)).toEqual({ ok: true, value: want });
+    const other = await member();
+    const o = await ids(other.orgId);
+    await hide("wardrobe_items", o.id("item.cat_orange"));
+    expect(
+      await saveOwnLook(pool, other.scope, other.sub, o.look({ pet: o.id("item.cat_orange") })),
+    ).toEqual(NOT_ALLOWED);
+  });
+});

@@ -287,6 +287,38 @@ describe("getRoomLayout (db)", () => {
       expect(c.pants).toEqual({ item: "casual", colour: "#353b45" });
     });
 
+    it("occupant with a pet: seat view pet pet.cat_orange, character identical; no pet or an unknown pet id has no pet key", async () => {
+      const { o, m, seat } = await ONE_OCCUPANT();
+      const base = {
+        skin: await idOf(o.orgId, "skin.3"),
+        hair: await idOf(o.orgId, "hair.1"),
+        shirt: await idOf(o.orgId, "shirt.2"),
+        pants: await idOf(o.orgId, "pants.1"),
+        style: (
+          await one("select id from character_hair_styles where org_id = $1 and style_key = 5", [
+            o.orgId,
+          ])
+        ).id,
+      };
+      const set = (v: object) =>
+        run("update members set pixel_look_v2 = $2::jsonb where id = $1", [m, JSON.stringify(v)]);
+      await set(base);
+      const plain = (await value(o)).seatViews[seat]!;
+      expect(plain).not.toHaveProperty("pet");
+      const pet = (
+        await one(
+          "select id from wardrobe_items where org_id = $1 and builtin_key = 'cat_orange'",
+          [o.orgId],
+        )
+      ).id;
+      await set({ ...base, pet });
+      const withPet = (await value(o)).seatViews[seat]!;
+      expect(withPet.pet).toBe("pet.cat_orange");
+      expect(withPet.character).toEqual(plain.character);
+      await set({ ...base, pet: "00000000-0000-4000-8000-0000000fffff" });
+      expect((await value(o)).seatViews[seat]!).not.toHaveProperty("pet");
+    });
+
     it("a copied look (v2 = v1Refs of the index look) draws today's character (+ pants.0)", async () => {
       const { o, m, seat } = await ONE_OCCUPANT();
       await run("update members set pixel_look_v2 = $2::jsonb where id = $1", [

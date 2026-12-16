@@ -54,6 +54,20 @@ function withUuids(o: CharacterOptionsDto): CharacterOptionsDto {
   return { colours, hairStyles: o.hairStyles.map((r) => ({ ...r, id: U(r.id) })) };
 }
 
+/** Fixture pets: a free one, a priced one and a hidden one (tests only); use with `lookDtosWithPets`. */
+export const petItems = (): WardrobeItemDto[] => [
+  item("pet", "cat_orange"),
+  item("pet", "shiba", { price: 500 }),
+  item("pet", "cat_black", { hidden: true }),
+];
+
+/** `lookDtos` with the fixture pets in the pet slot. */
+export function lookDtosWithPets(): PickerDtos {
+  const d = lookDtos();
+  d.items.items.pet = petItems();
+  return d;
+}
+
 export function lookDtos(over: Partial<PickerDtos> = {}): PickerDtos {
   return {
     options: over.options ?? withUuids(options()),

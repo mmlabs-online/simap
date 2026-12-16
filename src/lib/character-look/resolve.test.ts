@@ -10,7 +10,9 @@ import {
   characterOfWire,
   derivedCharacter,
   derivedRefs,
+  isPetDrawKey,
   parseCharacterLook,
+  petOfStored,
 } from "./resolve";
 import { hide, seededOptions } from "./test-options";
 
@@ -295,5 +297,59 @@ describe("uploaded items (GAME-024)", () => {
     o.items.push(row("face", { imageVersion: null }));
     const c = characterOfStored({ v2: { ...refs, face: UID }, v1: null, seed: "s" }, o);
     expect(c.face).toBeNull();
+  });
+});
+
+const PET_ROW = {
+  id: "00000000-0000-4000-8000-0000000000aa",
+  slot: "pet" as const,
+  builtinKey: "cat_orange",
+  hairMode: null,
+  recolourable: false,
+  hidden: false,
+  imageVersion: null,
+};
+
+describe("pets", () => {
+  const opts = { ...seededOptions().opts, items: [...seededOptions().opts.items, PET_ROW] };
+  const fresh = () => structuredClone(opts);
+  const full = {
+    skin: id("skin.1"),
+    hair: id("hair.2"),
+    style: id("style.2"),
+    shirt: id("shirt.3"),
+    pants: id("pants.0"),
+  };
+  const pet = PET_ROW.id;
+  const seed = "member-1";
+  it("petOfStored: pet.<builtinKey> for a pet row; null for none, unknown id, non-pet row, null builtinKey, malformed look; hidden worn pet still drawn", () => {
+    expect(petOfStored({ ...full, pet }, opts)).toBe("pet.cat_orange");
+    expect(petOfStored(full, opts)).toBeNull();
+    expect(petOfStored({ ...full, pet: "00000000-0000-4000-8000-0000000fffff" }, opts)).toBeNull();
+    expect(petOfStored({ ...full, pet: id("item.casual") }, opts)).toBeNull();
+    expect(petOfStored({ skin: "x", pet }, opts)).toBeNull();
+    expect(petOfStored(null, opts)).toBeNull();
+    const o = fresh();
+    o.items.find((i) => i.id === pet)!.builtinKey = null;
+    expect(petOfStored({ ...full, pet }, o)).toBeNull();
+    const h = fresh();
+    h.items.find((i) => i.id === pet)!.hidden = true;
+    expect(petOfStored({ ...full, pet }, h)).toBe("pet.cat_orange");
+  });
+  it("characterOfStored is the same with and without a pet", () => {
+    expect(characterOfStored({ v2: { ...full, pet }, v1: null, seed }, opts)).toEqual(
+      characterOfStored({ v2: full, v1: null, seed }, opts),
+    );
+  });
+  it("parseCharacterLook rejects an extra pet key (shape unchanged)", () => {
+    const c = characterOfStored({ v2: full, v1: null, seed }, opts);
+    expect(parseCharacterLook(c)).toEqual(c);
+    expect(parseCharacterLook({ ...c, pet: "pet.cat_orange" })).toBeNull();
+  });
+  it("isPetDrawKey", () => {
+    expect(isPetDrawKey("pet.cat_orange")).toBe(true);
+    for (const v of ["cat_orange", "pet.", "pet.X", "pet.a.b", 3, null, `pet.${"a".repeat(65)}`]) {
+      expect(isPetDrawKey(v)).toBe(false);
+    }
   });
 });

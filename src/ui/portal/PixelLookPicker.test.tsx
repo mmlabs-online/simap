@@ -9,9 +9,20 @@ import {
   offered,
   pickerLook,
   pickerLookWith,
+  pickerPet,
+  pickerPetWith,
   type PickerState,
 } from "./pixel-look-state";
-import { item, lookDtos, readyPicker, realAtlas, refs, shopOn, U } from "./test-look";
+import {
+  item,
+  lookDtos,
+  lookDtosWithPets,
+  readyPicker,
+  realAtlas,
+  refs,
+  shopOn,
+  U,
+} from "./test-look";
 import { SHOP_OFF, type ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
@@ -21,6 +32,8 @@ const propsOf = (s: PickerState, p: Partial<PixelLookPickerProps> = {}): PixelLo
   draft: s.draft,
   character: pickerLook(s),
   lookWith: (key, id) => pickerLookWith(s, key, id),
+  pet: pickerPet(s),
+  petWith: (id) => pickerPetWith(s, id),
   isDerived: isDerived(s),
   optionsStatus: s.optionsStatus,
   lookFailed: s.lookStatus === "failed",
@@ -42,10 +55,28 @@ const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 const fieldset = (html: string, key: string) =>
   html.match(new RegExp(`<fieldset(?:(?!</fieldset>).)*pixel-look-${key}.*?</fieldset>`, "s"))![0];
 
+describe("PixelLookPicker pets", () => {
+  it("Pet section: legend Pet, No pet first and checked, priced pet with price and Unlock, owned under Owned; no pets -> empty note", () => {
+    const base = readyPicker(null, lookDtosWithPets());
+    const html = render({ ...base, shop: shopOn() });
+    const pet = fieldset(html, "pet");
+    expect(html).toContain(`>${copy.layers.pet}</legend>`);
+    expect(pet.indexOf(copy.noPet)).toBeLessThan(pet.indexOf("Cat_orange"));
+    expect(pet.match(/<input[^>]*value=""[^>]*>/)![0]).toContain('checked=""');
+    expect(count(pet, /type="radio"/g)).toBe(3);
+    expect(pet).toContain(copy.shop.unlock);
+    expect(pet.match(/<input[^>]*aria-label="[^"]*Shiba[^>]*>/)![0]).toContain("disabled");
+    const withOwned = render({ ...base, shop: shopOn({ owned: [U("item-shiba")] }) });
+    expect(fieldset(withOwned, "pet")).toContain(copy.shop.owned);
+    const none = render(readyPicker(null));
+    expect(fieldset(none, "pet")).toContain(copy.noPets);
+  });
+});
+
 describe("PixelLookPicker", () => {
-  it("renders 8 fieldsets with legends in order; swatches named by the org's names (aria-label), not 'Option n of m'", () => {
+  it("renders 9 fieldsets with legends in order; swatches named by the org's names (aria-label), not 'Option n of m'", () => {
     const html = render();
-    expect(count(html, /<fieldset/g)).toBe(8);
+    expect(count(html, /<fieldset/g)).toBe(9);
     const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
     expect(legends).toEqual(Object.values(copy.layers));
     expect(html).toContain('aria-label="Skin 2"');

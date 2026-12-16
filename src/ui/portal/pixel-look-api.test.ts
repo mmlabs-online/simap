@@ -94,7 +94,7 @@ describe("pixel look api", () => {
   });
 
   it("get tolerates an extra look key (dropped from the value)", async () => {
-    expect(await api(async () => ok({ look: { ...look, pet: look.skin } })).get()).toEqual({
+    expect(await api(async () => ok({ look: { ...look, wings: look.skin } })).get()).toEqual({
       ok: true,
       value: look,
     });

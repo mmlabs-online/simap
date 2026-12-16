@@ -315,8 +315,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-036 | Tolerate unknown wardrobe slots and look keys | MERGED | P2 | S | api, architecture | — | none | 1 | 2026-12-16 |
 | GAME-037 | Pet slot: widen the wardrobe slot check and seed 4 starter pets | MERGED | P2 | M | db, security, architecture | GAME-036, M-G7 | plan-approval | 1 | 2026-12-16 |
 | GAME-038 | Draw the 4 starter pets | MERGED | P2 | M | ui | — | none | 2 | 2026-12-16 |
-| GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | PLANNING | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 0 | 2026-12-16 |
-| GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | BACKLOG | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
+| GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | MERGED | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 1 | 2026-12-16 |
+| GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | PLANNING | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
 | GAME-041 | Pets follow their owner on the check-in map | BACKLOG | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
 | GAME-042 | Hearts when someone clicks a pet | BACKLOG | P3 | S | ui, ux | GAME-041 | none | 0 | 2026-12-16 |
 | GAME-043 | Admin-uploaded pets | BACKLOG | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
@@ -434,6 +434,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-221 | SiLoteri results: notifications, celebration, history labels, rules row (GAM-06) | MERGED | P2 | S | ui, api | SIM-215 | none | 1 | 2026-12-16 |
 | SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
 | SIM-223 | SiLoteri Buy button on top of the kiosk and a Vietlott-style Buy sheet (GAM-04, GAM-05) | PLANNING | P2 | M | ui, ux | SIM-219, SIM-220.2, BUG-035 | none | 0 | 2026-12-16 |
+| SIM-223.1 | Tidy the SiLoteri kiosk info panel layout (GAM-05) | PLANNING | P2 | S | ui, ux | SIM-223 | none | 0 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
