@@ -6,7 +6,12 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { createWardrobeApi } from "../characters/wardrobe-api";
 import { useLoaded } from "../characters/useLoaded";
 import { createMissionsApi } from "../missions/missions-api";
-import { buildCookieRules, type OpenMissions, type PricedItem } from "./cookie-rules-rows";
+import {
+  buildCookieRules,
+  type LotteryRule,
+  type OpenMissions,
+  type PricedItem,
+} from "./cookie-rules-rows";
 import { CookieRulesView } from "./CookieRulesView";
 import { usePointsGate } from "./points-gate";
 import { createPointsMemberApi } from "./points-member-api";
@@ -15,6 +20,7 @@ type Loaded = {
   settings: PointsPublicSettings;
   missions: OpenMissions | null;
   items: PricedItem[] | null;
+  lottery: LotteryRule | null;
 };
 
 /** Cookie rules (PTS-13): the public settings, the open missions and the wardrobe prices, read when the page opens. No write. */
@@ -26,10 +32,11 @@ export function CookieRulesPage() {
   const gate = usePointsGate();
 
   const load = useCallback(async () => {
-    const [settings, missions, wardrobe] = await Promise.all([
+    const [settings, missions, wardrobe, lottery] = await Promise.all([
       api.publicSettings(),
       missionsApi.open(),
       wardrobeApi.load(),
+      api.lotteryRules(),
     ]);
     if (!settings.ok) return { ok: false as const, code: settings.code };
     if (!missions.ok && missions.code === "points_off") {
@@ -43,6 +50,7 @@ export function CookieRulesPage() {
             more: missions.value.nextCursor !== null,
           }
         : null,
+      lottery: lottery.ok ? lottery.value.on : null,
       items: wardrobe.ok ? Object.values(wardrobe.value.items).flat() : null,
     };
     return { ok: true as const, value };
@@ -58,7 +66,12 @@ export function CookieRulesPage() {
   const rules = useMemo(
     () =>
       loaded.data
-        ? buildCookieRules(loaded.data.settings, loaded.data.missions, loaded.data.items)
+        ? buildCookieRules(
+            loaded.data.settings,
+            loaded.data.missions,
+            loaded.data.items,
+            loaded.data.lottery,
+          )
         : null,
     [loaded.data],
   );

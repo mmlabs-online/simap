@@ -29,6 +29,8 @@ export type CookieRules = {
 };
 
 export type OpenMissions = { count: number; more: boolean };
+/** The live SiLoteri ticket price and draw interval, only while SiLoteri is on (OQ-276). */
+export type LotteryRule = { intervalHours: number; ticketPrice: number };
 export type PricedItem = { price: number | null; hidden: boolean };
 
 const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
@@ -70,6 +72,7 @@ export function buildCookieRules(
   s: PointsPublicSettings,
   missions: OpenMissions | null,
   items: readonly PricedItem[] | null,
+  lottery: LotteryRule | null = null,
 ): CookieRules | null {
   if (!s.enabled) return null;
   const e = copy.earn;
@@ -142,6 +145,14 @@ export function buildCookieRules(
     { key: "skip_own", label: c.skipOwn, details: [], amount: { kind: "free" } },
     shopRow(items),
   ];
+  if (lottery) {
+    costs.push({
+      key: "lottery",
+      label: c.lottery.label,
+      details: [c.lottery.interval(lottery.intervalHours), c.lottery.notEarned],
+      amount: price(lottery.ticketPrice),
+    });
+  }
 
   return {
     earn,
