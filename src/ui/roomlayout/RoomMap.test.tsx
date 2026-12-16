@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { RoomMap, RoomMapStatus } from "./RoomMap";
+import { RoomMap, RoomMapStatus, type PresenceMapProps } from "./RoomMap";
 import { zoomLevels } from "@/lib/sprites/zoom";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
@@ -11,6 +11,7 @@ import { MoveMarker } from "./MoveMarker";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { RoomLayout } from "@/lib/sprites/layout";
+import { lotteryState } from "@/ui/gaming/lottery-fixtures";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
@@ -202,6 +203,38 @@ describe("RoomMap kiosk", () => {
     expect(without).not.toContain("data-map-kiosk");
     expect(withKiosk).toContain("data-map-kiosk");
     expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-kiosk");
+  });
+});
+
+describe("RoomMap kiosk display", () => {
+  const layout = {
+    w: 8,
+    h: 6,
+    floors: [],
+    seats: [],
+    fixtures: [{ id: "k", sprite: "kiosk.lottery", x: 2, y: 2, rotation: 0 as const }],
+  };
+  const view = { roomId: "r", openTags: [], onOpenTag: () => {}, busy: false, focusSeat: null };
+  const display = {
+    state: lotteryState(),
+    clock: { serverMs: Date.parse("2026-12-15T08:50:00Z"), atPerf: 0 },
+    moment: null,
+  };
+  const render = (presenceView?: PresenceMapProps) =>
+    renderToStaticMarkup(
+      <RoomMap layout={layout} seatViews={{}} zoom={1} presenceView={presenceView} />,
+    );
+
+  it("renders only with presenceView.kiosk.display; none without a presenceView", () => {
+    loaded.on = true;
+    expect(render({ ...view, kiosk: { onOpen: () => {}, display } })).toContain(
+      "data-kiosk-display",
+    );
+    expect(render({ ...view, kiosk: { onOpen: () => {} } })).not.toContain("data-kiosk-display");
+    expect(render({ ...view, kiosk: { onOpen: () => {}, display: null } })).not.toContain(
+      "data-kiosk-display",
+    );
+    expect(render()).not.toContain("data-kiosk-display");
   });
 });
 

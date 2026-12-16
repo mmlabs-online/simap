@@ -21,7 +21,15 @@ const BUY_ERRORS: Record<string, string> = {
 
 /** English strings of the SiLoteri panel on the check-in map (GAM-04, GAM-05, D36). */
 export const lotteryCopy = {
-  kiosk: { label: "SiLoteri kiosk. Open the lottery" },
+  kiosk: {
+    label: "SiLoteri kiosk. Open the lottery",
+    /** The result bubble over the kiosk: "Draw #12: 4 7 2", then the winner count (names hidden) or the names. */
+    result: (drawNo: number, number: string, winners: string[] | null, count: number): string => {
+      const head = `Draw #${drawNo}: ${number.split("").join(" ")}`;
+      if (winners !== null) return winners.length > 0 ? `${head} · ${winners.join(", ")}` : head;
+      return count > 0 ? `${head} · ${count} ${plural(count, "winner", "winners")}` : head;
+    },
+  },
   title: "SiLoteri",
   close: "Close",
   /** Single source: the Admin settings copy. */

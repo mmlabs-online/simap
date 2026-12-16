@@ -53,6 +53,7 @@ import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { JukeboxOverlay } from "./JukeboxOverlay";
+import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
@@ -143,7 +144,7 @@ export type PresenceMapProps = {
   /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
   jukebox?: { playing: boolean; onOpen: () => void };
   /** The SiLoteri kiosk button on the map (GAM-04): present only in the kiosk's room; `onOpen` opens the panel. */
-  kiosk?: { onOpen: () => void };
+  kiosk?: { onOpen: () => void; display?: KioskDisplayData | null };
 };
 
 type Props = {
@@ -666,6 +667,14 @@ export function RoomMap({
                 list.bounds,
                 effective,
               )}
+            />
+          )}
+          {presenceView?.kiosk?.display && (
+            <KioskDisplay
+              list={list}
+              zoom={effective}
+              reduced={reduced}
+              data={presenceView.kiosk.display}
             />
           )}
           <SeatOverlay

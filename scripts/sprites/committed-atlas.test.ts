@@ -50,7 +50,7 @@ const SIM_167_KEYS = [
   "plant.tall",
   "counter.coffee",
 ];
-// SIM-218 adds the SiLoteri kiosk placeholder frame (SIM-220 replaces the art).
+// SIM-218 adds the SiLoteri kiosk placeholder frame; SIM-220 replaced it with the drawn export.
 const SIM_218_KEYS = ["kiosk.lottery"];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
@@ -60,6 +60,16 @@ describe("committed atlas", () => {
   it("committed manifest validates against the PNG size", () => {
     const r = validateSpriteManifest(json, size);
     expect(r.ok ? [] : r.errors).toEqual([]);
+  });
+
+  it("kiosk.lottery is an export frame 32x48 with anchor [0,-16]", () => {
+    const f = json.frames["kiosk.lottery"];
+    expect([f.w, f.h, ...f.anchor]).toEqual([32, 48, 0, -16]);
+    expect(
+      (json as unknown as { meta: { sources: Record<string, string> } }).meta.sources[
+        "kiosk.lottery"
+      ],
+    ).toBe("export");
   });
 
   it("committed manifest has every required key and only registry keys", () => {

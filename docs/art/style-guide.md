@@ -365,6 +365,18 @@ Ambient animation is declared in `src/lib/sprites/keys.json` and copied to `offi
   `pnpm sprites:derive assets/art/derive/fx-steam-*.json` (only those files), then `pnpm sprites:pack --keep-atlas`.
   `prop.mug` uses `offset [6, -8]`.
 
+### SiLoteri kiosk (SIM-220)
+
+- Art: `assets/art/derive/kiosk-lottery.json` (a CC0 2dPig cell, fully cleared, then a painted 32x48 grid in section 3
+  colours; no source pixels remain) exports `kiosk.lottery`. Canvas 32x48, anchor `[0, -16]` (the placeholder's size, so
+  no other frame moves in the atlas). Regenerate with `pnpm sprites:derive assets/art/derive/kiosk-lottery.json`, then
+  `pnpm sprites:pack --keep-atlas`.
+- The art leaves a flat LED window (`#262b33`, `KIOSK_LED`) and three lamp housings (`#4a515d`, `KIOSK_LAMPS`); the code
+  paints the text and the lit lamps over them (`src/lib/lottery/led.ts`, `KIOSK_FACE`). Rects are in
+  `src/lib/sprites/kiosk.ts`; `scripts/sprites/kiosk-art.test.ts` checks the art against them.
+- Review: that test writes `.cache/sprites/kiosk-contact.png` (4x: the art, the placeholder, sample LED faces, lamps lit
+  and unlit, night tint, a desk and a character for scale).
+
 ### Recolour (GAME-004)
 
 `assets/art/recolour-map.json` maps source colours to section 3 colours: `{ "imersa-office": { "#from": "#to" },
