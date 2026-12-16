@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, api, security |
 | Gate | none |
 | Depends on | SIM-214 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
 | PR | — |
@@ -46,6 +46,8 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Notes / answers from Ming
 - 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+- 2026-12-16 Batch 2026-12-16-2 approval round (Ming): "1. đóng bán trước 1 phut 2. Không tối đa vé bán. Tối đa 500 vé trên mỗi người. CÒn lại mặc định 3. giữ 4. ok" — sales close 1 minute before the draw (OQ-261); no Admin cap, fixed 500 tickets per member per draw (OQ-257); `price_changed` kept; SIM-214 may be merged by the agent under D19. Plan approved as amended for these answers (2026-12-16, batch 2026-12-16-2).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+- 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, api) amended for Ming's answers (1-minute close, no cap, 500/member constant); implemented after SIM-214 merged (lib/lottery, server/lottery settle/state/kiosk/secret, GET /api/lottery, settle hook in /api/points/me, lottery_result notification, lottery signal); review PASS, security PASS (notes: lock-order reliance for SIM-217, Postgres statement logging → M-214). Checks green (test 9776, test:db 1350, build). → DONE; PR next (Medium; merge needs Ming's 'cho merge').

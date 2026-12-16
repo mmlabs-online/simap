@@ -12,6 +12,7 @@ import {
   encodeNotificationCursor,
   extensionDecided,
   kudosReceived,
+  lotteryResult,
   pointsGranted,
   pointsReversed,
   requestDecided,
@@ -351,11 +352,7 @@ describe("points notifications (SIM-146)", () => {
       const m = new RegExp(`${name} check \\(\\s*(?:kind|entity_type) in \\(([^)]*)\\)`).exec(sql);
       return [...(m?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]).sort();
     };
-    // `lottery_result` is allowed by the DB ahead of the TS list (SIM-214); the ticket that writes it adds it to
-    // NOTIFICATION_KINDS with copy and payload and removes this exemption.
-    const dbKinds = list("notifications_kind_check");
-    expect(dbKinds).toContain("lottery_result");
-    expect(dbKinds.filter((k) => k !== "lottery_result")).toEqual([...NOTIFICATION_KINDS].sort());
+    expect(list("notifications_kind_check")).toEqual([...NOTIFICATION_KINDS].sort());
     expect(list("notifications_entity_type_check")).toEqual([...NOTIFICATION_ENTITY_TYPES].sort());
   });
 });
@@ -418,5 +415,40 @@ describe("kudosReceived (SIM-171)", () => {
     expect(kudosReceived(M, E, { amount: 5, sender: null }).payload).toEqual({ amount: 5 });
     const p = kudosReceived(M, E, { amount: 5, sender: "😀".repeat(100) }).payload;
     expect([...(p.sender ?? "")]).toHaveLength(80);
+  });
+});
+
+describe("lottery result notifications (SIM-215)", () => {
+  it("lotteryResult: entity points/draw id, payload {drawNo, number, amount} on a win, {drawNo, number} otherwise", () => {
+    expect(lotteryResult(M, E, { drawNo: 12, number: "472", amount: 1234 })).toEqual({
+      memberId: M,
+      kind: "lottery_result",
+      entityType: "points",
+      entityId: E,
+      payload: { drawNo: 12, number: "472", amount: 1234 },
+    });
+    expect(lotteryResult(M, E, { drawNo: 12, number: "007", amount: 0 }).payload).toEqual({
+      drawNo: 12,
+      number: "007",
+    });
+  });
+  it("toNotificationDto keeps drawNo (integer >= 1) and number (three digits); drops 0, 1.5, '12', '1234', 'abc'", () => {
+    const row = (payload: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "lottery_result",
+        entity_type: "points",
+        entity_id: E,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload,
+      }).payload;
+    expect(row({ drawNo: 12, number: "007", amount: 5 })).toEqual({
+      drawNo: 12,
+      number: "007",
+      amount: 5,
+    });
+    for (const drawNo of [0, 1.5, "12"]) expect(row({ drawNo })).toEqual({});
+    for (const number of ["1234", "abc", 7]) expect(row({ number })).toEqual({});
   });
 });

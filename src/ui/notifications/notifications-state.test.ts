@@ -342,6 +342,18 @@ describe("kudos_received (SIM-171)", () => {
   });
 });
 
+describe("lottery_result (SIM-215)", () => {
+  it("lottery_result links to the Cookies tab", () => {
+    const n = item({
+      kind: "lottery_result",
+      entity: { type: "points", id: "d1" },
+      payload: { drawNo: 3, number: "042" },
+    });
+    expect(notificationHref(n)).toBe("/portal?tab=points");
+    expect(notificationText(n)).toBe("SiLoteri draw #3: 0 4 2. No win this time.");
+  });
+});
+
 describe("BUG-026 arrival signal", () => {
   it("a new unread notification bumps arrivals once and the balance rise it causes runs a celebration check", () => {
     const u = countUpdate(1, 2, 0);

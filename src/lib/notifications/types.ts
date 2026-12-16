@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
   "mission_claim_approved",
   "mission_claim_rejected",
   "kudos_received",
+  "lottery_result",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -58,10 +59,13 @@ export type NotificationPayload = {
   sender?: string;
   excerpt?: string;
   messageId?: string;
-  /** points_granted / points_reversed / mission_claim_approved / kudos_received: the whole points amount, positive. */
+  /** points_granted / points_reversed / mission_claim_approved / kudos_received / lottery_result (win only): the whole points amount, positive. */
   amount?: number;
   /** mission_claim_*: the mission title as decided (the decision note is in `excerpt`). */
   mission?: string;
+  /** lottery_result: the draw number and the drawn number as three digits ("007"). */
+  drawNo?: number;
+  number?: string;
 };
 
 /** One event for one recipient, before it is written. */
