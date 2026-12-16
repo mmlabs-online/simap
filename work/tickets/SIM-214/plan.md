@@ -1,7 +1,11 @@
-Status: BLOCKED
+Status: READY
 
-> Blocked only on the two questions at the end. Each has a proposed default ("accept"), so Ming can answer them at the
-> plan-approval gate this ticket needs anyway (High path). If Ming accepts both, the plan is READY with no change.
+> **Amended 2026-12-16 after the approval round** (batch 2026-12-16-2; `ticket.md` Notes, spec §4 Lottery rows, OQ-257,
+> OQ-261, changelog 2026-12-16, D210 (h)–(k)). Q1 accepted (no one-open-draw index); sales close is now **1 minute**
+> before the draw (engine only). Q2: **no ticket-cap setting and no per-draw limit**: `ticket_cap` and its checks are
+> dropped from `lottery_settings` and `lottery_draws` (and from the DB tests and schema-check); the fixed limit of 500
+> tickets per member per draw is enforced by the buy engine (SIM-217) under the lottery lock, not by the DB. Other
+> defaults accepted. `price_changed` kept (not schema). Ming allows the agent to merge this ticket under D19.
 
 # Plan — SIM-214: SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed
 
@@ -12,20 +16,23 @@ Sources: `docs/spec-v1.md` §4 data rows (lines 167, 172-174), LAY-07 *SiLoteri 
 listed under Assumptions.
 
 - §4 LotterySettings (172): "org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24;
-  default 4), ticket price (default 10), starting jackpot (default 1000), ticket cap per member per draw (default 10,
-  OQ-257), show winner names (default on, OQ-265), carried jackpot (… at most 99,999,999, GAM-02), updated by, updated
-  at … No row = off. Expand-only migration (R2). Ranges OQ-277."
-- §4 LotteryDraw (173): "org, draw no. (1, 2, … per org), opened at, sales close at, draw at …, price, cap (copied from
-  the settings when the draw opens, OQ-268), seed added …, carry in, commitment (SHA-256 hash, OQ-262), drawn number and
+  default 4), ticket price (default 10), starting jackpot (default 1000), show winner names (default on, OQ-265),
+  carried jackpot (… at most 99,999,999, GAM-02), updated by, updated at … No row = off. Expand-only migration (R2).
+  Ranges OQ-277." (No ticket cap: removed 2026-12-16.)
+- §4 LotteryDraw (173): "org, draw no. (1, 2, … per org), opened at, sales close at, draw at …, price (copied from the
+  settings when the draw opens, OQ-268), seed added …, carry in, commitment (SHA-256 hash, OQ-262), drawn number and
   salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per
   winning ticket, remainder carried, settled at | Unique (org, draw no.). The drawn number and salt never leave the
   server before `draw at` (no API, log or audit returns them)."
 - §4 LotteryTicket (174): "org, draw, member, number (0–999 …), price paid, purchase request id (D168), status (active /
-  won / lost), created at | Unique (org, draw, member, number) … Each ticket has one `lottery_ticket` ledger row (ref =
-  ticket id)."
+  won / lost), created at | Unique (org, draw, member, number): a member holds a number at most once per draw, and at
+  most 500 tickets per draw (OQ-257). Each ticket has one `lottery_ticket` ledger row (ref = ticket id)."
+- OQ-257 (4482-4484, answered 2026-12-16): "no limit on the tickets a draw sells and no Admin cap setting; a fixed limit
+  of 500 tickets per member per draw, and a member holds each number at most once per draw." The 500 limit is a buy-engine
+  rule (SIM-217, GAM-03 3210: 422 `ticket_cap`), checked under the lottery lock; the DB only enforces the per-number key.
 - §4 PointsLedger (167): "SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id) and `lottery_prize` (+,
   ref = draw id); there is no lottery refund source (OQ-263, OQ-274)".
-- GAM-02 Schedule (3156-3159): "Sales close **5 minutes** before the draw time (OQ-261); at that moment the next draw
+- GAM-02 Schedule (3156-3160): "Sales close **1 minute** before the draw time (OQ-261, answered 2026-12-16); at that moment the next draw
   opens for sales, so a purchase after the close goes to the next draw." GAM-02 ceiling (3171-3176): "every jackpot value
   (carry in, seed plus remainder, the draw's jackpot and the carried jackpot) is capped there … no column needs
   `bigint`." GAM-02 commit-reveal (3160-3164): commitment = SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`).
@@ -34,7 +41,8 @@ listed under Assumptions.
 - LAY-07 (765-770): "`kiosk.lottery` is a new library key seeded as a fixture row per org (like `jukebox` …): group
   "games", 1 × 1 … At most **one per org** … backed by a DB uniqueness rule (OQ-270)."
 - NTF-01 (1500-1501) / GAM-06 (3263): one result notification per ticket holder per draw, win or no win (OQ-271, D210).
-- OQ-277 (4567-4568): "ticket price 1–1000 …; starting jackpot 0–100,000; cap 1–100."
+- OQ-277 (4573, accepted 2026-12-16): "ticket price 1–1000 …; starting jackpot 0–100,000" (the cap range was removed
+  with the cap).
 - D210 (f): "Jackpot ceiling (Ming: "trần là 99999999") … every amount fits the ledger's 32-bit `integer`."
 
 ## Acceptance criteria → verification
@@ -42,7 +50,7 @@ listed under Assumptions.
 |---|---|---|
 | 1 | One forward-only migration `db/migrations/20261216110000_lottery_schema.sql`; expand-only; no `begin`/`commit`, no `concurrently`; header carries the R2 note, previous-image note, prod pre-checks and rollback note (R2). | Read the file; `pnpm migrate:smoke` green; `pnpm schema:check` check "1 later run applies lottery_schema". |
 | 2 | Previous image keeps working: every widened check accepts a superset; old ledger sources/signs and the 18 old notification kinds are still accepted; the previous image never writes the new sources, kind or sprite; unknown `kiosk.lottery` catalog row is ignored. | `pnpm schema:check` §45 "all 13 old sources accepted with the right sign" + "all 18 old kinds accepted"; `points.db.test.ts › idempotency key (db)` (loops all `POINTS_SOURCES`); `map-items.db.test.ts › list: all library items …` still lists exactly `LIBRARY_ITEMS`. |
-| 3 | Settings checks: interval ∈ {1,2,3,4,6,8,12,24}; price 1–1000; starting jackpot 0–100,000; cap 1–100; carried jackpot 0–99,999,999; defaults off/4/10/1000/10/on/0. | `schema.db.test.ts › lottery_settings (db)` (boundaries listed below); schema-check §45 settings checks. |
+| 3 | Settings checks: interval ∈ {1,2,3,4,6,8,12,24}; price 1–1000; starting jackpot 0–100,000; carried jackpot 0–99,999,999; defaults off/4/10/1000/on/0. Neither `lottery_settings` nor `lottery_draws` has a `ticket_cap` column (OQ-257 answered). | `schema.db.test.ts › lottery_settings (db)` (boundaries listed below); schema-check §45 settings checks. |
 | 4 | Draw checks: number 0–999; status open\|settled; open draw has no result columns, settled draw has all of them; jackpot, carry in and remainder ≤ 99,999,999; carry in + seed added ≤ 99,999,999; 32-byte commitment; unique (org, draw no.) and (org, draw at); two unsettled draws in one org allowed. | `schema.db.test.ts › lottery_draws (db)`; schema-check §45 draws. |
 | 5 | Ticket checks: number 0–999; price 1–1000; status active\|won\|lost; unique (org, draw, member, number); unique (org, member, request id, number); one ticket per ledger row; guard: no delete/truncate, update only `status` active→won\|lost. | `schema.db.test.ts › lottery_tickets (db)`; schema-check §45 tickets. |
 | 6 | Two placed kiosks in one org are refused by the DB (23505 `layout_fixtures_org_kiosk_lottery_key`), also under two concurrent transactions; another org may place its own; a move (delete then insert in one transaction) works. | `schema.db.test.ts › kiosk (db)`; schema-check §45 kiosk. |
@@ -100,6 +108,8 @@ free one if needed (then also rename it in README, schema-check `LOTTERY_VERSION
   later image is dropped on read by an older image and deleted by its next save of that room (`save.ts:211`
   delete-and-reinsert): the Admin re-places it after a roll-forward.
 - Pre-checks for Ming: pre-release backup; the kiosk name-clash query (see Ming verification).
+- No ticket cap column (OQ-257): the fixed 500 tickets per member per draw is enforced by the buy engine (SIM-217)
+  under the `simap.lottery:<org>` lock; the DB enforces only one ticket per (member, number) per draw.
 - Secrets: `lottery_draws.number` and `salt` are stored from opening; never `select *` from `lottery_draws`, never log
   either column (GAM-07, R3).
 - Later-widening rule: any later `points_ledger_source_check` / `_sign_check` widening keeps `checkin`, the four music
@@ -115,27 +125,26 @@ free one if needed (then also rename it in README, schema-check `LOTTERY_VERSION
 **Statement order** (DB consult §5, keeps the ACCESS EXCLUSIVE holds short):
 
 1. `set local lock_timeout = '5s';`
-2. `lottery_settings` (DB consult §1 DDL verbatim):
+2. `lottery_settings` (DB consult §1 DDL verbatim, minus `ticket_cap` and its check, OQ-257 answered):
    `org_id uuid not null` (pk `lottery_settings_pkey (org_id)`, no FK: orgs live in Identity), `enabled boolean not null
    default false`, `draw_interval_hours integer not null default 4`, `ticket_price integer not null default 10`,
-   `starting_jackpot integer not null default 1000`, `ticket_cap integer not null default 10`, `show_winner_names boolean
+   `starting_jackpot integer not null default 1000`, `show_winner_names boolean
    not null default true`, `carried_jackpot integer not null default 0`, `updated_by uuid null` (actor sub, no FK; D86
    grant has no member row), `updated_at timestamptz not null default now()`. Checks:
    `lottery_settings_interval_check (draw_interval_hours in (1,2,3,4,6,8,12,24))`,
    `lottery_settings_price_check (ticket_price between 1 and 1000)`,
    `lottery_settings_jackpot_check (starting_jackpot between 0 and 100000)`,
-   `lottery_settings_cap_check (ticket_cap between 1 and 100)`,
    `lottery_settings_carried_check (carried_jackpot between 0 and 99999999)`.
    `carried_jackpot` is the source of truth for the carry (spec §4); SIM-215 writes it in the settlement transaction.
-3. `lottery_draws` (DB consult §1 DDL verbatim): `id uuid default gen_random_uuid()`, `org_id`, `draw_no integer`,
-   `opened_at`, `sales_close_at`, `draw_at` (timestamptz, not null), `ticket_price`, `ticket_cap` (copied at opening,
-   OQ-268), `seed_added integer not null default 0`, `carry_in integer not null default 0`, `commitment bytea not null`,
+3. `lottery_draws` (DB consult §1 DDL verbatim, minus `ticket_cap` and its check): `id uuid default gen_random_uuid()`,
+   `org_id`, `draw_no integer`, `opened_at`, `sales_close_at`, `draw_at` (timestamptz, not null), `ticket_price` (copied
+   at opening, OQ-268), `seed_added integer not null default 0`, `carry_in integer not null default 0`, `commitment bytea not null`,
    `number smallint not null`, `salt bytea not null`, `status text not null default 'open'`, nullable result columns
    `jackpot`, `winning_ticket_count`, `prize_per_ticket`, `remainder_out` (integer) and `settled_at` (timestamptz).
    Constraints: `lottery_draws_pkey (org_id, id)`, `lottery_draws_org_draw_no_key unique (org_id, draw_no)`,
    `lottery_draws_org_draw_at_key unique (org_id, draw_at)`, `lottery_draws_draw_no_check (draw_no >= 1)`,
    `lottery_draws_times_check (opened_at <= sales_close_at and sales_close_at <= draw_at)`,
-   `lottery_draws_price_check (1..1000)`, `lottery_draws_cap_check (1..100)`, `lottery_draws_seed_check (seed_added
+   `lottery_draws_price_check (1..1000)`, `lottery_draws_seed_check (seed_added
    between 0 and 100000)`, `lottery_draws_carry_check (carry_in between 0 and 99999999 and carry_in + seed_added <=
    99999999)`, `lottery_draws_number_check (number between 0 and 999)`, `lottery_draws_commitment_check
    (octet_length(commitment) = 32)`, `lottery_draws_salt_check (octet_length(salt) between 16 and 64)`,
@@ -224,11 +233,11 @@ with `Buffer.alloc(32)` commitment and `Buffer.alloc(16)` salt, `ledger(org, mem
 `lottery_ticket` row, `ticket(...)`; an `expectRefused(promise, code, constraint)` helper as in `points.db.test.ts`):
 | Test (file › name) | Covers |
 |---|---|
-| `lottery_settings (db)` › "insert (org_id) gives enabled false, interval 4, price 10, starting 1000, cap 10, show names true, carried 0" | Defaults (§4, GAM-01). |
+| `lottery_settings (db)` › "insert (org_id) gives enabled false, interval 4, price 10, starting 1000, show names true, carried 0" | Defaults (§4, GAM-01). |
+| › "lottery_settings and lottery_draws have no ticket_cap column" (`information_schema.columns`) | OQ-257 answered: no cap setting, no per-draw limit. |
 | › "interval 1,2,3,4,6,8,12,24 accepted; 0,5,7,25 → 23514 lottery_settings_interval_check" | OQ-267. |
 | › "price 1 and 1000 accepted; 0 and 1001 refused (lottery_settings_price_check)" | OQ-277. |
 | › "starting jackpot 0 and 100000 accepted; -1 and 100001 refused" | OQ-277, OQ-258. |
-| › "cap 1 and 100 accepted; 0 and 101 refused" | OQ-257, OQ-277. |
 | › "carried jackpot 99999999 accepted; -1 and 100000000 refused" | GAM-02 ceiling. |
 | › "a second row for one org → 23505 lottery_settings_pkey" | One per org. |
 | `lottery_draws (db)` › "a valid open draw inserts; draw_no 0 refused" | Base row. |
@@ -243,7 +252,7 @@ with `Buffer.alloc(32)` commitment and `Buffer.alloc(16)` salt, `ledger(org, mem
 | › "two open draws in one org (N closing, N+1 selling) are accepted" | Assumption A1 (GAM-02 sales close). |
 | `lottery_tickets (db)` › "a valid ticket with its lottery_ticket ledger row (ref = ticket id) inserts" | Base row, insert order ledger → ticket. |
 | › "number -1 and 1000 refused; price_paid 0 and 1001 refused; status 'void' refused" | Checks. |
-| › "same member and number twice in one draw → 23505 lottery_tickets_org_draw_member_number_key; another member same number accepted" | OQ-257. |
+| › "same member and number twice in one draw → 23505 lottery_tickets_org_draw_member_number_key; another member same number accepted" | OQ-257 (the 500 per member limit is not a DB rule; SIM-217 tests it). |
 | › "same (member, request_id, number) twice → 23505 lottery_tickets_org_member_request_number_key; same request with another number accepted" | D168 replay key. |
 | › "two tickets on one ledger row → 23505 lottery_tickets_org_ledger_key" | One ledger row per ticket. |
 | › "guard: delete → 55000 lottery_tickets_append_only; truncate (in a rolled-back transaction) → 55000" | Decision 8. |
@@ -273,7 +282,8 @@ Scripted (`pnpm schema:check`), DB consult §7 as the base:
 - **§1**: "1 later run applies lottery_schema".
 - **§11**: 84→85 at 1115-1129 (titles and values), `stage2Org` 83→84 (1118), deleted-item 83→84 (1147); `newKeys` (1164)
   gets `'kiosk.lottery'`.
-- **§45 lottery (SIM-214)**: tables and named constraints/indexes/triggers exist (catalogue query); settings,
+- **§45 lottery (SIM-214)**: tables and named constraints/indexes/triggers exist (catalogue query); no `ticket_cap`
+  column and no `*_cap_check` constraint on `lottery_settings` / `lottery_draws`; settings,
   draws, tickets checks as in the DB tests (boundaries above); two open draws accepted; R6 23503 for cross-org draw /
   member / ledger; ledger loop like 3683-3702 for `lottery_ticket` (−) and `lottery_prize` (+) (right sign accepted,
   wrong sign refused, reversal refused) plus all 13 old sources accepted with their sign; notifications: `lottery_result`
@@ -309,9 +319,11 @@ route, no import change outside tests/lib/ui copy; `src/ui/copy/points.ts` impor
 - §0.5 sql-sync: **exemption option adopted** (decision 6); the consult's registry option rejected (SIM-218 scope, R4).
   Extended: the raw `map_items` counts in three db test files also need `+1` (the consult did not list them).
 - §0.6 previous image drops a placed kiosk: **adopted** as header/README note.
-- §1 DDL: **adopted verbatim**, except `lottery_tickets_org_member_draw_idx (org_id, member_id, draw_id desc)` replaced
+- §1 DDL: **adopted verbatim**, except `ticket_cap` (and `lottery_settings_cap_check` / `lottery_draws_cap_check`)
+  dropped from both tables after Ming's OQ-257 answer, and `lottery_tickets_org_member_draw_idx (org_id, member_id, draw_id desc)` replaced
   by `lottery_tickets_org_member_created_idx (org_id, member_id, created_at desc)`: `draw_id` is a random uuid so its
-  order means nothing; the own "last 10 draws" read (OQ-278) walks newest tickets; the per-draw "my tickets" and cap reads
+  order means nothing; the own "last 10 draws" read (OQ-278) walks newest tickets; the per-draw "my tickets" and
+  500-per-member count reads
   already use the `(org_id, draw_id, member_id, number)` unique key.
 - §1 guard trigger: **adopted** (decision 8), written with nested `if` and a `to_jsonb(...) - 'status'` comparison.
 - §2 kiosk index + seed/backfill: **adopted**.
@@ -328,11 +340,11 @@ route, no import change outside tests/lib/ui copy; `src/ui/copy/points.ts` impor
   (its open question 4) rather than in the results ticket: **adopted** (decision 7).
 
 ## Assumptions
-- **A1 (deviation from the ticket's "one open draw per org").** GAM-02 opens the next draw at sales close (5 min before
-  the draw time) while the closing draw is still `open` (status set is open|settled), so up to two unsettled draws
+- **A1 (deviation from the ticket's "one open draw per org"; accepted by Ming 2026-12-16, Q1).** GAM-02 opens the next
+  draw at sales close (1 min before the draw time, OQ-261) while the closing draw is still `open` (status set is open|settled), so up to two unsettled draws
   coexist. No `unique (org_id) where status='open'` index; uniqueness is `unique (org_id, draw_no)` +
-  `unique (org_id, draw_at)`, and SIM-215 enforces "one draw selling" under the `simap.lottery:<org>` advisory lock. See
-  blocking question Q1.
+  `unique (org_id, draw_at)`, and SIM-215 enforces "one draw selling" under the `simap.lottery:<org>` advisory lock. The schema
+  does not encode the 1-minute close (only `opened_at <= sales_close_at <= draw_at`); no comment or test says 5 minutes.
 - **A2 (names per spec).** Sources exactly `lottery_ticket` (−) and `lottery_prize` (+); sprite key `kiosk.lottery`;
   notification kind `lottery_result` (one per ticket holder, win or not), entity type `points`.
 - **A3** One ledger row per ticket (ref = ticket id); `request_id uuid` on tickets with unique `(org_id, member_id,
@@ -356,11 +368,14 @@ route, no import change outside tests/lib/ui copy; `src/ui/copy/points.ts` impor
   status/result check and SIM-215's `where status = 'open'` guard cover it, and a draw with tickets cannot be deleted
   (ticket FK, no cascade).
 - **A9** `lottery_draws_times_check` requires `opened_at <= sales_close_at <= draw_at`. SIM-215 records `opened_at` as
-  the opening moment of a draw whose sales close is still ahead (GAM-02 "first slot more than 5 minutes away"; the next
+  the opening moment of a draw whose sales close is still ahead (GAM-02 "first slot more than 1 minute away"; the next
   draw opens at the previous sales close). If SIM-215's planner needs back-dated rows for missed slots, the check must
   be relaxed in this PR's review, not later (A7).
-- **A10** OQ-257, OQ-261, OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 are still PM defaults (D210 lists them as open) and are
-  built into DB checks here. See blocking question Q2.
+- **A10** OQ-257 and OQ-261 answered; OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted with their defaults (Ming,
+  2026-12-16; D210 (h)–(k)) and built into DB checks here. No ticket cap in the schema: the fixed 500 tickets per member
+  per draw is a SIM-217 buy-engine rule under the lottery lock. `price_changed` (Q3) is engine/API, not schema.
+- **A14 Merge.** Ming allows the agent to merge SIM-214 under D19 (Q4); the pre-release backup and the kiosk name-clash
+  pre-check under "Ming verification after merge" still apply before the release.
 - **A11** The 32-bit `integer` holds every amount (D210 (f)); no `bigint` columns. The split check casts to `bigint`.
 - **A12 Hotspots.** SIM-213 (state DONE, not yet MERGED) also edited `db/migrations/README.md` and
   `scripts/schema-check.mjs` (its migration `20261216100000_points_limits_weekly.sql` is already in this worktree);
@@ -369,14 +384,13 @@ route, no import change outside tests/lib/ui copy; `src/ui/copy/points.ts` impor
   transaction; that now also drops `lottery_tickets_ledger_fkey` for the duration (comment updated, no behaviour change).
 
 ## Blocking questions
-- **Q1 (A1).** The ticket says "one open draw per org", but GAM-02 opens the next draw at sales close while the previous
-  one still waits for its draw time, so the DB allows up to two unsettled draws per org and the engine (SIM-215) keeps
-  exactly one selling under the per-org lock. A DB "one open draw" index would make every sales close fail.
-  **Proposed default: accept** (unique draw no. and draw time per org; no one-open index).
-- **Q2 (A10).** The schema bakes in PM defaults that D210 still lists as open: ticket cap 1–100 default 10 and one
-  number per member per draw (OQ-257); 5-minute sales close (OQ-261, engine only); intervals 1/2/3/4/6/8/12/24
-  (OQ-267); one kiosk per org (OQ-270); lottery rows never earned or reversed (OQ-272, OQ-273); price 1–1000, starting
-  jackpot 0–100,000 (OQ-277). Changing any later needs a new migration. **Proposed default: accept** all defaults.
+None. Resolved in the 2026-12-16 approval round (batch 2026-12-16-2, `ticket.md` Notes, D210 (h)–(k)):
+- **Q1 (A1) answered: accepted.** No one-open-draw index; unique draw no. and draw time per org. Sales close is 1 minute
+  before the draw (OQ-261; engine only).
+- **Q2 (A10) answered.** No ticket-cap setting and no per-draw limit: `ticket_cap` removed from both tables, checks,
+  tests and schema-check; fixed 500 tickets per member per draw enforced by SIM-217 under the lottery lock. All other
+  listed defaults accepted.
+- **Q3** `price_changed` kept (not schema). **Q4** the agent may merge under D19.
 
 ## Split proposal
 None. Estimated ~1,000 changed lines, but about three quarters are tests and schema-check; the migration itself is about
