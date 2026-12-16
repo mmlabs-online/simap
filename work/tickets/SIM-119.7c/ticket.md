@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -46,6 +46,8 @@ Admins start "New room from floor plan" on `/rooms`, review the AI's suggestions
 - Manual: Ming checks after merge.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-16, batch 2026-12-16-1); all batch questions by default (D205).
+- Merge approved (2026-12-16, batch 2026-12-16-1).
 - 2026-12-14 Ming: "cách a. mặc định" then "có, tạo ticket SIM-119.7, 7b, 7c luôn" — LAY-08 phase 3 approved, option A (suggest before create), OQ-240 to OQ-250 at their defaults (D203).
 
 ## Handoff

@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY
 
 # Plan — SIM-119.7c: "New room from floor plan" dialog on Rooms
 
