@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-098 |
 | Needs Ming | M-117 (done) |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-16T00:56Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,3 +47,8 @@ Manager+ see how seat occupancy changed over time on the Dashboard.
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; M-117 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-117.
+
+### 2026-12-16 — DONE (batch 2026-12-16-1)
+- Implemented per plan (seat-usage chart card on the dashboard, Manager+). Review attempt 1 REWORK: request gate stayed closed after a StrictMode remount (dev only); fixed in rework 1 (gate created per mount, unit test). Round 2 PASS.
+- Checks: format, typecheck, layers 2366, 9712 tests, build green.
+- Agents: ux-architect 1, frontend-developer 1, planner 1, implementer 2, reviewer 2. Tokens ~0.42M (subagent totals). Reworks 1.
