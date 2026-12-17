@@ -59,6 +59,7 @@ Spec VIS-08 *Art*; D223 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - 2026-12-17 Ming: "tôi muốn vẽ nó theo phong cách chibi giống ảnh tôi gửi" — chibi proportions like the reference (big head about half the height, large round eyes with highlights, blush, short arms and legs, soft rounded silhouette); original pixel art, not traced (D223 amendment).
 - 2026-12-17 Ming (D138 review of `work/tickets/GAME-047/contact-pets.png` and the screenshots, PR #528): "Duyệt hình" — approved as drawn (attempt 2); plan Decisions 1-10 keep their defaults; the badge, sleep pose, dark-panel sleeves and shadow nits are accepted as is.
 - 2026-12-17 Ming (after approving): "chiều ngang của nhân vật nhỏ lại xíu" — make the Chibi boy a little narrower (default: about 4 px narrower: standing ~20 px wide instead of 24, waving ~26 instead of 30; height and chibi style unchanged).
+- 2026-12-17 Ming (PR #528, after attempt 3): "Duyệt cả hai" — the narrower Chibi boy is approved.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).

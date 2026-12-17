@@ -36,7 +36,7 @@ Spec VIS-08 *Art*; D224 (Ming: Coat boy pet); D223 as amended (32 x 48 human pet
 ## Acceptance criteria
 - [ ] 1 pet, 16 frames (OQ-252 frame set) in the D223 cells, packed by `pnpm sprites:pack`; never recolourable.
 - [ ] Stands and walks upright, taller than the owner's character, readable on light and dark; every pixel outlined.
-- [ ] Ming reviews the contact sheet and the in-map screenshot before merge (D138); his answer is recorded in this ticket.
+- [x] Ming reviews the contact sheet and the in-map screenshot before merge (D138); his answer is recorded in this ticket.
 - [ ] The key resolves through the renderer fallback; the atlas stays within its size limit; tests pin the new key list.
 - [ ] The 8 existing pets' exported frames are unchanged (fixture of the pre-GAME-049 atlas).
 
@@ -52,6 +52,7 @@ Spec VIS-08 *Art*; D224 (Ming: Coat boy pet); D223 as amended (32 x 48 human pet
 ## Notes / answers from Ming
 - 2026-12-17 Ming: "vẽ thêm 1 người boy nữa" (reference picture); name "Coat boy"; "Giống Chibi boy" (built-in, 500 cookies, same size and style); rest pose "Đứng như ảnh" (D224).
 - 2026-12-17 Ming: "vẽ luôn vào PR #528" — draw the Coat boy in the same PR as the Chibi boy (GAME-047), on the same branch; the GAME-047 dependency is met inside that branch.
+- 2026-12-17 Ming (D138 review of the contact sheet and coat-map.png / coat-preview.png, PR #528): "Duyệt cả hai" — Coat boy approved as drawn; plan Decisions 1-11 keep their defaults; the fringe dot, elbow ring and west-mirror nits are accepted as is.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D224).
