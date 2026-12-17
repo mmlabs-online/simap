@@ -114,16 +114,17 @@ function OpenPanel(p: LotteryPanelProps) {
   // The countdown is announced at 5 minutes and 1 minute only.
   const draw = state ? headlineDraw(state) : null;
   const drawAt = draw?.drawAt ?? null;
+  const interval = state?.settings.intervalMinutes ?? 0;
   useEffect(() => {
     if (drawAt === null || serverMs === null) {
       prevMs.current = null;
       return;
     }
     const ms = Date.parse(drawAt) - serverMs;
-    const cue = countdownCue(prevMs.current, ms);
+    const cue = countdownCue(prevMs.current, ms, interval);
     prevMs.current = ms;
     if (cue) setAnnounce(copy.cue[cue]);
-  }, [drawAt, serverMs]);
+  }, [drawAt, serverMs, interval]);
 
   return (
     <LotteryPanelView

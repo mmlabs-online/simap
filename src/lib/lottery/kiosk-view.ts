@@ -12,6 +12,9 @@ export const LAMP_SLOW_MS = 1000;
 export const LAMP_FAST_MS = 250;
 export const LAMP_ROLL_MS = AMBIENT_TICK_MS;
 export const LAST_MINUTES_MS = 300_000;
+/** The fast blink starts this long before the draw: the last 5 minutes, or the last fifth of an interval under 25 minutes (GAM-04). */
+export const blinkWindowMs = (intervalMinutes: number): number =>
+  Math.min(LAST_MINUTES_MS, (intervalMinutes * 60_000) / 5);
 /** The jackpot counts up to the rolled-over amount over this long. */
 export const COUNT_MS = 2000;
 
@@ -71,11 +74,12 @@ export function countUp(from: number, to: number, elapsedMs: number): number {
   return Math.min(to, Math.round(from + (to - from) * (1 - (1 - p) * (1 - p))));
 }
 
-/** The three lamps: slow blink, faster in the last 5 minutes, a chase while the digits roll, dark when closed. */
+/** The three lamps: slow blink, faster in the blink window (`blinkWindowMs`), a chase while the digits roll, dark when closed. */
 export function lampsLit(o: {
   closed: boolean;
   rolling: boolean;
   remainingMs: number;
+  blinkWindowMs: number;
   serverMs: number;
   reduced: boolean;
 }): boolean[] {
@@ -85,7 +89,7 @@ export function lampsLit(o: {
     const k = Math.floor(o.serverMs / LAMP_ROLL_MS) % 3;
     return [k === 0, k === 1, k === 2];
   }
-  const period = o.remainingMs <= LAST_MINUTES_MS ? LAMP_FAST_MS : LAMP_SLOW_MS;
+  const period = o.remainingMs <= o.blinkWindowMs ? LAMP_FAST_MS : LAMP_SLOW_MS;
   const k = Math.floor(o.serverMs / period);
   return [0, 1, 2].map((i) => (k + i) % 2 === 0);
 }
@@ -136,7 +140,14 @@ export function kioskView(i: {
 
   return {
     led,
-    lamps: lampsLit({ closed, rolling, remainingMs, serverMs, reduced }),
+    lamps: lampsLit({
+      closed,
+      rolling,
+      remainingMs,
+      blinkWindowMs: blinkWindowMs(state.settings.intervalMinutes),
+      serverMs,
+      reduced,
+    }),
     digits: rolling && moment ? digitsAt(moment, serverMs) : null,
     phase: moment ? (phase === "roll" ? "roll" : "bubble") : "idle",
     bubble: moment && phase === "bubble" ? moment.result : null,

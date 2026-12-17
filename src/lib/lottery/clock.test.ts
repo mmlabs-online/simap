@@ -46,12 +46,23 @@ describe("clock", () => {
   });
 
   it("countdownCue fires once when crossing 5 min and 1 min, never on a later tick, never on the first reading", () => {
-    expect(countdownCue(null, 100_000)).toBeNull();
-    expect(countdownCue(301_000, 299_000)).toBe("5min");
-    expect(countdownCue(299_000, 298_000)).toBeNull();
-    expect(countdownCue(61_000, 59_000)).toBe("1min");
-    expect(countdownCue(59_000, 58_000)).toBeNull();
-    expect(countdownCue(400_000, 30_000)).toBe("1min");
+    expect(countdownCue(null, 100_000, 240)).toBeNull();
+    expect(countdownCue(301_000, 299_000, 240)).toBe("5min");
+    expect(countdownCue(299_000, 298_000, 240)).toBeNull();
+    expect(countdownCue(61_000, 59_000, 240)).toBe("1min");
+    expect(countdownCue(59_000, 58_000, 240)).toBeNull();
+    expect(countdownCue(400_000, 30_000, 240)).toBe("1min");
+  });
+  it("countdownCue per interval: 5 min only over 10 minutes, 1 min only from 10 minutes", () => {
+    const both = (i: number) => [
+      countdownCue(301_000, 299_000, i),
+      countdownCue(61_000, 59_000, i),
+    ];
+    expect(both(1)).toEqual([null, null]);
+    expect(both(9)).toEqual([null, null]);
+    expect(both(10)).toEqual([null, "1min"]);
+    expect(both(11)).toEqual(["5min", "1min"]);
+    expect(both(240)).toEqual(["5min", "1min"]);
   });
 
   it('drawTimeLabel: same UTC+7 day "16:00"; other day "15 Dec, 16:00"; across UTC+7 midnight (17:30Z is the next day)', () => {

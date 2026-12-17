@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  blinkWindowMs,
   COUNT_MS,
   countUp,
   digitsAt,
@@ -148,8 +149,55 @@ describe("countUp", () => {
   });
 });
 
+describe("blinkWindowMs", () => {
+  it("the last fifth under 25 minutes, else the last 5 minutes", () => {
+    expect(blinkWindowMs(1)).toBe(12_000);
+    expect(blinkWindowMs(9)).toBe(108_000);
+    expect(blinkWindowMs(10)).toBe(120_000);
+    expect(blinkWindowMs(24)).toBe(288_000);
+    expect(blinkWindowMs(25)).toBe(300_000);
+    expect(blinkWindowMs(240)).toBe(300_000);
+  });
+});
+
+describe("moment at a 1-minute interval", () => {
+  const one = (results: ResultDto[]) =>
+    lotteryState({
+      settings: { ...lotteryState().settings, intervalMinutes: 1, intervalHours: 0 },
+      results,
+    });
+  const r13 = result({ id: "r13", drawNo: 13, settledAt: "2026-12-15T09:01:01Z" });
+  it("the next draw's moment replaces the last one, which ended 50 s before", () => {
+    const s12 = one([res]);
+    const s13 = one([r13, res]);
+    const T1 = T0 + 60_000;
+    expect(momentPhase(moment, T0 + MOMENT_MS, false)).toBe("done");
+    expect(nextMoment(s12, s13, T1, "r12")).toEqual({ result: r13, t0: T1 });
+    expect(momentPhase({ result: r13, t0: T1 }, T1, false)).toBe("roll");
+  });
+  it("reduced motion shows the bubble at once and the countdown as a clock", () => {
+    expect(momentPhase(moment, T0, true)).toBe("bubble");
+  });
+  it("the LED keeps its countdown format with 12 s left", () => {
+    const state = one([]);
+    const v = kioskView({
+      state: { ...state, selling: draw({ drawAt: "2026-12-15T09:00:12Z" }) },
+      serverMs: Date.parse("2026-12-15T09:00:00Z"),
+      moment: null,
+      reduced: false,
+    });
+    expect(v.led?.bottom).toBe("00:12");
+  });
+});
+
 describe("lampsLit", () => {
-  const base = { closed: false, rolling: false, serverMs: 5000, reduced: false };
+  const base = {
+    closed: false,
+    rolling: false,
+    blinkWindowMs: 300_000,
+    serverMs: 5000,
+    reduced: false,
+  };
   it("slow blink, fast in the last 5 minutes", () => {
     const slow = (ms: number) => lampsLit({ ...base, remainingMs: 600_000, serverMs: ms });
     expect(slow(0)).not.toEqual(slow(1000));
@@ -162,6 +210,15 @@ describe("lampsLit", () => {
     expect(lampsLit({ ...base, remainingMs: 300_001, serverMs: 250 })).toEqual(
       lampsLit({ ...base, remainingMs: 300_001, serverMs: 0 }),
     );
+  });
+  it("the fast blink starts exactly at the window, for a 1-minute and a 4-hour interval", () => {
+    const fastAt = (w: number, remainingMs: number) =>
+      lampsLit({ ...base, blinkWindowMs: w, remainingMs, serverMs: 250 }).join() !==
+      lampsLit({ ...base, blinkWindowMs: w, remainingMs, serverMs: 0 }).join();
+    expect(fastAt(blinkWindowMs(1), 12_000)).toBe(true);
+    expect(fastAt(blinkWindowMs(1), 12_001)).toBe(false);
+    expect(fastAt(blinkWindowMs(240), 300_000)).toBe(true);
+    expect(fastAt(blinkWindowMs(240), 300_001)).toBe(false);
   });
   it("chases while rolling, dark when closed, steady when reduced", () => {
     const roll = (ms: number) =>
