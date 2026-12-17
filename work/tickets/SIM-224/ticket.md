@@ -47,3 +47,4 @@ Spec LAY-07 (*SiLoteri kiosk*, footprint), GAM-04 (*Living kiosk*), GAM-03 (*Whe
 
 ## Handoff
 - 2026-12-17 — claude — claimed (batch 2026-12-17-1); consults: database-optimizer, ux-architect.
+- 2026-12-17 — claude — plan READY (planner); predicted tier high (db/migrations). Questions Q1–Q4 for Ming with defaults.
