@@ -145,7 +145,7 @@ describe("presence reads (db): lobby rows", () => {
     expect(r1.ok && r1.value.members).toMatchObject([
       { memberId: w.x, seatId: w.s1, seatCode: "R1-01" },
     ]);
-    expect(r1.ok && r1.value.members.every((m) => !("character" in m))).toBe(true);
+    expect(r1.ok && r1.value.members.every((m) => !("character" in m) && !("pet" in m))).toBe(true);
   });
 
   it("L3 seatless row in a non-lobby room is never active", async () => {
@@ -380,5 +380,60 @@ describe("presence reads (db): lobby rows", () => {
     await pool.query("select character_options_seed($1)", [b.orgId]);
     await pool.query("update character_colours set hidden = true where org_id = $1", [b.orgId]);
     expect(await read()).toEqual(before);
+  });
+
+  it("L14 a seatless row carries its pet; a seated row never does; no pet, an unknown id or another org's pet id has no pet key", async () => {
+    const a = await world();
+    const b = await world();
+    const colour = async (orgId: string, key: string) =>
+      (
+        await one("select id from character_colours where org_id = $1 and builtin_key = $2", [
+          orgId,
+          key,
+        ])
+      ).id as string;
+    const petOf = async (orgId: string) =>
+      (
+        await one(
+          "select id from wardrobe_items where org_id = $1 and builtin_key = 'cat_orange'",
+          [orgId],
+        )
+      ).id as string;
+    const base = {
+      skin: await colour(a.orgId, "skin.3"),
+      hair: await colour(a.orgId, "hair.1"),
+      shirt: await colour(a.orgId, "shirt.2"),
+      pants: await colour(a.orgId, "pants.1"),
+      style: (
+        await one("select id from character_hair_styles where org_id = $1 and style_key = 5", [
+          a.orgId,
+        ])
+      ).id as string,
+    };
+    const set = (member: string, v: object) =>
+      pool.query("update members set pixel_look_v2 = $2::jsonb where id = $1", [
+        member,
+        JSON.stringify(v),
+      ]);
+    await seatless(a.orgId, a.y, a.lobby);
+    await seated(a.orgId, a.x, a.s1);
+    const lobbyRow = async () => {
+      const r = await listRoomPresence(pool, a.scope, "user", a.lobby, NOW);
+      return r.ok ? r.value.members[0]! : (undefined as never);
+    };
+    await set(a.y, base);
+    const plain = await lobbyRow();
+    expect(plain).not.toHaveProperty("pet");
+    await set(a.y, { ...base, pet: await petOf(a.orgId) });
+    const withPet = await lobbyRow();
+    expect(withPet.pet).toBe("pet.cat_orange");
+    expect(withPet.character).toEqual(plain.character);
+    await set(a.x, { ...base, pet: await petOf(a.orgId) });
+    const r1 = await listRoomPresence(pool, a.scope, "user", a.r1, NOW);
+    expect(r1.ok && r1.value.members.every((m) => !("pet" in m) && !("character" in m))).toBe(true);
+    await set(a.y, { ...base, pet: "00000000-0000-4000-8000-0000000fffff" });
+    expect(await lobbyRow()).not.toHaveProperty("pet");
+    await set(a.y, { ...base, pet: await petOf(b.orgId) });
+    expect(await lobbyRow()).not.toHaveProperty("pet");
   });
 });

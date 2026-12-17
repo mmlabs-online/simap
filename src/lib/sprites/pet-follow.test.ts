@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "./layout";
-import { atSeat, type Motion } from "./move";
+import { atLobby, atSeat, type Motion } from "./move";
 import { OVERLAP_DX, isAsleep, nextSince, petKey } from "./pet";
 import {
   NO_PET_RESTS,
@@ -9,6 +9,7 @@ import {
   offSeatSleepers,
   petFrame,
   petRestFrame,
+  petRestOf,
   petRestTile,
   petTileAt,
   restingPets,
@@ -20,6 +21,7 @@ import {
   MAX_WALK_MS,
   STEP_MS,
   TRANSITION_MS,
+  seatRestTile,
   stampPet,
   walkFrame,
   walkProgress,
@@ -650,5 +652,43 @@ describe("offSeatSleepers and restingPets (GAME-041.1)", () => {
     since = nextSince(since, keys([sitter]), 80_000);
     expect(probe(80_000 + 59_999)).toBe(false);
     expect(probe(80_000 + 60_000)).toBe(true);
+  });
+});
+
+describe("SIM-248 lobby home pet rest", () => {
+  const spawn = { x: 3, y: 3 };
+  const home = atLobby(who, spawn);
+  const standAtSpawn: Motion = { ...home, rest: { kind: "stand", tile: spawn, dir: "s" } };
+
+  it("SIM-248 petRestOf: a lobby character at home stands on its spawn facing s; seat home and off-home rests unchanged", () => {
+    expect(petRestOf(home)).toEqual({ kind: "stand", tile: spawn, dir: "s" });
+    const seated = atSeat("a", who);
+    expect(petRestOf(seated)).toBe(seated.rest);
+    const away: Motion = { ...home, rest: { kind: "sit", tile: { x: 6, y: 3 }, dir: "w" } };
+    expect(petRestOf(away)).toBe(away.rest);
+    expect(petRestOf({ who, rest: { kind: "seat" } })).toEqual({ kind: "seat" });
+  });
+
+  it("SIM-248 offSeatRests places a lobby home owner's pet like a standing owner at its spawn", () => {
+    const got = offSeatRests([home], grid, rests);
+    expect(got).toEqual(offSeatRests([standAtSpawn], grid, rests));
+    expect(Object.keys(got)).toEqual(["m1"]);
+  });
+
+  it("SIM-248 petRestTile and petRestFrame: non-null for a lobby home owner with a pet (sit, dir s); null without a pet; a seated owner still uses its seat rest", () => {
+    const tile = petRestTile(home, grid, rests);
+    expect(tile).not.toBeNull();
+    const off = offSeatRests([home], grid, rests);
+    expect(petRestFrame(home, off.m1)).toMatchObject({ pose: { anim: "sit", dir: "s" } });
+    const bare = atLobby({ seed: "m1", look: null }, spawn);
+    expect(petRestTile(bare, grid, rests)).toBeNull();
+    expect(petRestFrame(bare, undefined)).toBeNull();
+    expect(petRestTile(atSeat("a", who), grid, rests)).toEqual(seatRestTile(rests, "a"));
+    expect(petRestFrame(atSeat("a", who), off.m1)).toBeNull();
+  });
+
+  it("SIM-248 offSeatSleepers never returns a lobby home owner's pet", () => {
+    const off = offSeatRests([home], grid, rests);
+    expect(offSeatSleepers([home], off)).toEqual([]);
   });
 });

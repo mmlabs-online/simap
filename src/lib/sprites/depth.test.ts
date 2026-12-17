@@ -11,7 +11,7 @@ import {
   sortPainters,
   type Occluder,
 } from "./depth";
-import { atSeat, type Motion } from "./move";
+import { atLobby, atSeat, type Motion } from "./move";
 import { TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import { resolveLook } from "./pixel-look";
@@ -582,6 +582,27 @@ describe("off-seat rests (GAME-041.1)", () => {
     );
     expect(ids).not.toContain("pet:spot:3,3");
     expect(ids).toContain("petw:remote:s1");
+  });
+
+  it("SIM-248 a remote lobby character at home draws its pet; the Butterfly circles its head", () => {
+    const spawn = { x: 4, y: 4 };
+    const lobbyHome = (pet: string) => atLobby({ ...pwho, seed: "m3", pet }, spawn);
+    const shiba = lobbyHome("pet.shiba");
+    const out = layerPainters({
+      ...base,
+      remote: [shiba],
+      offSeat: offSeatRests([shiba], grid, {}),
+    });
+    const p = out.find((x) => x.id.startsWith("petw:remote:"))!;
+    expect(p).toBeDefined();
+    expect(frameKey(p)).toBe("pet.shiba.sit.s");
+    const fly = lobbyHome("pet.butterfly");
+    const flyIds = layerPainters({
+      ...base,
+      remote: [fly],
+      offSeat: offSeatRests([fly], grid, {}),
+    }).map((x) => x.id);
+    expect(flyIds.some((id) => id.includes("fly"))).toBe(true);
   });
 
   it("standing owner's pet: static sit, no zzz, even when since holds a 70 s old time for its key", () => {

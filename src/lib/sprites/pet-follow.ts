@@ -1,5 +1,5 @@
 import { walkDir } from "./avatar";
-import type { Motion } from "./move";
+import type { Motion, Rest } from "./move";
 import { isFlyingPet, restTiles, sideTiles, type PetPose, type PetRest } from "./pet";
 import { petBridge, petNode, seatRestTile, walkProgress, type ActiveWalk } from "./walk";
 import type { Tile, WalkGrid } from "./walk-path";
@@ -14,7 +14,13 @@ export type PetRests = Readonly<Record<string, PetRest>>;
 export type PetFrame = { x: number; y: number; dx: number; pose: PetPose; alpha: number };
 
 /** What the allocator needs of an owner: who (seed, pet) and where the character ends up (a destination, never walk state). */
-export type PetOwner = Pick<Motion, "who" | "rest">;
+export type PetOwner = Pick<Motion, "who" | "rest"> & Partial<Pick<Motion, "seatId" | "spawn">>;
+
+/** SIM-248: a lobby character at home stands on its spawn facing "s" (as `motionFrame` draws it); its pet rests as a standing owner's. */
+export const petRestOf = (o: PetOwner): Rest =>
+  o.rest.kind === "seat" && o.seatId === null && o.spawn
+    ? { kind: "stand", tile: o.spawn, dir: "s" }
+    : o.rest;
 
 type FreeGrid = Pick<WalkGrid, "w" | "h" | "free">;
 
@@ -29,9 +35,10 @@ export function offSeatRests(
   grid: FreeGrid,
   rests: PetRests | undefined,
 ): Record<string, PetRest> {
-  const placed = owners.flatMap((o) =>
-    o.who.pet && o.rest.kind !== "seat" ? [{ who: o.who, pet: o.who.pet, rest: o.rest }] : [],
-  );
+  const placed = owners.flatMap((o) => {
+    const rest = petRestOf(o);
+    return o.who.pet && rest.kind !== "seat" ? [{ who: o.who, pet: o.who.pet, rest }] : [];
+  });
   if (placed.length === 0) return {};
   const reserved = new Set<string>();
   for (const r of Object.values(rests ?? {}))
@@ -99,7 +106,7 @@ export function petRestTile(
   owners?: readonly PetOwner[],
 ): PetTile | null {
   if (!m.who.pet) return null;
-  if (m.rest.kind === "seat") return m.seatId === null ? null : seatRestTile(rests, m.seatId);
+  if (petRestOf(m).kind === "seat") return m.seatId === null ? null : seatRestTile(rests, m.seatId);
   const others = (owners ?? []).filter((o) => o.who.seed !== m.who.seed);
   const r = offSeatRests([...others, m], grid, rests)[m.who.seed];
   return r ? { x: r.tileX, y: r.tileY, dx: r.dx } : null;
@@ -107,12 +114,13 @@ export function petRestTile(
 
 /** The pet of a standing or sitting owner as a static `sit` frame facing the owner's way, on its allocated rest. */
 export function petRestFrame(m: Motion, rest: PetRest | undefined): PetFrame | null {
-  if (m.rest.kind === "seat" || !rest) return null;
+  const own = petRestOf(m);
+  if (own.kind === "seat" || !rest) return null;
   return {
     x: rest.tileX,
     y: rest.tileY,
     dx: rest.dx,
-    pose: { anim: "sit", dir: m.rest.dir, frame: 0 },
+    pose: { anim: "sit", dir: own.dir, frame: 0 },
     alpha: 1,
   };
 }

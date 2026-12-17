@@ -1,4 +1,4 @@
-import { parseCharacterLook } from "@/lib/character-look/resolve";
+import { isPetDrawKey, parseCharacterLook } from "@/lib/character-look/resolve";
 import { spawnTile } from "@/lib/presence/spawn";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { RoomPresenceMember } from "@/lib/presence/types";
@@ -22,10 +22,15 @@ export const lobbyHome = (
   memberId: string,
 ): Tile | null => (grid ? spawnTile(grid, memberId) : null);
 
-/** The look of a lobby member: the server's `character`, else the seed look (an older answer). Never a pet (Q4). */
-export function lobbyWho(m: Pick<RoomPresenceMember, "memberId" | "character">): Who {
+/** The look of a lobby member: the server's `character`, else the seed look (an older answer). Its pet when the answer carries a valid one (SIM-248; was Q4). */
+export function lobbyWho(m: Pick<RoomPresenceMember, "memberId" | "character" | "pet">): Who {
   const character = parseCharacterLook(m.character);
-  return { seed: m.memberId, look: null, ...(character ? { character } : {}) };
+  return {
+    seed: m.memberId,
+    look: null,
+    ...(character ? { character } : {}),
+    ...(isPetDrawKey(m.pet) ? { pet: m.pet } : {}),
+  };
 }
 
 /** The seatless members of a room's presence, in answer order. */
