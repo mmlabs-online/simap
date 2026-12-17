@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
 | Depends on | GAME-040 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-17T02:13:24Z |
 | PR | — |
@@ -51,3 +51,4 @@ Spec VIS-08 *On the maps*; PRE-07 walk-in/out; PRE-09 free movement; D78.
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-2; consult (frontend-developer, software-architect).
 - 2026-12-17 — claude — plan READY (medium); approved in batch round (defaults). IN_PROGRESS.
+- 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 held arrow key out of a seat/sit spot stalls the owner 357 ms behind the pet bridge; 🟡 petRests via useState+effect goes stale when seat move and presence land in one commit). Checks green; AC4 spot-checked. Rework 1 dispatched.
