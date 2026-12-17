@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -54,3 +54,4 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D218).
 - 2026-12-17 — claude — PLANNING: consult frontend-developer; plan READY (medium, no High path, Gate none). Defaults for Decisions 1–5 taken; Ming can change them at the contact-sheet review (D138).
+- 2026-12-17 — claude — REVIEW attempt 1: PASS (all checks green, 10385 tests; 488 pre-GAME-044 frames unchanged; R4 clean). Art findings for Ming: butterfly smallest and weakest (closed-wing dot, side stick, sleep like a leaf); snake front/back reads as a blob; snowman clearest. Waiting for Ming's contact-sheet answer (D138, AC3) before merge.
