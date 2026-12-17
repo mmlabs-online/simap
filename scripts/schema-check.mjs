@@ -481,6 +481,81 @@ try {
   const snakeSnapshot = JSON.stringify(await petRows(snakeOrg, "and builtin_key = 'snake'"));
   const snakeOtherSnapshot = JSON.stringify(await petRows(snakeOrg, "and builtin_key <> 'snake'"));
 
+  // Stage 11 (SIM-234): before lottery_any_order. An org with a settings row, a settled exact draw (a won and a lost
+  // ticket) and an open draw with an active ticket, all written with the previous image's SQL.
+  const ANY_ORDER_VERSION = "20261217160000";
+  const stage11Lines = [];
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".sql") && n < ANY_ORDER_VERSION)) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage11Lines.push(...(await run(stageDir)));
+  const s11Org = randomUUID();
+  const s11Member = (
+    await c.query(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'any-order@simap.example', 'AnyOrder') returning id`,
+      [s11Org, randomUUID()],
+    )
+  ).rows[0].id;
+  await c.query(`insert into lottery_settings (org_id) values ($1)`, [s11Org]);
+  const s11Draw = async (/** @type {number} */ no) =>
+    (
+      await c.query(
+        `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
+                                    carry_in, commitment, number, salt)
+         values ($1, $2, $3, $4, $5, 10, 0, 0, $6, 7, $7) returning id`,
+        [
+          s11Org,
+          no,
+          `2026-12-1${no}T00:00:00Z`,
+          `2026-12-1${no}T03:59:00Z`,
+          `2026-12-1${no}T04:00:00Z`,
+          Buffer.alloc(32),
+          Buffer.alloc(16),
+        ],
+      )
+    ).rows[0].id;
+  const s11Ticket = async (/** @type {string} */ drawId, /** @type {number} */ number) => {
+    const id = randomUUID();
+    const ledgerId = (
+      await c.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+         values ($1, $2, -10, 'lottery_ticket', $3, 'system', '2000-01-01') returning id`,
+        [s11Org, s11Member, id],
+      )
+    ).rows[0].id;
+    await c.query(
+      `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id)
+       values ($1, $2, $3, $4, $5, 10, $6, $7)`,
+      [id, s11Org, drawId, s11Member, number, randomUUID(), ledgerId],
+    );
+    return id;
+  };
+  // The previous image's settle SQL (settle.ts), reused by section 47.
+  const prevDrawSettle = (/** @type {string} */ org, /** @type {string} */ id) =>
+    c.query(
+      `update lottery_draws set status = 'settled', jackpot = $3, winning_ticket_count = $4, prize_per_ticket = $5,
+         remainder_out = $6, settled_at = $2, carry_in = $7, seed_added = $8
+       where org_id = $1 and id = $9 and status = 'open' returning id`,
+      [org, "2026-12-20T00:00:00Z", 10, 0, 0, 10, 0, 0, id],
+    );
+  const prevTicketSettle = (
+    /** @type {string} */ org,
+    /** @type {string} */ drawId,
+    /** @type {number} */ n,
+  ) =>
+    c.query(
+      `update lottery_tickets set status = case when number = $3 then 'won' else 'lost' end
+       where org_id = $1 and draw_id = $2 and status = 'active'`,
+      [org, drawId, n],
+    );
+  const s11Settled = await s11Draw(1);
+  await s11Ticket(s11Settled, 7);
+  await s11Ticket(s11Settled, 5);
+  await prevDrawSettle(s11Org, s11Settled);
+  await prevTicketSettle(s11Org, s11Settled, 7);
+  const s11Open = await s11Draw(2);
+  await s11Ticket(s11Open, 7);
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
@@ -489,6 +564,7 @@ try {
     ...stage8Lines,
     ...stage9Lines,
     ...stage10Lines,
+    ...stage11Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -524,6 +600,10 @@ try {
           }),
         )
       ).every(Boolean),
+  );
+  check(
+    "1 later run applies lottery_any_order",
+    laterOnly.some((l) => l.includes("lottery_any_order")),
   );
   check(
     "1 later run applies lottery_schema",
@@ -6034,6 +6114,7 @@ try {
             "lottery_settings_price_check",
             "lottery_settings_jackpot_check",
             "lottery_settings_carried_check",
+            "lottery_settings_two_digit_prize_check",
           ].sort(),
         ),
     );
@@ -6055,6 +6136,9 @@ try {
             "lottery_draws_salt_check",
             "lottery_draws_status_check",
             "lottery_draws_result_check",
+            "lottery_draws_match_rule_check",
+            "lottery_draws_two_digit_prize_check",
+            "lottery_draws_two_digit_check",
           ].sort(),
         ),
     );
@@ -6073,6 +6157,9 @@ try {
             "lottery_tickets_number_check",
             "lottery_tickets_price_check",
             "lottery_tickets_status_check",
+            "lottery_tickets_digit_set_check",
+            "lottery_tickets_digits_matched_check",
+            "lottery_tickets_org_draw_member_digit_set_key",
           ].sort(),
         ),
     );
@@ -7000,6 +7087,163 @@ try {
           )
         ).length === 1 &&
         (await rows(`select 1 from pg_proc where proname = 'wardrobe_pets_seed'`)).length === 1,
+    );
+  }
+
+  // 47 lottery any order (SIM-234)
+  {
+    const cols = JSON.stringify(
+      (
+        await rows(
+          `select table_name || '.' || column_name || ':' || data_type || ':' || is_nullable || ':' ||
+                  coalesce(column_default, '') as n
+             from information_schema.columns
+            where table_schema = current_schema()
+              and ((table_name = 'lottery_settings' and column_name = 'two_digit_prize')
+                or (table_name = 'lottery_draws' and column_name in
+                    ('match_rule', 'two_digit_prize', 'two_digit_ticket_count', 'two_digit_total_paid'))
+                or (table_name = 'lottery_tickets' and column_name in ('digit_set', 'digits_matched')))`,
+        )
+      )
+        .map((r) => r.n)
+        .sort(),
+    );
+    check(
+      "47 columns and types",
+      cols ===
+        JSON.stringify(
+          [
+            "lottery_settings.two_digit_prize:integer:NO:100",
+            "lottery_draws.match_rule:text:NO:'exact'::text",
+            "lottery_draws.two_digit_prize:integer:NO:0",
+            "lottery_draws.two_digit_ticket_count:integer:YES:",
+            "lottery_draws.two_digit_total_paid:bigint:YES:",
+            "lottery_tickets.digit_set:text:YES:",
+            "lottery_tickets.digits_matched:smallint:YES:",
+          ].sort(),
+        ),
+    );
+    check(
+      "47 stage 11 rows read exact: match_rule exact, two_digit_prize 0, count/total null, digit_set/digits_matched null; settings two_digit_prize 100",
+      await (async () => {
+        const d = await rows(
+          `select match_rule, two_digit_prize, two_digit_ticket_count, two_digit_total_paid from lottery_draws
+            where org_id = $1`,
+          [s11Org],
+        );
+        const t = await rows(
+          `select digit_set, digits_matched from lottery_tickets where org_id = $1`,
+          [s11Org],
+        );
+        const st = await rows(`select two_digit_prize from lottery_settings where org_id = $1`, [
+          s11Org,
+        ]);
+        return (
+          d.length === 2 &&
+          d.every(
+            (r) =>
+              r.match_rule === "exact" &&
+              r.two_digit_prize === 0 &&
+              r.two_digit_ticket_count === null &&
+              r.two_digit_total_paid === null,
+          ) &&
+          t.length === 3 &&
+          t.every((r) => r.digit_set === null && r.digits_matched === null) &&
+          st.length === 1 &&
+          st[0].two_digit_prize === 100
+        );
+      })(),
+    );
+    check(
+      "47 stage 11 open draw settles with the previous image's SQL",
+      await (async () => {
+        let ok = false;
+        const r = await tx(async () => {
+          const done = await prevDrawSettle(s11Org, s11Open);
+          await prevTicketSettle(s11Org, s11Open, 7);
+          const t = await rows(
+            `select status from lottery_tickets where org_id = $1 and draw_id = $2`,
+            [s11Org, s11Open],
+          );
+          ok = done.rowCount === 1 && t.length === 1 && t[0].status === "won";
+        }, false);
+        return r === null && ok;
+      })(),
+    );
+    check(
+      "47 unique digit-set key is (org_id, draw_id, member_id, digit_set)",
+      (
+        await rows(
+          `select pg_get_indexdef(conindid) as d from pg_constraint
+            where conname = 'lottery_tickets_org_draw_member_digit_set_key' and contype = 'u'`,
+        )
+      ).every((r) => r.d.includes("(org_id, draw_id, member_id, digit_set)")) &&
+        (
+          await rows(
+            `select 1 from pg_constraint where conname = 'lottery_tickets_org_draw_member_digit_set_key'`,
+          )
+        ).length === 1,
+    );
+    check(
+      "47 new constraints are validated",
+      (
+        await rows(
+          `select 1 from pg_constraint where convalidated and conname in (
+             'lottery_settings_two_digit_prize_check', 'lottery_draws_match_rule_check',
+             'lottery_draws_two_digit_prize_check', 'lottery_draws_two_digit_check',
+             'lottery_tickets_status_check', 'lottery_tickets_digit_set_check',
+             'lottery_tickets_digits_matched_check', 'lottery_tickets_org_draw_member_digit_set_key')`,
+        )
+      ).length === 8,
+    );
+    const anyDraw = async () =>
+      (
+        await c.query(
+          `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
+                                      carry_in, commitment, number, salt, match_rule, two_digit_prize)
+           values ($1, 9047, '2027-01-01T00:00:00Z', '2027-01-01T03:59:00Z', '2027-01-01T04:00:00Z', 10, 0, 0, $2, 7,
+                   $3, 'any_order', 100) returning id`,
+          [A.org, Buffer.alloc(32), Buffer.alloc(16)],
+        )
+      ).rows[0].id;
+    check(
+      "47 previous-image settle on an any_order draw refused (23514 lottery_draws_any_order_settled)",
+      refused(
+        await tx(async () => {
+          const id = await anyDraw();
+          await c.query(
+            `update lottery_draws set status = 'settled', jackpot = 10, winning_ticket_count = 0,
+               prize_per_ticket = 0, remainder_out = 10, settled_at = now() where org_id = $1 and id = $2`,
+            [A.org, id],
+          );
+        }, false),
+        "23514",
+        "lottery_draws_any_order_settled",
+      ),
+    );
+    check(
+      "47 won_2 accepted from active with digits_matched 2",
+      (await tx(async () => {
+        const id = await anyDraw();
+        const tid = randomUUID();
+        const ledgerId = (
+          await c.query(
+            `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+             values ($1, $2, -10, 'lottery_ticket', $3, 'system', '2000-01-01') returning id`,
+            [A.org, m1.id, tid],
+          )
+        ).rows[0].id;
+        await c.query(
+          `insert into lottery_tickets (id, org_id, draw_id, member_id, number, digit_set, price_paid, request_id,
+                                        ledger_id)
+           values ($1, $2, $3, $4, 158, '158', 10, $5, $6)`,
+          [tid, A.org, id, m1.id, randomUUID(), ledgerId],
+        );
+        await c.query(
+          `update lottery_tickets set status = 'won_2', digits_matched = 2 where org_id = $1 and id = $2`,
+          [A.org, tid],
+        );
+      }, false)) === null,
     );
   }
 

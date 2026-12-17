@@ -51,15 +51,24 @@ type DrawOpts = {
   number?: number;
   salt?: Buffer;
   status?: string;
+  matchRule?: string;
+  twoDigitPrize?: number;
 };
 
 /** Inserts a valid open draw (unless overridden) and returns its id. */
 async function draw(orgId: string, o: DrawOpts = {}, q: Q = pool): Promise<string> {
   const n = o.drawNo ?? 1;
+  // SIM-234 columns are sent only when set, so existing tests keep the previous image's column list.
+  const extraCols = [
+    ...(o.matchRule !== undefined ? ["match_rule"] : []),
+    ...(o.twoDigitPrize !== undefined ? ["two_digit_prize"] : []),
+  ];
+  const extraVals = [o.matchRule, o.twoDigitPrize].filter((v) => v !== undefined);
   const { rows } = await q.query(
     `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
-                                carry_in, commitment, number, salt, status)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+                                carry_in, commitment, number, salt, status${extraCols.map((c) => `, ${c}`).join("")})
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12${extraVals.map((_, i) => `, $${13 + i}`).join("")})
+     returning id`,
     [
       orgId,
       n,
@@ -73,6 +82,7 @@ async function draw(orgId: string, o: DrawOpts = {}, q: Q = pool): Promise<strin
       o.number ?? 7,
       o.salt ?? Buffer.alloc(16),
       o.status ?? "open",
+      ...extraVals,
     ],
   );
   return rows[0].id;
@@ -95,6 +105,8 @@ type TicketOpts = {
   requestId?: string;
   status?: string;
   ledgerId?: string;
+  digitSet?: string;
+  digitsMatched?: number;
 };
 
 /** Inserts a ticket with its ledger row (ledger first, as the buy engine will). Returns the ticket id. */
@@ -108,8 +120,12 @@ async function ticket(
   const id = o.id ?? randomUUID();
   const ledgerId = o.ledgerId ?? (await ledger(orgId, memberId, id, o.price ?? 10, q));
   await q.query(
-    `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, status)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, status${
+      o.digitSet !== undefined ? ", digit_set" : ""
+    }${o.digitsMatched !== undefined ? ", digits_matched" : ""})
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9${o.digitSet !== undefined ? ", $10" : ""}${
+       o.digitsMatched !== undefined ? `, $${o.digitSet !== undefined ? 11 : 10}` : ""
+     })`,
     [
       id,
       orgId,
@@ -120,6 +136,8 @@ async function ticket(
       o.requestId ?? randomUUID(),
       ledgerId,
       o.status ?? "active",
+      ...(o.digitSet !== undefined ? [o.digitSet] : []),
+      ...(o.digitsMatched !== undefined ? [o.digitsMatched] : []),
     ],
   );
   return id;
@@ -974,5 +992,397 @@ describe("notifications kind (db)", () => {
     await insert("lottery_result");
     await insert("kudos_received");
     await expectRefused(insert("lottery_other"), "23514", "notifications_kind_check");
+  });
+});
+
+describe("SIM-234 any-order schema (db)", () => {
+  const T = "2026-12-20T12:00:00Z";
+  // The previous image's SQL, verbatim (settle.ts:136-138 and settle.ts:170-171; $1 = org id as orgQuery adds it).
+  const PREV_DRAW_SETTLE = `update lottery_draws set status = 'settled', jackpot = $3, winning_ticket_count = $4, prize_per_ticket = $5,
+         remainder_out = $6, settled_at = $2, carry_in = $7, seed_added = $8
+       where org_id = $1 and id = $9 and status = 'open' returning id`;
+  const PREV_TICKET_SETTLE = `update lottery_tickets set status = case when number = $3 then 'won' else 'lost' end
+       where org_id = $1 and draw_id = $2 and status = 'active'`;
+  const prevDrawSettle = (orgId: string, id: string, q: Q = pool) =>
+    q.query(PREV_DRAW_SETTLE, [orgId, T, 10, 0, 0, 10, 0, 0, id]);
+  const prevTicketSettle = (orgId: string, drawId: string, n: number, q: Q = pool) =>
+    q.query(PREV_TICKET_SETTLE, [orgId, drawId, n]);
+
+  const anyDraw = (orgId: string, drawNo = 1, prize = 100) =>
+    draw(orgId, { drawNo, matchRule: "any_order", twoDigitPrize: prize });
+  const anyTicket = (orgId: string, drawId: string, memberId: string, set: string) =>
+    ticket(orgId, drawId, memberId, { number: Number(set), digitSet: set });
+  const drawUpd = (orgId: string, id: string, set: string) =>
+    pool.query(`update lottery_draws set ${set} where org_id = $1 and id = $2`, [orgId, id]);
+  const tUpd = (orgId: string, id: string, set: string) =>
+    pool.query(`update lottery_tickets set ${set} where org_id = $1 and id = $2`, [orgId, id]);
+  const settleSet = `status = 'settled', jackpot = 10, winning_ticket_count = 0, prize_per_ticket = 0,
+    remainder_out = 10, settled_at = now()`;
+  const DG = "lottery_draws_append_only";
+  const TG = "lottery_tickets_append_only";
+  const DC = "lottery_draws_two_digit_check";
+  const MC = "lottery_tickets_digits_matched_check";
+
+  it("settings: insert (org_id) gives two_digit_prize 100; 0 and 10000 accepted; -1 and 10001 -> lottery_settings_two_digit_prize_check", async () => {
+    const { orgId } = newOrg();
+    await pool.query("insert into lottery_settings (org_id) values ($1)", [orgId]);
+    const { rows } = await pool.query(
+      "select two_digit_prize from lottery_settings where org_id = $1",
+      [orgId],
+    );
+    expect(rows[0].two_digit_prize).toBe(100);
+    const ins = (v: number) =>
+      pool.query("insert into lottery_settings (org_id, two_digit_prize) values ($1, $2)", [
+        newOrg().orgId,
+        v,
+      ]);
+    await ins(0);
+    await ins(10000);
+    for (const bad of [-1, 10001]) {
+      await expectRefused(ins(bad), "23514", "lottery_settings_two_digit_prize_check");
+    }
+  });
+
+  it("previous image: open, buy and exact settle (verbatim SQL) still work; new columns stay null/exact", async () => {
+    const o = await org();
+    const id = await draw(o.orgId, { drawNo: 1 });
+    await ticket(o.orgId, id, o.memberId, { number: 7 });
+    await ticket(o.orgId, id, o.memberId, { number: 5 });
+    const open = await pool.query(
+      `select match_rule, two_digit_prize, two_digit_ticket_count, two_digit_total_paid from lottery_draws
+        where org_id = $1 and id = $2`,
+      [o.orgId, id],
+    );
+    expect(open.rows[0]).toEqual({
+      match_rule: "exact",
+      two_digit_prize: 0,
+      two_digit_ticket_count: null,
+      two_digit_total_paid: null,
+    });
+    const t = await pool.query(
+      "select digit_set, digits_matched from lottery_tickets where org_id = $1 and draw_id = $2",
+      [o.orgId, id],
+    );
+    expect(t.rows).toEqual([
+      { digit_set: null, digits_matched: null },
+      { digit_set: null, digits_matched: null },
+    ]);
+    expect((await prevDrawSettle(o.orgId, id)).rowCount).toBe(1);
+    await prevTicketSettle(o.orgId, id, 7);
+    const after = await pool.query(
+      `select status, digit_set, digits_matched from lottery_tickets where org_id = $1 and draw_id = $2
+        order by number`,
+      [o.orgId, id],
+    );
+    expect(after.rows.map((r) => r.status)).toEqual(["lost", "won"]);
+    expect(after.rows.every((r) => r.digit_set === null && r.digits_matched === null)).toBe(true);
+    const d = await pool.query(
+      `select status, two_digit_ticket_count, two_digit_total_paid from lottery_draws
+        where org_id = $1 and id = $2`,
+      [o.orgId, id],
+    );
+    expect(d.rows[0]).toEqual({
+      status: "settled",
+      two_digit_ticket_count: null,
+      two_digit_total_paid: null,
+    });
+  });
+
+  it("draws: any_order with prize 0 and 100 accepted; bad match_rule, prize bounds, exact with a prize, open with count 0 refused", async () => {
+    const o = await org();
+    await anyDraw(o.orgId, 1, 0);
+    await anyDraw(o.orgId, 2, 100);
+    await expectRefused(
+      draw(o.orgId, { drawNo: 3, matchRule: "random" }),
+      "23514",
+      "lottery_draws_match_rule_check",
+    );
+    for (const bad of [-1, 10001]) {
+      await expectRefused(
+        draw(o.orgId, { drawNo: 3, matchRule: "any_order", twoDigitPrize: bad }),
+        "23514",
+        "lottery_draws_two_digit_prize_check",
+      );
+    }
+    await expectRefused(
+      draw(o.orgId, { drawNo: 3, matchRule: "exact", twoDigitPrize: 100 }),
+      "23514",
+      DC,
+    );
+    for (const cols of ["0, 0", "0, null"]) {
+      await expectRefused(
+        pool.query(
+          `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price,
+             commitment, number, salt, match_rule, two_digit_prize, two_digit_ticket_count, two_digit_total_paid)
+           values ($1, 3, $2, $3, $4, 10, $5, 7, $6, 'any_order', 100, ${cols})`,
+          [o.orgId, at(480), at(719), at(720), Buffer.alloc(32), Buffer.alloc(16)],
+        ),
+        "23514",
+        DC,
+      );
+    }
+  });
+
+  it("draw guard: match_rule and two_digit_prize frozen on an open draw and across open -> settled -> 55000", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    for (const set of [
+      "match_rule = 'exact'",
+      "two_digit_prize = 0",
+      "two_digit_prize = 50",
+      "match_rule = 'exact', two_digit_prize = 0",
+    ]) {
+      await expectRefused(drawUpd(o.orgId, id, set), "55000", DG);
+    }
+    const ex = await draw(o.orgId, { drawNo: 2 });
+    await expectRefused(drawUpd(o.orgId, ex, "match_rule = 'any_order'"), "55000", DG);
+    await expectRefused(
+      drawUpd(
+        o.orgId,
+        id,
+        `${settleSet}, two_digit_ticket_count = 0, two_digit_total_paid = 0, two_digit_prize = 50`,
+      ),
+      "55000",
+      DG,
+    );
+    await expectRefused(
+      drawUpd(
+        o.orgId,
+        ex,
+        `${settleSet}, match_rule = 'any_order', two_digit_ticket_count = 0, two_digit_total_paid = 0`,
+      ),
+      "55000",
+      DG,
+    );
+  });
+
+  it("any_order settle: count 3 / total 300 accepted; wrong total, count without total, later change refused", async () => {
+    const o = await org();
+    const bad = await anyDraw(o.orgId, 1);
+    await expectRefused(
+      drawUpd(o.orgId, bad, `${settleSet}, two_digit_ticket_count = 3, two_digit_total_paid = 299`),
+      "23514",
+      DC,
+    );
+    await expectRefused(
+      drawUpd(o.orgId, bad, `${settleSet}, two_digit_ticket_count = 3`),
+      "23514",
+      DC,
+    );
+    await drawUpd(
+      o.orgId,
+      bad,
+      `${settleSet}, two_digit_ticket_count = 3, two_digit_total_paid = 300`,
+    );
+    await expectRefused(drawUpd(o.orgId, bad, "two_digit_ticket_count = 4"), "55000", DG);
+    await expectRefused(drawUpd(o.orgId, bad, "two_digit_total_paid = 400"), "55000", DG);
+  });
+
+  it("previous image settle SQL on an any_order draw -> 23514 lottery_draws_any_order_settled; the transaction aborts, draw stays open, tickets active", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    await anyTicket(o.orgId, id, o.memberId, "158");
+    await expectRefused(prevDrawSettle(o.orgId, id), "23514", "lottery_draws_any_order_settled");
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await expectRefused(
+        prevDrawSettle(o.orgId, id, c),
+        "23514",
+        "lottery_draws_any_order_settled",
+      );
+      await expectRefused(prevTicketSettle(o.orgId, id, 158, c), "25P02");
+      await c.query("rollback");
+    } finally {
+      c.release();
+    }
+    const d = await pool.query("select status from lottery_draws where org_id = $1 and id = $2", [
+      o.orgId,
+      id,
+    ]);
+    expect(d.rows[0].status).toBe("open");
+    const t = await pool.query(
+      "select status from lottery_tickets where org_id = $1 and draw_id = $2",
+      [o.orgId, id],
+    );
+    expect(t.rows).toEqual([{ status: "active" }]);
+  });
+
+  it("previous image ticket settle on an any_order ticket -> 23514 lottery_tickets_digits_matched_check", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    await anyTicket(o.orgId, id, o.memberId, "158");
+    await expectRefused(prevTicketSettle(o.orgId, id, 158), "23514", MC);
+    await expectRefused(prevTicketSettle(o.orgId, id, 1), "23514", MC);
+  });
+
+  it("exact settle: null/null and 0/0 accepted; count 1 total 0 refused", async () => {
+    const o = await org();
+    const a = await draw(o.orgId, { drawNo: 1 });
+    await drawUpd(o.orgId, a, settleSet);
+    const b = await draw(o.orgId, { drawNo: 2 });
+    await drawUpd(o.orgId, b, `${settleSet}, two_digit_ticket_count = 0, two_digit_total_paid = 0`);
+    const c = await draw(o.orgId, { drawNo: 3 });
+    await expectRefused(
+      drawUpd(o.orgId, c, `${settleSet}, two_digit_ticket_count = 1, two_digit_total_paid = 0`),
+      "23514",
+      DC,
+    );
+  });
+
+  it("bigint total: prize 10000 x 300000 tickets = 3000000000 accepted and read back as a string", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId, 1, 10000);
+    await drawUpd(
+      o.orgId,
+      id,
+      `${settleSet}, two_digit_ticket_count = 300000, two_digit_total_paid = 3000000000`,
+    );
+    const { rows } = await pool.query(
+      "select two_digit_total_paid from lottery_draws where org_id = $1 and id = $2",
+      [o.orgId, id],
+    );
+    expect(rows[0].two_digit_total_paid).toBe("3000000000");
+  });
+
+  it("tickets on any_order: sorted digit sets accepted; unsorted, mismatched number, wrong shape -> lottery_tickets_digit_set_check", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    await anyTicket(o.orgId, id, o.memberId, "158");
+    await anyTicket(o.orgId, id, o.memberId, "015");
+    for (const [number, digitSet] of [
+      [185, "185"],
+      [581, "158"],
+      [15, "15"],
+      [15, "abc"],
+    ] as const) {
+      await expectRefused(
+        ticket(o.orgId, id, o.memberId, { number, digitSet }),
+        "23514",
+        "lottery_tickets_digit_set_check",
+      );
+    }
+  });
+
+  it("same member + digit set twice on an any_order draw -> 23505; another member, another draw accepted", async () => {
+    const o = await org();
+    const other = await addMember(pool, o.orgId);
+    const id = await anyDraw(o.orgId, 1);
+    const id2 = await anyDraw(o.orgId, 2);
+    await anyTicket(o.orgId, id, o.memberId, "158");
+    const e = await anyTicket(o.orgId, id, o.memberId, "158").then(
+      () => null,
+      (err) => err as { code?: string; constraint?: string },
+    );
+    expect(e?.code).toBe("23505");
+    expect([
+      "lottery_tickets_org_draw_member_digit_set_key",
+      "lottery_tickets_org_draw_member_number_key",
+    ]).toContain(e?.constraint);
+    await anyTicket(o.orgId, id, other, "158");
+    await anyTicket(o.orgId, id2, o.memberId, "158");
+  });
+
+  it("exact: two tickets with the same number -> lottery_tickets_org_draw_member_number_key; many null digit sets accepted", async () => {
+    const o = await org();
+    const id = await draw(o.orgId);
+    await ticket(o.orgId, id, o.memberId, { number: 1 });
+    await ticket(o.orgId, id, o.memberId, { number: 2 });
+    await ticket(o.orgId, id, o.memberId, { number: 3 });
+    await expectRefused(
+      ticket(o.orgId, id, o.memberId, { number: 1 }),
+      "23505",
+      "lottery_tickets_org_draw_member_number_key",
+    );
+  });
+
+  it("match-rule insert backstop: no digit set on any_order, digit set on exact -> 23514; digit set on another org's draw -> 23503", async () => {
+    const o = await org();
+    const any = await anyDraw(o.orgId, 1);
+    const ex = await draw(o.orgId, { drawNo: 2 });
+    const M = "lottery_tickets_match_rule";
+    await expectRefused(ticket(o.orgId, any, o.memberId, { number: 5 }), "23514", M);
+    await expectRefused(
+      ticket(o.orgId, ex, o.memberId, { number: 158, digitSet: "158" }),
+      "23514",
+      M,
+    );
+    const p = await org();
+    await expectRefused(
+      ticket(p.orgId, any, p.memberId, { number: 158, digitSet: "158" }),
+      "23503",
+      "lottery_tickets_draw_fkey",
+    );
+  });
+
+  it("ticket guard: any_order active -> won_2 / won / lost accepted; won_2 -> lost, lost -> won_2, -> active, digit_set or digits_matched change refused", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    const mk = (set: string) => anyTicket(o.orgId, id, o.memberId, set);
+    await tUpd(o.orgId, await mk("158"), "status = 'won_2', digits_matched = 2");
+    await tUpd(o.orgId, await mk("159"), "status = 'won', digits_matched = 3");
+    for (const m of [0, 1, 2]) {
+      await tUpd(o.orgId, await mk(`00${m}`), `status = 'lost', digits_matched = ${m}`);
+    }
+    const w2 = await mk("234");
+    await tUpd(o.orgId, w2, "status = 'won_2', digits_matched = 2");
+    await expectRefused(tUpd(o.orgId, w2, "status = 'lost', digits_matched = 1"), "55000", TG);
+    await expectRefused(tUpd(o.orgId, w2, "status = 'active', digits_matched = null"), "55000", TG);
+    await expectRefused(tUpd(o.orgId, w2, "digits_matched = 3"), "55000", TG);
+    await expectRefused(tUpd(o.orgId, w2, "digit_set = '235'"), "55000", TG);
+    const lost = await mk("345");
+    await tUpd(o.orgId, lost, "status = 'lost', digits_matched = 0");
+    await expectRefused(tUpd(o.orgId, lost, "status = 'won_2', digits_matched = 2"), "55000", TG);
+    const fresh = await mk("456");
+    await expectRefused(
+      tUpd(o.orgId, fresh, "status = 'won_2', digits_matched = 2, digit_set = '457', number = 457"),
+      "55000",
+      TG,
+    );
+  });
+
+  it("status / digits_matched consistency: inconsistent pairs -> lottery_tickets_digits_matched_check; won_3 -> lottery_tickets_status_check", async () => {
+    const o = await org();
+    const id = await anyDraw(o.orgId);
+    const mk = (set: string) => anyTicket(o.orgId, id, o.memberId, set);
+    const bad = [
+      "status = 'won_2', digits_matched = 3",
+      "status = 'won', digits_matched = 2",
+      "status = 'lost', digits_matched = 3",
+      "status = 'won'",
+      "status = 'won_2'",
+    ];
+    for (const [i, set] of bad.entries()) {
+      await expectRefused(tUpd(o.orgId, await mk(`0${i + 1}9`), set), "23514", MC);
+    }
+    await expectRefused(
+      ticket(o.orgId, id, o.memberId, { number: 567, digitSet: "567", digitsMatched: 0 }),
+      "23514",
+      MC,
+    );
+    const ex = await draw(o.orgId, { drawNo: 2 });
+    await expectRefused(
+      tUpd(
+        o.orgId,
+        await ticket(o.orgId, ex, o.memberId, { number: 1 }),
+        "status = 'won_2', digits_matched = 2",
+      ),
+      "23514",
+      MC,
+    );
+    await expectRefused(
+      tUpd(
+        o.orgId,
+        await ticket(o.orgId, ex, o.memberId, { number: 2 }),
+        "status = 'won', digits_matched = 3",
+      ),
+      "23514",
+      MC,
+    );
+    await expectRefused(
+      ticket(o.orgId, ex, o.memberId, { number: 3, status: "won_3" }),
+      "23514",
+      "lottery_tickets_status_check",
+    );
   });
 });
