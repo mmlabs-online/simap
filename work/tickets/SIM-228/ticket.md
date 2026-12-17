@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -54,6 +54,7 @@ docs/spec-v1.md PRE-16 *Setting*, *Check in*, *Move room*; PRE-03, PRE-04, PRE-0
 
 ## Notes / answers from Ming
 - Plan approved (2026-12-17, batch 2026-12-17-6). Ming: "Approve with defaults": split — this ticket covers the lobby flag, seat refusal, unmark ends check-ins, lobby check-in and the spawn tile; Move room, provider lobby fallback and kiosk spawn fallback moved to SIM-228.2.
+- Merge approved (2026-12-17, batch 2026-12-17-6). Ming: "Merge 517 and run"; squash-merged by the agent.
 
 ## Handoff
 

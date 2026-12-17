@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { inviteOutcome, recordOutcome } from "@/lib/invitations/invite-flow";
-import { canInviteRole, inviteRoleOptions } from "@/lib/invitations/roles";
+import { canBulkInvite, canInviteRole, inviteRoleOptions } from "@/lib/invitations/roles";
 import { emailError } from "@/lib/validate/credentials";
 import { normalizeInviteEmail, type InvitationRecordValue } from "@/lib/validate/invitation";
 import { Button } from "../Button";
@@ -11,8 +11,10 @@ import { getAuthRuntime } from "../auth/runtime";
 import { authErrorMessage } from "../copy/auth";
 import { invitationsCopy } from "../copy/invitations";
 import { useSession } from "../session";
+import { BulkInviteDialog } from "./BulkInviteDialog";
 import { InviteDialog, type InviteNotice } from "./InviteDialog";
 import { createInvitationsApi } from "./invitations-api";
+import { InviteModeSwitch } from "./InviteModeSwitch";
 
 /** The "Invite people" button and dialog. Hidden for the User tier and in dev-token mode (no Identity session). */
 export function InvitePeople() {
@@ -20,6 +22,7 @@ export function InvitePeople() {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createInvitationsApi(apiFetch), [apiFetch]);
   const [open, setOpen] = useState(false);
+  const [bulk, setBulk] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -110,6 +113,7 @@ export function InvitePeople() {
 
   const close = () => {
     setOpen(false);
+    setBulk(false);
     setError(null);
     setField(undefined);
     setNotice(null);
@@ -119,8 +123,16 @@ export function InvitePeople() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>{invitationsCopy.open}</Button>
+      {bulk && canBulkInvite(tier) && (
+        <BulkInviteDialog open={open} onClose={close} onSingle={() => setBulk(false)} />
+      )}
       <InviteDialog
-        open={open}
+        open={open && !bulk}
+        modeSwitch={
+          canBulkInvite(tier) ? (
+            <InviteModeSwitch mode="single" onChange={() => setBulk(true)} />
+          ) : undefined
+        }
         tier={tier}
         email={email}
         role={role || options[0]}
