@@ -463,7 +463,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-241 | /join page: join an org with a link or a code | BACKLOG | P1 | M | ui, ux, security | SIM-240, M-223 | plan-approval | 0 | 2026-12-17 |
 | SIM-242 | Verified email domains and auto-join as User | BACKLOG | P2 | M | ui, api, security | SIM-240, M-223 | none | 0 | 2026-12-17 |
 | BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | DONE | P1 | XS | ui | — | none | 1 | 2026-12-17 |
-| BUG-038 | Bulk invite can wait up to a day on one Identity 429 | IN_PROGRESS | P1 | XS | ui | — | none | 0 | 2026-12-17 |
+| BUG-038 | Bulk invite can wait up to a day on one Identity 429 | REVIEW | P1 | XS | ui | — | none | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
