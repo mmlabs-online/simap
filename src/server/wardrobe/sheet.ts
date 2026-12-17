@@ -25,7 +25,8 @@ export type SheetRefusal = {
   ok: false;
   status: 404 | 409 | 422 | 502 | 503;
   code: ApiErrorCode;
-  /** Labels of the offending template cells (`missing_frame`, `background_not_transparent`, `index_colours_not_allowed`). */
+  /** Labels of the offending template cells (`missing_frame`, `background_not_transparent`,
+   * `index_colours_not_allowed`). */
   cells?: string[];
 };
 export type Db = TxDb & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };

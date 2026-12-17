@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { rgba } from "./raster.mjs";
+import { drawText } from "./font.mjs";
+import { create, rgba } from "./raster.mjs";
 import {
   CELL,
   FEET,
@@ -14,6 +15,7 @@ import {
   PY,
   REQUIRED,
   GUIDE,
+  TEXT,
   renderTemplate,
   required,
   templateKind,
@@ -163,10 +165,20 @@ describe("template", () => {
       expect(px(img, x + 8, y + 17)).toEqual(rgba(GUIDE));
       expect(px(img, x + 8, y + 18)).toEqual(rgba(GUIDE));
       expect(px(img, x - 3, y + 15)).toEqual(rgba(GUIDE));
-      // The label fits its 32 px pitch: its lit pixels stay left of the next column's cell.
+      // The label is drawn from the left edge of its own 32 px column: every lit pixel of it
+      // stays inside that column and the image.
+      const col = x - 8;
+      const alone = create(img.w, img.h);
+      drawText(alone, col, y - 11, c.label, TEXT);
       let lit = 0;
-      for (let yy = y - 12; yy < y - 4; yy++)
-        for (let xx = x - 8; xx < x + 24; xx++) if (px(img, xx, yy)[3] !== 0) lit++;
+      for (let yy = 0; yy < alone.h; yy++)
+        for (let xx = 0; xx < alone.w; xx++)
+          if (px(alone, xx, yy)[3] !== 0) {
+            lit++;
+            expect(xx, c.label).toBeGreaterThanOrEqual(col);
+            expect(xx, c.label).toBeLessThan(col + 32);
+            expect(px(img, xx, yy), c.label).toEqual(px(alone, xx, yy));
+          }
       expect(lit, c.label).toBeGreaterThan(0);
     }
   });

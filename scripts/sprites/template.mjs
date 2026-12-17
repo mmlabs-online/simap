@@ -130,7 +130,13 @@ export function renderTemplate(kind) {
     }
     fillRect(img, x + feet[0], y + cell + 1, 1, 2, GUIDE);
     fillRect(img, x - 3, y + feet[1], 2, 1, GUIDE);
-    drawText(img, x, y - (pet ? PET_PAD_Y - 1 : PAD + LABEL - 1), c.label, TEXT);
+    drawText(
+      img,
+      pet ? x - PET_PAD_X : x,
+      y - (pet ? PET_PAD_Y - 1 : PAD + LABEL - 1),
+      c.label,
+      TEXT,
+    );
   }
   const sidecar = {
     kind,

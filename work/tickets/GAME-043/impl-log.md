@@ -67,3 +67,14 @@ frames added to the map atlas through `useWornSheets` are drawn with no further 
 ### Scope self-check
 - Could the diff be smaller? No: each file in the list is needed by the plan or a failing check; the test files are the plan's list.
 - Diff size: see `git diff --shortstat` at commit time (mostly tests and the generated pet template).
+
+## Rework 1
+
+Fix: review blocker, pet labels overran their 32 px column.
+
+- `scripts/sprites/template.mjs`: pet label drawn from `x - PET_PAD_X` (the column's left edge); cells unchanged.
+- `scripts/sprites/template.test.ts`: pet test now draws each label alone and asserts every lit pixel lies in its own 32 px column, inside the image, and matches the rendered template (fails on the old code, verified).
+- `public/wardrobe-templates/pet.png`: regenerated (only file changed under public/ vs previous commit; the other PNG/JSON and `pet.json` are unchanged).
+- Comment wraps (>120 chars): `src/lib/sprites/wardrobe-sheet-frames.ts`, `src/lib/sprites/worn-sheets.ts`, `src/server/wardrobe/sheet.ts`.
+
+Checks: format:check, typecheck, check:layers, test, build all exit 0. test:db not run (no DB changes).

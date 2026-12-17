@@ -34,7 +34,8 @@ const baseAnchor = (base: SpriteManifest, key: string): [number, number] | null 
 /**
  * The frames of a sheet laid out by the template, keyed `<keyPrefix>.<suffix>`; cells not in `present` are omitted
  * (so an empty `w` falls back to the mirrored `e`). Top and outfit: the whole 32 x 32 cell with the anchor of the base
- * body frame. Pet: the whole 16 x 16 cell, feet at the bottom centre like the starter pets. Headwear and face: the cell cropped at the base head anchor, so the head layers line up.
+ * body frame. Pet: the whole 16 x 16 cell, feet at the bottom centre like the starter pets.
+ * Headwear and face: the cell cropped at the base head anchor, so the head layers line up.
  */
 export function sheetFrames(
   slot: UploadSlot,
