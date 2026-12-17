@@ -133,7 +133,7 @@ needs to show.
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. |
+| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15), lobby (yes/no, default no; PRE-16) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. Lobby (D216) is added by an expand migration; a lobby has no seats (OQ-280) and may also be a music lounge; an org may have many. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
 | Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie ranking (PTS-08, D187). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
@@ -152,11 +152,11 @@ needs to show.
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
-| Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78), except that the first check-in of a work date before the org's cutoff earns points (PTS-04, D164); the points ledger keeps only the work date, never the check-in time, and does not reference the row, so retention (OQ-70) does not touch points. |
+| Presence (PRE, D76) | org, member, room (D216), seat (optional since D216; empty = lobby check-in, PRE-16), work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78), except that the first check-in of a work date before the org's cutoff earns points (PTS-04, D164); the points ledger keeps only the work date, never the check-in time, and does not reference the row, so retention (OQ-70) does not touch points. D216 (PRE-16): the check-in's room is read from `room`, never through the seat. Expand migration (R2): add `room`, backfill it from each row's seat's room, then make `seat` optional; a non-lobby check-in still has a seat in `room` (server check). Contract steps (e.g. a constraint tying seat and room) come in a later migration once the previous image is gone. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; empty for an image message, which has no caption in v1, D192; cleared on delete), has image (boolean, D192), request id (image posts only, unique per org and author, D168 precedent; the exact column is a plan choice of SIM-202), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). The body check is relaxed so a row with an image may have an empty body (expand-only migration, R2, D192). |
 | Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
+| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (item id, member, track, added at; with PTS-12 also the cookies paid for the queue price and its ledger row) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
@@ -262,6 +262,9 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192), its read
   states and its room plan image (by cascade, LAY-08 phase 2) in the same transaction (PRE-08). Nothing is left to remove after the commit.
 - [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
+- [ ] (PRE-16, D216) The room edit dialog has a **Lobby** switch (Admin only, as the music lounge mark, PRE-15). Marking
+  a room that has seats is refused (OQ-280); unmarking ends its lobby check-ins (OQ-287). Deleting a lobby first ends
+  its active check-ins, checked out by `system` (D82), in the same transaction.
 - [ ] (LAY-08 phase 3, D203) An Admin can also create a room from a floor plan: the AI prefills code, name and
   grid size, and the Admin confirms the same ROO-01 fields, validated by the same validators, before anything is
   created.
@@ -285,7 +288,8 @@ for later. There is no reason field and no planned end date: disabled is just di
     handoffs are unchanged;
   - every pending seat request for a seat of the room is rejected with the note "Room disabled", decided by the
     Admin, so it shows in the requester's My seat list and My Portal badge (D74);
-  - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
+  - every active check-in in the room ends, checked out by `system` (D82, PRE-05); for a lobby (PRE-16, D216) these
+    are the seatless check-ins, found by the presence `room`;
   - the room's chat messages, their chat images (by cascade, PRE-08 *Images*, D192) and chat read states are deleted
     (PRE-08);
   - the room is marked disabled (time, Admin `sub`);
@@ -313,7 +317,8 @@ for later. There is no reason field and no planned end date: disabled is just di
 - [ ] The Admin can still edit the room's fields and code (ROO-01), its seats and "cannot seat" flags (SEA-01) and
   its layout (LAY-01 to LAY-05), and can delete it.
 - [ ] Dashboard: a disabled room is not counted at all, for every tier: its seats are left out of the seat, occupied
-  and occupancy totals and it has no room card. CSV export leaves its seats out too.
+  and occupancy totals and it has no room card. CSV export leaves its seats out too. A disabled lobby is left out of
+  the "In lobbies now" count (DSH-01, PRE-16).
 
 *Re-enable*
 - [ ] An Admin re-enables the room; it shows again to every tier at the next load. Its seats come back **empty**:
@@ -666,6 +671,8 @@ and are not chosen per item. Every bundled third-party package is credited on th
   deletes the seat, with the SEA-01 guard.
 - [ ] (D107, LAY-07 phase 2) A seat is one placed **seat set** (desk and chair, desk only, or chair only), not only
   one `desk.single`. Everything above applies to every set; a chair-only seat is placed and removed by its chair.
+- [ ] (PRE-16, D216) A lobby has no seats: the editor hides the seat sets from the palette for a lobby room, and the
+  server refuses any seat in a lobby (layout save, SEA-01, ROO-04 import, LAY-08 output; OQ-280).
 
 **LAY-03 Layout fixtures**
 - [ ] An Admin adds, moves, rotates and deletes fixtures from the editor's "Add items" palette. The palette is the
@@ -1202,6 +1209,10 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   `layoutMeta.seatCount` is not carried over).
 - [ ] It breaks occupancy down per room, with room cards and an occupancy ring as in seatMGT.
 - [ ] Disabled rooms (ROO-03, D96) are not counted: left out of the totals, the room cards and the CSV export.
+- [ ] (PRE-16, D216) Lobbies have no seats and are left out of seat capacity and occupancy (no occupancy ring). The
+  Dashboard shows an **"In lobbies now"** count: members with an active lobby check-in across the org's open lobbies,
+  computed at page load, with no names, no history and not in the CSV export (OQ-288). It is a live head count like
+  the Online tab count (PRE-06), never an attendance report (D78).
 - [ ] The Dashboard never shows points, balances, kudos or rankings, and no CSV export carries them (D160, PTS-10).
 
 **DSH-02 Search and filter** (all roles)
@@ -1648,6 +1659,9 @@ D177 (Ming, 2026-12-09) answers OQ-155 with its alternative: members checked in 
 lounge upload MP3 files from the queue panel (no YouTube links); uploader and upload time are shown; Admins can
 delete tracks (amends OQ-154 / D174 "hide, never delete"). Ming accepted every default of OQ-178 to OQ-185 and
 raised the per-file limit to 15 MB (OQ-152).
+D216 (Ming, 2026-12-17 brainstorm: "Ổn, chạy /idea với các phương án gợi ý") adds the **lobby** (PRE-16): an
+Admin-marked room with no seats where any member checks in without a seat. It amends PRE-01 to PRE-06 (cross-referenced
+there) and the "no hot-desking" wording below; its open points are OQ-280 to OQ-289.
 Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -1656,7 +1670,7 @@ game-style presence layer on the existing pixel room map (D41, D46): members che
 seat, their character walks to their chair, and everyone in the org sees who is here.
 
 **What it is not.** Not booking, hot-desking or reservations (no seat is taken by checking in; seats still come only
-from assignment and REG-01). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
+from assignment and REG-01; a lobby check-in, PRE-16, takes no seat at all, so it is not hot-desking either). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
 notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
 org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
 second rule: while that rule is on, the first check-in of a work date earns points whatever the time, and an early one
@@ -1681,16 +1695,18 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   1.0× the map stays nearest-neighbour and name tags keep their normal size (they may overlap, D80). No stored value,
   no DB change. The layout editor is unchanged (D88); `/rooms/<code>` has no map (D108).
 - [ ] The room shown first: the room of today's active check-in; else the room of the member's most recent check-in
-  where they still have a seat; else their first assigned room by room code; a member with no seat sees the empty
-  state of PRE-02. A `?room=<code>` URL parameter (D108: redirects from `/rooms`, "View on map", search) shows that
+  where they still have a seat; else their first assigned room by room code; for a member with no seat, the org's
+  default lobby (first open lobby by room code, PRE-16, D216; was: browse mode), else the request-a-seat card of PRE-02. A `?room=<code>` URL parameter (D108: redirects from `/rooms`, "View on map", search) shows that
   room instead when it is an open room of the org, with `?seat=<code>` opening that seat's detail (SEA-05); an
   unknown or disabled room code falls back to the rule above. For a member who has not checked in today, the
   welcome card rule of PRE-02 applies first (OQ-89).
 - [ ] **Room switcher** (D108; was: rooms where the member has a seat; D21 unchanged): lists **every open (not
   disabled, ROO-03) room of the org** by room code, for every tier, not only rooms where the member has a seat. A
-  User may browse, request a seat (REG-01) and chat (D100) in any of them.
-- [ ] The floating **"Check in"** button shows only in a room where the member has an assigned seat (PRE-03). In any
-  other room the view is view, request and chat only: no Check in button. The Check out button and the open tag
+  User may browse, request a seat (REG-01) and chat (D100) in any of them. Lobbies are listed among them with a
+  "Lobby" label (text, not colour alone; PRE-16).
+- [ ] The floating **"Check in"** button shows only in a room where the member has an assigned seat (PRE-03), and in
+  every open lobby for every tier (PRE-16, D216); while checked in elsewhere it reads **"Move here"** where PRE-16
+  *Move room* allows it. In any other room the view is view, request and chat only: no Check in button. The Check out button and the open tag
   (PRE-06) are unchanged.
 - [ ] The view has no seat list or table tab for any tier; the map plus Search (DSH-02) suffice (D108). Clicking a
   seat opens the full seat detail with actions in place (SEA-05): for a User, request an empty seat and cancel their
@@ -1706,7 +1722,9 @@ check in from anywhere) and add no attendance report, export or view of arrival 
 - [ ] One dropdown lists every room where the member has an assigned seat, by room name only; the default is the
   room `firstRoom` picks (most recent check-in first). Changing it switches the room that opens after check-in.
   Rooms without a seat are not listed and there is no "Just look"; a member never checks in to a seat they do not
-  occupy (no hot-desking).
+  occupy (no hot-desking). (PRE-16, D216) The dropdown also lists every open lobby of the org, after the seat rooms,
+  labelled "<name> (Lobby)"; choosing one checks in to that lobby with no seat (OQ-284), and the line names the lobby
+  instead of a seat.
 - [ ] "Check in & enter room" checks in (PRE-03) and opens the room view; the walk-in (PRE-07) plays. The card shows
   once per page load; after a check-out the room view stays.
 - [ ] **Request-a-seat card** (D109; replaces the no-seat empty state): a member with no assigned seat at all sees,
@@ -1715,7 +1733,10 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   yet. Pick a room and choose an empty seat.", one dropdown of every open room of the org by room name (default: the
   `?room=` room when given and open, else the first open room by room code), and a "Choose a seat" button. When the
   member has pending seat requests, the card also lists them ("Request for <seat> in <room> is pending"). Nothing can
-  be checked in.
+  be checked in, except a lobby (PRE-16, D216): the dropdown labels lobbies "<name> (Lobby)" and defaults to the
+  `?room=` room when given and open, else the org's default lobby (first open lobby by room code), else the first open
+  room; with a lobby selected the button is **"Check in to lobby"** (checks in, opens the lobby's room view, walk-in as
+  PRE-16), otherwise "Choose a seat".
 - [ ] "Choose a seat" opens the check-in room view in **browse mode** (D108; was: the Rooms page) on the chosen room
   (with the `?seat=` seat's detail open when the link named one): the map, the room switcher (every open room,
   PRE-01), seat detail with "Request this seat" (SEA-05, REG-01), and chat (D100); no Check in button. After that the
@@ -1729,7 +1750,8 @@ check in from anywhere) and add no attendance report, export or view of arrival 
 
 **PRE-03 Self check-in and check-out** (any member with a linked, active member record)
 - [ ] Check-in names a room. The server checks that the member occupies a seat in that room (422 `no_seat_in_room`
-  otherwise) and records presence with source `self` and the server time. The client never sends a time. When the
+  otherwise), unless the room is a lobby (PRE-16, D216: no seat check, seat left empty), and records presence with
+  the room, source `self` and the server time. The client never sends a time. When the
   member has several seats in that room, the check-in uses the lowest seat code (D77).
 - [ ] **Move seat** (D77): while checked in, the member moves their presence to another of their own seats in the same
   room (PRE-06 open tag). The server refuses a seat that is not theirs or not in the room of the active check-in
@@ -1738,22 +1760,26 @@ check in from anywhere) and add no attendance report, export or view of arrival 
 - [ ] **Idempotent** (R7: `apiFetch` re-sends once on 401/403): checking in again to the same room while checked in
   there returns the existing record with 200 and writes nothing new.
 - [ ] **One active check-in at a time:** checking in to another room while checked in is refused with 409
-  `already_checked_in` (naming the current room); the member checks out first.
+  `already_checked_in` (naming the current room); the member checks out first, or, when a lobby is on either side,
+  uses PRE-16 *Move room* (D216), which keeps the check-in.
 - [ ] Check-out ends the active check-in (checked-out at = server time, by `self`). Checking out with no active
   check-in changes nothing and returns 200.
 - [ ] Checking in again the same day after checking out (same or another room) reopens that day's row with the new
-  seat, source and time and clears checked-out; the audit log keeps the earlier check-in (D81).
+  room, seat (empty for a lobby, D216), source and time and clears checked-out; the audit log keeps the earlier
+  check-in (D81).
 - [ ] Every check-in and check-out is audited (SYS-03) and scoped by the token's `org` (R6). Auth refusals come only
   from the auth wrapper, before any write (R7); domain refusals use 409/422.
 - [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 first
-  check-in rule (D180) and early check-in rule in the same transaction; a reopen (D81) or move never pays again.
+  check-in rule (D180) and early check-in rule in the same transaction; a reopen (D81) or move never pays again. A
+  lobby check-in is a check-in like any other here (PRE-16, D216; Ming 2026-12-17); a move room (PRE-16) never pays.
 
 **PRE-04 Third-party check-in source** (D83)
 - [ ] A server-side adapter behind a provider interface (`src/server/**`) **pulls** check-ins from the third-party
   system's REST API; there is no webhook into simap (D83). When and how often it pulls is a plan choice. The first
   version ships only a **mock provider** for dev and tests; a real provider waits for OQ-69a–c.
 - [ ] A provider check-in counts exactly like a self check-in, with source `provider`. If the member is already
-  checked in, nothing changes (first source wins).
+  checked in, nothing changes (first source wins). A member with no seat is checked in to the org's default lobby
+  (first open lobby by room code); with no open lobby the check-in is skipped as before (PRE-16, D216; OQ-281).
 - [ ] If the member is already checked in by the provider when they open simap, the welcome card (D99) is skipped and their
   character is shown seated, without the walk-in.
 - [ ] Provider credentials and endpoints come from env only (R3), unless Ming decides otherwise for per-org
@@ -1765,7 +1791,9 @@ check in from anywhere) and add no attendance report, export or view of arrival 
 - [ ] The day boundary needs no background job: a record whose work date is before "today" (UTC+7) counts as ended
   when read. Check-in always writes today's UTC+7 work date.
 - [ ] If the member loses the checked-in seat (released, reassigned, or its room disabled, ROO-03) or is deactivated
-  while checked in, the check-in ends in the same transaction (checked out by `system`) and is audited (D82).
+  while checked in, the check-in ends in the same transaction (checked out by `system`) and is audited (D82). A lobby
+  check-in (no seat) ends the same way on deactivation, or when its lobby is disabled, deleted or unmarked (PRE-16,
+  D216; OQ-287).
 
 **PRE-06 Presence on the map and the "Online" list** (amends LAY-06; D76, D77, D80, D94)
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
@@ -1779,7 +1807,8 @@ check in from anywhere) and add no attendance report, export or view of arrival 
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
   seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
   with screen-reader text; the tab label counts present members); the Thanks action sits inside the
-  card. Selecting a card focuses their seat on the map. It is the second tab of the side panel; its tab label shows
+  card. Selecting a card focuses their seat on the map (in a lobby, PRE-16: the card shows "Lobby" instead of a seat
+  code and focuses the character). It is the second tab of the side panel; its tab label shows
   the number of members present in the shown room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
@@ -2348,6 +2377,75 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   deactivated member's uploads stay in the library, still named as uploader; an Admin hides or deletes them (OQ-184).
   Refunds for paid items that leave this way are OQ-195 (PTS-12).
 
+**PRE-16 Lobby (sảnh): check in without a seat** (D216; Ming, 2026-12-17 brainstorm: "Tôi muốn brainstorm 1 loại
+phòng là sảnh. Nơi user nào trong Org cũng checkin được, không cần có seat"; defaults accepted: "Ổn, chạy /idea với
+các phương án gợi ý"; amends PRE-01 to PRE-06, ROO-01, ROO-03, LAY-02 and DSH-01)
+
+*Problem.* Check-in needs a seat in the room (PRE-03). A member with no seat yet (new joiner, visitor, someone between
+teams) can only browse (D108): they never appear as "here", never earn the check-in cookies (PTS-04) and cannot use
+the room's social layer (free movement, lounge music). A lobby is a room where anyone in the org can be "here" without
+taking a seat. It is not hot-desking or booking: no seat exists in a lobby and nothing is reserved (§9 unchanged).
+
+*Setting*
+- [ ] An Admin (including the D86 grant) marks a room as a lobby, or unmarks it, in the room edit dialog (ROO-01);
+  stored on the room as a yes/no flag by a forward-only expand migration (R2). A Manager cannot (422 `not_allowed`).
+  Every change is audited (SYS-03). An org may have many lobbies. A lobby may also be a music lounge (PRE-15).
+- [ ] **No seats in a lobby** (phase 1; OQ-280): marking a room that has any seat is refused with 409
+  `room_has_seats`; placing a seat in a lobby (layout save LAY-01, SEA-01, ROO-04 import, LAY-08 output) is refused
+  with 422 `lobby_no_seats`, checked in the write transaction. The layout editor hides the seat sets from the palette
+  for a lobby (LAY-02). Fixtures, sit spots (`chair.public`, `sofa`), the jukebox and the kiosk work as in any room.
+- [ ] Unmarking a lobby ends its active check-ins, checked out by `system` (D82), in the same transaction (OQ-287).
+  Disabling (ROO-03) or deleting (ROO-01) a lobby ends them the same way.
+
+*Check in*
+- [ ] Any member of every tier with a linked, active member record checks in to any open lobby (PRE-03 with the room
+  named); no seat is needed or taken, the presence `seat` stays empty. Members who have a seat may check in to a lobby
+  instead of their seat room (OQ-284). The D86 super-admin (no member row) cannot (422 `not_allowed`, as PRE-15).
+- [ ] Refusals (domain codes, never 401/403 after the auth wrapper, R7): a disabled lobby 422 `room_disabled`
+  (ROO-03); checked in to another room 409 `already_checked_in` unless *Move room* applies; a lobby with no free tile
+  to stand on 409 `lobby_no_space` (OQ-289). Checking in again to the same lobby returns 200 and writes nothing.
+- [ ] No headcount cap (OQ-282). Every read and write is scoped by the token's `org` (R6); another org's room is 404
+  (SYS-01). Check-in and check-out are audited as in PRE-03.
+- [ ] Points: the first check-in of the work date in a lobby runs the PTS-04 rules like any check-in (honour system;
+  Ming 2026-12-17).
+
+*Move room* (extends PRE-03 move seat, D77)
+- [ ] While checked in, the member moves the check-in from a lobby to a room where they have a seat (lowest seat code,
+  D77), from a seat room to a lobby, or from one lobby to another (OQ-286), without checking out: the row keeps its
+  checked-in at and source, its room (and seat) change, and no points are paid again. One active check-in stays the
+  rule; a move from one seat room to another seat room is still 409 `already_checked_in`.
+- [ ] Refusals: no active check-in 409 `not_checked_in`; a non-lobby target where the member has no seat 422
+  `no_seat_in_room`; a disabled target 422 `room_disabled`; a lobby target with no free tile 409 `lobby_no_space`.
+  Moving to the room of the active check-in returns 200 and writes nothing (idempotent, R7). Every move is audited.
+- [ ] A move clears the member's PRE-09 position and sit spot; the character walks out of the old room and walks in
+  to the new one for every viewer (room signals, D93); lounge audio stops or starts as PRE-15 *Who hears*.
+
+*On the map*
+- [ ] Walk-in: the character appears at the lobby's nearest `door` tile (PRE-07), else at any free walkable tile
+  (LAY-01), and stands there; then it moves freely as PRE-09 (free tiles and free sit spots of `chair.public` and
+  `sofa`). Walk-out starts from its current position. Reduced motion: shown standing at the spot, no walk.
+- [ ] With no position (just checked in, position cleared, layout change, server restart) a lobby member is drawn at
+  that spawn tile instead of a seat. "Back to my seat" and the open tag never show in a lobby.
+- [ ] The Online tab lists lobby members as PRE-06 with "Lobby" in place of the seat code; chat (PRE-08), status
+  (PRE-10), emotes (PRE-11) and find a colleague (PRE-12, which names the lobby) work as in any room.
+- [ ] No list of who is in a lobby beyond the map and the Online tab for Managers or Admins (D78 stays; OQ-283). No
+  new sprite: a lobby is a flag, its look comes from the MapItem catalog (OQ-285).
+
+*Entry points* (UI copy in `src/ui/copy/`, D36)
+- [ ] Welcome card (PRE-02): lobbies listed after seat rooms as "<name> (Lobby)". Request-a-seat card (PRE-02, D109):
+  "Check in to lobby" when a lobby is selected, default the org's default lobby (first open lobby by room code).
+  First room (PRE-01): a seatless member falls back to the default lobby. Room switcher: "Lobby" label. Check in button
+  in every open lobby for every tier, "Move here" where *Move room* applies (PRE-01).
+- [ ] Provider check-in (PRE-04) of a seatless member goes to the default lobby (OQ-281).
+- [ ] Dashboard (DSH-01): lobbies are outside seat capacity; an "In lobbies now" count (OQ-288).
+- [ ] Keyboard-operable and screen-reader labelled (the lobby label is text, never colour alone); works at 390 px.
+
+*Data* (D216)
+- [ ] Presence gains `room` (§4): expand migration adds the column, backfills it from each row's seat's room and makes
+  `seat` optional; every read of the check-in's room uses `room`. The previous image keeps working on the expanded
+  schema (it never writes a seatless row). Contract steps (constraints, dropping reads through the seat) follow in a
+  later migration (R2).
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
@@ -2360,6 +2458,8 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   P3 social extra that Ming wants built next ("start now", 2026-12-08): the library and phase B jukebox (PRE-13,
   PRE-14) ship first, then the phase C music lounge (PRE-15). The music tickets go ahead of the waiting points
   tickets on the board (Ming, 2026-12-08).
+- Lobby (PRE-16, D216): the presence `room` and room lobby migration first, then the server/API (check-in, move room,
+  provider, disable/unmark), then the UI entry points. Seats in a lobby are out of phase 1 (OQ-280).
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
@@ -4597,12 +4697,43 @@ confirmed by Ming)**
   are not audited one by one (the draw rows and the ledger are the record, as PTS-04 and PTS-12). Alternative: one `lottery.draw_settled`
   audit row per draw. *Blocks: the settings and engine tickets.*
 
-New questions get the next free number (OQ-280).
+Lobby (PRE-16, D216; opened 2026-12-17). OQ-282 to OQ-285 were suggested in the brainstorm and accepted by Ming
+("Ổn, chạy /idea với các phương án gợi ý"); the others are PM defaults still open.
+
+- **OQ-280 Seats and lobbies.** Default: a lobby has no seats in phase 1. Marking a room with any seat as lobby is
+  409 `room_has_seats` (the Admin removes or moves the seats first); placing a seat in a lobby (layout save, SEA-01,
+  ROO-04 import, LAY-08 output) is 422 `lobby_no_seats`; the editor hides seat sets for a lobby. Alternative: a room
+  with seats may also be a lobby (seat holders sit, others stand). *Blocks: the migration and API tickets.*
+- **OQ-281 Provider check-in without a seat.** Default: a seatless member's provider check-in (PRE-04) goes to the
+  org's default lobby, the first open lobby by room code; with no open lobby it is skipped as today. Alternative: an
+  Admin-chosen default lobby (a new setting), or never check a seatless member in. *Blocks: the API ticket.*
+- **OQ-282 Lobby headcount cap.** **Accepted 2026-12-17 (Ming).** Default: no cap. Alternative: an Admin-set cap per
+  lobby, 409 `lobby_full`.
+- **OQ-283 Who is in the lobby.** **Accepted 2026-12-17 (Ming).** Default: no Manager or Admin list beyond the map
+  and the Online tab (D78 stays). Alternative: a Manager list of lobby check-ins.
+- **OQ-284 Members with a seat in a lobby.** **Accepted 2026-12-17 (Ming).** Default: a member who has a seat may
+  check in to a lobby instead of their seat room. Alternative: lobbies only for seatless members.
+- **OQ-285 Lobby art.** **Accepted 2026-12-17 (Ming).** Default: no new sprite; a lobby is a room flag and its look
+  comes from the MapItem catalog (door, sofa, `chair.public`, plants). Alternative: a "Lobby" sign item.
+- **OQ-286 Which moves.** Default: *Move room* allows lobby → seat room, seat room → lobby and lobby → lobby; seat
+  room → another seat room stays 409 `already_checked_in` (PRE-03 unchanged). Alternative: lobby ↔ seat room only.
+  *Blocks: the API ticket.*
+- **OQ-287 Unmarking a lobby in use.** Default: unmarking ends its active check-ins, checked out by `system`, audited,
+  like ROO-03. Alternative: refuse with 409 `lobby_in_use` while anyone is checked in. *Blocks: the API ticket.*
+- **OQ-288 Dashboard count.** Default: one "In lobbies now" number across the org's open lobbies, every tier that sees
+  the Dashboard, computed at page load, no names, no per-lobby history, not in CSV (D78 kept: a live head count like
+  the Online tab). Alternative: a small per-lobby list of counts. *Blocks: the UI ticket.*
+- **OQ-289 Lobby with nowhere to stand.** Default: check-in or move into a lobby with no door and no free walkable
+  tile is 409 `lobby_no_space`; the layout editor warns (never blocks a save, as PRE-07) when a lobby has no door.
+  Alternative: allow it and draw the character with a fade-in at the room centre. *Blocks: the API ticket.*
+
+New questions get the next free number (OQ-290).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Ming's idea (brainstorm): **lobby (sảnh)**, a room where any org member checks in without a seat (D216, Ming: "Ổn, chạy /idea với các phương án gợi ý"). New PRE-16: Admin-set `lobby` flag on Room (many per org, may be a music lounge, no seats in phase 1); check-in for every tier with an active member record, no seat taken, spawn at the nearest door else a free tile, then PRE-09 free movement; *Move room* between a lobby and a seat room (or lobby to lobby) keeps the check-in and pays nothing again; first check-in of the day in a lobby earns points (PTS-04); provider check-in of a seatless member goes to the default lobby; disable, delete or unmark ends lobby check-ins by `system`. Presence gains `room` (expand migration, `seat` optional). §4 Room, Presence and Room position rows, ROO-01, ROO-03, LAY-02, DSH-01, PRE intro and "What it is not", PRE-01 to PRE-06 and PRE phasing amended. OQ-280 to OQ-289 opened (OQ-282 to OQ-285 accepted by Ming). |
 | 2026-12-17 | SiLoteri kiosk as big as the whiteboard (D214, Ming: "nó phải to như Whiteboard để hiển thị số tiền jackpot và count down"): a 2 × 1 standing machine with a large LED showing jackpot and countdown together on two lines; placed kiosks widen to the right. LAY-07 and GAM-04 amended. Ticket SIM-224. |
 | 2026-12-16 | SiLoteri kiosk panel drops the "Just for fun" line (D213, Ming: "bỏ 2 dòng text này"), and no SHA-256 hash, salt or "how to check" is shown anywhere in the UI (Ming: "ẩn tất cả SHA hash khỏi UI k để user thấy"); the disclaimer stays on the My Portal card; the API is unchanged. GAM-05 amended. Ticket SIM-223.1. |
 | 2026-12-16 | SiLoteri buying moved to the map (D212, Ming after seeing the panel: "UI mua số quá xấu"): a **Buy** button on top of the kiosk for the near member only opens a Vietlott Max 3D-style Buy sheet (three rows of 0–9 balls, Random, ticket slip); the kiosk panel stays for everyone without a Buy area. GAM-04 (*Buy button*, *Buying pose*) and GAM-05 (*Buy sheet*) amended. Ticket SIM-223. |
