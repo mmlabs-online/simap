@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-245 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T13:21:54Z |
 | PR | — |
 
 ## Goal
@@ -40,7 +40,7 @@ Spec §4 LotterySettings; GAM-02 *Migration*; OQ-322. Decision D222. R2.
 ## Notes / answers from Ming
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
 
-- Waiting for Ming: plan approval (High tier)
+- 2026-12-17 Plan approved (Ming: "Duyệt plan SIM-243"): questions 1–5 with their defaults (minutes nullable with no default, no sync trigger, no minutes-vs-hours check, anchor NULL for existing orgs, plain check).
 
 ## Handoff
 
