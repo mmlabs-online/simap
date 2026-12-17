@@ -24,6 +24,10 @@ const frames: [string, number, number, [number, number]][] = [
   ["plant.tall", 32, 48, [0, -16]],
   ["counter.coffee", 32, 48, [0, -16]],
   ["kiosk.lottery", 64, 48, [0, -16]],
+  ["decor.xmas.santa", 32, 48, [0, -16]],
+  ["decor.xmas.snowman", 32, 48, [0, -16]],
+  ["decor.xmas.snowqueen", 32, 48, [0, -16]],
+  ["decor.xmas.tree", 64, 128, [0, -64]],
 ];
 
 describe("SIM-178 and SIM-218 drawers", () => {

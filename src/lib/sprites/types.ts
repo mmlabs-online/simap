@@ -31,6 +31,8 @@ export type RegistryEntry = {
   anim?: SpriteAnim;
   /** `desk.*` keys only: the tabletop `[x, y, w, h]` in px from the footprint's top-left tile corner (same space as `anchor`), where devices stand (BUG-016). */
   top?: [number, number, number, number];
+  /** Px of art above the footprint for an export canvas; default 0 or 16 (style guide section 8). SIM-250 tree only. */
+  headroom?: number;
 };
 
 export type SpriteFrame = {

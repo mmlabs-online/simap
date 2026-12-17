@@ -639,6 +639,58 @@ describe("SIM-178 decor items", () => {
   });
 });
 
+describe("SIM-250 xmas decor", () => {
+  const keys = [
+    "decor.xmas.santa",
+    "decor.xmas.snowman",
+    "decor.xmas.snowqueen",
+    "decor.xmas.tree",
+  ];
+
+  it("the four keys save at rotation 0", () => {
+    const fixtures = keys.map((k, i) => fx(k, i * 2, 4));
+    expect(code(save({ fixtures }))).toBe("ok");
+  });
+
+  it("the tree at x = w-1 or y = h-1 gives layout_out_of_bounds; at w-2, h-2 it fits", () => {
+    expect(rules({ fixtures: [fx("decor.xmas.tree", 11, 0)] })).toEqual({
+      ok: false,
+      code: "layout_out_of_bounds",
+    });
+    expect(rules({ fixtures: [fx("decor.xmas.tree", 0, 7)] })).toEqual({
+      ok: false,
+      code: "layout_out_of_bounds",
+    });
+    expect(rules({ fixtures: [fx("decor.xmas.tree", 10, 6)] }).ok).toBe(true);
+  });
+
+  it("a blocking item on any of the tree's 4 tiles or on a figure gives layout_overlap", () => {
+    for (const [x, y] of [
+      [4, 4],
+      [5, 4],
+      [4, 5],
+      [5, 5],
+    ]) {
+      expect(
+        rules({ fixtures: [fx("decor.xmas.tree", 4, 4), fx("plant.large", x, y)] }),
+        `${x},${y}`,
+      ).toEqual({
+        ok: false,
+        code: "layout_overlap",
+      });
+    }
+    expect(rules({ fixtures: [fx("decor.xmas.tree", 4, 4), fx("plant.large", 6, 4)] }).ok).toBe(
+      true,
+    );
+    for (const key of keys.slice(0, 3)) {
+      expect(rules({ fixtures: [fx(key, 2, 2), fx("plant.large", 2, 2)] }), key).toEqual({
+        ok: false,
+        code: "layout_overlap",
+      });
+    }
+  });
+});
+
 describe("checkLayoutRules per seat shape", () => {
   const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
   const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };

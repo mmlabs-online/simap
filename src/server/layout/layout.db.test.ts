@@ -845,6 +845,29 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("jukebox", 0, 0)] }))).ok).toBe(true);
   });
 
+  it("SIM-250: a figure on a tree tile is refused layout_overlap; a layout with the tree and the three figures saves and reads back", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bad = await save(
+      o,
+      val({ fixtures: [fx("decor.xmas.tree", 0, 0), fx("decor.xmas.santa", 1, 1)] }),
+    );
+    expect(bad).toEqual(refused("layout_overlap"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    const fixtures = [
+      fx("decor.xmas.tree", 0, 0),
+      fx("decor.xmas.santa", 3, 0),
+      fx("decor.xmas.snowman", 4, 0),
+      fx("decor.xmas.snowqueen", 5, 0),
+    ];
+    expect((await save(o, val({ fixtures }))).ok).toBe(true);
+    const rows = await run(
+      "select sprite_key from layout_fixtures where org_id = $1 order by sprite_key",
+      [o.orgId],
+    );
+    expect(rows.rows.map((r) => r.sprite_key)).toEqual(fixtures.map((f) => f.sprite).sort());
+  });
+
   it("catalog sizes: table.meeting 4x1 at 90 degrees with y = h-3 gives layout_out_of_bounds", async () => {
     const o = await room();
     await resize(o, "table.meeting", 4, 1);

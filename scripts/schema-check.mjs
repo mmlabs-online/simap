@@ -1504,21 +1504,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 85 map items",
-    (await itemCount(oldMemberOrg)) === 85 &&
-      (await itemCount(oldRoomOrg)) === 85 &&
-      (await itemCount(stage2Org)) === 84 &&
+    "11 orgs seeded before SIM-042 get 89 map items",
+    (await itemCount(oldMemberOrg)) === 89 &&
+      (await itemCount(oldRoomOrg)) === 89 &&
+      (await itemCount(stage2Org)) === 88 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 85 map items on first member",
-    (await itemCount(itemOrg)) === 85 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 89 map items on first member",
+    (await itemCount(itemOrg)) === 89 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 85);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 89);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1536,7 +1536,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 84);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 88);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1553,7 +1553,9 @@ try {
   const sim135Keys =
     "'floor.mint','floor.sky','floor.sand','floor.peach','floor.grey','floor.xmas.plaid','floor.xmas.snow','floor.xmas.candycane','floor.xmas.pine','floor.newyear.night','floor.newyear.confetti','floor.newyear.gold2027','floor.xmas.holly','floor.xmas.holly.sparse','floor.winter.frost','floor.newyear.frost2027','floor.xmas.gingerbread','floor.xmas.gingerbread.house'";
   const sim178Keys = "'counter.coffee','picture.wall','plant.cactus','plant.tall','rug'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery',${sim178Keys},${sim135Keys}`;
+  const sim250Keys =
+    "'decor.xmas.santa','decor.xmas.snowman','decor.xmas.snowqueen','decor.xmas.tree'";
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery',${sim178Keys},${sim250Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1614,6 +1616,21 @@ try {
         [stage2Org],
       )
     ).length === 5,
+  );
+  check(
+    "11 SIM-250 xmas decor keys on pre-existing orgs (name, group decor, w, h, not hidden, custom columns null)",
+    (
+      await rows(
+        `select 1 from map_items where org_id = $1 and origin = 'library' and not hidden
+         and kind is null and blocks is null and directional is null and created_by is null
+         and (builtin_key, name, group_name, w, h) in (
+           ('decor.xmas.santa', 'decor xmas santa', 'decor', 1, 1),
+           ('decor.xmas.snowman', 'decor xmas snowman', 'decor', 1, 1),
+           ('decor.xmas.snowqueen', 'decor xmas snowqueen', 'decor', 1, 1),
+           ('decor.xmas.tree', 'decor xmas tree', 'decor', 2, 2))`,
+        [stage2Org],
+      )
+    ).length === 4,
   );
   check(
     "11 SIM-042 backfill does not restore a row deleted before it",
@@ -6945,7 +6962,8 @@ try {
       JSON.stringify(
         await rows(
           `select builtin_key, name, w, h, hidden from map_items
-            where org_id = $1 and builtin_key <> 'kiosk.lottery' order by builtin_key`,
+            where org_id = $1 and builtin_key <> 'kiosk.lottery' and builtin_key not like 'decor.xmas.%'
+            order by builtin_key`,
           [wideOverlapOrg],
         ),
       ) === wideBefore.others,

@@ -68,6 +68,10 @@ const SECTION_7 = [
   "rug",
   "picture.wall",
   "counter.coffee",
+  "decor.xmas.santa",
+  "decor.xmas.snowman",
+  "decor.xmas.snowqueen",
+  "decor.xmas.tree",
   "stairs",
   "elevator",
   "marker.blocked",
@@ -114,6 +118,12 @@ describe("sprite registry", () => {
       expect(REGISTRY[key] ?? REGISTRY[`${key}.s`], key).toBeDefined();
     }
     expect(FRAME_KEYS).not.toContain("scene.signin");
+  });
+
+  it("headroom is set only on decor.xmas.tree (64)", () => {
+    const set = FRAME_KEYS.filter((k) => REGISTRY[k].headroom !== undefined);
+    expect(set).toEqual(["decor.xmas.tree"]);
+    expect(REGISTRY["decor.xmas.tree"].headroom).toBe(64);
   });
 
   it("sprite-map keys and footprints match the registry", () => {

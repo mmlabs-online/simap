@@ -10,7 +10,7 @@ import { blit, create, crop, scaleNearest } from "./raster.mjs";
 import { recolourImg, tableFor } from "./recolour.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
-/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean, artOf?: string, variantOf?: string, states?: { on: string }, anim?: { mode: string, frames: string[], ms: number, offset?: [number, number] } }} Entry */
+/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean, headroom?: number, artOf?: string, variantOf?: string, states?: { on: string }, anim?: { mode: string, frames: string[], ms: number, offset?: [number, number] } }} Entry */
 /** @typedef {{ key: string, source: "export" | "map" | "placeholder", img: Img, anchor: [number, number], head?: [number, number] }} Resolved */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +47,11 @@ export function exportAnchor(entry, w, h) {
   }
   const ew = entry.tiles[0] * TILE;
   const eh = entry.tiles[1] * TILE;
+  if (entry.headroom !== undefined) {
+    if (w !== ew || h !== eh + entry.headroom)
+      return { error: `canvas ${w}x${h} must be ${ew}x${eh + entry.headroom}` };
+    return { anchor: [0, 0 - entry.headroom] };
+  }
   if (w !== ew || (h !== eh && h !== eh + HEADROOM)) {
     return { error: `canvas ${w}x${h} must be ${ew}x${eh} or ${ew}x${eh + HEADROOM}` };
   }

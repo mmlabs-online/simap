@@ -872,6 +872,11 @@ Creating new item kinds is Phase 3 below (D151).
   furniture and avatars, walkable), `picture.wall` (group "picture", wall-mounted like `clock.wall`, 1 × 1, not
   blocking, n/e/s/w), `plant.cactus` and `plant.tall` (group "plant", 1 × 1, blocking), `counter.coffee` (group
   "counter", 1 × 1, blocking, no behaviour); seeded per org like `jukebox`.
+- [ ] **Christmas decor** (SIM-250; Ming, 2026-12-17): library keys `decor.xmas.tree` (group "decor", 2 × 2
+  footprint drawn 2 × 4 tiles tall, blocking, fixed size), `decor.xmas.snowman`, `decor.xmas.santa` and
+  `decor.xmas.snowqueen` (group "decor", 1 × 1, blocking, resizable like `plant.tall`); no behaviour; seeded per org
+  like the other decor. They stay on the map until an Admin removes them (no season auto-show or hide), and the
+  LAY-08 AI generator never places them. The Snow Queen is an original character.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
@@ -1482,8 +1487,8 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   `GET /api/me` (page load, token or permission refresh) or when the tab becomes visible again (checked at most about
   every 5 minutes). No realtime push.
 - [ ] **Out of scope (Ming, 2026-12-06; he tickets them later):** decorations of any kind: banners, seasonal sprite
-  items (e.g. Santa hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or
-  logos. Falling snow and the season cursor are now SHL-06 (Ming, 2026-12-07). A per-member opt-out is not built
+  items (e.g. Santa hats on characters), seasonal map tiles, seasonal copy or logos. The Christmas decor items on the
+  map (tree, snowman, Santa, Snow Queen) are now LAY-07 *Christmas decor* (SIM-250, Ming, 2026-12-17). Falling snow and the season cursor are now SHL-06 (Ming, 2026-12-07). A per-member opt-out is not built
   (decided above). See §10.
 
 **SHL-05 Configurations menu (Admin; D147, Ming 2026-12-06; P1)**
@@ -1557,8 +1562,8 @@ decoration only: they never change colours, data, permissions or what a control 
 - [ ] **Accessibility.** Effects are decorative: no text, no announcements, never the only carrier of any meaning
   (§8). Focus rings and the focus colour (`--color-focus`) are unchanged. Forced colours: OQ-134. WCAG 2.2.2
   (pause, stop, hide) check: OQ-135.
-- [ ] **Out of scope:** banners, Santa hats and other seasonal sprite items, Christmas trees and other seasonal map
-  items or tiles, seasonal copy and logos (§10); other effect kinds (e.g. fireworks for Tet) are later list entries
+- [ ] **Out of scope:** banners, Santa hats and other seasonal sprite items, seasonal map tiles, seasonal copy and
+  logos (§10); the Christmas decor items on the map are LAY-07 *Christmas decor* (SIM-250); other effect kinds (e.g. fireworks for Tet) are later list entries
   and code.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
@@ -3853,8 +3858,9 @@ anything involving money or real lottery data.
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
   banners (decorative art; the Admin text announcement is NTF-02 and unrelated), seasonal sprite items (Santa
-  hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or logos, and effect
-  kinds other than snowfall and the season cursor. Falling snow and the
+  hats on characters), seasonal map tiles, seasonal copy or logos, and effect
+  kinds other than snowfall and the season cursor. The Christmas decor items on the map (tree, snowman, Santa, Snow
+  Queen) are LAY-07 *Christmas decor* (SIM-250, Ming, 2026-12-17). Falling snow and the
   season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
   entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects.
 - Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform

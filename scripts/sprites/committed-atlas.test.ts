@@ -35,6 +35,7 @@ import { PET_KEYS } from "./pets.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
 import { blit, create, crop } from "./raster.mjs";
 import { WARDROBE_KEYS } from "./wardrobe.mjs";
+import { XMAS_KEYS } from "./xmas.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 // 13 seasonal tiles (floors.mjs) + 5 pastel floors (FLOORS in placeholders.mjs).
@@ -53,6 +54,13 @@ const SIM_167_KEYS = [
 ];
 // SIM-218 adds the SiLoteri kiosk placeholder frame; SIM-220 replaced it with the drawn export.
 const SIM_218_KEYS = ["kiosk.lottery"];
+// SIM-250 adds the four Christmas decor export frames (art from xmas.mjs).
+const SIM_250_KEYS = [
+  "decor.xmas.tree",
+  "decor.xmas.snowman",
+  "decor.xmas.santa",
+  "decor.xmas.snowqueen",
+];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -276,7 +284,8 @@ describe("committed atlas", () => {
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
         SIT_WAVE_KEYS.length +
-        PET_KEYS.length,
+        PET_KEYS.length +
+        SIM_250_KEYS.length,
     );
   });
 
@@ -309,7 +318,8 @@ describe("committed atlas", () => {
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
         SIT_WAVE_KEYS.length +
-        PET_KEYS.length,
+        PET_KEYS.length +
+        SIM_250_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (
@@ -319,7 +329,8 @@ describe("committed atlas", () => {
         !SIM_218_KEYS.includes(k) &&
         !WAVE_KEYS.includes(k) &&
         !SIT_WAVE_KEYS.includes(k) &&
-        !PET_KEYS.includes(k)
+        !PET_KEYS.includes(k) &&
+        !SIM_250_KEYS.includes(k)
       )
         expect(k, k).toMatch(/^floor\./);
     }
@@ -352,7 +363,8 @@ describe("committed atlas", () => {
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
         SIT_WAVE_KEYS.length +
-        PET_KEYS.length,
+        PET_KEYS.length +
+        SIM_250_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (
@@ -360,7 +372,8 @@ describe("committed atlas", () => {
         !SIM_218_KEYS.includes(k) &&
         !WAVE_KEYS.includes(k) &&
         !SIT_WAVE_KEYS.includes(k) &&
-        !PET_KEYS.includes(k)
+        !PET_KEYS.includes(k) &&
+        !SIM_250_KEYS.includes(k)
       )
         expect(SIM_167_KEYS, k).toContain(k);
     }
@@ -388,11 +401,19 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      414 + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
+      414 +
+        SIM_218_KEYS.length +
+        WAVE_KEYS.length +
+        SIT_WAVE_KEYS.length +
+        PET_KEYS.length +
+        SIM_250_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (!(k in before))
-        expect([...SIM_218_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS], k).toContain(k);
+        expect(
+          [...SIM_218_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS, ...SIM_250_KEYS],
+          k,
+        ).toContain(k);
     }
   });
 
@@ -418,10 +439,11 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
+      418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length + SIM_250_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect([...SIM_218_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS], k).toContain(k);
+      if (!(k in before))
+        expect([...SIM_218_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS, ...SIM_250_KEYS], k).toContain(k);
     }
   });
 
@@ -446,9 +468,9 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(423 + PET_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(423 + PET_KEYS.length + SIM_250_KEYS.length);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(PET_KEYS, k).toContain(k);
+      if (!(k in before)) expect([...PET_KEYS, ...SIM_250_KEYS], k).toContain(k);
     }
   });
 
@@ -474,8 +496,9 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     // GAME-047 adds the 16 chibi_boy frames, GAME-049 the 16 coat_boy frames, on top.
-    expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16 + 16);
+    expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16 + 16 + SIM_250_KEYS.length);
     for (const k of Object.keys(json.frames)) {
+      if (!(k in before) && SIM_250_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy|coat_boy)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
@@ -503,8 +526,9 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(536 + 16 + 16);
+    expect(Object.keys(json.frames)).toHaveLength(536 + 16 + 16 + SIM_250_KEYS.length);
     for (const k of Object.keys(json.frames)) {
+      if (!(k in before) && SIM_250_KEYS.includes(k)) continue;
       if (!(k in before)) expect(k, k).toMatch(/^pet\.(chibi_boy|coat_boy)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
@@ -531,10 +555,51 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(552 + 16);
+    expect(Object.keys(json.frames)).toHaveLength(552 + 16 + SIM_250_KEYS.length);
     for (const k of Object.keys(json.frames)) {
+      if (!(k in before) && SIM_250_KEYS.includes(k)) continue;
       if (!(k in before)) expect(k, k).toMatch(/^pet\.coat_boy\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before SIM-250 (568 frames) with `frameDigest` of pack.mjs.
+  // This ticket adds the four decor.xmas frames only.
+  it("every pre-SIM-250 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-250.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(568);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(568 + SIM_250_KEYS.length);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(SIM_250_KEYS, k).toContain(k);
+    }
+  });
+
+  it("the four decor.xmas frames are export frames: tree 64x128 anchor [0,-64] tiles [2,2]; figures 32x48 anchor [0,-16] tiles [1,1]; pixels equal xmas.mjs", () => {
+    for (const key of SIM_250_KEYS) {
+      const f = json.frames[key];
+      const tree = key === "decor.xmas.tree";
+      expect([f.w, f.h, f.anchor, f.tiles, f.blocks], key).toEqual(
+        tree ? [64, 128, [0, -64], [2, 2], true] : [32, 48, [0, -16], [1, 1], true],
+      );
+      expect(json.meta.sources[key], key).toBe("export");
+      const art = XMAS_KEYS[key as keyof typeof XMAS_KEYS]();
+      expect([...cut(key).data], key).toEqual([...art.data]);
     }
   });
 

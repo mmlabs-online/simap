@@ -5,7 +5,7 @@
 export const OFFICE_ATLAS_WIDTH = 1024;
 
 /** Must equal `meta.version` of public/sprites/office.json (checked by a test); keeps a cached old office.png from being reused. */
-export const OFFICE_ATLAS_VERSION = "0cd6121653b4";
+export const OFFICE_ATLAS_VERSION = "e8a578be12f2";
 
 export function officeSceneImageUrl(): string {
   return `/sprites/office.png?v=${encodeURIComponent(OFFICE_ATLAS_VERSION)}`;
@@ -24,9 +24,9 @@ export type SceneProp = {
 export const SCENE_SCALE = 2;
 
 export const SCENE_PROPS: SceneProp[] = [
-  { frame: "window.double", x: 967, y: 170, w: 52, h: 42, at: { left: 36, top: 10 } },
-  { frame: "whiteboard", x: 824, y: 170, w: 64, h: 48, at: { left: 150, top: 2 } },
-  { frame: "lamp.floor", x: 662, y: 111, w: 32, h: 48, at: { left: 2, top: 36 } },
-  { frame: "plant.tall", x: 693, y: 170, w: 32, h: 48, at: { right: 62, top: 30 } },
-  { frame: "counter.coffee", x: 506, y: 111, w: 32, h: 48, at: { right: 6, top: 52 } },
+  { frame: "window.double", x: 143, y: 238, w: 52, h: 42, at: { left: 36, top: 10 } },
+  { frame: "whiteboard", x: 0, y: 238, w: 64, h: 48, at: { left: 150, top: 2 } },
+  { frame: "lamp.floor", x: 823, y: 129, w: 32, h: 48, at: { left: 2, top: 36 } },
+  { frame: "plant.tall", x: 858, y: 189, w: 32, h: 48, at: { right: 62, top: 30 } },
+  { frame: "counter.coffee", x: 568, y: 129, w: 32, h: 48, at: { right: 6, top: 52 } },
 ];

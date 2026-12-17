@@ -352,6 +352,65 @@ describe("map-items (db)", () => {
     }
   });
 
+  const SIM_250 = [
+    ["decor.xmas.santa", "decor xmas santa", "decor", 1, 1, false],
+    ["decor.xmas.snowman", "decor xmas snowman", "decor", 1, 1, false],
+    ["decor.xmas.snowqueen", "decor xmas snowqueen", "decor", 1, 1, false],
+    ["decor.xmas.tree", "decor xmas tree", "decor", 2, 2, true],
+  ] as const;
+
+  it("SIM-250: a new org gets decor.xmas.santa, snowman, snowqueen, tree (name, group decor, w, h, not hidden, fixture, not directional, fixedSize tree only)", async () => {
+    const items = await list(await seeded());
+    for (const [key, name, group, w, h, fixedSize] of SIM_250) {
+      const i = items.find((x) => x.builtinKey === key)!;
+      expect(
+        [i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize],
+        key,
+      ).toEqual([name, group, w, h, false, "fixture", false, fixedSize]);
+    }
+  });
+
+  it("SIM-250 backfill adds the four rows once to an org seeded without them; a second run adds none; a name clash gets (built-in)", async () => {
+    const migration = readFileSync("db/migrations/20261217200000_map_items_xmas.sql", "utf8");
+    const backfill = migration.slice(
+      migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
+    );
+    const keys = SIM_250.map((r) => r[0]);
+    const o = await seeded();
+    const c = await pool.connect();
+    const del = () =>
+      c.query("delete from map_items where org_id = $1 and builtin_key = any($2)", [o.orgId, keys]);
+    const names = async () =>
+      (
+        await c.query(
+          "select builtin_key, name from map_items where org_id = $1 and builtin_key = any($2) order by builtin_key",
+          [o.orgId, keys],
+        )
+      ).rows;
+    try {
+      await c.query("begin");
+      await del();
+      await c.query(backfill);
+      await c.query(backfill);
+      expect((await names()).map((r) => r.builtin_key)).toEqual([...keys].sort());
+      expect((await names()).find((r) => r.builtin_key === "decor.xmas.tree").name).toBe(
+        "decor xmas tree",
+      );
+      await del();
+      await c.query(
+        "update map_items set name = ' Decor Xmas Tree ' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      await c.query(backfill);
+      expect((await names()).find((r) => r.builtin_key === "decor.xmas.tree").name).toBe(
+        "decor xmas tree (built-in)",
+      );
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
   const SIM_135 = LIBRARY_ITEMS.filter((i) =>
     /^floor\.(mint|sky|sand|peach|grey|xmas\.|newyear\.|winter\.)/.test(i.builtinKey),
   );
@@ -404,8 +463,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(67);
-      expect(after.rows).toHaveLength(85);
+      expect(before).toBe(71);
+      expect(after.rows).toHaveLength(89);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );

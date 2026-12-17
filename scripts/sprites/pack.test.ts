@@ -64,6 +64,11 @@ describe("sprite packer", () => {
     expect(exportAnchor(two, 64, 48)).toEqual({ anchor: [0, -16] });
     expect(exportAnchor(two, 64, 40)).toHaveProperty("error");
     expect(exportAnchor(REGISTRY["prop.mug"], 10, 12)).toEqual({ anchor: [11, 20] });
+    // SIM-250: a key with `headroom` accepts exactly footprint + headroom.
+    const tree = REGISTRY["decor.xmas.tree"];
+    expect(exportAnchor(tree, 64, 128)).toEqual({ anchor: [0, -64] });
+    expect(exportAnchor(tree, 64, 80)).toHaveProperty("error");
+    expect(exportAnchor(tree, 64, 64)).toHaveProperty("error");
   });
 
   it("priority export > map > placeholder", () => {

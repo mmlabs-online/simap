@@ -2714,6 +2714,39 @@
     "blocks": true,
     "shadow": true
   },
+  "decor.xmas.santa": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
+  "decor.xmas.snowman": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
+  "decor.xmas.snowqueen": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
+  "decor.xmas.tree": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 2],
+    "blocks": true,
+    "shadow": true,
+    "headroom": 64
+  },
   "desk.pair.e": {
     "group": "desk",
     "dir": "e",
