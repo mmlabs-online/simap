@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -69,3 +69,4 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - Done: attempt 1 (14 px pet) REWORK; Ming changed size and style; re-plan; attempt 2 full redraw (32 x 48 chibi, sleep 32 x 16); review PASS (all checks green, 10569 tests); PR https://github.com/mmlabs-online/simap/pull/528 with contact sheet and screenshots.
 - In progress / next: Ming reviews the likeness (D138, AC4) and records his answer here before merge; then GAME-048 (plan approval).
 - Gotchas: the repack moves every frame position (shelf packer sorts by height): any ticket that repacks the atlas before merge forces a re-pack and `OFFICE_ATLAS_VERSION` / scene-prop updates. Ran on the session branch, not ticket/GAME-047.
+- 2026-12-17 — claude — attempt 3 (Ming: narrower, 24→20 / 30→26 px): review PASS (sonnet reviewer 35k, implementer 70k); PR #528 updated. DONE.

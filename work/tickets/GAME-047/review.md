@@ -143,3 +143,38 @@ None.
 
 ### Ming verification (carry to the PR)
 - Before merge (D138, AC 4): Ming reviews `contact-pets.png` (light and dark panels), `screenshots/chibi-map.png`, `screenshots/chibi-preview.png` and plan Decisions 1-10 (plus the sleep-cell deviation 32 x 16 and the badge shape); his answer goes verbatim and dated under `## Notes / answers from Ming` in `ticket.md`.
+
+## Attempt 3 — 2026-12-17
+Verdict: PASS
+
+Ming's follow-up after approving attempt 2: the Chibi boy about 4 px narrower in every frame. Diff reviewed: `git diff HEAD~2 HEAD~1` (commit bbb2e101).
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "Finished … on 2663 files".
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 2539 files, no violations".
+- `pnpm test` — exit 0 (includes the pets, committed-atlas, officeScene and fixture tests).
+- `pnpm build` — exit 0.
+- `git status --porcelain` clean afterwards. Matches impl-log "Attempt 3".
+
+### Evidence
+- Only Chibi boy changed: the diff touches 16 `assets/art/export/pet.chibi_boy.*` exports, `scripts/sprites/pets.mjs`, the repacked `public/sprites/office.{json,png}`, `officeScene.ts` and ticket artefacts. No other pet export changed. The "every pre-GAME-047 frame is unchanged" fixture test (7 other pets, byte digest, size, anchor) passes; the fixture is unchanged.
+- Widths decoded from the exported PNGs: walk s/e/n all 20 px (x 6..25), sit (wave) s/e/n 26 px (x 3..28), sleep 26 px (x 3..28). This matches impl-log (24 -> 20, 30 -> 26) and is 4 px narrower in every frame. Cells unchanged (32 x 48, sleep 32 x 16), centred.
+- Outline, centring, proportion, height-band and "every pixel is outlined" tests pass without edits to `PET_BANDS` or the tests; height unchanged.
+- Images: `contact-pets.png` (light and dark panels) shows the narrower boy in every pose, face, outline and wave hands intact, the 7 other pets unchanged. `screenshots/chibi-map.png` shows the narrower waving boys beside the sofas, still taller than the seated characters. `screenshots/chibi-preview.png` shows a pose strip (stand, walk E, back, wave, sleep) beside the character body; the boy is still clearly taller.
+
+### Scope (R4)
+- Out-of-plan: `src/ui/announcements/officeScene.ts` is `OFFICE_ATLAS_VERSION` only (its test requires it to equal the atlas version). Accepted. No High path touched. No `SCENE_PROPS` change.
+- `chibi-preview.png` was replaced by a static strip because the old preview dev page is gone (impl-log says so). Accepted.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations. R5: existing tests cover the new shape.
+
+### Nits (do not block)
+- 💭 The attempt-1/2 nits on the "+" badge and the sleep face still apply; the narrower head makes the badge no easier to read.
+- 💭 `chibi-preview.png` is no longer produced by a tool, so it will go stale on the next art change.
+
+### Ming verification (carry to the PR)
+- Ming checks that the narrower width is what he meant (`contact-pets.png`, `screenshots/chibi-map.png`, `screenshots/chibi-preview.png`) before merge.
