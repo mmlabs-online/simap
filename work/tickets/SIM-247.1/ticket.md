@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -51,3 +51,9 @@ approved with the SIM-247 plan: two releases, column default 240).
 - Done: plan.md READY (migration 20261217200000_lottery_interval_contract.sql; schema-check stage 14 + sections 45/48; DB tests; drop coalesce in 3 reads).
 - In progress / next: Ming approves the plan (M-249); then implement.
 - Gotchas: never roll the app back below the SIM-247 image after this migration (42703). The missed schema-check 45 constraint-name line is in the plan.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (implementer×1 55k; reviewer×1; security-ai-generated-code-auditor×1 43k)
+- Done: migration + reads + schema-check + DB tests (3124dfeb); review PASS attempt 1 (review.md; also ran the live SIM-247 image's DB tests against the new schema: every app path passes); security review no blocking issues.
+- In progress / next: PR; Ming merges, deploys (migration runs), checks the interval in Admin/kiosk/My Portal.
+- Gotchas: never roll the app back below the SIM-247 image (#539). Follow-up: README entry for the SIM-243 expand migration.
