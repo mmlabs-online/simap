@@ -41,6 +41,9 @@ export const REMOVE_MEMBER_ERROR_CODES: readonly AuthErrorCode[] = [
   "origin_not_allowed",
 ];
 
+/** Extra code accepted only from the invite call: a bulk run must stop on it. */
+export const INVITE_ERROR_CODES: readonly AuthErrorCode[] = ["origin_not_allowed"];
+
 const RETRY_MAX_SECONDS = 86400;
 
 function parseSeconds(value: unknown): number | undefined {

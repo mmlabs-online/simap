@@ -94,6 +94,28 @@ describe("POST /api/invitations", () => {
     expect(record).not.toHaveBeenCalled();
   });
 
+  it("a valid batch -> 201 and the service gets it; a bad batch -> 400, service not called", async () => {
+    fakeAuth(["simap:manager"]);
+    const B = "44444444-4444-4444-8444-444444444444";
+    expect((await POST(req(body({ batch: B })), noParams)).status).toBe(201);
+    expect(record.mock.calls[0]![3]).toMatchObject({ batch: B });
+    record.mockClear();
+    for (const batch of ["X", null, "", "AAAAAAAA-4444-4444-8444-444444444444"]) {
+      const r = await POST(req(body({ batch })), noParams);
+      expect(r.status).toBe(400);
+    }
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it("manager + simap:manager + batch -> 422, service not called", async () => {
+    fakeAuth(["simap:manager"]);
+    const batch = "44444444-4444-4444-8444-444444444444";
+    const r = await POST(req(body({ role: "simap:manager", batch })), noParams);
+    expect(r.status).toBe(422);
+    expect(await code(r)).toBe("role_not_allowed");
+    expect(record).not.toHaveBeenCalled();
+  });
+
   it("bad JSON, extra key -> 400; no pool -> 503", async () => {
     fakeAuth(["simap:admin"]);
     expect((await POST(req(undefined, "{nope"), noParams)).status).toBe(400);

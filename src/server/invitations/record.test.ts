@@ -62,6 +62,13 @@ describe("recordInvitation", () => {
     });
   });
 
+  it("audit meta carries the batch id only when given", async () => {
+    const B = "44444444-4444-4444-8444-444444444444";
+    const { db, calls } = fakeDb();
+    await recordInvitation(db, scope, ACTOR, { ...v, batch: B });
+    expect(calls[2]![1][5]).toBe(JSON.stringify({ role: "simap:user", batch: B }));
+  });
+
   it("rolls back and rethrows on an insert error", async () => {
     const { db, calls } = fakeDb(/^insert into invitations/);
     await expect(recordInvitation(db, scope, ACTOR, v)).rejects.toThrow("boom");
