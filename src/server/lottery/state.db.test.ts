@@ -184,6 +184,8 @@ describe("readLotteryState (db)", () => {
       roomName: "Room K01",
       tileX: 3,
       tileY: 4,
+      w: 2,
+      h: 1,
     });
     await pool.query(
       "update rooms set disabled_at = now(), disabled_by = gen_random_uuid() where id = $1",

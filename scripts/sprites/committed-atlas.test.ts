@@ -63,9 +63,9 @@ describe("committed atlas", () => {
     expect(r.ok ? [] : r.errors).toEqual([]);
   });
 
-  it("kiosk.lottery is an export frame 32x48 with anchor [0,-16]", () => {
+  it("kiosk.lottery is an export frame 64x48 with anchor [0,-16]", () => {
     const f = json.frames["kiosk.lottery"];
-    expect([f.w, f.h, ...f.anchor]).toEqual([32, 48, 0, -16]);
+    expect([f.w, f.h, ...f.anchor]).toEqual([64, 48, 0, -16]);
     expect(
       (json as unknown as { meta: { sources: Record<string, string> } }).meta.sources[
         "kiosk.lottery"

@@ -446,3 +446,14 @@ The app never migrates.
   break the wardrobe list on `pet` rows. Pets are bundled items: uploads refuse slot `pet` (422) in phase 1. Rollback
   note: forward-only; a later migration may hide the pets or restore the GAME-017 seed body; pet rows are never
   deleted (`wardrobe_unlocks` may reference them) and both checks stay wide while pet rows exist.
+- SiLoteri kiosk 2 x 1 (SIM-224, GAM-04, LAY-07, GAM-03, D214, `20261217100000_lottery_kiosk_wide.sql`): data fix only,
+  no table, column or constraint changes. Every org's `kiosk.lottery` `map_items` row (matched by key, so renamed rows
+  too) becomes `w 2, h 1` with `updated_at = now()` (which also changes the walk-grid cache key); `map_items_seed` is
+  replaced with the SIM-214 body verbatim and the kiosk row `2, 1`. A placed kiosk keeps its left tile and an overlap
+  with a neighbour is kept (D214 (3)); only a kiosk whose right tile would leave the room (`tile_x + 2 > grid_w`,
+  `tile_x >= 1`) moves one tile left, and only that room's `layout_version` is bumped. Idempotent. Previous image (R2):
+  it sizes items from the catalog row (`catalogSpecs`) on read, save and walk, so it treats the kiosk as 2 x 1
+  consistently, draws its old 32 x 48 art in the left tile and checks "near" against the left tile only (stricter, not
+  unsafe); one window: its *Reset* on an unplaced kiosk row writes `w = 1` again (placed: refused `item_in_use`), the
+  Admin resets again on the new image. Rollback note: forward-only; a later migration sets the row back to `1, 1` and
+  restores the SIM-214 seed body; the one-tile move is not undone (harmless at 1 x 1).

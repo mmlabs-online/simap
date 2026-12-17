@@ -39,7 +39,7 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   pointsOn: true,
   settings: { intervalHours: 4, ticketPrice: 5, showWinnerNames: false },
   maxTicketsPerMember: 500,
-  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5 },
+  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5, w: 2, h: 1 },
   kioskClosed: false,
   selling: draw(),
   closing: null,

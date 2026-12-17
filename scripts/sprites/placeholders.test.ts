@@ -23,7 +23,7 @@ const frames: [string, number, number, [number, number]][] = [
   ["plant.cactus", 32, 48, [0, -16]],
   ["plant.tall", 32, 48, [0, -16]],
   ["counter.coffee", 32, 48, [0, -16]],
-  ["kiosk.lottery", 32, 48, [0, -16]],
+  ["kiosk.lottery", 64, 48, [0, -16]],
 ];
 
 describe("SIM-178 and SIM-218 drawers", () => {

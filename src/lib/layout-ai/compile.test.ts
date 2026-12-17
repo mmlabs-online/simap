@@ -387,7 +387,7 @@ describe("compilePlan: custom rows", () => {
 });
 
 describe("compilePlan: kiosk (SIM-218)", () => {
-  const kioskRow = row("kiosk.lottery", "kiosk lottery", "games", 1, 1, { fixedSize: true });
+  const kioskRow = row("kiosk.lottery", "kiosk lottery", "games", 2, 1, { fixedSize: true });
   const withKiosk = () => ctx({ items: [...COMPILE_CATALOG, kioskRow] });
 
   it("a plan naming kiosk.lottery in furniture or decor places no kiosk", () => {

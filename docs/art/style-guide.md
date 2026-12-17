@@ -366,17 +366,19 @@ Ambient animation is declared in `src/lib/sprites/keys.json` and copied to `offi
   `pnpm sprites:derive assets/art/derive/fx-steam-*.json` (only those files), then `pnpm sprites:pack --keep-atlas`.
   `prop.mug` uses `offset [6, -8]`.
 
-### SiLoteri kiosk (SIM-220)
+### SiLoteri kiosk (SIM-220, SIM-224)
 
-- Art: `assets/art/derive/kiosk-lottery.json` (a CC0 2dPig cell, fully cleared, then a painted 32x48 grid in section 3
-  colours; no source pixels remain) exports `kiosk.lottery`. Canvas 32x48, anchor `[0, -16]` (the placeholder's size, so
-  no other frame moves in the atlas). Regenerate with `pnpm sprites:derive assets/art/derive/kiosk-lottery.json`, then
-  `pnpm sprites:pack --keep-atlas`.
-- The art leaves a flat LED window (`#262b33`, `KIOSK_LED`) and three lamp housings (`#4a515d`, `KIOSK_LAMPS`); the code
-  paints the text and the lit lamps over them (`src/lib/lottery/led.ts`, `KIOSK_FACE`). Rects are in
-  `src/lib/sprites/kiosk.ts`; `scripts/sprites/kiosk-art.test.ts` checks the art against them.
-- Review: that test writes `.cache/sprites/kiosk-contact.png` (4x: the art, the placeholder, sample LED faces, lamps lit
-  and unlit, night tint, a desk and a character for scale).
+- Art: `assets/art/derive/kiosk-lottery.json` (a CC0 2dPig cell, fully cleared, then a painted 64x48 grid in section 3
+  colours; no source pixels remain) exports `kiosk.lottery`. A standing machine as wide as the whiteboard (2 x 1 tiles,
+  D214): canvas 64x48, anchor `[0, -16]`, packer tiles `[2, 1]` from `src/lib/sprites/keys.json`. Regenerate with
+  `pnpm sprites:derive assets/art/derive/kiosk-lottery.json`, then `pnpm sprites:pack --keep-atlas`.
+- Layout: head y 0-30 with a two-tone bezel around one large flat LED window (`#262b33`, `KIOSK_LED` `{4,3,56,26}`),
+  a control strip y 31-34 with three `#4a515d` lamp housings (`KIOSK_LAMPS`, 4x2 at x 12, 30, 48, y 32), body y 36-47
+  with a ticket slot and a counter shelf. The code paints the two LED lines (jackpot above, countdown below, 3x5 glyphs
+  at 2x) and the lit lamps over them (`src/lib/lottery/led.ts`, `KIOSK_FACE` `{0,0,64,36}`); the rolling digits use a
+  36x20 board at 3x. Rects are in `src/lib/sprites/kiosk.ts`; `scripts/sprites/kiosk-art.test.ts` checks the art against them.
+- Review: that test writes `.cache/sprites/kiosk-contact.png` (4x: the art, the placeholder, sample two-line LED faces,
+  lamps lit and unlit, night tint, a desk and a character for scale).
 
 ### Recolour (GAME-004)
 

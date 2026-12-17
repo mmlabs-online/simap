@@ -68,7 +68,7 @@ const state = (over: Partial<LotteryStateDto> = {}): LotteryStateDto => ({
   pointsOn: true,
   settings: { intervalHours: 4, ticketPrice: 5, showWinnerNames: false },
   maxTicketsPerMember: 500,
-  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5 },
+  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5, w: 2, h: 1 },
   kioskClosed: false,
   selling: draw(),
   closing: null,
@@ -132,7 +132,7 @@ describe("panel", () => {
   });
 
   it("nearKiosk: 2 tiles in, 3 out (both axes), diagonal 2/2 in, null tile or kiosk out, fractional tile rounded", () => {
-    const k = { tileX: 5, tileY: 5 };
+    const k = { tileX: 5, tileY: 5, w: 1, h: 1 };
     expect(nearKiosk({ x: 7, y: 5 }, k)).toBe(true);
     expect(nearKiosk({ x: 8, y: 5 }, k)).toBe(false);
     expect(nearKiosk({ x: 5, y: 8 }, k)).toBe(false);
@@ -142,6 +142,16 @@ describe("panel", () => {
     expect(nearKiosk({ x: 5, y: 5 }, null)).toBe(false);
     expect(nearKiosk({ x: 7.4, y: 5 }, k)).toBe(true);
     expect(nearKiosk({ x: 7.6, y: 5 }, k)).toBe(false);
+  });
+
+  it("nearKiosk with a 2 x 1 kiosk: measured to the nearest of its tiles (SIM-224)", () => {
+    const k = { tileX: 5, tileY: 5, w: 2, h: 1 };
+    expect(nearKiosk({ x: 8, y: 5 }, k)).toBe(true);
+    expect(nearKiosk({ x: 3, y: 5 }, k)).toBe(true);
+    expect(nearKiosk({ x: 9, y: 5 }, k)).toBe(false);
+    expect(nearKiosk({ x: 2, y: 5 }, k)).toBe(false);
+    expect(nearKiosk({ x: 6, y: 7 }, k)).toBe(true);
+    expect(nearKiosk({ x: 6, y: 8 }, k)).toBe(false);
   });
 
   it("myTicketGroups: closing and selling groups, empty groups dropped", () => {
@@ -205,7 +215,7 @@ describe("splitMyResults", () => {
 });
 
 describe("kioskNearFor (BUG-035 A)", () => {
-  const kiosk = { tileX: 5, tileY: 5 };
+  const kiosk = { tileX: 5, tileY: 5, w: 1, h: 1 };
   const base = { steer: true, tileRoomId: "r1", roomId: "r1", tile: { x: 6, y: 5 }, kiosk };
   it("near right after check-in, no later tile report", () => {
     // steer was false when the tile was reported, then flips true on check-in: still near, no new report needed.
@@ -221,10 +231,15 @@ describe("kioskNearFor (BUG-035 A)", () => {
     expect(kioskNearFor({ ...base, tile: { x: 7, y: 5 } })).toBe(true);
     expect(kioskNearFor({ ...base, tile: { x: 8, y: 5 } })).toBe(false);
   });
+  it("uses the whole 2 x 1 footprint", () => {
+    const wide = { ...base, kiosk: { tileX: 5, tileY: 5, w: 2, h: 1 } };
+    expect(kioskNearFor({ ...wide, tile: { x: 8, y: 5 } })).toBe(true);
+    expect(kioskNearFor({ ...wide, tile: { x: 9, y: 5 } })).toBe(false);
+  });
 });
 
 describe("kioskFaceDir (BUG-035 B)", () => {
-  const kiosk = { tileX: 5, tileY: 5 };
+  const kiosk = { tileX: 5, tileY: 5, w: 1, h: 1 };
   it("null for a fractional (mid-walk) tile, direction for the integer rest tile", () => {
     expect(kioskFaceDir({ x: 6.5, y: 5 }, kiosk)).toBeNull();
     expect(kioskFaceDir({ x: 6, y: 4.25 }, kiosk)).toBeNull();
@@ -241,5 +256,11 @@ describe("kioskFaceDir (BUG-035 B)", () => {
     expect(kioskFaceDir({ x: 5, y: 4 }, kiosk)).toBe("s");
     expect(kioskFaceDir({ x: 5, y: 6 }, kiosk)).toBe("n");
     expect(kioskFaceDir({ x: 6, y: 6 }, kiosk)).toBe("n");
+  });
+  it("faces the nearest tile of a 2 x 1 kiosk", () => {
+    const wide = { tileX: 5, tileY: 5, w: 2, h: 1 };
+    expect(kioskFaceDir({ x: 6, y: 6 }, wide)).toBe("n");
+    expect(kioskFaceDir({ x: 8, y: 5 }, wide)).toBe("w");
+    expect(kioskFaceDir({ x: 3, y: 5 }, wide)).toBe("e");
   });
 });

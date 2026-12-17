@@ -15,6 +15,7 @@ import {
   ROLL_STOPS_MS,
   MOMENT_MS,
 } from "./kiosk-view";
+import { countdownText } from "./led";
 
 import type { LotteryStateDto, ResultDto, UnsettledDrawDto } from "./types";
 
@@ -57,7 +58,7 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   pointsOn: true,
   settings: { intervalHours: 4, ticketPrice: 5, showWinnerNames: false },
   maxTicketsPerMember: 500,
-  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5 },
+  kiosk: { roomId: "r1", roomCode: "R1", roomName: "Room", tileX: 5, tileY: 5, w: 2, h: 1 },
   kioskClosed: false,
   selling: draw(),
   closing: null,
@@ -180,25 +181,27 @@ describe("kioskView", () => {
   const view = (over: Partial<Parameters<typeof kioskView>[0]> = {}) =>
     kioskView({ state: open, serverMs: at, moment: null, reduced: false, ...over });
 
-  it("open: the LED alternates jackpot and countdown every 3 s", () => {
-    const a = view({ serverMs: 3000 * 1000 });
-    const b = view({ serverMs: 3000 * 1000 + 3000 });
-    expect([a.led, b.led].sort()).toContain("1.2K");
-    expect([a.led, b.led].some((t) => t?.includes(":") || t?.includes("h"))).toBe(true);
-    expect(view({ serverMs: 3000 * 1000 }).led).toBe(view({ serverMs: 3000 * 1000 + 2999 }).led);
+  it("open: jackpot above, countdown below, both on every tick (no alternation)", () => {
+    for (const ms of [0, 3000, 6000])
+      expect(view({ serverMs: at + ms }).led).toEqual({
+        top: "1,250",
+        bottom: countdownText(600_000 - ms),
+      });
+    expect(view().led?.bottom).toBe("10:00");
   });
-  it("the closing draw leads over the selling one; a pending jackpot shows the countdown", () => {
+  it("the closing draw leads over the selling one; a pending jackpot shows --- over the countdown", () => {
     const closing = draw({ id: "c", drawNo: 11, jackpot: 700, drawAt: "2026-12-15T08:51:00Z" });
     const s = lotteryState({ selling: draw(), closing });
-    expect(view({ state: s, serverMs: 0 }).led).toBe("700");
+    expect(view({ state: s, serverMs: at }).led).toEqual({ top: "700", bottom: "01:00" });
     const pend = lotteryState({ selling: draw({ jackpotPending: true }) });
-    for (const ms of [0, 3000, 6000])
-      expect(view({ state: pend, serverMs: at + ms }).led).toMatch(/^\d+:\d\d$/);
+    expect(view({ state: pend, serverMs: at }).led).toEqual({ top: "---", bottom: "10:00" });
   });
-  it("switched off with a draw pending: countdown only; closed: dark LED and lamps", () => {
+  it("switched off with a draw pending: jackpot (or ---) and countdown; closed: dark LED and lamps", () => {
     const off = lotteryState({ enabled: false });
-    expect(view({ state: off, serverMs: at }).led).toBe("10:00");
-    expect(view({ state: off, serverMs: at + 3000 }).led).toBe("9:57");
+    expect(view({ state: off, serverMs: at }).led).toEqual({ top: "1,200", bottom: "10:00" });
+    expect(view({ state: off, serverMs: at + 3000 }).led?.bottom).toBe("09:57");
+    const offPending = lotteryState({ enabled: false, selling: draw({ jackpotPending: true }) });
+    expect(view({ state: offPending, serverMs: at }).led?.top).toBe("---");
     const closed = lotteryState({ enabled: false, selling: null, closing: null });
     const v = view({ state: closed });
     expect(v.led).toBeNull();
@@ -212,26 +215,37 @@ describe("kioskView", () => {
     const state = lotteryState({ selling: draw({ jackpot: 1500 }) });
     const v = (mm: ReturnType<typeof m>, ms: number) =>
       kioskView({ state, serverMs: T0 + ms, moment: mm, reduced: false });
-    expect(v(m(0), 1000).led).toBe("900");
+    expect(v(m(0), 1000).led).toEqual({ top: "900", bottom: "-:--:--" });
     expect(v(m(0), 1000).phase).toBe("roll");
-    expect(v(m(0), ROLL_MS).led).toBe("900");
-    expect(v(m(0), ROLL_MS + COUNT_MS).led).toBe("1.5K");
-    expect(v(m(2), ROLL_MS).led).toBe("1.5K");
+    expect(v(m(0), ROLL_MS).led?.top).toBe("900");
+    expect(v(m(0), ROLL_MS + COUNT_MS).led?.top).toBe("1,500");
+    expect(v(m(0), ROLL_MS).led?.bottom).toBe("00:00");
+    expect(v(m(2), ROLL_MS).led?.top).toBe("1,500");
     expect(v(m(2), ROLL_MS).bubble?.id).toBe("r12");
     expect(v(m(2), 1000).bubble).toBeNull();
     expect(v(m(2), 1000).digits).toHaveLength(3);
     expect(v(m(2), ROLL_MS).digits).toBeNull();
   });
-  it("reduced: open shows the jackpot only, pending shows the draw time, no digits, bubble at once", () => {
-    expect(view({ reduced: true, serverMs: 0 }).led).toBe("1.2K");
-    expect(view({ reduced: true, serverMs: 3000 }).led).toBe("1.2K");
-    const off = lotteryState({ enabled: false });
-    expect(view({ state: off, reduced: true }).led).toBe("16:00");
+  it("a moment without a head draw shows -:--:-- below", () => {
+    const state = lotteryState({ selling: null, closing: null });
+    const v = kioskView({
+      state,
+      serverMs: T0 + ROLL_MS,
+      moment: { result: { ...res, winningTicketCount: 1 }, t0: T0 },
+      reduced: false,
+    });
+    expect(v.led).toEqual({ top: "0", bottom: "-:--:--" });
+  });
+  it("reduced: jackpot over the UTC+7 draw time, no digits, bubble at once", () => {
+    expect(view({ reduced: true, serverMs: 0 }).led).toEqual({ top: "1,250", bottom: "16:00" });
+    expect(view({ reduced: true, serverMs: 3000 }).led).toEqual({ top: "1,250", bottom: "16:00" });
+    const off = lotteryState({ enabled: false, selling: draw({ jackpotPending: true }) });
+    expect(view({ state: off, reduced: true }).led).toEqual({ top: "---", bottom: "16:00" });
     const state = lotteryState({ selling: draw({ jackpot: 1500 }) });
     const v = kioskView({ state, serverMs: T0 + 100, moment, reduced: true });
     expect(v.digits).toBeNull();
     expect(v.bubble?.id).toBe("r12");
-    expect(v.led).toBe("1.5K");
+    expect(v.led).toEqual({ top: "1,500", bottom: "16:00" });
     expect(v.lamps).toEqual([true, true, true]);
   });
 });
@@ -244,7 +258,16 @@ describe("kioskViewKey / kioskTicking", () => {
   it("equal inside one 125 ms step; differs when a lamp or face changes", () => {
     expect(key(10)).toBe(key(120));
     expect(key(10)).not.toBe(key(1010));
-    expect(key(0)).not.toBe(key(3000));
+    const lines = (top: string, bottom: string) =>
+      kioskViewKey({
+        led: { top, bottom },
+        lamps: [true],
+        digits: null,
+        phase: "idle",
+        bubble: null,
+      });
+    expect(lines("1", "2")).not.toBe(lines("1", "3"));
+    expect(lines("1", "2")).not.toBe(lines("2", "2"));
   });
   it("ticking is false when hidden, reduced, or closed with no moment", () => {
     const o = { hidden: false, reduced: false, closed: false, moment: false };

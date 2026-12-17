@@ -3249,13 +3249,13 @@
     "sha": "31c925c0aad0e65472ca4050ab18e3c8641409b66ff803a1c90b4d25f6a4d8c1"
   },
   "kiosk.lottery": {
-    "w": 32,
+    "w": 64,
     "h": 48,
     "anchor": [0, -16],
-    "tiles": [1, 1],
+    "tiles": [2, 1],
     "blocks": true,
     "source": "export",
-    "sha": "f3000deca1a930aee00e6d8587571e1841ede419e60cdf41ada87d53f8314c79"
+    "sha": "5686d7dcb7b9f82f3ce2c853ca7ea29bd88bd9e95ac8fbebe1d0ccc2a2b20676"
   },
   "label.sign": {
     "w": 32,

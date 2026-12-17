@@ -244,12 +244,12 @@ describe("map-items (db)", () => {
     ]);
   });
 
-  it("SIM-218: a new org lists kiosk.lottery (name kiosk lottery, group games, 1x1, not hidden, fixture, not directional, fixed size)", async () => {
+  it("SIM-218/SIM-224: a new org lists kiosk.lottery (name kiosk lottery, group games, 2x1, not hidden, fixture, not directional, fixed size)", async () => {
     const i = (await list(await seeded())).find((x) => x.builtinKey === "kiosk.lottery")!;
     expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
       "kiosk lottery",
       "games",
-      1,
+      2,
       1,
       false,
       "fixture",

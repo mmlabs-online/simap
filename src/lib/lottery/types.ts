@@ -61,6 +61,9 @@ export type LotteryKioskDto = {
   roomName: string;
   tileX: number;
   tileY: number;
+  /** The kiosk footprint in tiles (D214: 2 x 1). */
+  w: number;
+  h: number;
 };
 
 export type LotteryStateDto = {

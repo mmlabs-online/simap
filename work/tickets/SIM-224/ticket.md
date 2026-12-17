@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, art |
 | Gate | plan-approval |
 | Depends on | SIM-223.1 |
 | Needs Ming | — (art reviewed in the PR) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | [#502](https://github.com/mmlabs-online/simap/pull/502) |
 
 ## Goal
 The jackpot and the countdown are readable on the map at a glance: the kiosk is as big as the whiteboard and its large LED shows both (Ming: "Thay đổi Kiosk bán vé, nó phải to như Whiteboard để hiển thị số tiền jacbot và count down").
@@ -43,6 +43,10 @@ Spec LAY-07 (*SiLoteri kiosk*, footprint), GAM-04 (*Living kiosk*), GAM-03 (*Whe
 - Manual (Ming): kiosk on a map at default zoom, both lines readable; walk up from either side.
 
 ## Notes / answers from Ming
+- 2026-12-17 Plan approved (2026-12-17, batch 2026-12-17-1): "Duyệt theo mặc định" — Q1 LED formats (3:41:12 / 41:12, commas to 999,999 then 1.2M, "---" pending; fix spec example), Q2 last-column kiosk moved one tile left, Q3 overlap accepted, Q4 off-with-pending shows the jackpot to be paid. High tier: Ming merges.
 - 2026-12-17 "Máy đứng, màn to"; "Cả hai cùng lúc, 2 dòng"; "Tự mở rộng sang phải" (D214).
 
 ## Handoff
+- 2026-12-17 — claude — claimed (batch 2026-12-17-1); consults: database-optimizer, ux-architect.
+- 2026-12-17 — claude — plan READY (planner); predicted tier high (db/migrations). Questions Q1–Q4 for Ming with defaults.
+2026-12-17 — claude — batch 2026-12-17-1, attempt 1: consults (database-optimizer, ux-architect) → planner → implementer → reviewer PASS (no 🔴/🟡) + security PASS. Checks: format, typecheck, layers 2478, tests 10175, build, migrate:smoke, test:db 1428, schema:check 667. Tier high: Ming reviews the art and merges.

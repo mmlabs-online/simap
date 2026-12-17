@@ -50,12 +50,12 @@ export function buyGate(s: LotteryStateDto, viewer: Viewer): BuyGate {
 /** OQ-275 on the own tile (rounded), the same rect as the server. */
 export function nearKiosk(
   tile: { x: number; y: number } | null,
-  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY"> | null,
+  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY" | "w" | "h"> | null,
 ): boolean {
   if (tile === null || kiosk === null) return false;
   return isNearKiosk(
     { x: Math.round(tile.x), y: Math.round(tile.y) },
-    { x: kiosk.tileX, y: kiosk.tileY, w: 1, h: 1 },
+    { x: kiosk.tileX, y: kiosk.tileY, w: kiosk.w, h: kiosk.h },
   );
 }
 
@@ -65,7 +65,7 @@ export function kioskNearFor(i: {
   tileRoomId: string | null;
   roomId: string | null;
   tile: { x: number; y: number } | null;
-  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY"> | null;
+  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY" | "w" | "h"> | null;
 }): boolean {
   return i.steer && i.roomId !== null && i.tileRoomId === i.roomId && nearKiosk(i.tile, i.kiosk);
 }
@@ -73,12 +73,15 @@ export function kioskNearFor(i: {
 /** The buying pose (BUG-035 B): the way to face the kiosk, only for an integer (resting) tile that is near; else null. */
 export function kioskFaceDir(
   tile: { x: number; y: number } | null,
-  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY"> | null,
+  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY" | "w" | "h"> | null,
 ): Direction | null {
   if (tile === null || kiosk === null) return null;
   if (!Number.isInteger(tile.x) || !Number.isInteger(tile.y)) return null;
   if (!nearKiosk(tile, kiosk)) return null;
-  return dirToward(tile, { x: kiosk.tileX, y: kiosk.tileY });
+  return dirToward(tile, {
+    x: Math.min(Math.max(tile.x, kiosk.tileX), kiosk.tileX + kiosk.w - 1),
+    y: Math.min(Math.max(tile.y, kiosk.tileY), kiosk.tileY + kiosk.h - 1),
+  });
 }
 
 export type TicketGroup = { kind: "closing" | "selling"; drawNo: number; numbers: string[] };

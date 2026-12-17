@@ -52,8 +52,8 @@ const inRect = (
 };
 
 describe("kiosk art export", () => {
-  it("is 32x48 with alpha 0 or 255 and only palette colours", () => {
-    expect([art.w, art.h]).toEqual([32, 48]);
+  it("is 64x48 with alpha 0 or 255 and only palette colours", () => {
+    expect([art.w, art.h]).toEqual([64, 48]);
     for (let y = 0; y < art.h; y++)
       for (let x = 0; x < art.w; x++) {
         const a = art.data[(y * art.w + x) * 4 + 3];
@@ -75,7 +75,7 @@ describe("kiosk art export", () => {
         ].some(([dx, dy]) => !opaque(art, x + dx, y + dy));
         if (edge) expect(hex(art, x, y), `${x},${y}`).toBe(rgb(OUTLINE));
       }
-    expect(Array.from({ length: 32 }, (_, x) => opaque(art, x, 47)).some(Boolean)).toBe(true);
+    expect(Array.from({ length: 64 }, (_, x) => opaque(art, x, 47)).some(Boolean)).toBe(true);
   });
 
   it("the LED window is the LED background and the lamp housings are the unlit lamp colour", () => {
@@ -88,10 +88,10 @@ describe("kiosk art export", () => {
 });
 
 describe("kiosk art in the atlas", () => {
-  it("office.json has the export frame 32x48 with anchor [0, -headroom] and the same pixels", () => {
+  it("office.json has the export frame 64x48 with anchor [0, -headroom] and the same pixels", () => {
     const f = manifest.frames[KIOSK_KEY];
     expect(manifest.meta.sources[KIOSK_KEY]).toBe("export");
-    expect([f.w, f.h]).toEqual([32, 48]);
+    expect([f.w, f.h]).toEqual([64, 48]);
     expect(f.anchor).toEqual([0, -KIOSK_HEADROOM]);
     const cut = crop(atlas, f.x, f.y, f.w, f.h) as Img;
     expect(Buffer.from(cut.data).equals(Buffer.from(art.data))).toBe(true);
@@ -122,8 +122,12 @@ describe("kiosk contact sheet", () => {
     const headAt = manifest.frames["avatar.body.stand.s"].head ?? [8, 1];
     blit(person, head, headAt[0], headAt[1]);
 
-    const withFace = (led: string | null, lamps: boolean[], tint = false) => {
-      const k = create(32, 48) as Img;
+    const withFace = (
+      led: { top: string; bottom: string } | null,
+      lamps: boolean[],
+      tint = false,
+    ) => {
+      const k = create(64, 48) as Img;
       blit(k, art, 0, 0);
       if (tint) {
         const t = rgba("#202a3a");
@@ -135,22 +139,22 @@ describe("kiosk contact sheet", () => {
       for (const p of facePixels({ led, lamps })) fillRect(k, p.x, p.y, 1, 1, p.colour);
       return k;
     };
-    const faces: [string | null, boolean[]][] = [
-      ["1.2K", [true, false, true]],
-      ["59:59", [false, true, false]],
-      ["99.9M", [true, true, true]],
+    const faces: [{ top: string; bottom: string } | null, boolean[]][] = [
+      [{ top: "1,250", bottom: "3:41:12" }, [true, false, true]],
+      [{ top: "99.9M", bottom: "05:09" }, [false, true, false]],
+      [{ top: "---", bottom: "59:59" }, [true, true, true]],
       [null, [false, false, false]],
     ];
-    const W = 8 + 4 * 36 + 40;
+    const W = 8 + 4 * 72;
     const sheet = create(W, 8 + 48 + 8 + 48 + 8 + 48 + 8) as Img;
     fillRect(sheet, 0, 0, sheet.w, sheet.h, "#d9dee5");
     blit(sheet, art, 8, 8);
-    blit(sheet, placeholder, 44, 8);
-    blit(sheet, cut("desk.single.s"), 84 - 2, 8 + 48 - 53 + 21 - 16);
-    blit(sheet, person, 160, 8 + 16);
+    blit(sheet, placeholder, 80, 8);
+    blit(sheet, cut("desk.single.s"), 152, 8 + 48 - 53 + 21 - 16);
+    blit(sheet, person, 232, 8 + 16);
     faces.forEach(([led, lamps], i) => {
-      blit(sheet, withFace(led, lamps), 8 + i * 36, 64);
-      blit(sheet, withFace(led, lamps, true), 8 + i * 36, 120);
+      blit(sheet, withFace(led, lamps), 8 + i * 72, 64);
+      blit(sheet, withFace(led, lamps, true), 8 + i * 72, 120);
     });
     const out = scaleNearest(sheet, 4) as Img;
     mkdirSync(".cache/sprites", { recursive: true });
