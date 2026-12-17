@@ -54,3 +54,30 @@ None. security-ai-generated-code-auditor (security-review.md): no 🔴, no 🟡;
 
 ### Follow-ups (out of scope)
 - Map painter does not use the required `walk.*` pet frames yet (impl-log follow-up).
+
+## Attempt 2
+
+Verdict: PASS
+
+Re-review after rework 1 (commit 9310358c).
+
+### Checks (run by me)
+- `pnpm format:check` exit 0; `pnpm typecheck` exit 0; `pnpm check:layers` exit 0 (2478 files, no violations); `pnpm test` exit 0; `pnpm build` exit 0.
+
+### Previous blocker
+- Pet template labels overflowed the 32 px column: fixed. `template.mjs` now draws a pet label from `x - PET_PAD_X` (its own column's left edge).
+- Test run against the old `template.mjs` (from 6c248d70): the pet label test FAILS (label pixels differ from the label drawn alone, i.e. clipped/overwritten); with the new code the whole `template.test.ts` passes (9/9). The test now checks every lit label pixel lies in [col, col+32) and the image matches the label rendered alone.
+- A label such as `walk.s.0` lights x = 0..30 of its column, so column 31 is a 1 px gap before the next column (same 1 px gap as between glyphs). No glyph is cut at x = 0 (first lit pixel is x = 0, the glyph's own column).
+
+### Scope
+- `git diff 6c248d70..HEAD`: only `template.mjs` (label x), `template.test.ts`, `public/wardrobe-templates/pet.png`, wrapped comments (`wardrobe-sheet-frames.ts`, `worn-sheets.ts`, `server/wardrobe/sheet.ts`) and the impl-log. In scope.
+- `git diff --stat origin/main...HEAD -- public/wardrobe-templates`: only `pet.json` and `pet.png` are new; other templates unchanged vs main.
+
+### Readability (AC1a, plan "labels within the 32 px pitch")
+- Looked at the x6 render. All 16 labels are legible and inside their columns. Adjacent labels in a row run edge to edge, so with a 3x5 font and a 1 px gap the row reads as one line (`WALK.S.0WALK.S.1...`); the boundary is the 1 px gap. The plan's wording (labels within the 32 px pitch) is met. It is a template for admins who also see the magenta cells under each label, which makes the column mapping clear.
+
+### Nits (do not block)
+- Labels are visually run together; `s0`-style shorter labels or a wider pitch would look cleaner. Not required by the plan.
+
+### Ming verification after merge
+- As listed in plan.md (carried to the PR).
