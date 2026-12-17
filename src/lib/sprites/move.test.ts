@@ -20,10 +20,21 @@ import {
   type Motion,
 } from "./move";
 import type { MoveIntent } from "./move-input";
-import { petFrame, petRestTile, petTileAt } from "./pet-follow";
+import { offSeatRests, petFrame, petRestFrame, petRestTile, petTileAt } from "./pet-follow";
 import { seatPetRests } from "./placement";
 import { spawnTile } from "@/lib/presence/spawn";
-import { FADE_MS, MAX_WALK_MS, STEP_MS, TRANSITION_MS, walkFrame, type Intent } from "./walk";
+import {
+  FADE_MS,
+  MAX_WALK_MS,
+  STEP_MS,
+  TRANSITION_MS,
+  petBridge,
+  petNode,
+  planWalk,
+  walkFrame,
+  type Intent,
+  type Who,
+} from "./walk";
 import { walkGrid, type Tile } from "./walk-path";
 
 const desk = (id: string, x: number, y: number) => ({
@@ -988,5 +999,147 @@ describe("lobby home (PRE-16)", () => {
     expect(s.remote).toEqual([intents[0]]);
     expect(s.own).toEqual([intents[1]]);
     expect(s.others).toEqual([]);
+  });
+  describe("SIM-248.1 lobby pet", () => {
+    const pw = { ...lw, pet: "pet.cat_orange" };
+    const rest = petRestTile(atLobby(pw, spawn), lobbyGrid, {}, [])!;
+    const inn = (who: Who = pw): Intent => ({ kind: "in", seat: null, who });
+    const outt = (who: Who = pw): Intent => ({ kind: "out", seat: null, who });
+    // The same grid with every door entry blocked: the spawn falls back to the free pool and planWalk returns a walk.
+    const free = new Uint8Array(lobbyGrid.free);
+    for (const e of lobbyGrid.entries) free[e.y * lobbyGrid.w + e.x] = 0;
+    const g = { ...lobbyGrid, free };
+    const noDoor = { ...lobbyGrid, entries: [] };
+
+    it("L1 lobby walk-in with a door: the pet fades in on its rest tile and stays there when the fade ends", () => {
+      expect(rest).not.toBeNull();
+      const w = presenceMove(null, inn(), lc())!.walk!;
+      expect(w.kind).toBe("fade");
+      expect(w.path).toEqual([spawn]);
+      expect(w.petFrom).toEqual(rest);
+      const end = petFrame(w, T + FADE_MS)!;
+      expect(end).toMatchObject({
+        x: rest.x,
+        y: rest.y,
+        dx: rest.dx ?? 0,
+        pose: { anim: "sit", dir: "s", frame: 0 },
+        alpha: 1,
+      });
+      const h = atLobby(pw, spawn);
+      const drawn = petRestFrame(h, offSeatRests([h], lobbyGrid, {})[pw.seed])!;
+      expect({ x: end.x, y: end.y, dx: end.dx, pose: end.pose }).toEqual({
+        x: drawn.x,
+        y: drawn.y,
+        dx: drawn.dx,
+        pose: drawn.pose,
+      });
+      expect(petFrame(w, T)!.alpha).toBe(0);
+    });
+
+    it("L2 lobby walk-out from home: the pet fades out from its rest tile with its owner", () => {
+      const w = presenceMove(atLobby(pw, spawn), outt(), lc())!.walk!;
+      expect(w.kind).toBe("fade");
+      expect(w.petFrom).toEqual(rest);
+      const a = petFrame(w, T)!;
+      expect({ x: a.x, y: a.y, alpha: a.alpha }).toEqual({ x: rest.x, y: rest.y, alpha: 1 });
+      expect(petFrame(w, T + FADE_MS)!.alpha).toBe(0);
+    });
+
+    it("L3 lobby door walk (no free entry): walk-in ends with the pet on its rest tile; walk-out starts from it, one tile behind", () => {
+      const s2 = spawnTile(g, pw.seed)!;
+      const r2 = petRestTile(atLobby(pw, s2), g, {}, [])!;
+      expect(r2).not.toBeNull();
+      const c = { ...lc(), grid: g };
+      const w = presenceMove(null, inn(), c)!.walk!;
+      expect(w.kind).toBe("walk");
+      expect(w.petTo).toEqual(r2);
+      expect(petNode(w, w.path.length - 1 + petBridge(w).length)).toMatchObject({
+        x: r2.x,
+        y: r2.y,
+      });
+      expect(w.petTailMs!).toBeGreaterThanOrEqual(0);
+      const o = presenceMove(atLobby(pw, s2), outt(), c)!.walk!;
+      expect(o.kind).toBe("walk");
+      expect(o.petFrom).toEqual(r2);
+      expect(o.petTo).toBeUndefined();
+      expect(petNode(o, 1)).toEqual(o.path[0]);
+    });
+
+    it("L4 a lobby walk-out from a stand rest away from home is unchanged: the pet leaves from its rest, one tile behind", () => {
+      const m = { ...standing(5, 2), who: pw };
+      const w = presenceMove(m, outt(), lc())!.walk!;
+      expect(w.kind).toBe("walk");
+      expect(w.petFrom).toEqual(petTileAt(m, T, lobbyGrid, undefined, undefined));
+      expect(petNode(w, 1)).toEqual(w.path[0]);
+    });
+
+    it("L5 no-door lobby: the owner's fade is unchanged; a pet fades on its rest tile", () => {
+      const c = { ...lc(), grid: noDoor };
+      const s = spawnTile(noDoor, pw.seed)!;
+      for (const [m, i] of [
+        [null, inn()],
+        [atLobby(pw, s), outt()],
+      ] as const) {
+        const w = presenceMove(m, i, c)!.walk!;
+        const ref = planWalk(i, noDoor, T, true).at(-1)!;
+        for (const k of [
+          "kind",
+          "mode",
+          "path",
+          "duration",
+          "startPose",
+          "endPose",
+          "hideSeat",
+        ] as const) {
+          expect(w[k]).toEqual(ref[k]);
+        }
+        expect(w.petFrom).toEqual(petRestTile(atLobby(pw, s), noDoor, {}, []));
+      }
+    });
+
+    it("L6 a lobby member without a pet: presenceMove returns planWalk's walk unchanged", () => {
+      for (const grid2 of [lobbyGrid, noDoor, g]) {
+        const s = spawnTile(grid2, lw.seed)!;
+        for (const [m, i] of [
+          [null, inn(lw)],
+          [atLobby(lw, s), outt(lw)],
+        ] as const) {
+          const r = presenceMove(m, i, { ...lc(), grid: grid2 })!;
+          expect(r).toEqual({
+            ...atLobby(lw, s),
+            walk: planWalk(i, grid2, T, true, undefined).at(-1),
+          });
+          expect("petFrom" in r.walk!).toBe(false);
+          expect("petTo" in r.walk!).toBe(false);
+          expect("petTailMs" in r.walk!).toBe(false);
+        }
+      }
+      const bw = { ...lw, pet: "pet.butterfly" };
+      const ref = planWalk(inn(bw), lobbyGrid, T, true).at(-1)!;
+      const w = presenceMove(null, inn(bw), lc())!.walk!;
+      expect(w.kind).toBe(ref.kind);
+      expect(w.path).toEqual(ref.path);
+      expect(w.duration).toBe(ref.duration);
+    });
+
+    it("L7 seat in/out/move with a pet: presenceMove's planned walk equals planWalk's (no lobby stamp)", () => {
+      const sp = { ...who, pet: "pet.cat_orange" };
+      const rests = seatPetRests(
+        [
+          { seatId: "a", memberId: "m1", prefix: sp.pet, x: 4, y: 2, dir: "n" },
+          { seatId: "b", memberId: "m1", prefix: sp.pet, x: 1, y: 4, dir: "s" },
+        ],
+        grid,
+      );
+      const c = ctx(T, { pets: { rests } });
+      const cases: [Motion | null, Intent][] = [
+        [null, { kind: "in", seat: "a", who: sp }],
+        [atSeat("a", sp), { kind: "out", seat: "a", who: sp }],
+        [atSeat("a", sp), { kind: "move", from: "a", to: "b", who: sp }],
+      ];
+      for (const [m, i] of cases) {
+        expect(presenceMove(m, i, c)!.walk).toEqual(planWalk(i, grid, T, true, rests).at(-1));
+      }
+    });
   });
 });
