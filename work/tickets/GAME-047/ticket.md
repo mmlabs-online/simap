@@ -38,7 +38,7 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - [ ] 1 pet, 16 frames (OQ-252 frame set), packed by `pnpm sprites:pack`; never recolourable (no index colours).
 - [ ] It stands and walks upright, is taller than the owner's character on the map, and reads clearly on both the light and the dark map background (in-map screenshot next to a character).
 - [ ] The larger cell works wherever pets are drawn: check-in map (follow, rest, sleep), room maps, GAME-042 hearts click box, the picker / Characters preview; the 16 x 16 pets' output is unchanged.
-- [ ] Ming reviews the contact sheet before merge (D138); his answer is recorded in this ticket.
+- [x] Ming reviews the contact sheet before merge (D138); his answer is recorded in this ticket.
 - [ ] The key resolves through the renderer fallback; the atlas stays within its size limit; tests pin the new key list.
 - [ ] The 7 existing pets' exported frames are unchanged.
 
@@ -57,6 +57,7 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 
 - 2026-12-17 Ming (after seeing attempt 1): "đây là con người nên đi dạng đứng chứ không có bò, chiều cao sẽ cao hơn character"; size answer: "Cao hơn character" (about 36-40 px, own larger cell). Re-plan.
 - 2026-12-17 Ming: "tôi muốn vẽ nó theo phong cách chibi giống ảnh tôi gửi" — chibi proportions like the reference (big head about half the height, large round eyes with highlights, blush, short arms and legs, soft rounded silhouette); original pixel art, not traced (D222 amendment).
+- 2026-12-17 Ming (D138 review of `work/tickets/GAME-047/contact-pets.png` and the screenshots, PR #528): "Duyệt hình" — approved as drawn (attempt 2); plan Decisions 1-10 keep their defaults; the badge, sleep pose, dark-panel sleeves and shadow nits are accepted as is.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
