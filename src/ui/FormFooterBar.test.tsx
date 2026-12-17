@@ -28,8 +28,8 @@ describe("FormFooterBar", () => {
       "sticky",
       "bottom-0",
       "bg-surface",
-      "pe-16",
-      "md:pe-20",
+      "pe-[calc(--spacing(16))]",
+      "md:pe-[calc(--spacing(20))]",
       "flex-wrap",
     ])
       expect(h).toContain(c);

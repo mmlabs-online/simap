@@ -36,7 +36,7 @@ export function FormFooterBar({
       className={[
         "flex flex-wrap items-center justify-between gap-3 border-t border-divider",
         sticky
-          ? "sticky bottom-0 z-10 bg-surface py-3 pe-16 shadow-card md:pe-20 [@media(max-height:480px)]:static"
+          ? "sticky bottom-0 z-10 bg-surface py-3 pe-[calc(--spacing(16))] shadow-card md:pe-[calc(--spacing(20))] tight:static"
           : "pt-4",
       ].join(" ")}
     >

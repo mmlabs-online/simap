@@ -33,7 +33,7 @@ describe("ProfileTabView", () => {
   it("renders the header and the three cards in order inside a 1-col / lg:2-col grid", () => {
     const html = render();
     expect(html).toContain("grid-cols-1");
-    expect(html).toContain("lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]");
+    expect(html).toContain("lg:grid-cols-[minmax(0,var(--width-profile-aside))_minmax(0,1fr)]");
     const order = [
       copy.title,
       copy.personal.title,

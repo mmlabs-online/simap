@@ -46,7 +46,7 @@ export function LookStage({
     />
   );
   return (
-    <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card [@media(max-height:480px)]:static">
+    <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card tight:static">
       <div
         className="relative flex flex-col gap-3 p-3"
         style={{

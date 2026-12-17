@@ -119,6 +119,7 @@
   --size-sidebar-rail: 72px; /* collapsed nav rail (SIM-086) */
   --width-content: 1320px; /* standard page max */
   --width-library: 1600px; /* library page max */
+  --width-profile-aside: 420px; /* Profile tab left column cap (SIM-225) */
 
   --duration-ui: 150ms; /* default transitions */
   --duration-step: 280ms; /* pixel character step: steps(2) */
