@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -50,3 +50,4 @@ Spec VIS-08 *Resting*; OQ-253, OQ-254; GAME-041 plan (Decisions 7 and follow-ups
 - 2026-12-17 — claude — BACKLOG; split from GAME-041 at planning (batch 2026-12-17-2).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; consults reused from GAME-041 (frontend-developer, software-architect: R-f/R-g/R-h) plus planner.
 - 2026-12-17 — claude — plan READY (medium); approved in batch round. IN_PROGRESS.
+- 2026-12-17 — claude — REVIEW attempt 1: PASS. DONE; PR opened. Tier medium. Agent calls: planner 1, implementer 1, reviewer 1 (consults reused from GAME-041). Needs Ming at merge: accept 33.3 ms p50 at 2x as the headless software-render baseline, or check 2x in a GPU browser. Follow-ups: WalkLayer loop restart on `walks` change; remote standing facing not synced (two browsers can disagree on a standing pet's tile); demo setTimeout not cleared; `sleepers` memo closure; OQ-253 art follow-up; hide zzz of hidden pet.
