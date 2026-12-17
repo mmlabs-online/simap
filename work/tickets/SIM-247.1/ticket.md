@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | claude@2026-12-17T00:00Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/541 |
 
 ## Goal
 Contract step of GAM-02 *Migration* (D222, OQ-322, R2): `draw_interval_minutes` becomes not null with default 240;
@@ -55,5 +55,5 @@ approved with the SIM-247 plan: two releases, column default 240).
 ### 2026-12-17 — claude — DONE
 - Agent calls: 3 (implementer×1 55k; reviewer×1; security-ai-generated-code-auditor×1 43k)
 - Done: migration + reads + schema-check + DB tests (3124dfeb); review PASS attempt 1 (review.md; also ran the live SIM-247 image's DB tests against the new schema: every app path passes); security review no blocking issues.
-- In progress / next: PR; Ming merges, deploys (migration runs), checks the interval in Admin/kiosk/My Portal.
+- In progress / next: PR https://github.com/mmlabs-online/simap/pull/541; Ming merges, deploys (migration runs), checks the interval in Admin/kiosk/My Portal.
 - Gotchas: never roll the app back below the SIM-247 image (#539). Follow-up: README entry for the SIM-243 expand migration.
