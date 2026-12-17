@@ -109,7 +109,8 @@ describe("/api/me/presence", () => {
     expect(await r.json()).toEqual({ presence: DTO });
     const a = checkIn.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
-    expect(a.slice(2)).toEqual(["s1", ID]);
+    expect(a.slice(2, 4)).toEqual(["s1", ID]);
+    expect(a[5]).toBe("member");
   });
 
   it("PUT 409 already_checked_in carries the room code", async () => {

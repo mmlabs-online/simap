@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideCheckIn,
   decideCheckOut,
+  decideLobbyCheckIn,
   decideMove,
   decideProviderCheckIn,
   isActive,
@@ -107,5 +108,25 @@ describe("decideProviderCheckIn", () => {
   });
   it("no row today, seat -> insert", () => {
     expect(decideProviderCheckIn(base)).toBe("insert");
+  });
+});
+
+describe("decideLobbyCheckIn", () => {
+  const base = { roomId: "L", todayRowExists: false, canStand: true };
+  it("active in the same lobby is same, even when it cannot stand", () => {
+    expect(
+      decideLobbyCheckIn({ ...base, canStand: false, active: { roomId: "L", seatId: null } }),
+    ).toBe("same");
+  });
+  it("active elsewhere is refuse_other_room", () => {
+    expect(decideLobbyCheckIn({ ...base, active: A })).toBe("refuse_other_room");
+    expect(decideLobbyCheckIn({ ...base, canStand: false, active: A })).toBe("refuse_other_room");
+  });
+  it("no active, cannot stand is refuse_no_space", () => {
+    expect(decideLobbyCheckIn({ ...base, active: null, canStand: false })).toBe("refuse_no_space");
+  });
+  it("reopen vs insert by todayRowExists", () => {
+    expect(decideLobbyCheckIn({ ...base, active: null, todayRowExists: true })).toBe("reopen");
+    expect(decideLobbyCheckIn({ ...base, active: null })).toBe("insert");
   });
 });

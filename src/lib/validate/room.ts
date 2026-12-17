@@ -6,13 +6,13 @@ export type RoomCreateValue = {
   description: string | null;
   floor: string | null;
 };
-export type RoomPatchValue = Partial<RoomCreateValue> & { musicLounge?: boolean };
+export type RoomPatchValue = Partial<RoomCreateValue> & { musicLounge?: boolean; lobby?: boolean };
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; field: string };
 
 const CODE_RE = /^[A-Z0-9._-]+$/;
 const KEYS = ["code", "name", "description", "floor"];
-const PATCH_KEYS = [...KEYS, "musicLounge"];
+const PATCH_KEYS = [...KEYS, "musicLounge", "lobby"];
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -91,6 +91,10 @@ export function validateRoomPatch(body: unknown): Validated<RoomPatchValue> {
   if ("musicLounge" in body) {
     if (typeof body.musicLounge !== "boolean") return { ok: false, field: "musicLounge" };
     value.musicLounge = body.musicLounge;
+  }
+  if ("lobby" in body) {
+    if (typeof body.lobby !== "boolean") return { ok: false, field: "lobby" };
+    value.lobby = body.lobby;
   }
   if (Object.keys(value).length === 0) return { ok: false, field: "body" };
   return { ok: true, value };

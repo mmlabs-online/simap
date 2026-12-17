@@ -62,7 +62,7 @@ const uniq = (constraint: string) => Object.assign(new Error("dup"), { code: "23
 describe("org scoping (R6)", () => {
   it("every statement filters org_id = $1 and binds the scope org first", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("as seat_count")) return [roomRow];
       if (sql.includes("count(*)::int as seats")) return [impactRow()];
@@ -136,7 +136,7 @@ describe("createRoom", () => {
 
 describe("updateRoom", () => {
   const script: Script = (sql) => {
-    if (sql.startsWith("select id, code, music_lounge from rooms"))
+    if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
       return [{ id: RID, code: "C302", music_lounge: false }];
     if (sql.startsWith("select id, seq")) {
       return [
@@ -154,7 +154,7 @@ describe("updateRoom", () => {
     expect(r).toMatchObject({ ok: true, value: { code: "C303" } });
     const s = t.sqls();
     expect(s[0]).toBe("begin");
-    expect(s[1]).toMatch(/^select id, code, music_lounge from rooms .* for update$/);
+    expect(s[1]).toMatch(/^select id, code, music_lounge, lobby from rooms .* for update$/);
     expect(s[2]).toMatch(/^update rooms set code = \$3, updated_at = now\(\)/);
     expect(s[3]).toMatch(/^select id, seq from seats/);
     expect(s[4]).toMatch(
@@ -210,7 +210,7 @@ describe("updateRoom: musicLounge (PRE-15)", () => {
   const lounge =
     (from: boolean): Script =>
     (sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms")) {
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms")) {
         return [{ id: RID, code: "C302", music_lounge: from }];
       }
       if (sql.includes("as seat_count")) return [roomRow];
@@ -310,7 +310,7 @@ describe("delete impact and deleteRoom", () => {
 
   it("without force on a non-empty room -> 409 room_not_empty, ROLLBACK, nothing deleted", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, occupied: 1 })];
       return [];
@@ -325,7 +325,7 @@ describe("delete impact and deleteRoom", () => {
 
   it("forced delete order: lock, counts, release devices, delete seats, delete room, audit, COMMIT", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) {
         return [impactRow({ seats: 3, occupied: 1, devices: 2 })];
@@ -361,7 +361,7 @@ describe("delete impact and deleteRoom", () => {
   it("forced delete: reads occupants and requests before any write; notifications insert after the audit", async () => {
     const MEMBER = "11111111-1111-4111-8111-111111111111";
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 1, occupied: 1 })];
       if (sql.startsWith("select id, code, occupant_id from seats"))
@@ -383,7 +383,7 @@ describe("delete impact and deleteRoom", () => {
   it("forced delete: room.delete first, then seat.release per occupied seat, then seat.delete per seat, before notifications and COMMIT", async () => {
     const MEMBER = "11111111-1111-4111-8111-111111111111";
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.startsWith("select id, code from seats"))
         return [
@@ -426,14 +426,16 @@ describe("delete impact and deleteRoom", () => {
 
   it("seats lock runs after the room lock and before the impact count, also without force", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, occupied: 1 })];
       return [];
     });
     await deleteRoom(t.db, scope, ACTOR, RID, false);
     const s = t.sqls();
-    const room = s.findIndex((q) => q.startsWith("select id, code, music_lounge from rooms"));
+    const room = s.findIndex((q) =>
+      q.startsWith("select id, code, music_lounge, lobby from rooms"),
+    );
     const seats = s.findIndex((q) => q.startsWith("select id, code from seats"));
     const count = s.findIndex((q) => q.includes("count(*)::int as seats"));
     expect(room).toBeGreaterThan(0);
@@ -444,7 +446,7 @@ describe("delete impact and deleteRoom", () => {
 
   it("an empty room is deleted without force", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, pending: 5 })];
       return [];
@@ -474,7 +476,7 @@ describe("allocateSeatSeq (D30)", () => {
 describe("audit meta (SYS-03)", () => {
   it("holds only codes, field names and counts, no name or description text", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code, music_lounge from rooms"))
+      if (sql.startsWith("select id, code, music_lounge, lobby from rooms"))
         return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.startsWith("select id, seq")) return [];
       if (sql.includes("as seat_count")) return [roomRow];

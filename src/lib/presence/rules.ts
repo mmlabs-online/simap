@@ -14,6 +14,25 @@ export function decideCheckIn(i: {
   return i.todayRowExists ? "reopen" : "insert";
 }
 
+export type LobbyCheckInDecision =
+  | "same"
+  | "refuse_other_room"
+  | "refuse_no_space"
+  | "reopen"
+  | "insert";
+
+/** PRE-16: a lobby check-in has no seat; `canStand` = the lobby has a spawn tile (OQ-289). */
+export function decideLobbyCheckIn(i: {
+  active: ActiveRef | null;
+  roomId: string;
+  todayRowExists: boolean;
+  canStand: boolean;
+}): LobbyCheckInDecision {
+  if (i.active) return i.active.roomId === i.roomId ? "same" : "refuse_other_room";
+  if (!i.canStand) return "refuse_no_space";
+  return i.todayRowExists ? "reopen" : "insert";
+}
+
 export type ProviderCheckInDecision = "skip_active" | "skip_today_row" | "skip_no_seat" | "insert";
 
 /**
