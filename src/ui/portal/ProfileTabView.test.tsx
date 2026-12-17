@@ -33,7 +33,7 @@ describe("ProfileTabView", () => {
   it("renders the header and the three cards in order inside a 1-col / lg:2-col grid", () => {
     const html = render();
     expect(html).toContain("grid-cols-1");
-    expect(html).toContain("lg:grid-cols-2");
+    expect(html).toContain("lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]");
     const order = [
       copy.title,
       copy.personal.title,
@@ -45,6 +45,28 @@ describe("ProfileTabView", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toContain(copy.visibility);
     expect(html).not.toMatch(/autofocus/i);
+  });
+
+  it("footer is the sticky save bar", () => {
+    const html = render();
+    expect(html).toContain('data-slot="save-bar"');
+    expect(html).toContain("sticky bottom-0");
+  });
+
+  it("Personal and Membership headers have an icon and a one-line description; email field is grey and default cursor", () => {
+    const html = render();
+    for (const id of ["profile-personal-heading", "profile-membership-heading"]) {
+      const head = new RegExp(
+        `<div class="flex items-center gap-2"><span[^>]*>[^<]*</span><h3 id="${id}"`,
+      );
+      expect(html).toMatch(head);
+    }
+    expect(html).toContain(copy.membership.subtitle);
+    const at = html.indexOf('id="portal-email"');
+    const wrap = html.slice(html.lastIndexOf('<div class="', at), at);
+    expect(wrap).toContain("bg-readonly!");
+    expect(wrap).toContain("cursor-default");
+    expect(html).toContain(">lock<");
   });
 
   it("renders the push slot under the membership card and hides it when null", () => {

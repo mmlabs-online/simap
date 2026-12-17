@@ -24,7 +24,20 @@ describe("PushCardView", () => {
   it.each(Object.keys(pushCopy.status) as PushStatus[])("shows the text for %s", (status) => {
     const html = render(status);
     expect(html).toContain(esc(pushCopy.status[status]));
-    expect(html).toContain(esc(pushCopy.privacy));
+    if (status !== "server_off" && status !== "unsupported")
+      expect(html).toContain(esc(pushCopy.privacy));
+  });
+  it("server_off and unsupported: one inline warning with the warning icon, no card, no buttons", () => {
+    for (const s of ["server_off", "unsupported"] as const) {
+      const html = render(s);
+      expect(html).toContain(">warning<");
+      expect(html).not.toContain("<section");
+      expect(html).not.toContain("<button");
+      expect(html).not.toContain(esc(pushCopy.privacy));
+    }
+  });
+  it("other statuses: the card header has the notifications icon", () => {
+    expect(render("off")).toContain(">notifications<");
   });
   it("has a toggle only for off and on, and every button is type=button", () => {
     expect(render("off")).toContain(pushCopy.turnOn);

@@ -10,7 +10,12 @@ const copy = portalCopy.profile.membership;
 /** Card 2: the organization, the caller's simap role (read only) and the managed note. Pure view. */
 export function MembershipCard({ orgName, tier }: { orgName?: string; tier: Tier }) {
   return (
-    <SectionCard headingId="profile-membership-heading" title={copy.title} icon="group">
+    <SectionCard
+      headingId="profile-membership-heading"
+      title={copy.title}
+      subtitle={copy.subtitle}
+      icon="group"
+    >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-workspace-action text-on-action text-label font-semibold">

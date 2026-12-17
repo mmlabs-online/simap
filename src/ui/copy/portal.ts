@@ -117,6 +117,7 @@ export const portalCopy = {
     emailManaged: "Managed by your organization in mmlabs.",
     membership: {
       title: "Workspace membership",
+      subtitle: "Your organization and role in simap.",
       yourOrg: "Your organization",
       managed: "Your role and access are managed by your organization in mmlabs.",
     },

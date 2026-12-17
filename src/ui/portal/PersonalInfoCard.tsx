@@ -82,6 +82,7 @@ export function PersonalInfoCard({
             trailingIcon="lock"
             type="email"
             readOnly
+            className="bg-readonly! cursor-default [&_input]:cursor-default"
             value={email}
             aria-describedby="portal-email-hint"
           />
