@@ -88,10 +88,8 @@ const render = (p: Props = {}) =>
       roomId="r1"
       seats={ready([seat({})])}
       seatId={null}
-      role="secondary"
       onRoom={noop}
       onSeat={noop}
-      onRole={noop}
       onRetryRooms={noop}
       onRetrySeats={noop}
       {...p}
@@ -168,16 +166,14 @@ describe("PlaceDeviceFields picker", () => {
     expect(html).toContain(`aria-label="${copy.seats}"`);
   });
 
-  it("primary radio only when offered; secondary checked by default; hint otherwise", () => {
-    const empty = seat({});
-    const noPrimary = render({ seats: ready([empty]), seatId: "s1" });
-    expect(noPrimary).not.toContain('value="primary"');
-    expect(noPrimary).toContain('name="role" checked="" value="secondary"');
-    expect(noPrimary).toContain(copy.primaryUnavailable);
-    const own = seat({ occupant: owner });
-    const offered = render({ seats: ready([own]), seatId: "s1" });
-    expect(offered).toContain('value="primary"');
-    expect(offered).not.toContain(copy.primaryUnavailable);
+  it("no role choice: neither a Role group nor role radios, with or without a chosen seat", () => {
+    for (const html of [
+      render({ seats: ready([seat({})]), seatId: "s1" }),
+      render({ seats: ready([seat({ occupant: owner })]), seatId: "s1" }),
+    ]) {
+      expect(html).not.toContain('name="role"');
+      expect(html).not.toContain('aria-label="Role"');
+    }
   });
 
   it("lend label when the chosen seat's occupant is not the owner", () => {
@@ -257,8 +253,8 @@ describe("PlaceDeviceFields tokens", () => {
     const rooms = render({ rooms: { status: "error", rooms: [] } });
     expect(rooms).toContain('data-variant="outlined"');
   });
-  it("seat and role radio rows are 44 px with a 20 px control", () => {
-    const html = render();
+  it("seat radio rows are 44 px with a 20 px control", () => {
+    const html = render({ seats: ready([seat({ id: "s1" }), seat({ id: "s2" })]) });
     const labels = html.match(/<label[^>]*>\s*<input[^>]*type="radio"[^>]*>/g) ?? [];
     expect(labels.length).toBeGreaterThanOrEqual(2);
     for (const l of labels) {

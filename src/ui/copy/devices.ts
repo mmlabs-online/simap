@@ -320,7 +320,6 @@ export const devicesCopy = {
     submit: { place: "Place", lend: "Lend", move: "Move", return: "Return to inventory" },
     room: "Room",
     seats: "Seat",
-    role: "Role",
     roomsLoading: "Loading rooms…",
     roomsError: "Could not load the rooms.",
     roomsEmpty: "There are no rooms yet.",
@@ -340,7 +339,6 @@ export const devicesCopy = {
     lentMoveHint:
       "You can move this device only to a seat you occupy, so other seats are not listed.",
     lendHint: (name: string) => `Lent to ${name}'s seat as secondary.`,
-    primaryUnavailable: "Primary is not available for this seat.",
     returnConfirm: (inv: string, seatCode: string) =>
       `Return ${inv} from seat ${seatCode} to inventory?`,
   },

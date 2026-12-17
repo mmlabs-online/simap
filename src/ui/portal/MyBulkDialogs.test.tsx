@@ -25,9 +25,7 @@ const place = (over: Partial<Parameters<typeof BulkPlaceFields>[0]> = {}) =>
         onRetry: noop,
       }}
       target={undefined}
-      role="secondary"
       onTarget={noop}
-      onRole={noop}
       {...over}
     />,
   );
@@ -75,7 +73,7 @@ describe("BulkTransferFields", () => {
 });
 
 describe("BulkPlaceFields", () => {
-  it("inventory radio plus one radio per own seat in one labelled radiogroup; no role group until a seat is chosen; no pending skip hint", () => {
+  it("inventory radio plus one radio per own seat in one labelled radiogroup; no pending skip hint", () => {
     const html = place();
     expect(html).toContain(`aria-label="${copy.target}"`);
     expect(html).toContain(portalCopy.devices.inMyInventory);
@@ -84,15 +82,13 @@ describe("BulkPlaceFields", () => {
     expect(html.match(/type="radio"/g)).toHaveLength(3);
     expect(html.match(/name="([^"]+)"/g)?.length).toBe(3);
     expect(new Set(html.match(/name="([^"]+)"/g)).size).toBe(1);
-    expect(html).not.toContain(`aria-label="${devicesCopy.place.role}"`);
     expect(html).not.toContain(copy.pendingSkip);
   });
-  it("role group with Secondary checked and the primary hint once a seat is chosen", () => {
+  it("no role choice once a seat is chosen", () => {
     const html = place({ target: "s1" });
-    expect(html).toContain(`aria-label="${devicesCopy.place.role}"`);
-    expect(html).toContain(copy.primaryHint);
-    expect(html).toMatch(/value="secondary"[^>]*checked=""|checked=""[^>]*value="secondary"/);
-    expect(place({ target: null })).not.toContain(copy.primaryHint);
+    expect(html).not.toContain('aria-label="Role"');
+    expect(html).not.toContain('value="primary"');
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
   });
   it("loading text; error with Try again; no seats shows the inventory option and the hint", () => {
     expect(place({ seats: { status: "loading", seats: [], onRetry: noop } })).toContain(

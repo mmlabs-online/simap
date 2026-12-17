@@ -88,8 +88,6 @@ export const portalCopy = {
       seatOption: (room: string, code: string) => `${room} · ${code}`,
       noSeats: "You don't occupy a seat. You can still put the devices in your inventory.",
       pickTarget: "Choose a seat or In my inventory.",
-      primaryHint:
-        "A seat has one primary device. Devices that would be a second primary are skipped.",
       seatStale: "That seat is no longer available. Your seats are reloaded.",
       reasons: {
         not_found: "No longer one of your devices.",
