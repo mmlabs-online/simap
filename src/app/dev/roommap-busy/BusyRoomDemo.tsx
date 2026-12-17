@@ -55,6 +55,7 @@ export function BusyRoomDemo() {
           const found = findPath(grid, [a], pick());
           if (found && found.length >= 6 && found.length <= 16) path = found;
         }
+        const stay = start ?? pick();
         const who = { seed: `walker-${n}`, look: null, pet: `pet.${PET_IDS[n % PET_IDS.length]}` };
         return {
           id: who.seed,
@@ -62,7 +63,8 @@ export function BusyRoomDemo() {
           kind: "walk",
           mode: "move",
           who,
-          path: path ?? [pick()],
+          // No route found: stay put on a two-node walk (a one-node path has no direction and throws in `walkDir`).
+          path: path ?? [stay, stay],
           t0: performance.now(),
           // The same length for all, so the eight stay in motion together.
           duration: STEP_MS * STEPS,
@@ -182,7 +184,14 @@ export function BusyRoomDemo() {
             top={list.top ?? []}
             bounds={list.bounds}
             zoom={zoom}
-            onDone={() => setWalks((w) => plan(w.map((x) => x.path[x.path.length - 1] ?? null)))}
+            onDone={() => {
+              // An empty commit first (the delay lets React flush it), so the layer's frame loop, keyed on "walking", restarts.
+              const ends = walks.map((x) => x.path[x.path.length - 1] ?? null);
+              setWalks([]);
+              setTimeout(() => {
+                setWalks(plan(ends));
+              }, 50);
+            }}
             onIdleFail={() => {}}
             onAmbientFail={() => {}}
           />
