@@ -28,7 +28,8 @@ import type {
 } from "./layout";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { Occluder } from "./depth";
-import { petOps, restTiles, type PetRest, type RestAnchor } from "./pet";
+import { restTiles, type PetRest, type RestAnchor } from "./pet";
+import { staticPetOps } from "./pet-fly";
 import { walkGrid, type WalkGrid } from "./walk-path";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
@@ -815,7 +816,7 @@ export function buildDrawList(
     const rest = presence === "present" ? restOf.get(s.id) : undefined;
     if (rest) {
       if (isIdle) idlePets.push(rest);
-      else petStatic.push({ row: rest.tileY, ops: petOps(manifest, rest, false) });
+      else petStatic.push({ row: rest.tileY, ops: staticPetOps(manifest, rest, box?.headY) });
     }
     if (isIdle) {
       for (const op of charOps) bounds = union(bounds, op);

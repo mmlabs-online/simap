@@ -408,6 +408,32 @@ describe("offSeatRests (GAME-041.1)", () => {
     expect(JSON.stringify(seatRests)).toBe(before);
   });
 
+  it("a flier's seat rest is not reserved; a flier owner off seat takes no tile", () => {
+    const fr = {
+      s1: {
+        seatId: "s1",
+        memberId: "m0",
+        prefix: "pet.butterfly",
+        x: 3,
+        y: 3,
+        dir: "s",
+        tileX: 3,
+        tileY: 3,
+        dx: 0,
+      },
+    } as const;
+    const seatRests = { s1: { ...fr.s1, tileX: 4, tileY: 4 } };
+    const out = offSeatRests([owner("m9", st(4, 3, "n"))], open(10, 10), seatRests);
+    // Behind (4,4) is the flier seat rest's tile: not reserved, so the standing pet takes it.
+    expect(at(out, "m9")).toEqual([4, 4, 0]);
+    const shiba = { s1: { ...seatRests.s1, prefix: "pet.shiba" } };
+    expect(at(offSeatRests([owner("m9", st(4, 3, "n"))], open(10, 10), shiba), "m9")).not.toEqual([
+      4, 4, 0,
+    ]);
+    const f = offSeatRests([owner("m8", st(4, 3, "n"), "pet.butterfly")], open(10, 10), {});
+    expect(at(f, "m8")).toEqual([4, 3, 0]);
+  });
+
   it("an overlap seat rest (dx != 0) reserves nothing", () => {
     const seatRests: PetRests = {
       a: {
@@ -589,6 +615,17 @@ describe("offSeatSleepers and restingPets (GAME-041.1)", () => {
     const all = [sitter, walking, standing, seated];
     const off = offSeatRests(all, g, {});
     expect(offSeatSleepers(all, off).map((r) => r.memberId)).toEqual(["m1"]);
+  });
+
+  it("offSeatSleepers leaves fliers out", () => {
+    const fm: Motion = {
+      ...atSeat("m5", { seed: "m5", look: null, pet: "pet.butterfly" }),
+      rest: { kind: "sit", tile: { x: 5, y: 5 }, dir: "s" },
+      walk: null,
+    };
+    const off = offSeatRests([fm], g, {});
+    expect(Object.keys(off)).toEqual(["m5"]);
+    expect(offSeatSleepers([fm], off)).toEqual([]);
   });
 
   it("restingPets: idle off returns NO_PET_RESTS and drops sleepers; empty gives NO_PET_RESTS; else seat pets then sleepers", () => {

@@ -31,6 +31,12 @@ export type RestAnchor = {
   dir: Direction;
 };
 
+/** GAME-046 / D221: the pets that fly around their owner's head instead of resting on a tile. Data, not scattered checks. */
+export const FLYING_PETS: ReadonlySet<string> = new Set(["pet.butterfly"]);
+
+export const isFlyingPet = (prefix: string | undefined): boolean =>
+  prefix !== undefined && FLYING_PETS.has(prefix);
+
 export type RestTile = { tile: { x: number; y: number }; dx: number; overlap: boolean };
 
 /** A pet at rest: its owner's anchor plus the tile (and pixel offset) it sits on. */
@@ -92,6 +98,10 @@ export function restTiles(
       (a.seatId < b.seatId ? -1 : a.seatId > b.seatId ? 1 : 0),
   );
   for (const a of ordered) {
+    if (isFlyingPet(a.prefix)) {
+      out[a.seatId] = { tile: { x: a.x, y: a.y }, dx: 0, overlap: true };
+      continue;
+    }
     let found: { x: number; y: number } | null = null;
     for (const c of opts?.order ? opts.order(a) : sideTiles(a.dir)) {
       const x = a.x + c.dx;
@@ -128,9 +138,10 @@ export function nextSince(
 /** Whether a pet is asleep: it has a start time and the delay has passed. */
 export const isAsleep = (
   since: ReadonlyMap<string, number> | undefined,
-  p: Pick<PetRest, "seatId" | "memberId">,
+  p: Pick<PetRest, "seatId" | "memberId"> & { prefix?: string },
   now: number,
 ) => {
+  if (isFlyingPet(p.prefix)) return false;
   const t = since?.get(petKey(p.seatId, p.memberId));
   return t !== undefined && sleepDue(t, now);
 };

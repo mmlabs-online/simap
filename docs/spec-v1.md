@@ -2763,20 +2763,28 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
   owner's path one tile behind. The pet's position is computed in each browser from the owner's drawn path and the
   room's saved layout only: no server call, no position sync, nothing stored, no audit (display-only, D78; PRE-09
   shared positions are unchanged). Pets do not block anyone and may overlap characters and each other.
+  The Butterfly flies instead (D221): on the check-in map it never walks behind its owner; it circles around the top of
+  its owner's head (seated, standing or walking) with its wings flapping and its shadow on the floor below it.
 - [ ] **Resting.** When the owner stands still, the pet sits on the tile behind them. When the owner sits (own seat, a
   public chair or sofa sit spot), the pet sits on a free tile beside the chair, or overlaps the chair's tile when none
   is free (rule: OQ-253). If the owner stays seated for a while (delay: OQ-254) the pet plays `sleep` with a
   code-drawn "zzz" overlay (VIS-01 overlays); it wakes when the owner stands. At a desk-only seat the pet rests beside
-  the standing spot by the same rule.
+  the standing spot by the same rule. The Butterfly does not rest on a tile and never sleeps (D221): it keeps circling
+  above its owner's head, takes no OQ-253 tile (other pets may use one it used to hold) and shows no "zzz".
 - [ ] **Drawing.** Pets are depth-sorted with characters and furniture by tile row (PRE-09 drawing); name tags,
-  bubbles, seat-state overlays and the VIS-05 tint stay above. Pets are decorative: not focusable, not clickable (a
+  bubbles, seat-state overlays and the VIS-05 tint stay above. The Butterfly flies on a flat ellipse around the top of its owner's head, below the name
+  tag's line, passing in front of the head on the near half and behind it on the far half; one lap takes about 4 s, its
+  position and wing frame step with the ambient clock, and its phase comes from the owner so every viewer sees the same
+  circle (D221). Pets are decorative: not focusable, not clickable (a
   click on a pet's tile acts as a click on that tile), not announced by the map's live region. Performance: one extra
   small sprite per character; a busy room stays within the VIS-05 bar (8 walkers, their pets and ambient animation),
   pet frames tick with the ambient clock (8 fps or less) and stop while the tab is hidden.
 - [ ] **Reduced motion.** The pet shows its static `sit` frame at its resting tile and jumps with its owner; no walk
-  or sleep animation and no "zzz".
+  or sleep animation and no "zzz". The Butterfly shows one still frame (wings open) on top of its owner's head, no
+  circling and no flapping, with its shadow below (D221).
 - [ ] **Room maps.** On room maps that show present members (PRE-06), a present member's pet sits beside their seat
-  by the OQ-253 rule; no follow animation outside the check-in view. The layout editor shows no pets (static, VIS-05).
+  by the OQ-253 rule; no follow animation outside the check-in view. Exception (D221): a present member's Butterfly circles above their
+  head on room maps too. The layout editor shows no pets (static, VIS-05).
 - [ ] **Picker and shop.** The POR-06 picker has a **Pet** section: "No pet" plus every visible pet with its name,
   price and Unlock action (PTS-09), and owned pets under "Owned". (D215: the Unlock action is the locked pet's card.) The preview shows the pet beside the character in
   `s`, `e` and `n` (`walk`, `sit`, `sleep`). The Characters page Items section lists pets in their own slot group with

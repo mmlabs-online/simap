@@ -29,6 +29,17 @@ describe("petTargets (GAME-042)", () => {
     expect(t[0].rect).toEqual({ x: 0, y: 0, w: 16, h: 16 });
   });
 
+  it("a flier's box is its drawn body frame, not the shadow (shadow painter skipped)", () => {
+    const out = petTargets(
+      [
+        painter("flyshadow:pet:s1", "pet", [frame("pet.shadow", 0, 40)]),
+        painter("pet:s1", "pet", [frame("pet.butterfly.walk.e.0", 5, 6)]),
+      ],
+      undefined,
+    );
+    expect(out).toEqual([{ seatId: "s1", rect: { x: 5, y: 6, w: 16, h: 16 } }]);
+  });
+
   it("skips shadow ops and non-pet painters, and unknown petw walker ids", () => {
     const t = petTargets(
       [
@@ -95,6 +106,16 @@ describe("staticPetTargets (GAME-042)", () => {
     expect(t).toEqual([
       { seatId: "s1", rect: { x: 2 * TILE - 4, y: 3 * TILE - 10, w: 16, h: 16 } },
     ]);
+  });
+  it("a flier's box is the still frame at headY; non-fliers unchanged", () => {
+    const m = {
+      frames: {
+        "pet.butterfly.walk.s.0": { w: 16, h: 16, anchor: [8, 16] },
+        "pet.shadow": { w: 16, h: 6, anchor: [8, 16] },
+      },
+    } as never as SpriteManifest;
+    const t = staticPetTargets([rest("s1", "pet.butterfly")], m, (id) => (id === "s1" ? 50 : 0));
+    expect(t).toEqual([{ seatId: "s1", rect: { x: 2 * TILE + 8, y: 50 - 2 - 3, w: 16, h: 16 } }]);
   });
   it("returns nothing for a missing frame", () => {
     expect(staticPetTargets([rest("s1", "pet.none")], manifest)).toEqual([]);
