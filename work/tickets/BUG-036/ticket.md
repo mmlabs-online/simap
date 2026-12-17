@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S3 |
 | Priority | P3 |
 | Size | XS |
@@ -53,6 +53,7 @@ Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScen
 - `public/sprites/office.json` `meta.version` is a string (e.g. `d8e281af82f4`); `loadAtlas.ts` URL-encodes it.
 
 ## Notes / answers from Ming
+- 2026-12-17 "Duyệt, cho merge": Plan approved (2026-12-17, batch 2026-12-17-2). Merge approved (2026-12-17, batch 2026-12-17-2).
 
 ## Handoff
 - 2026-12-17 — claude — claimed (batch 2026-12-17-2); fast lane (XS, Gate none): no consult, planner on sonnet.
