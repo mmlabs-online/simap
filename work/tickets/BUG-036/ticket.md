@@ -56,3 +56,4 @@ Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScen
 
 ## Handoff
 - 2026-12-17 — claude — claimed (batch 2026-12-17-2); fast lane (XS, Gate none): no consult, planner on sonnet.
+- 2026-12-17 — claude — plan READY (planner, sonnet): OFFICE_ATLAS_VERSION + officeSceneImageUrl(); tier low.
