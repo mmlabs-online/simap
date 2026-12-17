@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T13:35:53Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/530 |
 
 ## Goal
 Draws run at any interval from 1 minute to 24 hours, evenly spaced from the moment SiLoteri was turned on, and short draws stop selling 10 seconds before the draw.
@@ -44,3 +44,9 @@ Spec GAM-02 *Schedule*, *Short intervals*, *Migration* (read/write rule), GAM-07
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1 opus 65k; software-architect×1 opus 78k; planner×1 opus 81k; implementer×1 opus 86k; reviewer×1 opus 55k; security-ai-generated-code-auditor×1 opus 55k)
+- Done: anchor-based schedule (pure lib), 10 s / 60 s close stored per draw, anchor on enable / interval change / points back on, minutes written (hours only for legacy values). Review attempt 1 PASS; security no blockers. PR https://github.com/mmlabs-online/simap/pull/530.
+- In progress / next: Ming merges #530; then SIM-245 (Admin hours + minutes field, public intervalMinutes, wording).
+- Gotchas: NULL anchor falls back to the latest draw time (old orgs keep their grid); the API is still hours until SIM-245.
