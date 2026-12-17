@@ -88,3 +88,65 @@ no new query.
 ### Ming verification after merge (carry into the PR)
 - On the hosted app, check in to a real lobby with a member who wears a pet (bundled, and an uploaded pet if one is available).
   The pet should be drawn beside the character and follow a walk.
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run on `claude/zen-newton-sm297o` @ edd5b4c1, clean tree.
+- `pnpm format:check`: exit 0, "All matched files use the correct format." (2692 files)
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, "check-layers: 2567 files, no violations"
+- `pnpm test` (full): exit 0, "Test Files 1011 passed | 1 skipped (1012)", "Tests 10819 passed | 7 skipped (10826)"
+- `pnpm build`: exit 0
+- `pnpm test:db src/server/presence/lobby-read.db.test.ts` (`DATABASE_URL=postgres://simap@127.0.0.1:5432/simap`): exit 0, "Tests 15 passed (15)"
+- Golden: `git diff --stat origin/main...HEAD -- '**/__snapshots__/**'` is empty.
+
+### Product code unchanged since 70adffd0
+`git diff 70adffd0 edd5b4c1 -- src/` touches only `src/app/dev/roommap-lobby/LobbyDemo.tsx` (dev fixture: `PETS` gains a
+fourth entry, `count` starts at 3, `positions` places three members at (6,5), (3,3) and (8,1), doc comment re-wrapped) and
+`src/lib/sprites/pet-follow.test.ts` (nit fix). `home.ts`, `pet-follow.ts`, `read.ts`, `types.ts` and `RoomMap.tsx` are
+unchanged.
+
+### Issue 1 (screenshots): resolved
+The reviewer looked at both PNGs and at GIF frames 0, 8, 14, 20, 26 and 39 of 40.
+- `lobby-pets.png` (2x, canvas crop): three members, all inside the canvas. Nguyễn Thị Hằng (below the sofa) has the cat
+  beside her on open floor. Lê Hoàng Minh (below the plant) has the shiba beside him. Trần Đức Anh has the Butterfly at his
+  head. No ground pet is under a label or a bubble. The bubble sits on the Butterfly owner.
+- `lobby-butterfly-zoom.png` (4x crop): the Butterfly is clearly recognisable beside its owner's head.
+- `lobby-pet-walk.gif`: frame 0 shows the resting state. In frames 8 to 26, Hằng walks from below the sofa toward the door,
+  and the cat trails her one tile behind, in a walking pose and uncovered. Frame 39 shows both of them gone, and the other
+  two members keep their pets.
+- Walk-out instead of walk-in: accepted for AC1. AC1 says the pet "follows their walk", and the walk-out shows exactly
+  that. The plan itself records that a lobby walk-in ends one tile from the door, with the pet not stamped to its rest tile
+  (plan "Door walk-in/out", FU-1). A walk-in GIF would therefore show the known FU-1 gap rather than the delivered
+  behaviour. The walk-in path stays covered by `move.test.ts` › "SIM-248 a lobby walk from spawn and back carries the pet…".
+  The deviation from plan Approach step 7 (the GIF trigger and the `lobby-pets-2x.png` → `lobby-butterfly-zoom.png` swap) is
+  logged in impl-log under Rework (attempt 2), and attempt 1's fix instruction allowed it.
+
+### Acceptance criteria
+- [x] A lobby member with a pet has it drawn next to them and it follows their walk. Evidence: the unit, depth, home and DB
+  tests from attempt 1 (all green again) plus the screenshots and GIF described above.
+- [x] A lobby member without a pet draws as today. Evidence: `home.test.ts` H4 and H6, `pet-follow.test.ts` (`bare` gives null), and `read.ts:22-26`.
+- [x] Seated rooms render exactly as before. Evidence: the golden passes with no snapshot diff. The fixed assertion
+  `petRestTile(atSeat("a", who), …)` now equals `seatRestTile(rests, "a")` (`pet-follow.test.ts:686`), which is a real check.
+- [x] The pet field is org-scoped (R6) and optional. Evidence: L14 passes, and the code is unchanged since attempt 1.
+
+### Scope and rules
+Every changed file is in the plan's list. The screenshot set changed as the attempt 1 fix asked. R1, R2, R3, R4, R6 and R7
+hold as in attempt 1. The CLAUDE.md UI PR rule is now satisfied.
+
+### Nits
+- Fixed: the self-comparing assertion in `pet-follow.test.ts` and the doc comment wrap in `LobbyDemo.tsx`.
+- Still open: `src/ui/roomlayout/RoomMap.tsx:46` has `petRestOf` out of alphabetical order in the import list. This is
+  cosmetic and was left alone to keep product code unchanged.
+- New: `PETS[3]` repeats `pet.cat_orange`, and the cat and the shiba look alike at 2x. That is fine for the demo.
+
+### Follow-ups (out of scope)
+- FU-1 (plan): stamp lobby door walk-in/out with the pet's rest tile. After that, a walk-in GIF becomes possible.
+- From attempt 1: a standing owner facing "s" puts the pet behind, under the label (GAME-041.1 rule). This is a UX decision for Ming.
+
+### Ming verification after merge (carry into the PR)
+- On the hosted app, check in to a real lobby with a member who wears a pet (bundled, and an uploaded one if available).
+  The pet should be drawn beside the character and follow a walk-in and a walk-out. On walk-in, a short step to the rest
+  tile at the end is expected until FU-1 lands.
