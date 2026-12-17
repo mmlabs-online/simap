@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T03:30:39Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Split from GAME-041 at planning (Ming, 2026-12-17, batch 2026-12-17-2: "Duyệt theo mặc định", question 1).
@@ -47,3 +47,4 @@ Spec VIS-08 *Resting*; OQ-253, OQ-254; GAME-041 plan (Decisions 7 and follow-ups
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; split from GAME-041 at planning (batch 2026-12-17-2).
+- 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; consults reused from GAME-041 (frontend-developer, software-architect: R-f/R-g/R-h) plus planner.
