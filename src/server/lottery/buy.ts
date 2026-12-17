@@ -3,7 +3,13 @@ import { randomUUID } from "node:crypto";
 import type { Tier } from "@/lib/auth/tier";
 import { planPurchase } from "@/lib/lottery/buy-plan";
 import { formatNumber } from "@/lib/lottery/commit";
-import type { BuyTicketsInput, BuyTicketsResponse, NextDrawDto } from "@/lib/lottery/types";
+import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
+import type {
+  BuyTicketsInput,
+  BuyTicketsResponse,
+  MatchRule,
+  NextDrawDto,
+} from "@/lib/lottery/types";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readMemberBalance } from "@/server/points/balance";
@@ -44,7 +50,11 @@ export function conflictKind(err: unknown): "replay" | "number_taken" | null {
   const e = err as { code?: unknown; constraint?: unknown };
   if (e.code !== "23505") return null;
   if (e.constraint === "lottery_tickets_org_member_request_number_key") return "replay";
-  if (e.constraint === "lottery_tickets_org_draw_member_number_key") return "number_taken";
+  if (
+    e.constraint === "lottery_tickets_org_draw_member_number_key" ||
+    e.constraint === "lottery_tickets_org_draw_member_digit_set_key"
+  )
+    return "number_taken";
   return null;
 }
 
@@ -153,10 +163,11 @@ async function run(
     draw_no: number;
     ticket_price: number;
     open: boolean;
+    match_rule: MatchRule;
   }>(
     c,
     scope,
-    `select id, draw_no, ticket_price, (status = 'open' and sales_close_at > clock_timestamp()) as open
+    `select id, draw_no, ticket_price, match_rule, (status = 'open' and sales_close_at > clock_timestamp()) as open
      from lottery_draws where org_id = $1 and id = $2`,
     [input.drawId],
   );
@@ -213,7 +224,9 @@ async function run(
   );
   const numbers = input.numbers.map(Number);
   const spend = (await readMemberBalance(c, scope, memberId)).spend;
+  const anyOrder = draw.match_rule === "any_order";
   const plan = planPurchase({
+    rule: draw.match_rule,
     numbers,
     held: held.map((h) => h.number),
     price: draw.ticket_price,
@@ -233,7 +246,10 @@ async function run(
     return { ok: false, status: 422, code: plan.code };
   }
 
-  const sorted = [...numbers].sort((a, b) => a - b);
+  // any_order stores the digits sorted (581 -> 158, OQ-303) with the 3-char set the schema trigger checks.
+  const stored = anyOrder ? numbers.map(canonicalNumber) : numbers;
+  const sorted = [...stored].sort((a, b) => a - b);
+  const digitSets = anyOrder ? sorted.map((n) => canonicalDigits(n)) : sorted.map(() => null);
   const ids = sorted.map(() => randomUUID());
   const { rows: ledger } = await orgQuery<{ id: string; ref: string }>(
     c,
@@ -249,9 +265,9 @@ async function run(
   await orgQuery(
     c,
     scope,
-    `insert into lottery_tickets (org_id, id, draw_id, member_id, number, price_paid, request_id, ledger_id)
-     select o.org_id, x.id, $2::uuid, $3::uuid, x.number, $4::int, $5::uuid, x.ledger_id
-     from unnest($6::uuid[], $7::smallint[], $8::uuid[]) as x(id, number, ledger_id),
+    `insert into lottery_tickets (org_id, id, draw_id, member_id, number, price_paid, request_id, ledger_id, digit_set)
+     select o.org_id, x.id, $2::uuid, $3::uuid, x.number, $4::int, $5::uuid, x.ledger_id, x.digit_set
+     from unnest($6::uuid[], $7::smallint[], $8::uuid[], $9::text[]) as x(id, number, ledger_id, digit_set),
        (select $1::uuid as org_id) o
      where o.org_id = $1::uuid`,
     [
@@ -262,6 +278,7 @@ async function run(
       ids,
       sorted,
       ids.map((id) => ledgerOf.get(id)),
+      digitSets,
     ],
   );
   await notifyRoom(c, scope, kiosk.roomId, "lottery");

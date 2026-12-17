@@ -1,4 +1,5 @@
-import { LOTTERY_MAX_TICKETS_PER_MEMBER } from "@/lib/lottery/types";
+import { canonicalNumber } from "@/lib/lottery/match";
+import { ticketCapFor, type MatchRule } from "@/lib/lottery/types";
 
 export type BuyPlan =
   | { ok: true; total: number }
@@ -9,23 +10,28 @@ export type BuyPlan =
 
 /**
  * GAM-03 refusals that need the member's held numbers and balance, in order: number_taken, ticket_cap (500 per member
- * per draw, OQ-257), price_changed (a given per-ticket `expectedPrice` that differs), not_enough_points.
+ * per draw on `exact`, 80 on `any_order`, where a digit set counts once, D219), price_changed (a given per-ticket `expectedPrice` that differs), not_enough_points.
  */
 export function planPurchase(i: {
+  rule: MatchRule;
   numbers: readonly number[];
   held: readonly number[];
   price: number;
   expectedPrice: number | null;
   spend: number;
 }): BuyPlan {
-  const held = new Set(i.held);
-  if (i.numbers.some((n) => held.has(n))) return { ok: false, code: "number_taken" };
-  if (i.held.length + i.numbers.length > LOTTERY_MAX_TICKETS_PER_MEMBER) {
+  const key = i.rule === "any_order" ? canonicalNumber : (n: number) => n;
+  const held = new Set(i.held.map(key));
+  if (i.numbers.some((n) => held.has(key(n)))) return { ok: false, code: "number_taken" };
+  if (i.rule === "any_order" && new Set(i.numbers.map(key)).size < i.numbers.length)
+    return { ok: false, code: "number_taken" };
+  const cap = ticketCapFor(i.rule);
+  if (i.held.length + i.numbers.length > cap) {
     return {
       ok: false,
       code: "ticket_cap",
-      cap: LOTTERY_MAX_TICKETS_PER_MEMBER,
-      remaining: Math.max(0, LOTTERY_MAX_TICKETS_PER_MEMBER - i.held.length),
+      cap,
+      remaining: Math.max(0, cap - i.held.length),
     };
   }
   if (i.expectedPrice !== null && i.expectedPrice !== i.price)

@@ -212,4 +212,16 @@ describe("readLotteryState (db)", () => {
       kiosk: null,
     });
   });
+
+  it("myRemaining follows the match rule: 80 minus held on any_order, 500 on exact", async () => {
+    const o = await setup();
+    const a = await addMember(pool, o.orgId);
+    const any = await insertDraw(pool, o.orgId, { drawNo: 1, matchRule: "any_order" });
+    const ex = await insertDraw(pool, o.orgId, { drawNo: 2, drawInMs: 7_200_000 });
+    await buyTicket(pool, o.orgId, a, any.id, 158, 10, "158");
+    await buyTicket(pool, o.orgId, a, ex.id, 158);
+    const s = await read(o, a);
+    expect(s.selling).toMatchObject({ drawNo: 1, myRemaining: 79 });
+    expect(s.closing).toMatchObject({ drawNo: 2, myRemaining: 499 });
+  });
 });

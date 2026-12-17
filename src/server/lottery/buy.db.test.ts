@@ -59,7 +59,13 @@ type W = {
 };
 
 async function world(
-  o: { kiosk?: boolean; points?: boolean; lottery?: boolean; draw?: boolean } = {},
+  o: {
+    kiosk?: boolean;
+    points?: boolean;
+    lottery?: boolean;
+    draw?: boolean;
+    matchRule?: "exact" | "any_order";
+  } = {},
 ): Promise<W> {
   const { orgId, scope } = newOrg();
   await enablePoints(pool, orgId, o.points ?? true);
@@ -69,7 +75,7 @@ async function world(
   const draw =
     o.draw === false
       ? { id: "", drawNo: 0 }
-      : await insertDraw(pool, orgId, { drawInMs: 3_600_000 });
+      : await insertDraw(pool, orgId, { drawInMs: 3_600_000, matchRule: o.matchRule });
   return { orgId, scope, room, draw, deps: deps(), seq: 0 };
 }
 
@@ -597,5 +603,93 @@ describe("R6 (db)", () => {
     await placeKiosk(pool, a.orgId, a.room, 5, 5);
     await refused(m, input(a, nums(1), { drawId: b.draw.id }), 404, "not_found");
     expect(await counts(b.orgId)).toEqual(before);
+  });
+});
+
+describe("any_order purchase (db, SIM-235)", () => {
+  const rows = async (w: W) =>
+    (
+      await pool.query(
+        "select number, digit_set from lottery_tickets where org_id = $1 order by number",
+        [w.orgId],
+      )
+    ).rows;
+
+  it("held set in another order -> number_taken, no ledger row, balance unchanged", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w, { balance: 100 });
+    expect(await buy(m, input(w, nums(581)))).toMatchObject({ ok: true });
+    const before = await spend(w.orgId, m.id);
+    await refused(m, input(w, nums(158)), 422, "number_taken");
+    await refused(m, input(w, nums(815, 7)), 422, "number_taken");
+    expect(await spend(w.orgId, m.id)).toBe(before);
+  });
+
+  it("two orderings in one request -> number_taken, nothing written", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w);
+    await refused(m, input(w, nums(581, 815)), 422, "number_taken");
+    expect(await rows(w)).toEqual([]);
+  });
+
+  it("stored sorted with digit_set: 581 -> 158 / '158'; 105 -> 15 / '015'", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w);
+    const r = await buy(m, input(w, nums(581, 105)));
+    if (!r.ok) throw new Error("buy refused");
+    expect(r.value.tickets.map((t) => t.number)).toEqual(["015", "158"]);
+    expect(await rows(w)).toEqual([
+      { number: 15, digit_set: "015" },
+      { number: 158, digit_set: "158" },
+    ]);
+  });
+
+  it("another member may hold the same set", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const [a, b] = [await member(w), await member(w)];
+    expect(await buy(a, input(w, nums(581)))).toMatchObject({ ok: true });
+    expect(await buy(b, input(w, nums(158)))).toMatchObject({ ok: true });
+  });
+
+  it("81st ticket -> ticket_cap cap 80 remaining 0", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w, { balance: 5000 });
+    // ascending-digit numbers are their own canonical form: 220 distinct sets
+    const asc: number[] = [];
+    for (let n = 0; n < 1000 && asc.length < 81; n++)
+      if (String(n).padStart(3, "0") === [...String(n).padStart(3, "0")].sort().join(""))
+        asc.push(n);
+    expect(
+      await buy(
+        m,
+        input(
+          w,
+          asc.slice(0, 80).map((n) => String(n).padStart(3, "0")),
+        ),
+      ),
+    ).toMatchObject({
+      ok: true,
+    });
+    const r = await refused(m, input(w, nums(asc[80]!)), 422, "ticket_cap");
+    expect(r).toMatchObject({ cap: 80, remaining: 0 });
+  });
+
+  it("parallel requests with 581 and 158 -> one ok, one number_taken, one ticket", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w);
+    const rs = await Promise.all([buy(m, input(w, nums(581))), buy(m, input(w, nums(158)))]);
+    expect(rs.filter((r) => r.ok)).toHaveLength(1);
+    expect(rs.filter((r) => !r.ok)).toEqual([{ ok: false, status: 422, code: "number_taken" }]);
+    expect(await rows(w)).toHaveLength(1);
+  });
+
+  it("exact draw stores a null digit_set, number as given", async () => {
+    const w = await world();
+    const m = await member(w);
+    expect(await buy(m, input(w, nums(581, 158)))).toMatchObject({ ok: true });
+    expect(await rows(w)).toEqual([
+      { number: 158, digit_set: null },
+      { number: 581, digit_set: null },
+    ]);
   });
 });

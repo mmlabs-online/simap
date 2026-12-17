@@ -59,6 +59,8 @@ export type InsertDrawOpts = {
   seedAdded?: number;
   number?: number;
   ticketPrice?: number;
+  /** SIM-235: sent only when set, so the column default (exact) applies otherwise. */
+  matchRule?: "exact" | "any_order";
 };
 
 export type InsertedDraw = { id: string; drawNo: number; number: number; saltHex: string };
@@ -79,10 +81,10 @@ export async function insertDraw(
     .digest();
   const { rows } = await db.query(
     `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
-       carry_in, commitment, number, salt)
+       carry_in, commitment, number, salt${o.matchRule ? ", match_rule" : ""})
      values ($1, $2, clock_timestamp() + ($3::int - 7200000) * interval '1 millisecond',
        clock_timestamp() + $4::int * interval '1 millisecond',
-       clock_timestamp() + $3::int * interval '1 millisecond', $5, $6, $7, $8, $9, $10)
+       clock_timestamp() + $3::int * interval '1 millisecond', $5, $6, $7, $8, $9, $10${o.matchRule ? ", $11" : ""})
      returning id`,
     [
       orgId,
@@ -95,6 +97,7 @@ export async function insertDraw(
       commitment,
       number,
       salt,
+      ...(o.matchRule ? [o.matchRule] : []),
     ],
   );
   return { id: rows[0].id, drawNo, number, saltHex };
@@ -108,6 +111,7 @@ export async function buyTicket(
   drawId: string,
   number: number,
   price = 10,
+  digitSet: string | null = null,
 ): Promise<string> {
   const id = randomUUID();
   const l = await db.query(
@@ -116,9 +120,9 @@ export async function buyTicket(
     [orgId, memberId, -price, id],
   );
   await db.query(
-    `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [id, orgId, drawId, memberId, number, price, randomUUID(), l.rows[0].id],
+    `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, digit_set)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [id, orgId, drawId, memberId, number, price, randomUUID(), l.rows[0].id, digitSet],
   );
   return id;
 }

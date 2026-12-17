@@ -4,7 +4,9 @@ import { drawJackpot } from "@/lib/lottery/jackpot";
 import {
   LOTTERY_MAX_TICKETS_PER_MEMBER,
   LOTTERY_RESULTS_LIMIT,
+  ticketCapFor,
   type LotteryStateDto,
+  type MatchRule,
   type MyResultDto,
   type ResultDto,
   type UnsettledDrawDto,
@@ -68,10 +70,12 @@ export async function readLotteryState(
       seed_added: number;
       commitment: string;
       revenue: number;
+      match_rule: MatchRule;
     }>(
       db,
       scope,
       `select d.id, d.draw_no, d.opened_at, d.sales_close_at, d.draw_at, d.ticket_price, d.carry_in, d.seed_added,
+         d.match_rule,
          encode(d.commitment, 'hex') as commitment,
          (select coalesce(sum(k.price_paid), 0)::int from lottery_tickets k
            where k.org_id = d.org_id and k.draw_id = d.id and k.status = 'active') as revenue
@@ -107,6 +111,7 @@ export async function readLotteryState(
         myTickets: mine.get(d.id) ?? [],
         jackpotPending: i > 0,
         superAdmin: access === "super_admin",
+        cap: ticketCapFor(d.match_rule),
       },
     ),
   );

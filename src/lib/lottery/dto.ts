@@ -10,7 +10,7 @@ type Row = Record<string, unknown>;
 /** Builds from an explicit key list, so a stray `number` or `salt` on a row never reaches a client (GAM-07). */
 export function toUnsettledDraw(
   r: Row,
-  o: { myTickets: string[]; jackpotPending: boolean; superAdmin?: boolean },
+  o: { myTickets: string[]; jackpotPending: boolean; superAdmin?: boolean; cap?: number },
 ): UnsettledDrawDto {
   const myTickets = [...o.myTickets].sort();
   return {
@@ -24,7 +24,9 @@ export function toUnsettledDraw(
     jackpotPending: o.jackpotPending,
     commitment: r.commitment as string,
     myTickets,
-    myRemaining: o.superAdmin ? 0 : Math.max(0, LOTTERY_MAX_TICKETS_PER_MEMBER - myTickets.length),
+    myRemaining: o.superAdmin
+      ? 0
+      : Math.max(0, (o.cap ?? LOTTERY_MAX_TICKETS_PER_MEMBER) - myTickets.length),
   };
 }
 
