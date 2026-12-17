@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -56,7 +56,9 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - 2026-12-17 Ming: "thêm 1 con pet, là con này, giống ảnh anime nhất có thể" (reference picture); "Có sẵn, 500 cookie"; name "Chibi boy"; rest pose "Vẫy hai tay" (D222).
 
 - 2026-12-17 Ming (after seeing attempt 1): "đây là con người nên đi dạng đứng chứ không có bò, chiều cao sẽ cao hơn character"; size answer: "Cao hơn character" (about 36-40 px, own larger cell). Re-plan.
+- 2026-12-17 Ming: "tôi muốn vẽ nó theo phong cách chibi giống ảnh tôi gửi" — chibi proportions like the reference (big head about half the height, large round eyes with highlights, blush, short arms and legs, soft rounded silhouette); original pixel art, not traced (D222 amendment).
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
 - 2026-12-17 — claude — attempt 1 REWORK (hand outline); rework stopped and discarded after Ming's size change; back to PLANNING for a re-plan with the larger cell.
+- 2026-12-17 — claude — re-plan READY (32 x 48 cell, chibi style, plan Decisions 1-10); IN_PROGRESS, attempt 2 (full redraw).
