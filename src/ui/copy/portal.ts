@@ -166,7 +166,7 @@ export const portalCopy = {
       tagline: "Made of pixels. Uniquely yours.",
       layers: {
         skin: "Skin",
-        hair: "Hair colour",
+        hair: "Hair color",
         style: "Hair style",
         shirt: "Shirt",
         pants: "Pants and shoes",
@@ -186,7 +186,7 @@ export const portalCopy = {
       cell: (dir: string, pose: string) => `${dir}, ${pose}`,
       poseLegend: "Pose",
       facingLegend: "Facing",
-      optionsFailed: "Could not load the choices your organisation offers.",
+      optionsFailed: "Could not load the choices your organization offers.",
       retry: "Try again",
       stageLabel: "A little you",
       previewLabel: (view: string, scale: number) => `Preview, ${view}, ${scale}x`,
@@ -207,7 +207,6 @@ export const portalCopy = {
       },
       shop: {
         balance: (n: number) => `You have ${cookies(n)}`,
-        balanceLoading: "Loading your cookies…",
         balanceFailed: "Your cookies could not be loaded.",
         retry: "Try again",
         owned: "Owned",
