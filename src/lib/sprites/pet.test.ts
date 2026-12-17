@@ -138,7 +138,15 @@ describe("fliers (GAME-046)", () => {
 
   it("isFlyingPet: only pet.butterfly", () => {
     expect(isFlyingPet("pet.butterfly")).toBe(true);
-    for (const p of ["pet.snake", "pet.snowman", "pet.shiba", "pet.cat_orange", "pet.u-abc-1"])
+    for (const p of [
+      "pet.snake",
+      "pet.snowman",
+      "pet.chibi_boy",
+      "pet.coat_boy",
+      "pet.shiba",
+      "pet.cat_orange",
+      "pet.u-abc-1",
+    ])
       expect(isFlyingPet(p)).toBe(false);
     expect(isFlyingPet(undefined)).toBe(false);
   });

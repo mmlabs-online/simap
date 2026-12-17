@@ -416,16 +416,19 @@ table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wo
 SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
 gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).
 
-### Pets (GAME-038, GAME-044)
+### Pets (GAME-038, GAME-044, GAME-047, GAME-049)
 
-The 7 pets (VIS-08; D218 adds the butterfly, snake and snowman) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
-- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`.
+- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
-  (section 8 sub-tile rule): feet at the bottom centre of the tile.
+  (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17) and the Coat boy (D224) are
+  standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
+  row 47, anchor `[0, -16]`, registry `tiles [1, 1]`) and a 32 x 16 cell for sleep (anchor `[0, 16]`, sub-tile). The upload
+  template stays 16 x 16. Both boys stand about 20 px wide.
 - Frames (OQ-252): `pet.<id>.walk.{s,e,n}.{0..3}` (frame 0 doubles as standing), `pet.<id>.sit.{s,e,n}`,
   `pet.<id>.sleep` (side view facing `e`): 16 per pet. There is no `w` key; the renderer draws `e` mirrored.
 - Palette: section 3 colours only, outline `#2a3140` (black cat: light rim `#8b95a7`, see below), never an index grey. A pet is never recoloured (VIS-08).
@@ -434,15 +437,32 @@ The 7 pets (VIS-08; D218 adds the butterfly, snake and snowman) are pixel grids 
   Butterfly (GAME-044): wings `#38bdf8`, shade `#7d98e3`, spots `#f2c14e`, body `#a86d36`. Snake: back `#4ea56b`, spots
   `#337a4d`, highlight `#7cc893`, belly `#f3e6d0`, blush `#e8b8a0`, tongue `#d64a52`. Snowman: snow `#fbf7f0`, shade
   `#d2d8e0`, outline `#2a3140` (needed on the light panel), scarf and hat band `#e86a5a`, hat `#5a7bd6` (dark `#4462b5`),
-  carrot `#f59e0b`, arms `#a86d36`.
+  carrot `#f59e0b`, arms `#a86d36`. Chibi boy (GAME-047): hair `#262b33` with highlight `#3a4250`, sleeves and trousers
+  `#3a4250`, skin and hands `#f3e6d0`, blush `#e8b8a0`, eyes `#3a2a20` over iris `#a86d36`, jacket and shoes `#fbf7f0`
+  with shade `#d2d8e0`, eye highlight `#fbf7f0`, open mouth `#e86a5a`, a plain round 3 px badge `#5a7bd6` (no emblem, no
+  text); Coat boy (GAME-049): hair `#262b33` with highlight `#3a4250`, skin and hands `#f3e6d0`, blush `#e8b8a0`, eye lid
+  and pupil `#262b33` over iris `#3b7dd4` and lower iris `#6aa3ee`, eye highlight `#fbf7f0`, closed smile `#a86d36`,
+  coat `#ead9c0` with shade `#cdb995`, hoodie `#4a515d` with shade, zip and cuffs `#353b45`, shirt stripes `#9aa2ad`
+  over `#353b45`, trousers `#262b33` with pocket flap and shoes `#3a4250`; two-tone outline: `#2a3140` on face, jacket
+  and shoes, the light rim `#8b95a7` only on the outer edge of hair and trousers so they read on the dark map.
 - The butterfly, snake and snowman have their own full-frame grids (no legs). Butterfly: wings open, half, closed, half over
   the walk frames; walk frames float 2-3 px above row 15 over the shadow (lowest pixel on row 12 or 13); sit and sleep touch
   row 15. On the maps the butterfly does not walk, sit or sleep: it flies around the top of its owner's head on a flat
   ellipse, using the walk frames as its wing cycle (`e`, mirrored when it moves left; still frame `walk.s.0` under
   reduced motion), with `pet.shadow` on the floor below it (D221, GAME-046). The `sit` and `sleep` frames remain for the
   picker preview. Snake: the body wave shifts in each walk frame. Snowman: hops by squash and stretch only, the base always on row 15.
+- The Chibi boy has its own full-frame grids, drawn in the chibi style of the concept picture (original, not traced):
+  head about half the height (20 of 38 rows), big round eyes with a highlight, blush, open mouth, messy hair with a
+  cowlick, short arms and legs; every pixel outlined. He walks upright on two legs (legs alternate, never crawls); `sit` =
+  standing and waving both hands (one static pose per direction), `sleep` = lying on his side with eyes closed. He uses the
+  shared `pet.shadow`. Never recolourable.
+- The Coat boy (D224) has its own grids in the same chibi style and cell: messy black hair with a parted fringe, big blue
+  eyes with highlights, blush, a closed smile, a long beige coat over a dark grey hoodie and a striped shirt, black cargo
+  trousers, dark shoes; every pixel outlined (light rim `#8b95a7` on hair, trousers and soles). Walks upright; `sit` =
+  standing as in the picture (one hand holds the coat at the chest, the other is in the pocket; facing west the renderer
+  mirrors `e`), `sleep` = lying on his side, side face with a closed eye, the coat over him. Original art, not traced.
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
-  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6; snowman walk 12-14, sit 12, sleep 10.
+  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6; snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.
