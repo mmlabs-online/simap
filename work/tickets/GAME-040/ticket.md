@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -51,3 +51,4 @@ Spec VIS-08 *On the maps*; VIS-05 performance bar; D78; OQ-253 (rest tile), OQ-2
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-16 — claude — PLANNING; consult (ux-architect, frontend-developer) and plan READY in batch 2026-12-16-7 (predicted tier medium).
 - 2026-12-17 — claude — IN_PROGRESS; plan approved in the batch round (defaults). Implementing on `claude/keen-ride-a9979z`, rebased on main (SIM-223 merged).
+- 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 pets at south-facing desk seats hidden by desk art; floating zzz). Checks green; AC4 measured (no regression). Waiting on Ming: read OQ-253 "not a desk" as "not covered by desk art"?
