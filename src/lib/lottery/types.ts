@@ -15,6 +15,10 @@ export type MatchRule = "exact" | "any_order";
 export function ticketCapFor(rule: MatchRule): number {
   return rule === "any_order" ? LOTTERY_MAX_TICKETS_ANY_ORDER : LOTTERY_MAX_TICKETS_PER_MEMBER;
 }
+/** Upper bound of the per-draw 2-digit prize, in cookies (OQ-296). */
+export const TWO_DIGIT_PRIZE_MAX = 10_000;
+/** A ticket's outcome on a settled draw; `won_2` is the 2-digit prize (`any_order` only). */
+export type TicketResult = "won" | "won_2" | "lost";
 export const LOTTERY_INTERVALS = [1, 2, 3, 4, 6, 8, 12, 24] as const;
 /** The `sprite_key` of the placed kiosk (LAY-07). */
 export const LOTTERY_KIOSK_KEY = "kiosk.lottery";
@@ -37,6 +41,10 @@ export type UnsettledDrawDto = {
   /** The caller's numbers as three digits, ascending. */
   myTickets: string[];
   myRemaining: number;
+  /** Optional so older payloads and fixtures type-check; the server always sends them (SIM-236). */
+  matchRule?: MatchRule;
+  /** The draw's 2-digit prize, 0 on `exact`. */
+  twoDigitPrize?: number;
 };
 
 export type ResultDto = {
@@ -53,6 +61,10 @@ export type ResultDto = {
   remainder: number;
   /** Display names of the winners; null while "show winner names" is off. */
   winners: string[] | null;
+  matchRule?: MatchRule;
+  twoDigitPrize?: number;
+  /** A count only: 2-digit winners are never named (OQ-300). 0 on `exact`. */
+  twoDigitTicketCount?: number;
 };
 
 export type MyResultDto = {
@@ -60,8 +72,19 @@ export type MyResultDto = {
   drawNo: number;
   drawAt: string;
   number: string;
-  myTickets: { number: string; won: boolean }[];
+  /** `won` = a jackpot ticket only; `result` / `digitsMatched` carry the 2-digit outcome. */
+  myTickets: {
+    number: string;
+    won: boolean;
+    result?: TicketResult;
+    digitsMatched?: number | null;
+  }[];
+  /** The member's whole prize for the draw: jackpot share + 2-digit part (equals the ledger row). */
   prize: number;
+  matchRule?: MatchRule;
+  jackpotShare?: number;
+  twoDigitCount?: number;
+  twoDigitPrize?: number;
 };
 
 export type LotteryKioskDto = {

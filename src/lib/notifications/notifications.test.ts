@@ -436,6 +436,26 @@ describe("lottery result notifications (SIM-215)", () => {
       number: "007",
     });
   });
+  it("lotteryResult: twoDigitCount/twoDigitAmount only when > 0; exact payload unchanged", () => {
+    expect(
+      lotteryResult(M, E, {
+        drawNo: 12,
+        number: "158",
+        amount: 700,
+        twoDigitCount: 3,
+        twoDigitAmount: 300,
+      }).payload,
+    ).toEqual({ drawNo: 12, number: "158", amount: 700, twoDigitCount: 3, twoDigitAmount: 300 });
+    expect(
+      lotteryResult(M, E, {
+        drawNo: 12,
+        number: "158",
+        amount: 700,
+        twoDigitCount: 0,
+        twoDigitAmount: 0,
+      }).payload,
+    ).toEqual({ drawNo: 12, number: "158", amount: 700 });
+  });
   it("toNotificationDto keeps drawNo (integer >= 1) and number (three digits); drops 0, 1.5, '12', '1234', 'abc'", () => {
     const row = (payload: unknown) =>
       toNotificationDto({

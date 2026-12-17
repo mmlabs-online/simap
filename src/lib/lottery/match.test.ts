@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalDigits, canonicalNumber, matchCount } from "./match";
+import { canonicalDigits, canonicalNumber, digitSetMatches, matchCount } from "./match";
 
 describe("match", () => {
   it("canonicalDigits sorts, keeps leading zeros", () => {
@@ -20,5 +20,46 @@ describe("match", () => {
     expect(matchCount(123, 456)).toBe(0);
     expect(matchCount(111, 111)).toBe(3);
     expect(matchCount(112, 111)).toBe(2);
+  });
+  it("matchCount table: distinct/pair/triple tickets vs distinct/pair/triple draws", () => {
+    const table: [number, number, number][] = [
+      [115, 155, 2],
+      [115, 511, 3],
+      [111, 112, 2],
+      [111, 122, 1],
+      [0, 0, 3],
+      [158, 581, 3],
+      [158, 501, 2],
+      [158, 123, 1],
+      [155, 115, 2],
+      [222, 111, 0],
+    ];
+    for (const [a, b, n] of table) expect(matchCount(a, b)).toBe(n);
+  });
+  it("digitSetMatches: 220 unique ascending sets, leading zeros kept, exactly one 3", () => {
+    for (const drawn of [0, 5, 115, 158, 999]) {
+      const { sets, matches } = digitSetMatches(drawn);
+      expect(sets).toHaveLength(220);
+      expect(new Set(sets).size).toBe(220);
+      expect(sets).toContain("005");
+      sets.forEach((s, i) => {
+        expect(s).toBe(canonicalDigits(Number(s)));
+        expect(matches[i]).toBe(matchCount(Number(s), drawn));
+      });
+      expect(matches.filter((m) => m === 3)).toHaveLength(1);
+    }
+  });
+  it("exhaustive 1000 x 1000: 3 matches 5,140 pairs (0.514%), exactly 2 matches 124,470 pairs (12.447%)", () => {
+    let three = 0;
+    let two = 0;
+    for (let a = 0; a < 1000; a++) {
+      for (let b = 0; b < 1000; b++) {
+        const m = matchCount(a, b);
+        if (m === 3) three++;
+        else if (m === 2) two++;
+      }
+    }
+    expect(three).toBe(5140);
+    expect(two).toBe(124_470);
   });
 });
