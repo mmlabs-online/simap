@@ -72,6 +72,8 @@ import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
+import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
+import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
@@ -431,6 +433,7 @@ export function RoomMap({
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden, vacant), [presence, hidden, vacant]);
   const followStore = useRef(newFollowStore());
+  const petStore = useRef(newPetStore());
 
   const [idleFailed, setIdleFailed] = useState(false);
   const idleEnabled = idleOn({
@@ -659,6 +662,28 @@ export function RoomMap({
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
   };
+  // GAME-042: the clickable pets' boxes go straight to their buttons, like the follow tags.
+  // Pets drawn on the static canvas (idle animation off) have no WalkLayer painter, so their boxes come from the
+  // draw list and are merged with what WalkLayer reports; neither hides the other.
+  const boxesOf = (targets: readonly PetTarget[]) =>
+    new Map(
+      targets.map(
+        (t) =>
+          [
+            t.seatId,
+            petHitBox(t.rect, list.bounds, effective, canvasSize(list.bounds, effective)),
+          ] as const,
+      ),
+    );
+  const staticRests =
+    presenceView && !idleEnabled
+      ? Object.values(list.petRests ?? {}).filter((r) => drawn?.[r.seatId] === "present")
+      : [];
+  petStore.current.statics = boxesOf(staticPetTargets(staticRests, atlas.manifest));
+  const onPets = (targets: readonly PetTarget[]) => {
+    petStore.current.live = boxesOf(targets);
+    applyPetBoxes(petStore.current);
+  };
   const ownShown =
     ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
   const scroll = (
@@ -712,6 +737,7 @@ export function RoomMap({
               zoom={effective}
               onDone={finish}
               onFollow={onFollow}
+              onPets={presenceView ? onPets : undefined}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
             />
@@ -751,6 +777,15 @@ export function RoomMap({
               zoom={effective}
               reduced={reduced}
               data={presenceView.kiosk.display}
+            />
+          )}
+          {presenceView && (
+            <PetHearts
+              seats={Object.entries(seatViews).flatMap(([id, v]) =>
+                v.pet ? [{ id, name: v.name ?? roomlayoutCopy.presence.unnamed }] : [],
+              )}
+              store={petStore.current}
+              reduced={reduced}
             />
           )}
           <SeatOverlay

@@ -139,6 +139,52 @@ describe("RoomMap seat shapes", () => {
   });
 });
 
+describe("RoomMap pets (GAME-042)", () => {
+  const layout: RoomLayout = {
+    w: 8,
+    h: 6,
+    floors: [],
+    fixtures: [],
+    seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 3, y: 2, rotation: 0 }],
+  };
+  const view = (pet?: string) => ({
+    s: { state: "occupied" as const, avatarSeed: "m1", name: "Lan", look: null, pet },
+  });
+  const presenceView = {
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+  };
+  const render = (withPresence: boolean, pet?: string) => {
+    loaded.on = true;
+    return renderToStaticMarkup(
+      <RoomMap
+        layout={layout}
+        seatViews={view(pet)}
+        zoom={1}
+        {...(withPresence ? { presenceView } : {})}
+      />,
+    );
+  };
+
+  it("the pet layer is rendered before the seat overlay (a seat button wins on overlap), canvas stays inert", () => {
+    const html = render(true, "pet.cat");
+    const pet = html.indexOf("data-pet-seat");
+    const seat = html.indexOf("data-map-seat");
+    expect(pet).toBeGreaterThan(-1);
+    expect(seat).toBeGreaterThan(pet);
+    expect(html).toMatch(/<button[^>]*data-pet-seat="s"[^>]*aria-label="Lan&#x27;s pet"/);
+    expect(html).toMatch(/<canvas aria-hidden="true"/);
+  });
+
+  it("no pet layer without presenceView, and none for a seat without a pet", () => {
+    expect(render(false, "pet.cat")).not.toContain("data-pet-seat");
+    expect(render(true)).not.toContain("data-pet-seat");
+  });
+});
+
 describe("RoomMap jukebox", () => {
   const base = {
     layout: {
