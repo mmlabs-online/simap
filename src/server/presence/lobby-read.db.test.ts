@@ -2,6 +2,13 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { workDateUtc7 } from "@/lib/presence/work-date";
+import { derivedCharacter } from "@/lib/character-look/resolve";
+import { spawnTile } from "@/lib/presence/spawn";
+import { toMapView } from "@/lib/sprites/map-view";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
+import { walkGrid } from "@/lib/sprites/walk-path";
+import { readLookOptions } from "@/server/character-options/look-options";
+import { getRoomLayout } from "@/server/layout/layout";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { sendEmote } from "@/server/emotes/emotes";
 import { checkKioskReach } from "@/server/lottery/near";
@@ -132,10 +139,13 @@ describe("presence reads (db): lobby rows", () => {
     expect(lob.ok && lob.value.members).toMatchObject([
       { memberId: w.y, seatId: null, seatCode: null },
     ]);
+    const look = derivedCharacter(w.y, await readLookOptions(pool, w.scope));
+    expect(lob.ok && lob.value.members[0]!.character).toEqual(look);
     const r1 = await listRoomPresence(pool, w.scope, "user", w.r1, NOW);
     expect(r1.ok && r1.value.members).toMatchObject([
       { memberId: w.x, seatId: w.s1, seatCode: "R1-01" },
     ]);
+    expect(r1.ok && r1.value.members.every((m) => !("character" in m))).toBe(true);
   });
 
   it("L3 seatless row in a non-lobby room is never active", async () => {
@@ -319,5 +329,56 @@ describe("presence reads (db): lobby rows", () => {
     const list = await listRoomPresence(pool, w.scope, "user", w.r1, NOW);
     expect(list.ok && list.value.members).toEqual([]);
     expect(await count("presence where org_id = $1", [w.orgId])).toBe(1);
+  });
+
+  it("L12 client spawn parity: the GET layout answer builds the grid whose spawn tile equals lobbySpawn", async () => {
+    const w = await world();
+    await pool.query("select map_items_seed($1)", [w.orgId]);
+    await pool.query("update rooms set grid_w = 12, grid_h = 8, layout_version = 1 where id = $1", [
+      w.lobby,
+    ]);
+    const fixture = (key: string, x: number, y: number, rot: number) =>
+      pool.query(
+        `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+         values ($1, $2, null, $3, $4, $5, $6)`,
+        [w.orgId, w.lobby, x, y, rot, key],
+      );
+    await fixture("door", 10, 2, 90);
+    await fixture("door", 0, 5, 270);
+    await fixture("plant.large", 4, 4, 0);
+    await pool.query(
+      "update map_items set hidden = true where org_id = $1 and builtin_key = 'plant.large'",
+      [w.orgId],
+    );
+    const ids = [w.x, w.y, w.z, w.admin, randomUUID(), randomUUID()];
+    const c = await pool.connect();
+    try {
+      const res = await getRoomLayout(pool as never, w.scope, w.ySub, w.lobby, "user");
+      expect(res.ok).toBe(true);
+      const view = toMapView(JSON.parse(JSON.stringify(res.ok ? res.value : null)))!;
+      const grid = walkGrid(view.layout, catalogSpecs(view.items, registrySpecs), view.seatShapes);
+      for (const id of ids) {
+        const server = await lobbySpawn(c as never, w.scope, w.ySub, w.lobby, id);
+        expect(server).not.toBeNull();
+        expect(spawnTile(grid, id)).toEqual(server);
+      }
+    } finally {
+      c.release();
+    }
+  });
+
+  it("L13 R6: a lobby member's character uses only the token org's look options", async () => {
+    const a = await world();
+    const b = await world();
+    await seatless(a.orgId, a.y, a.lobby);
+    const read = async () => {
+      const r = await listRoomPresence(pool, a.scope, "user", a.lobby, NOW);
+      return r.ok ? r.value.members[0]!.character : undefined;
+    };
+    const before = await read();
+    expect(before).toEqual(derivedCharacter(a.y, await readLookOptions(pool, a.scope)));
+    await pool.query("select character_options_seed($1)", [b.orgId]);
+    await pool.query("update character_colours set hidden = true where org_id = $1", [b.orgId]);
+    expect(await read()).toEqual(before);
   });
 });
