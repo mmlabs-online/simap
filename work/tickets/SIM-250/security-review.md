@@ -42,3 +42,47 @@ I could not run `git show 65cd0c2e` because this session had no shell. I reviewe
 
 ### Follow-ups (out of scope)
 - A tree placed at `y < 2` draws above the room and makes the map bounds grow upward (this is in the plan's assumptions). It is a display issue, not a security one; a validator rule could be a later ticket.
+
+## Attempt 2
+
+## Security review: SIM-250, attempt 2
+
+**Verdict: no blockers (🔴) and nothing to fix (🟡).** The renamed migration matches what attempt 1 reviewed, and I found no change to server, auth or secret code in the rework.
+
+I had no shell in this session, so I could not run `git diff` against attempt 1's commit or run any checks. Everything below comes from reading the files on the branch and searching with Grep. Because the SQL text is identical, attempt 1's line references for the old filename still apply to the new one.
+
+### Findings
+
+**🟢 1. The migration is the same as attempt 1, under the new name** (`/home/user/simap/db/migrations/20261217200100_map_items_xmas.sql`)
+- **Invoker rights:** line 20 is `create or replace function map_items_seed(p_org uuid) returns void language plpgsql`, with the same signature. No migration in `db/migrations` uses `security definer` or `set search_path`.
+- **New rows:** the 4 new seed rows are at lines 34-37, between `counter.coffee` and `door`. The kiosk is still `2, 1` (line 39). The `on conflict (org_id) do nothing; if found` guard is unchanged (lines 22-23). The insert at line 22 writes only `p_org`.
+- **Backfill scoped by org (R6):** lines 121-134. Each row takes its `org_id` from `map_item_catalogs c`. The name-clash subquery checks `m.org_id = c.org_id` (line 124), so it never reads another org's rows.
+- **Safe to re-run:** line 134 is `on conflict (org_id, builtin_key) do nothing`.
+- **Lock timeout:** line 16 is `set local lock_timeout = '5s'`.
+- **Expand-only (R2):** no DDL, no update and no delete (header lines 2-5). The rollback note is at lines 13-14.
+
+**🟢 2. The new order is safe: main's new migration does not touch the seed function** (`/home/user/simap/db/migrations/20261217200000_lottery_interval_contract.sql`)
+- Main's newest migration has no `map_item` reference and no `create or replace function`. So the latest `map_items_seed` before ours is still SIM-224's (`20261217100000_lottery_kiosk_wide.sql:36`).
+- That means our copied body does not drop rows added by another redefinition.
+- The new version `20261217200100` sorts after `20261217200000`, and the old `20261217200000_map_items_xmas.sql` file no longer exists. I found no references to the old name outside `work/`.
+- The new name is referenced in:
+  - `/home/user/simap/src/server/map-items/sql-sync.test.ts:37`
+  - `/home/user/simap/src/server/map-items/map-items.db.test.ts:374`
+  - `/home/user/simap/db/migrations/README.md:507`
+- The README text at 507-514 matches the SQL, including the clash pre-check.
+
+**🟢 3. No server, auth or secret code changed in the rework**
+- Under `src/`, the only matches for `SIM-250` / `decor.xmas` are:
+  - data in `src/lib`: `library.ts`, `brief.ts`, `sprites/types.ts`, `keys.json`
+  - tests and snapshots
+- Nothing in `src/server/**` outside `*.test.ts` mentions SIM-250, and no `src/app` file does.
+- The server still refuses resizing the tree before any write: `/home/user/simap/src/server/map-items/edit.ts:178` returns `refuse(422, "item_fixed_size")` (R7).
+- The merge changes to `/home/user/simap/src/ui/announcements/officeScene.ts` are values only. `OFFICE_ATLAS_VERSION = "65fb9dbca8d7"` (line 8) is a public cache-busting hash used in a static asset URL (line 11). There is no env access, token or secret in the file (R3).
+
+**🟢 4. A note from attempt 1 still applies**
+- The pre-check query in the SQL header (lines 8-12) and the README groups by `org_id` only. It can flag an org that would actually migrate fine.
+- It errs toward false alarms and never misses a real failure, so no change is needed. When Ming runs the pre-check, a flagged org may be a false alarm.
+
+### Follow-ups (out of scope)
+- Unchanged from attempt 1: a tree placed at `y < 2` draws above the room. This is a display issue, not a security one; a validator rule could be a later ticket.
+- I did not run `pnpm test:db`, `schema:check` or `migrate:smoke` myself. The impl-log reports them as passing for attempt 2 (`/home/user/simap/work/tickets/SIM-250/impl-log.md:64-70`).

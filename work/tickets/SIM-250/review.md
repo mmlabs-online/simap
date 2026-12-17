@@ -108,3 +108,65 @@ desks).
 ### Follow-ups (out of scope)
 - `/dev/roommap` throws "useApiFetch needs an ApiFetchProvider" at baseline (impl-log); fix the demo page separately.
 - A validator rule, or a decision, for a 2 × 4-tile-tall item placed at y < 2 (it overhangs above the room).
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+Reviewed HEAD 938f9884 on `claude/practical-archimedes-h49oet` (session-mandated branch). It contains merge 8be5677d (the
+rework on top of origin/main d4c26c8e: #540, #541, #542) and merge 938f9884 (#543 SIM-248). `origin/main` (38f89aaa)
+is an ancestor of HEAD. The SIM-248 merge touches no atlas or migration file.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: "All matched files use the correct format" (2698 files), exit 0.
+- `pnpm typecheck && pnpm check:layers`: exit 0; "check-layers: 2570 files, no violations".
+- `pnpm test`: Test Files 1013 passed | 1 skipped; Tests 10850 passed | 7 skipped. impl-log reports 10843. The 7 extra
+  tests come from SIM-248, which was merged after the implementer's run.
+- `pnpm build`: exit 0.
+- `pnpm test:db` / `pnpm schema:check` / `pnpm migrate:smoke`: not re-run by me. Auto mode blocked my local Postgres
+  setup. I rely on impl-log Attempt 2 (local PG 16: migrate applied 20261217200000 then 20261217200100 with no
+  duplicate-version error; "schema check ok"; "migrate smoke ok"; test:db 95 files / 1595 tests passed) and on CI.
+  **CI test:db must be green on the PR before merge.** The SQL is byte-identical to attempt 1 (`git diff` of
+  65cd0c2e:…200000_map_items_xmas.sql against HEAD:…200100_map_items_xmas.sql is empty), so only the version changed.
+
+### Attempt 1 blockers
+- Issue 1 (migration version clash): **fixed**. `db/migrations/20261217200100_map_items_xmas.sql` comes after main's
+  newest version, `20261217200000_lottery_interval_contract.sql`. No version in `db/migrations` is duplicated (I
+  checked with `uniq -d` over the version prefixes). References are updated in `src/server/map-items/sql-sync.test.ts:37`,
+  `src/server/map-items/map-items.db.test.ts:374` and `db/migrations/README.md:507`. The README entry follows the
+  SIM-247.1 entry. No code still names the old SIM-250 version.
+- Issue 2 (stale atlas): **fixed**. I verified this with a one-off script. It loaded `frameDigest` from `pack.mjs` and
+  compared it with `scripts/sprites/fixtures/atlas-before-sim-250.json`:
+  - origin/main atlas (version 47ac0335c947): 568 frames, fixture 568, 0 missing, 0 mismatched.
+  - HEAD atlas (version 65fb9dbca8d7): 572 frames, 0 missing, 0 mismatched; the only extras are the four
+    `decor.xmas.*` keys.
+  So BUG-043's re-cut hair frames are kept, and every frame on main is pixel-identical. In
+  `src/ui/announcements/officeScene.ts`, `OFFICE_ATLAS_VERSION` equals the new `meta.version`, and the `SCENE_PROPS`
+  x/y change only with values. `officeScene.test.ts` and all the "pre-X" atlas tests are green in `pnpm test`.
+
+### Acceptance criteria
+Unchanged from attempt 1 apart from the migration version. All criteria are met. The DB-level evidence (new org, backfill,
+R6 + audit, fixed size, layout save) comes from impl-log + CI as stated above. Ming verification after merge (for the
+PR body): run the name-clash pre-check query from the migration header on production before deploy. Then look at the
+four items in a real org room.
+
+### Regressions
+- None found. The merges brought in main's files unchanged. The ticket diff against origin/main is the attempt 1 file
+  set; the only additions are the renamed migration and the regenerated fixture/atlas.
+
+### Rules (CLAUDE.md)
+- R2: forward-only, expand-only, unique newer version; the applied-migration rule holds (the file was never on main).
+- R6, R1, R3, R7: as in attempt 1, no violations.
+- R4: the out-of-plan items are the same as in attempt 1 (`officeScene.ts` values and the `schema-check.mjs` exclusion),
+  and both are still justified.
+- UI PR rule: the PR body links `screenshots/room-xmas-decor.png` with `?raw=true` and says why screenshots (c) and (d)
+  are missing (they need sign-in and a database).
+
+### Blockers from review agents
+- security-review.md (attempt 1): no blockers; the SQL is unchanged.
+
+### Nits (do not block)
+- Same as attempt 1: there is no direct draw-order sort assertion, screenshot (b) is missing, and some Markdown lines in
+  the docs are too long.
+
+### Follow-ups (out of scope)
+- Same as attempt 1 (`/dev/roommap` provider crash; a validator rule or decision for tall items at y < 2).
