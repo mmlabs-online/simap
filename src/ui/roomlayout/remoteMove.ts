@@ -13,7 +13,7 @@ import {
   skipRemote,
   type RemoteTarget,
 } from "@/lib/sprites/remote";
-import type { Intent } from "@/lib/sprites/walk";
+import type { Intent, Who } from "@/lib/sprites/walk";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { whoOf } from "./ownMove";
 
@@ -57,7 +57,7 @@ const sameMap = (a: Motions, b: Motions) =>
 export function createRemoteMoves(o: { now: () => number }) {
   let motions: Motions = NONE;
   let s: RemoteSync | null = null;
-  // Seats seen present with the positions read: only their new targets walk; any other target is placed (reload).
+  // Members seen present with the positions read: only their new targets walk; any other target is placed (reload).
   let known: ReadonlySet<string> = new Set();
   const subs = new Set<() => void>();
   const set = (next: Motions) => {
@@ -95,18 +95,17 @@ export function createRemoteMoves(o: { now: () => number }) {
       let prev = motions;
       if (i.reduced && prevSync && !prevSync.reduced) prev = skipRemote(prev);
       prev = revalidateRemote(prev, i.grid);
-      const present = new Set(
-        Object.entries(i.presence ?? {})
-          .filter(([, p]) => p === "present")
-          .map(([id]) => id),
-      );
-      const who = (id: string) => whoOf(i.views[id]);
+      const roster = new Map<string, { seatId: string; who: Who }>();
+      for (const [seatId, p] of Object.entries(i.presence ?? {})) {
+        const who = p === "present" ? whoOf(i.views[seatId]) : null;
+        if (who) roster.set(who.seed, { seatId, who });
+      }
       const seen = known;
-      if (i.targets) known = new Set([...present].filter((id) => who(id) !== null));
+      if (i.targets) known = new Set(roster.keys());
       set(
         reconcile(
           prev,
-          { targets: i.targets ?? {}, present, who, known: seen },
+          { targets: i.targets ?? {}, roster, known: seen },
           {
             grid: i.grid,
             now: o.now(),

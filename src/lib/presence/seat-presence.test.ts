@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeatView } from "@/lib/sprites/layout";
-import { seatPresenceMap } from "./seat-presence";
+import { seatKeyed, seatPresenceMap } from "./seat-presence";
 import type { SeatedMember } from "./types";
 
 const view = (p: Partial<SeatView> = {}): SeatView => ({
@@ -42,5 +42,18 @@ describe("seatPresenceMap", () => {
       b: view({ state: "cannot", avatarSeed: "m2" }),
     };
     expect(seatPresenceMap(views, [member("m2", "b")])).toEqual({ a: "away", b: "present" });
+  });
+});
+
+describe("seatKeyed", () => {
+  it("maps member values to their seat; seatless members and seats outside the layout are skipped", () => {
+    const byMember = { m1: "x", m2: "y", m3: "z", m4: "w" };
+    const members = [
+      { memberId: "m1", seatId: "s1" },
+      { memberId: "m2", seatId: null },
+      { memberId: "m3", seatId: "far" },
+    ];
+    expect(seatKeyed(byMember, members, new Set(["s1", "s2"]))).toEqual({ s1: "x" });
+    expect(seatKeyed({}, members, new Set(["s1"]))).toEqual({});
   });
 });

@@ -1,3 +1,4 @@
+import { seatKeyed } from "@/lib/presence/seat-presence";
 import type { SeatedMember } from "@/lib/presence/types";
 import type { ChatMessageDto } from "./types";
 
@@ -54,6 +55,19 @@ export function nextExpiry(bubbles: Bubbles): number | null {
   return times.length === 0 ? null : Math.min(...times);
 }
 
+/** Member id to bubble, for the members in `drawn` (the ones present on the map) with a live bubble. */
+export function bubbleMembers(
+  bubbles: Bubbles,
+  drawn: ReadonlySet<string>,
+  now: number,
+): Record<string, SeatBubble> {
+  const out: Record<string, SeatBubble> = {};
+  for (const [memberId, b] of Object.entries(bubbles)) {
+    if (b.expiresAt > now && drawn.has(memberId)) out[memberId] = { text: b.text, image: b.image };
+  }
+  return out;
+}
+
 /** Seat id to bubble, for members present on the map at a seat of this room, with a live bubble. */
 export function bubbleSeats(
   bubbles: Bubbles,
@@ -61,11 +75,6 @@ export function bubbleSeats(
   seatIds: ReadonlySet<string>,
   now: number,
 ): Record<string, SeatBubble> {
-  const out: Record<string, SeatBubble> = {};
-  for (const m of members) {
-    const b = bubbles[m.memberId];
-    if (b && b.expiresAt > now && seatIds.has(m.seatId))
-      out[m.seatId] = { text: b.text, image: b.image };
-  }
-  return out;
+  const drawn = new Set(members.map((m) => m.memberId));
+  return seatKeyed(bubbleMembers(bubbles, drawn, now), members, seatIds);
 }

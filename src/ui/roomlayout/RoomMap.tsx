@@ -154,7 +154,7 @@ export type PresenceMapProps = {
   /** Focus this seat's button and scroll it into view when `n` changes. `flash` (PRE-12) eases the scroll and marks the seat briefly. */
   focusSeat: { code: string; n: number; flash?: boolean } | null;
   /**
-   * Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. Absent
+   * Other members' characters by member id (GAME-032): drawn walking and standing or sitting away from their seat. Absent
    * until the positions are read; a character first seen away from its seat is placed there with no walk (reload).
    */
   positions?: Readonly<Record<string, RemoteTarget>>;

@@ -1,3 +1,4 @@
+import { seatKeyed } from "@/lib/presence/seat-presence";
 import type { SeatedMember } from "@/lib/presence/types";
 
 /** PRE-11: the fixed palette, in display order. The strings are the wire ids. */
@@ -55,6 +56,21 @@ export function nextEmoteExpiry(live: LiveEmotes): number | null {
 /** The emote drawn at a seat; `seq` makes a repeated identical emote pop again; `startedAt` (Date clock) is when it began. */
 export type SeatEmote = { emote: Emote; seq: number; startedAt: number };
 
+/** Member id to live emote, for the members in `drawn` (the ones present on the map). */
+export function emoteMembers(
+  live: LiveEmotes,
+  drawn: ReadonlySet<string>,
+  now: number,
+): Record<string, SeatEmote> {
+  const out: Record<string, SeatEmote> = {};
+  for (const [memberId, e] of Object.entries(live)) {
+    if (e.expiresAt > now && drawn.has(memberId)) {
+      out[memberId] = { emote: e.emote, seq: e.seq, startedAt: e.expiresAt - EMOTE_MS };
+    }
+  }
+  return out;
+}
+
 /** Seat id to live emote, for members present on the map at a seat of this room. */
 export function emoteSeats(
   live: LiveEmotes,
@@ -62,12 +78,6 @@ export function emoteSeats(
   seatIds: ReadonlySet<string>,
   now: number,
 ): Record<string, SeatEmote> {
-  const out: Record<string, SeatEmote> = {};
-  for (const m of members) {
-    const e = live[m.memberId];
-    if (e && e.expiresAt > now && seatIds.has(m.seatId)) {
-      out[m.seatId] = { emote: e.emote, seq: e.seq, startedAt: e.expiresAt - EMOTE_MS };
-    }
-  }
-  return out;
+  const drawn = new Set(members.map((m) => m.memberId));
+  return seatKeyed(emoteMembers(live, drawn, now), members, seatIds);
 }

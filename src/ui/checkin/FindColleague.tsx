@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { ApiFetch } from "@/lib/api/fetch";
 import type { MentionableMember } from "@/lib/chat/types";
 import { pickerKey } from "@/lib/room-switcher";
-import type { FindRow, FindTarget } from "@/lib/find-colleague";
+import type { FindRow, FindTarget, FoundLobby } from "@/lib/find-colleague";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { findColleagueCopy as copy } from "../copy/find-colleague";
 import { PixelHead } from "./PixelHead";
@@ -13,7 +13,7 @@ import { useFindColleague, type FindStatus } from "./useFindColleague";
 
 type Row = FindRow<MentionableMember>;
 
-/** The open list: one option per seat, the "No seat" row is shown but cannot be picked. */
+/** The open list: one option per seat or lobby, the "No seat" row is shown but cannot be picked. */
 export function FindList({
   listId,
   rows,
@@ -64,16 +64,20 @@ export function FindList({
             id={`${listId}-${i}`}
             role="option"
             aria-selected={i === active}
-            aria-disabled={r.seat ? undefined : true}
+            aria-disabled={r.seat || r.lobby ? undefined : true}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onPick(r)}
-            className={`flex min-h-control items-center gap-2 px-3 py-1 text-label text-text-primary${r.seat ? " cursor-pointer" : ""}${i === active ? " bg-canvas" : ""}`}
+            className={`flex min-h-control items-center gap-2 px-3 py-1 text-label text-text-primary${r.seat || r.lobby ? " cursor-pointer" : ""}${i === active ? " bg-canvas" : ""}`}
           >
             <PixelHead atlas={atlas} character={r.member.character} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{r.member.displayName}</span>
               <span className="block truncate text-text-secondary">
-                {r.seat ? copy.seatOf(r.seat.roomCode, r.seat.code) : copy.noSeat}
+                {r.lobby
+                  ? copy.lobbyOf(r.lobby.name)
+                  : r.seat
+                    ? copy.seatOf(r.seat.roomCode, r.seat.code)
+                    : copy.noSeat}
               </span>
             </span>
             <span className="shrink-0 rounded border border-border px-2 text-text-secondary">
@@ -111,10 +115,14 @@ export function FindColleagueView({
   const showList = open && status !== "idle";
 
   const pick = (row: Row) => {
-    if (!row.seat) return;
+    if (!row.seat && !row.lobby) return;
     setOpen(false);
     setActive(-1);
-    onFind({ roomCode: row.seat.roomCode, seatCode: row.seat.code });
+    onFind(
+      row.lobby
+        ? { kind: "lobby", roomCode: row.lobby.roomCode, name: row.lobby.name }
+        : { kind: "seat", roomCode: row.seat!.roomCode, seatCode: row.seat!.code },
+    );
   };
 
   return (
@@ -175,18 +183,21 @@ export function FindColleagueView({
 export function FindColleague({
   apiFetch,
   presenceApi,
+  lobbies,
   atlas,
   onFind,
   announcement,
 }: {
   apiFetch: ApiFetch;
   presenceApi: PresenceApi;
+  /** The open lobby rooms: their presence is read to find members checked in to one. */
+  lobbies: readonly FoundLobby[];
   atlas: Atlas | null;
   onFind: (target: FindTarget) => void;
   announcement: string;
 }) {
   const [query, setQuery] = useState("");
-  const { rows, status } = useFindColleague(apiFetch, presenceApi, query);
+  const { rows, status } = useFindColleague(apiFetch, presenceApi, query, lobbies);
   return (
     <FindColleagueView
       query={query}
