@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, architecture |
@@ -46,6 +46,6 @@ docs/spec-v1.md PRE-16 *Data*, PRE-03, PRE-05; D216; architect consult 2026-12-1
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-17, batch 2026-12-17-5). Ming: "Approve with defaults": no per-member `roomId` on `RoomPresenceMember`; audit `meta.seat` kept as null for lobby rows; seatless members have no own seat in positions and kiosk reach without a stored position is 422 `too_far` (spawn fallback in SIM-228).
 
 ## Handoff
