@@ -54,5 +54,5 @@ Spec GAM-02 *Migration*; OQ-322. Decision D222. R2.
 ### 2026-12-17 — claude — DONE
 - Agent calls: 3 (implementer×1 55k; reviewer×1; security-ai-generated-code-auditor×1 42k)
 - Done: step 1 implemented (6cddde72); review PASS attempt 1 (review.md); security review no blocking issues (security-review.md). Checks green incl. `pnpm build`, test:db lottery+points (411), schema:check.
-- In progress / next: PR; Ming runs the NULL-minutes count before deploy, deploys, says "step 1 live"; then create SIM-247.1 from plan `## Split proposal`.
+- In progress / next: PR https://github.com/mmlabs-online/simap/pull/539; Ming runs the NULL-minutes count before deploy, deploys, says "step 1 live"; then create SIM-247.1 from plan `## Split proposal`.
 - Gotchas: a row with NULL minutes and hours ≠ 4 would read 240 — the pre-deploy count query catches it.
