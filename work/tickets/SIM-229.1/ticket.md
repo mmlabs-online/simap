@@ -1,8 +1,8 @@
-# SIM-229.1: Lobby on the map: characters keyed by member, door spawn
+# SIM-229.1: Lobby on the map: characters keyed by member, Online and find a colleague
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
@@ -30,10 +30,10 @@ docs/spec-v1.md PRE-16 *On the map*; PRE-06, PRE-07, PRE-09, PRE-11; D216; OQ-28
 - Cards, switcher, editor and dashboard (SIM-229.2).
 
 ## Acceptance criteria
-- [ ] Seated rooms render exactly as before (placement golden snapshot unchanged or updated with a reviewed reason).
-- [ ] Two lobby members with no position are drawn on different spawn tiles, matching the server's pick.
-- [ ] Emotes, bubbles and own-entry follow the member through a move between rooms.
-- [ ] The Online tab and find a colleague show "Lobby" for a seatless member.
+Part A after the split (Ming, 2026-12-17); door spawn, walk-in/out, lobby controls and the end-to-end room-move AC moved to SIM-229.3.
+- [ ] Seated rooms render exactly as before (placement golden snapshot unchanged).
+- [ ] Remote motions, server positions, emotes, chat bubbles and own-entry are keyed by member id and follow the member across a seat change, a room move or a missing seat (lib level).
+- [ ] The Online tab and find a colleague show "Lobby" for a seatless member; a find-a-colleague pick switches to the lobby and announces it.
 
 ## Technical notes
 - Largest client change of the feature (architect consult). Copy in `src/ui/copy/`.
@@ -44,6 +44,7 @@ docs/spec-v1.md PRE-16 *On the map*; PRE-06, PRE-07, PRE-09, PRE-11; D216; OQ-28
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-17, batch 2026-12-17-8): Q1 split — this ticket is Part A, Part B → SIM-229.3; Q2 AC2 reworded (spawnTile parity, collision accepted) — moved to SIM-229.3; Q3 lobby look field — SIM-229.3; Q4 no pets in a lobby — follow-up; Q5 find a colleague lobby rows pickable (switch + announce).
+- Merge approved (2026-12-17, batch 2026-12-17-8).
 
 ## Handoff
