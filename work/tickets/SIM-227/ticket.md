@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T07:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/515 |
 
 ## Goal
 Make every presence query take the room from `presence.room_id` and accept a null seat, so lobby rows are never silently dropped by a join through `seats`.
@@ -49,3 +49,9 @@ docs/spec-v1.md PRE-16 *Data*, PRE-03, PRE-05; D216; architect consult 2026-12-1
 - Plan approved (2026-12-17, batch 2026-12-17-5). Ming: "Approve with defaults": no per-member `roomId` on `RoomPresenceMember`; audit `meta.seat` kept as null for lobby rows; seatless members have no own seat in positions and kiosk reach without a stored position is 422 `too_far` (spawn fallback in SIM-228).
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 7, tokens ≈ 507k total (database-optimizer×1 36k, software-architect×1 54k, planner×1 143k, implementer×1 105k, reviewer×1 72k, security-ai-generated-code-auditor×1 52k; subagent totals as reported)
+- Done: presence reads the room from `presence.room_id`; new active rule and `samePresence` stamp; nullable seat DTOs narrowed on the client; 11 lobby DB cases. Reviewer PASS, security no 🔴/🟠. PR #515 (tier medium).
+- In progress / next: Ming merges PR #515; then SIM-228.
+- Gotchas: local Postgres needs a temporary login role; plan tier script flags the referenced SIM-226 migration path (not edited).
