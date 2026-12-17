@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T15:15:45Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/538 |
 
 ## Goal
 Players understand the new rule at a glance: any order wins, two digits win a small prize, and their tickets and results show which they won.
@@ -53,3 +53,9 @@ Spec GAM-04, GAM-05, GAM-06 (D219), NTF-01, PTS-05, PTS-13, PTS-14; OQ-298, OQ-3
 - Done: consults, plan.md READY for SIM-238.1 (UI + read-side lib); split proposal for SIM-238.2 (cookie history label + PTS-14 celebration, needs a per-row server field).
 - In progress / next: Ming approves the split; then create SIM-238.2 and implement this plan.
 - Gotchas: M-244 — SIM-236 ships with this UI; deploy main only after SIM-238 (238.1) merges.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 9 (frontend-developer×1 opus 103k; ux-architect×1 opus 38k; planner×2 opus 144k+83k; implementer×2 opus 206k+61k; reviewer×2 opus 118k+64k; security-ai-generated-code-auditor×2 opus 61k+39k)
+- Done: whole ticket in one PR (Ming declined the split): Buy sheet, panel, card, results, badges, kiosk bubble, notification DTO + text, own-history prize parts (server), celebration, Cookie rules, dev pages and 13 screenshots. Attempt 1 REWORK (conflict with solo #537), attempt 2 PASS after merging main and consolidating duplicates. Security: no blockers. PR https://github.com/mmlabs-online/simap/pull/538.
+- In progress / next: Ming merges #538, then deploys (M-244: SIM-236 ships with this UI).
+- Gotchas: GitHub returned 500 on PR creation several times; it succeeded after a minute.
