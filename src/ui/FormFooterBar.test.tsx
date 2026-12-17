@@ -34,6 +34,17 @@ describe("FormFooterBar", () => {
     ])
       expect(h).toContain(c);
   });
+  it("status stays on one line on a phone: text truncates, detail hidden below sm", () => {
+    const h = renderToStaticMarkup(
+      <FormFooterBar
+        {...props}
+        status={{ tone: "saved", text: "All changes saved", detail: "Saved to your account" }}
+        sticky
+      />,
+    );
+    expect(h).toContain('class="truncate"');
+    expect(h).toMatch(/class="hidden[^"]*sm:inline"[^>]*>Saved to your account/);
+  });
   it("Save label is rendered in full while idle and busy", () => {
     expect(render({ sticky: true })).toContain("Save changes");
     expect(render({ sticky: true, busy: true })).toContain("Saving");

@@ -108,7 +108,7 @@ export function LookOptionCard({
   if (!o || o.price === undefined) return label(`${CARD} ${SELECTED} ${FOCUS}`);
   return (
     <div
-      className={`relative flex w-32 flex-col gap-1 rounded-md border border-border bg-surface p-1 ${SELECTED}`}
+      className={`relative flex w-full flex-col gap-1 rounded-md border border-border bg-surface p-1 ${SELECTED}`}
     >
       {label(`${CARD} border-0 p-1 ${FOCUS}`)}
       <p className="px-1 text-caption text-text-secondary">{shop.keepHint}</p>

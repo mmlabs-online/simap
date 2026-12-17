@@ -43,13 +43,17 @@ export function FormFooterBar({
       <p
         role={isError ? "alert" : "status"}
         className={[
-          "flex items-center gap-2 text-label font-semibold",
+          "flex min-w-0 items-center gap-2 text-label font-semibold",
           isError ? "text-danger" : "text-text-primary",
         ].join(" ")}
       >
-        {status.tone === "saved" && <Icon name="check" size={18} className="text-success" />}
-        <span>{status.text}</span>
-        {status.detail && <span className="font-normal text-text-secondary">{status.detail}</span>}
+        {status.tone === "saved" && (
+          <Icon name="check" size={18} className="shrink-0 text-success" />
+        )}
+        <span className="truncate">{status.text}</span>
+        {status.detail && (
+          <span className="hidden font-normal text-text-secondary sm:inline">{status.detail}</span>
+        )}
       </p>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="tonal" disabled={!canCancel || busy} onClick={onCancel}>

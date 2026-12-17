@@ -46,36 +46,37 @@ export function LookStage({
     />
   );
   return (
-    <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card tight:static">
-      <div
-        className="relative flex flex-col gap-3 p-3"
-        style={{
-          backgroundImage: "radial-gradient(circle, var(--color-divider) 1px, transparent 1px)",
-          backgroundSize: "12px 12px",
-        }}
-      >
-        <span className="text-caption font-semibold uppercase tracking-wide text-text-secondary">
-          {copy.stageLabel}
-        </span>
-        {atlasFailed ? (
-          <p className="text-caption text-text-secondary">{copy.previewUnavailable}</p>
-        ) : (
-          <>
-            <div
-              className="flex items-end justify-between gap-3"
-              aria-busy={atlas ? undefined : true}
-            >
-              <div className="flex flex-1 justify-center sm:hidden">{preview(2)}</div>
-              <div className="hidden flex-1 justify-center sm:flex">{preview(4)}</div>
-              <div className="hidden flex-col items-center gap-2 sm:flex">{preview(1)}</div>
+    <>
+      <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card tight:static">
+        <div
+          className="relative flex flex-col gap-1 p-2"
+          style={{
+            backgroundImage: "radial-gradient(circle, var(--color-divider) 1px, transparent 1px)",
+            backgroundSize: "12px 12px",
+          }}
+        >
+          <span className="text-caption font-semibold uppercase tracking-wide text-text-secondary">
+            {copy.stageLabel}
+          </span>
+          {atlasFailed ? (
+            <p className="text-caption text-text-secondary">{copy.previewUnavailable}</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3" aria-busy={atlas ? undefined : true}>
+              <div className="flex shrink-0 justify-center sm:hidden">{preview(2)}</div>
+              <div className="hidden shrink-0 justify-center sm:flex">{preview(4)}</div>
+              <div className="min-w-0 flex-1">
+                <PoseControls pose={pose} onChange={onPoseChange} />
+              </div>
             </div>
-            <PoseControls pose={pose} onChange={onPoseChange} />
-          </>
-        )}
+          )}
+        </div>
       </div>
-      <p className="hidden border-t border-divider px-3 py-2 text-center sm:block text-caption text-text-secondary">
-        {copy.mapsCaption}
-      </p>
-    </div>
+      {!atlasFailed && (
+        <div className="hidden items-center gap-3 sm:flex">
+          {preview(1)}
+          <p className="text-caption text-text-secondary">{copy.mapsCaption}</p>
+        </div>
+      )}
+    </>
   );
 }

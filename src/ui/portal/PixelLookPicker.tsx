@@ -165,10 +165,14 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
         {optional && card(null)}
         {owned.length > 0 && (
           <>
-            <p id={ownedId} className="w-full text-caption font-medium text-text-secondary">
+            <p id={ownedId} className="col-span-full text-caption font-medium text-text-secondary">
               {shop.owned}
             </p>
-            <div role="group" aria-labelledby={ownedId} className="flex w-full flex-wrap gap-1">
+            <div
+              role="group"
+              aria-labelledby={ownedId}
+              className="col-span-full grid grid-cards gap-1"
+            >
               {owned.map(card)}
             </div>
           </>
@@ -184,9 +188,15 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
   };
 
   const group = (key: PixelLookKey, body: ReactNode) => (
-    <fieldset key={key} className={`flex flex-col gap-1${key === "pet" ? " @lg:col-span-2" : ""}`}>
+    <fieldset key={key} className="flex scroll-mt-look-stage flex-col gap-1">
       <legend className="text-label text-text-primary">{copy.layers[key]}</legend>
-      <div className={key === "style" ? "grid grid-cols-3 gap-1" : "flex flex-wrap gap-1"}>
+      <div
+        className={
+          (CARD_GROUPS as readonly string[]).includes(key)
+            ? "grid grid-cards gap-1"
+            : "flex flex-wrap gap-1"
+        }
+      >
         {body}
       </div>
     </fieldset>
@@ -264,12 +274,14 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
               aria-busy={p.optionsStatus === "loading" ? true : undefined}
             >
               {p.groups && (
-                <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-                  {group("skin", swatches("skin", p.groups.skin))}
-                  {group("hair", swatches("hair", p.groups.hair))}
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+                    {group("skin", swatches("skin", p.groups.skin))}
+                    {group("hair", swatches("hair", p.groups.hair))}
+                    {group("shirt", swatches("shirt", p.groups.shirt))}
+                    {group("pants", swatches("pants", p.groups.pants))}
+                  </div>
                   {group("style", cards("style", p.groups.style))}
-                  {group("shirt", swatches("shirt", p.groups.shirt))}
-                  {group("pants", swatches("pants", p.groups.pants))}
                   {group("top", cards("top", p.groups.top))}
                   {group("headwear", cards("headwear", p.groups.headwear))}
                   {group("face", cards("face", p.groups.face))}

@@ -48,3 +48,18 @@ Commits (all on `claude/vibrant-babbage-isu35h`, not pushed): 194f2b1 tokens + d
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan or listed above.
 - Diff size: see `git diff --shortstat 194f2b1~1 HEAD` (+1417 / -481 over 60 files, new tests included).
+
+## Attempt 2 (REWORK: 2026-12-17 UI review)
+
+### Files touched
+- `src/ui/portal/LookStage.tsx` — sticky block is now the 4x figure (2x on phone) beside the Pose/Facing controls plus the stage label (compact, p-2); the 1x figure and the maps caption moved to a non-sticky row below (`hidden sm:flex`). `tight:static` kept.
+- `src/ui/portal/PoseControls.tsx` — controls stacked in two compact rows (legend inline, `px-2`), targets still `min-h-control`; wrap kept.
+- `src/ui/portal/PixelLookPicker.tsx` — colour groups (skin, hair, shirt, pants) in one 2-column grid first; card groups (style, top, headwear, face, pet) full width with `grid-cards`; Owned sub-group spans the row and uses the same grid; each fieldset has `scroll-mt-look-stage`.
+- `src/ui/portal/LookOptionCard.tsx` — the keep-hint wrapper `w-32` -> `w-full` so cards are equal width.
+- `src/app/globals.css` — `@utility grid-cards` (auto-fill, minmax 8rem) and `@utility scroll-mt-look-stage` (15rem); needed because check-tokens rejects arbitrary rem classes.
+- `src/ui/FormFooterBar.tsx` — status text truncates, the detail is `hidden sm:inline`, so the bar is one status line plus buttons on phone.
+- Tests: `LookStage.test.tsx`, `PixelLookPicker.test.tsx` (order, grids, scroll margin), `FormFooterBar.test.tsx`.
+
+### Checks
+- format:check ok; typecheck + check:layers exit 0; `pnpm test`: all passing after updating the legend-order test (final run of `src/ui`: 415 files, 3938 tests passed; full run before that fix had 1 failure, the legend order, now fixed); build exit 0.
+- Not done: manual browser measurement of the sticky height (the 15rem scroll margin is an estimate of the stage height).

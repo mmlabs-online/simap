@@ -60,6 +60,18 @@ describe("LookStage", () => {
     expect(html).toContain('aria-busy="true"');
   });
 
+  it("the 1x preview and the maps caption sit outside the sticky block", () => {
+    const html = render();
+    const outside = html.lastIndexOf('<div class="hidden items-center');
+    expect(outside).toBeGreaterThan(0);
+    const sticky = html.slice(0, outside);
+    const label1 = copy.previewLabel(copy.cell(copy.dirs.s, copy.poses.sit), 1);
+    expect(sticky).not.toContain(copy.mapsCaption);
+    expect(sticky).not.toContain(`aria-label="${label1}"`);
+    expect(html.slice(outside)).toContain(`aria-label="${label1}"`);
+    expect(html.slice(outside)).toContain(copy.mapsCaption);
+  });
+
   it("stage is sticky top-0 with an opaque background", () => {
     const root = /<div class="([^"]*)"/.exec(render())![1];
     for (const c of ["sticky", "top-0", "bg-tile", "z-10"]) expect(root).toContain(c);

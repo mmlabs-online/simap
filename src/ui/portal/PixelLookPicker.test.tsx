@@ -81,7 +81,18 @@ describe("PixelLookPicker", () => {
     const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)]
       .map((m) => m[1])
       .filter((l) => l !== copy.poseLegend && l !== copy.facingLegend);
-    expect(legends).toEqual(Object.values(copy.layers));
+    const order = [
+      "skin",
+      "hair",
+      "shirt",
+      "pants",
+      "style",
+      "top",
+      "headwear",
+      "face",
+      "pet",
+    ] as const;
+    expect(legends).toEqual(order.map((k) => copy.layers[k]));
     expect(html).toContain('aria-label="Skin 2"');
     expect(html).not.toMatch(/ of \d/);
     expect(count(fieldset(html, "skin"), /type="radio"/g)).toBe(3);
@@ -294,10 +305,21 @@ describe("PixelLookPicker shop", () => {
     expect(html).not.toContain("pixel-primary");
   });
 
-  it("options grid: grid-cols-1 and @lg:grid-cols-2 inside an @container; pet spans both", () => {
+  it("options: colour groups share a 2-column grid first; card groups are full-width equal-card grids", () => {
     const html = render();
     expect(html).toMatch(/class="@container"/);
-    expect(html).toContain("grid grid-cols-1 gap-3 @lg:grid-cols-2");
-    expect(html).toMatch(/<fieldset[^>]*@lg:col-span-2[^>]*>(?:(?!<\/fieldset>).)*pixel-look-pet/s);
+    const colours =
+      /<div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">(.*?)<\/fieldset><\/div>/s.exec(
+        html,
+      )![1];
+    for (const k of ["skin", "hair", "shirt", "pants"])
+      expect(colours).toContain(`pixel-look-${k}`);
+    for (const k of ["style", "top", "headwear", "face", "pet"]) {
+      expect(colours).not.toContain(`pixel-look-${k}`);
+      expect(html.indexOf(`pixel-look-${k}`)).toBeGreaterThan(html.indexOf("pixel-look-pants"));
+    }
+    expect(html).toContain("grid grid-cards gap-1");
+    expect(html).not.toContain("grid-cols-3");
+    expect(html).toContain("scroll-mt-look-stage");
   });
 });
