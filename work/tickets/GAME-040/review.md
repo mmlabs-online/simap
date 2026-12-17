@@ -62,3 +62,34 @@ None.
 ### Follow-ups (out of scope)
 - OQ-253 wording: say whether "free tile" excludes tiles covered by furniture art (see Issue 1). Do this whichever way Ming decides.
 - Busy fixture: member ids are `sub-<seatId>`, so the rest order follows seat ids (from impl-log).
+
+## Attempt 2
+
+Verdict: PASS
+
+Scope of change since attempt 1: `git diff 1e7cc636..HEAD --stat` shows only `work/tickets/GAME-040/review.md` and `work/tickets/GAME-040/ticket.md`. No product code changed, so the attempt 1 code review and the AC4 measurement still apply.
+
+### Checks (re-run)
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0 ("check-layers: 2478 files, no violations").
+- `pnpm test`: exit 0.
+- `pnpm build`: exit 0.
+
+### Decision on attempt 1 blocker
+Ming answered on 2026-12-17: "Giữ luật cũ". OQ-253 stays as written. Attempt 1 Issue 1 said it stops blocking in this case, so it is downgraded to accepted behaviour. AC2 is met on the literal rule: the depth tests pass, and the pet is not focusable, announced or clickable.
+
+### Accepted behaviour (known, not a defect for this ticket)
+- Pets at south-facing `desk.single` seats are fully hidden behind the desk art.
+- A lone zzz shows over that desk after 60 s.
+
+### Ming verification after merge (carried to the PR)
+- Visual pass of pets on the real check-in map and a room map, in light and dark themes (zzz glyph, pet shadow on the lightest and darkest floors, D138).
+- Reduced motion on a real device.
+
+### Follow-ups
+- Revise OQ-253 so "free tile" excludes tiles covered by desk art (see attempt 1 Issue 1 for the fix design).
+- Hide the zzz of a fully hidden pet.
+- Nit: `list.pets ?? []` in `src/ui/roomlayout/RoomMap.tsx:638` and `BusyRoomDemo.tsx` makes a new array per render when idle is off. Use a module-level empty constant.
+- Nit: `petFrameKey` alternates `z<i>` for a sleeping pet with missing frames (GAME-043 keys), which causes a harmless no-op repaint every 500 ms.
+- Busy fixture: member ids are `sub-<seatId>`, so the rest order follows seat ids.

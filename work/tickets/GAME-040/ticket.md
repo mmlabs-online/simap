@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -54,3 +54,4 @@ Spec VIS-08 *On the maps*; VIS-05 performance bar; D78; OQ-253 (rest tile), OQ-2
 - 2026-12-17 — claude — IN_PROGRESS; plan approved in the batch round (defaults). Implementing on `claude/keen-ride-a9979z`, rebased on main (SIM-223 merged).
 - 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 pets at south-facing desk seats hidden by desk art; floating zzz). Checks green; AC4 measured (no regression). Waiting on Ming: read OQ-253 "not a desk" as "not covered by desk art"?
 - 2026-12-17 — claude — Ming kept OQ-253 as written; no code change. Re-review requested on that basis.
+- 2026-12-17 — claude — REVIEW attempt 2: PASS (checks green; accepted behaviour per Ming). DONE; PR opened. Tier medium. Agent calls: consult 2, planner 1, implementer 1, reviewer 2. Follow-ups: revise OQ-253 for desk-covered tiles; hide zzz of a fully hidden pet; `list.pets ?? []` new array per render (RoomMap.tsx:638, BusyRoomDemo.tsx); sleeping pet with missing frames repaints every 500 ms.
