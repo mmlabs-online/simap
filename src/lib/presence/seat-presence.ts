@@ -20,3 +20,20 @@ export function seatPresenceMap(
   }
   return out;
 }
+
+/**
+ * The one member-to-seat boundary of the static layer: member-keyed values (emotes, bubbles) keyed by the seat their
+ * member is at. Seatless members and seats outside the layout (`seatIds`) are skipped.
+ */
+export function seatKeyed<T>(
+  byMember: Readonly<Record<string, T>>,
+  members: readonly { memberId: string; seatId: string | null }[],
+  seatIds: ReadonlySet<string>,
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const m of members) {
+    const v = byMember[m.memberId];
+    if (v !== undefined && m.seatId !== null && seatIds.has(m.seatId)) out[m.seatId] = v;
+  }
+  return out;
+}

@@ -35,7 +35,7 @@ function setup() {
   store.subscribe(() => (emits += 1));
   const input = (o: Partial<RemoteSync> = {}): RemoteSync => ({
     roomId: "r1",
-    targets: { a: { x: 6, y: 2, sit: false } },
+    targets: { ma: { x: 6, y: 2, sit: false } },
     presence: { a: "present" },
     views: { a: view("ma"), b: view("mb") },
     grid,
@@ -54,21 +54,31 @@ describe("createRemoteMoves", () => {
     const s = setup();
     s.seated();
     s.store.sync(s.input());
-    const m = s.store.get().get("a")!;
+    const m = s.store.get().get("ma")!;
     expect(m.walk).not.toBeNull();
     expect(s.emits()).toBe(1);
     s.store.sync(s.input({ busy: 1 }));
     expect(s.emits()).toBe(1);
     s.store.settle();
-    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    expect(s.store.get().get("ma")!.walk).not.toBeNull();
     s.at(m.walk!.t0 + m.walk!.duration);
     s.store.settle();
-    expect(s.store.get().get("a")!.walk).toBeNull();
-    expect(s.store.get().get("a")!.rest.kind).toBe("stand");
-    s.store.sync(s.input({ targets: { a: { x: 3, y: 2, sit: false } } }));
-    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    expect(s.store.get().get("ma")!.walk).toBeNull();
+    expect(s.store.get().get("ma")!.rest.kind).toBe("stand");
+    s.store.sync(s.input({ targets: { ma: { x: 3, y: 2, sit: false } } }));
+    expect(s.store.get().get("ma")!.walk).not.toBeNull();
     s.store.skip();
-    expect(s.store.get().get("a")!.walk).toBeNull();
+    expect(s.store.get().get("ma")!.walk).toBeNull();
+  });
+
+  it("motions are keyed by member id; a re-read with the same positions keeps them", () => {
+    const s = setup();
+    s.seated();
+    s.store.sync(s.input());
+    const m = s.store.get().get("ma")!;
+    expect([...s.store.get().keys()]).toEqual(["ma"]);
+    s.store.sync(s.input({ views: { a: view("ma"), b: view("mb") } }));
+    expect(s.store.get().get("ma")).toBe(m);
   });
 
   it("presence without the seat drops its motion in the same sync", () => {
@@ -82,9 +92,9 @@ describe("createRemoteMoves", () => {
     const s = setup();
     s.seated();
     s.store.sync(s.input());
-    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    expect(s.store.get().get("ma")!.walk).not.toBeNull();
     s.store.sync(s.input({ reduced: true }));
-    const m = s.store.get().get("a")!;
+    const m = s.store.get().get("ma")!;
     expect(m.walk).toBeNull();
     expect(m.rest.kind).toBe("stand");
     const blocked = walkGrid(
@@ -112,22 +122,22 @@ describe("createRemoteMoves", () => {
     const s = setup();
     s.seated();
     s.store.sync(s.input());
-    const w = s.store.get().get("a")!.walk!;
+    const w = s.store.get().get("ma")!.walk!;
     s.at(w.t0 + w.duration + 10);
     s.store.settle();
-    expect(s.store.get().get("a")!.walk).toBeNull();
+    expect(s.store.get().get("ma")!.walk).toBeNull();
     s.store.presence([{ kind: "out", seat: "a", who: { seed: "ma", look: null } }], {
       grid,
       reduced: false,
       transition: false,
       busy: 0,
     });
-    const out = s.store.get().get("a")!;
+    const out = s.store.get().get("ma")!;
     expect(out.walk!.mode).toBe("out");
     expect(out.walk!.path[0]).toEqual({ x: 6, y: 2 });
     // The position and the presence answer follow: no target, member gone.
     s.store.sync(s.input({ targets: {}, presence: { a: "empty" } as never }));
-    expect(s.store.get().get("a")).toBe(out);
+    expect(s.store.get().get("ma")).toBe(out);
   });
 
   it("a target first seen on load is placed with no walk; positions not read yet mark no seat as seen", () => {
@@ -136,22 +146,22 @@ describe("createRemoteMoves", () => {
     s.store.sync(s.input({ targets: null }));
     expect(s.store.get().size).toBe(0);
     s.store.sync(s.input());
-    const m = s.store.get().get("a")!;
+    const m = s.store.get().get("ma")!;
     expect(m.walk).toBeNull();
     expect(m.rest).toMatchObject({ kind: "stand", tile: { x: 6, y: 2 } });
     // A later move of the same member walks.
-    s.store.sync(s.input({ targets: { a: { x: 3, y: 2, sit: false } } }));
-    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    s.store.sync(s.input({ targets: { ma: { x: 3, y: 2, sit: false } } }));
+    expect(s.store.get().get("ma")!.walk).not.toBeNull();
   });
 
   it("a member seen at the seat who stands up walks; a room change forgets the seen seats", () => {
     const s = setup();
     s.seated();
     s.store.sync(s.input());
-    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    expect(s.store.get().get("ma")!.walk).not.toBeNull();
     s.store.sync(s.input({ roomId: "r2", targets: null }));
     s.store.sync(s.input({ roomId: "r2" }));
-    expect(s.store.get().get("a")!.walk).toBeNull();
+    expect(s.store.get().get("ma")!.walk).toBeNull();
   });
 });
 
@@ -166,7 +176,7 @@ describe("remote pets (GAME-041)", () => {
     const views = { a: { ...view("ma"), pet }, b: view("mb") };
     s.store.sync(s.input({ targets: {}, views, petRests }));
     s.store.sync(s.input({ views, petRests }));
-    const w = s.store.get().get("a")!.walk!;
+    const w = s.store.get().get("ma")!.walk!;
     expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
     expect(w.petTo).toEqual({ x: 5, y: 2, dx: 0 });
   });
@@ -191,13 +201,13 @@ describe("remote pets (GAME-041)", () => {
     s.store.sync(s.input({ targets: {}, views, grid: sofaGrid, getPetOwners: owners }));
     s.store.sync(
       s.input({
-        targets: { a: { x: 6, y: 3, sit: true } },
+        targets: { ma: { x: 6, y: 3, sit: true } },
         views,
         grid: sofaGrid,
         getPetOwners: owners,
       }),
     );
-    const w = s.store.get().get("a")!.walk!;
+    const w = s.store.get().get("ma")!.walk!;
     expect(w.petTo).toEqual({ x: 5, y: 3, dx: 0 });
   });
 });

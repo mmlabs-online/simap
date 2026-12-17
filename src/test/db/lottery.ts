@@ -22,6 +22,8 @@ export type LotterySettingsOpts = {
   startingJackpot?: number;
   showWinnerNames?: boolean;
   carried?: number;
+  /** SIM-236: sent only when set, so the column default (100) applies otherwise. */
+  twoDigitPrize?: number;
 };
 
 export async function lotterySettings(
@@ -31,12 +33,14 @@ export async function lotterySettings(
 ): Promise<void> {
   await db.query(
     `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
-       show_winner_names, carried_jackpot)
-     values ($1, $2, $3, $4, $5, $6, $7)
+       show_winner_names, carried_jackpot${o.twoDigitPrize !== undefined ? ", two_digit_prize" : ""})
+     values ($1, $2, $3, $4, $5, $6, $7${o.twoDigitPrize !== undefined ? ", $8" : ""})
      on conflict (org_id) do update set enabled = excluded.enabled,
        draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
        starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
-       carried_jackpot = excluded.carried_jackpot`,
+       carried_jackpot = excluded.carried_jackpot${
+         o.twoDigitPrize !== undefined ? ", two_digit_prize = excluded.two_digit_prize" : ""
+       }`,
     [
       orgId,
       o.enabled ?? true,
@@ -45,6 +49,7 @@ export async function lotterySettings(
       o.startingJackpot ?? 1000,
       o.showWinnerNames ?? true,
       o.carried ?? 0,
+      ...(o.twoDigitPrize !== undefined ? [o.twoDigitPrize] : []),
     ],
   );
 }
@@ -61,6 +66,8 @@ export type InsertDrawOpts = {
   ticketPrice?: number;
   /** SIM-235: sent only when set, so the column default (exact) applies otherwise. */
   matchRule?: "exact" | "any_order";
+  /** SIM-236: sent only when set (default 0). */
+  twoDigitPrize?: number;
 };
 
 export type InsertedDraw = { id: string; drawNo: number; number: number; saltHex: string };
@@ -81,10 +88,10 @@ export async function insertDraw(
     .digest();
   const { rows } = await db.query(
     `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
-       carry_in, commitment, number, salt${o.matchRule ? ", match_rule" : ""})
+       carry_in, commitment, number, salt${o.matchRule ? ", match_rule" : ""}${o.twoDigitPrize !== undefined ? ", two_digit_prize" : ""})
      values ($1, $2, clock_timestamp() + ($3::int - 7200000) * interval '1 millisecond',
        clock_timestamp() + $4::int * interval '1 millisecond',
-       clock_timestamp() + $3::int * interval '1 millisecond', $5, $6, $7, $8, $9, $10${o.matchRule ? ", $11" : ""})
+       clock_timestamp() + $3::int * interval '1 millisecond', $5, $6, $7, $8, $9, $10${o.matchRule ? ", $11" : ""}${o.twoDigitPrize !== undefined ? `, $${o.matchRule ? 12 : 11}` : ""})
      returning id`,
     [
       orgId,
@@ -98,6 +105,7 @@ export async function insertDraw(
       number,
       salt,
       ...(o.matchRule ? [o.matchRule] : []),
+      ...(o.twoDigitPrize !== undefined ? [o.twoDigitPrize] : []),
     ],
   );
   return { id: rows[0].id, drawNo, number, saltHex };

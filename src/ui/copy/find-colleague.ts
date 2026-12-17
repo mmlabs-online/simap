@@ -10,5 +10,7 @@ export const findColleagueCopy = {
   empty: "No colleague with that name",
   error: "Could not search. Try again.",
   seatOf: (room: string, seat: string) => `${room} · ${seat}`,
+  lobbyOf: (name: string) => `${name} (Lobby)`,
+  announceLobby: (name: string) => `Showing ${name} (Lobby)`,
   announce: (seat: string, room: string) => `Showing seat ${seat} in room ${room}`,
 } as const;

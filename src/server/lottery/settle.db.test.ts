@@ -1,6 +1,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { verifyDraw } from "@/lib/lottery/commit";
+import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
 import { isAlignedSlot } from "@/lib/lottery/schedule";
 import type { OrgScope } from "@/server/http/org-scope";
 import {
@@ -558,5 +559,259 @@ describe("R6 (db)", () => {
       c.release();
     }
     expect((await draws(B.orgId))[0]!.status).toBe("settled");
+  });
+});
+
+// SIM-236: any-order settlement. Ticket numbers on an `any_order` draw are stored sorted (OQ-303): 581 is 158.
+const buyAny = (orgId: string, m: string, drawId: string, n: number) =>
+  buyTicket(pool, orgId, m, drawId, canonicalNumber(n), 10, canonicalDigits(n));
+const anyDraw = (orgId: string, o: Parameters<typeof insertDraw>[2] = {}) =>
+  insertDraw(pool, orgId, { drawInMs: DUE, matchRule: "any_order", twoDigitPrize: 100, ...o });
+const ticketRows = async (orgId: string) =>
+  (
+    await pool.query(
+      "select number, status, digits_matched from lottery_tickets where org_id = $1 order by number",
+      [orgId],
+    )
+  ).rows as { number: number; status: string; digits_matched: number | null }[];
+const twoDigit = async (orgId: string, drawNo = 1) =>
+  (
+    await pool.query(
+      `select match_rule, two_digit_prize, two_digit_ticket_count as n, two_digit_total_paid::text as total
+       from lottery_draws where org_id = $1 and draw_no = $2`,
+      [orgId, drawNo],
+    )
+  ).rows[0] as { match_rule: string; two_digit_prize: number; n: number; total: string };
+
+describe("any-order settlement (db)", () => {
+  it("drawn 158: 581 won (3), 501 won_2 (2), 123 lost (1)", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b, c] = [await member(orgId), await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 158, seedAdded: 1000 });
+    await buyAny(orgId, a, d.id, 581);
+    await buyAny(orgId, b, d.id, 501);
+    await buyAny(orgId, c, d.id, 123);
+    await settleDue(pool, scope);
+    expect(await ticketRows(orgId)).toEqual([
+      { number: 15, status: "won_2", digits_matched: 2 },
+      { number: 123, status: "lost", digits_matched: 1 },
+      { number: 158, status: "won", digits_matched: 3 },
+    ]);
+    const [s] = await draws(orgId);
+    expect(s).toMatchObject({ winning_ticket_count: 1, prize_per_ticket: 1030 });
+    const rows = new Map((await prizes(orgId)).map((p) => [p.member_id, p.amount]));
+    expect(rows.size).toBe(2);
+    expect(rows.get(a)).toBe(1030);
+    expect(rows.get(b)).toBe(100);
+  });
+
+  it("drawn 115: 155 won_2 (2), 151 won (3), 999 lost (0)", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b, c] = [await member(orgId), await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 115 });
+    await buyAny(orgId, a, d.id, 155);
+    await buyAny(orgId, b, d.id, 151);
+    await buyAny(orgId, c, d.id, 999);
+    await settleDue(pool, scope);
+    expect(await ticketRows(orgId)).toEqual([
+      { number: 115, status: "won", digits_matched: 3 },
+      { number: 155, status: "won_2", digits_matched: 2 },
+      { number: 999, status: "lost", digits_matched: 0 },
+    ]);
+  });
+
+  it("one member with a jackpot ticket and three 2-digit tickets gets one row = share + 3 x prize; a second settleDue writes nothing", async () => {
+    const { orgId, scope } = await setup();
+    const a = await member(orgId);
+    const d = await anyDraw(orgId, { number: 158 });
+    for (const n of [158, 159, 258, 501]) await buyAny(orgId, a, d.id, n);
+    await settleDue(pool, scope);
+    const [s] = await draws(orgId);
+    expect(s!.prize_per_ticket).toBe(40);
+    expect(await prizes(orgId)).toEqual([
+      { member_id: a, amount: 40 + 3 * 100, ref: d.id, actor: "system" },
+    ]);
+    const before = await counts(orgId);
+    await settleDue(pool, scope);
+    expect(await counts(orgId)).toEqual(before);
+  });
+
+  it("only 2-digit winners: winning_ticket_count 0, whole jackpot carried, successor seed 0, rows paid", async () => {
+    const { orgId, scope } = await setup();
+    const a = await member(orgId);
+    const d = await anyDraw(orgId, { number: 158, seedAdded: 1000 });
+    await buyAny(orgId, a, d.id, 501);
+    await settleDue(pool, scope);
+    const [s, next] = await draws(orgId);
+    expect(s).toMatchObject({ jackpot: 1010, winning_ticket_count: 0, remainder_out: 1010 });
+    expect(next).toMatchObject({ carry_in: 1010, seed_added: 0 });
+    expect(await carried(orgId)).toBe(1010);
+    expect((await prizes(orgId)).map((p) => p.amount)).toEqual([100]);
+  });
+
+  it("ceiling: jackpot capped at 99,999,999 while a 2-digit row is paid on top", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b] = [await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 158, carryIn: 99_999_990 });
+    await buyAny(orgId, a, d.id, 158);
+    await buyAny(orgId, b, d.id, 501);
+    await settleDue(pool, scope);
+    const [s] = await draws(orgId);
+    expect(s).toMatchObject({ jackpot: 99_999_999, winning_ticket_count: 1 });
+    const rows = new Map((await prizes(orgId)).map((p) => [p.member_id, p.amount]));
+    expect(rows.get(a)).toBe(99_999_999);
+    expect(rows.get(b)).toBe(100);
+  });
+
+  it("reconciliation: two_digit_ticket_count = count(won_2); total = count x prize; sum of rows = prize_per_ticket x winners + total", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b, c] = [await member(orgId), await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 158, twoDigitPrize: 250, seedAdded: 500 });
+    for (const n of [158, 159, 258]) await buyAny(orgId, a, d.id, n);
+    for (const n of [159, 168, 123]) await buyAny(orgId, b, d.id, n);
+    await buyAny(orgId, c, d.id, 999);
+    await settleDue(pool, scope);
+    const rows = await ticketRows(orgId);
+    const won2 = rows.filter((r) => r.status === "won_2").length;
+    const [s] = await draws(orgId);
+    const t = await twoDigit(orgId);
+    expect(t.n).toBe(won2);
+    expect(won2).toBeGreaterThan(0);
+    expect(t.total).toBe(String(won2 * 250));
+    const sum = (await prizes(orgId)).reduce((x, p) => x + (p.amount as number), 0);
+    expect(sum).toBe(s!.prize_per_ticket! * s!.winning_ticket_count! + won2 * 250);
+  });
+
+  it("prize 0: 2-match tickets lost with digits_matched 2; count/total 0/0; no 2-digit amount; jackpot share still paid", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b] = [await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 158, twoDigitPrize: 0 });
+    await buyAny(orgId, a, d.id, 158);
+    await buyAny(orgId, b, d.id, 501);
+    await settleDue(pool, scope);
+    expect(await ticketRows(orgId)).toEqual([
+      { number: 15, status: "lost", digits_matched: 2 },
+      { number: 158, status: "won", digits_matched: 3 },
+    ]);
+    expect(await twoDigit(orgId)).toMatchObject({ n: 0, total: "0" });
+    expect(await prizes(orgId)).toEqual([{ member_id: a, amount: 20, ref: d.id, actor: "system" }]);
+    const ns = new Map((await notes(orgId)).map((n) => [n.member_id, n.payload]));
+    expect(ns.get(a)).toEqual({ drawNo: 1, number: "158", amount: 20 });
+    expect(ns.get(b)).toEqual({ drawNo: 1, number: "158" });
+  });
+
+  it("overlap: exact draw N and any_order N+1 due in one pass: N settles exact, its carry flows into N+1", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b] = [await member(orgId), await member(orgId)];
+    const d1 = await insertDraw(pool, orgId, {
+      drawNo: 1,
+      drawInMs: DUE - 300_000,
+      number: 158,
+      seedAdded: 1000,
+    });
+    await buyTicket(pool, orgId, a, d1.id, 581);
+    const d2 = await anyDraw(orgId, { drawNo: 2, number: 158 });
+    await buyAny(orgId, b, d2.id, 581);
+    await settleDue(pool, scope);
+    const [s1, s2] = await draws(orgId);
+    expect(s1).toMatchObject({ status: "settled", winning_ticket_count: 0, jackpot: 1010 });
+    expect(await twoDigit(orgId, 1)).toMatchObject({ match_rule: "exact", n: 0, total: "0" });
+    expect(s2).toMatchObject({ status: "settled", carry_in: 1010, winning_ticket_count: 1 });
+    const rows = (
+      await pool.query(
+        "select number, status, digits_matched from lottery_tickets where org_id = $1 order by draw_id = $2 desc",
+        [orgId, d1.id],
+      )
+    ).rows;
+    expect(rows).toEqual([
+      { number: 581, status: "lost", digits_matched: null },
+      { number: 158, status: "won", digits_matched: 3 },
+    ]);
+    expect((await prizes(orgId)).map((p) => [p.member_id, p.amount])).toEqual([[b, 1020]]);
+  });
+
+  it("settings prize changed while the draw is open: settlement pays the draw's own prize", async () => {
+    const { orgId, scope } = await setup();
+    const a = await member(orgId);
+    const d = await anyDraw(orgId, { number: 158, twoDigitPrize: 100 });
+    await buyAny(orgId, a, d.id, 501);
+    await lotterySettings(pool, orgId, { twoDigitPrize: 500 });
+    await settleDue(pool, scope);
+    expect((await prizes(orgId)).map((p) => p.amount)).toEqual([100]);
+    expect(await twoDigit(orgId)).toMatchObject({ two_digit_prize: 100, n: 1, total: "100" });
+  });
+
+  it("notifications: any-order payloads {drawNo, number, amount, twoDigitCount, twoDigitAmount}; amount = ledger row", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b, c] = [await member(orgId), await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { drawNo: 4, number: 158 });
+    for (const n of [158, 159, 258]) await buyAny(orgId, a, d.id, n);
+    await buyAny(orgId, b, d.id, 123);
+    await buyAny(orgId, c, d.id, 501);
+    await settleDue(pool, scope);
+    const ns = new Map((await notes(orgId)).map((n) => [n.member_id, n.payload]));
+    const rows = new Map((await prizes(orgId)).map((p) => [p.member_id, p.amount as number]));
+    expect(ns.get(a)).toEqual({
+      drawNo: 4,
+      number: "158",
+      amount: rows.get(a),
+      twoDigitCount: 2,
+      twoDigitAmount: 200,
+    });
+    expect(ns.get(b)).toEqual({ drawNo: 4, number: "158" });
+    expect(ns.get(c)).toEqual({
+      drawNo: 4,
+      number: "158",
+      amount: 100,
+      twoDigitCount: 1,
+      twoDigitAmount: 100,
+    });
+    expect(rows.get(c)).toBe(100);
+  });
+});
+
+describe("opening any_order (db)", () => {
+  it("opens any_order with two_digit_prize copied from settings; a later settings change leaves the draw unchanged", async () => {
+    const { orgId, scope } = await setup();
+    await lotterySettings(pool, orgId, { twoDigitPrize: 250 });
+    await settleDue(pool, scope);
+    await lotterySettings(pool, orgId, { twoDigitPrize: 400 });
+    expect(await twoDigit(orgId)).toMatchObject({ match_rule: "any_order", two_digit_prize: 250 });
+  });
+
+  it("the settings default (100) is copied when the column was not set", async () => {
+    const { orgId, scope } = await setup();
+    await settleDue(pool, scope);
+    expect(await twoDigit(orgId)).toMatchObject({ match_rule: "any_order", two_digit_prize: 100 });
+  });
+
+  it("refused open: a bad two_digit_prize throws a fixed message, no draw row, no detail", async () => {
+    const { orgId, scope } = await setup();
+    const wrapped = {
+      query: pool.query.bind(pool),
+      connect: async () => {
+        const c = await pool.connect();
+        const q = c.query.bind(c) as (...a: unknown[]) => Promise<any>;
+        const release = c.release.bind(c);
+        // Rewrite the settings row for this one checkout; the original methods return to the pool on release.
+        (c as any).query = async (text: unknown, ...rest: unknown[]) => {
+          const r = await q(text, ...rest);
+          if (typeof text === "string" && text.includes("from lottery_settings") && r.rows[0]) {
+            r.rows[0].two_digit_prize = 10_001;
+          }
+          return r;
+        };
+        (c as any).release = () => {
+          (c as any).query = q;
+          release();
+        };
+        return c;
+      },
+    };
+    const err = await settleDue(wrapped as never, scope).catch((e) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toBe("lottery_open_invalid_values");
+    expect((err as { detail?: unknown }).detail).toBeUndefined();
+    expect(await draws(orgId)).toEqual([]);
   });
 });

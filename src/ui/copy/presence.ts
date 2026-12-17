@@ -9,6 +9,10 @@ export const presenceCopy = {
   stale: "Could not refresh. The list may be out of date.",
   present: "Checked-in",
   notOnMap: "Not on the map",
+  /** PRE-16: shown in place of the seat code of a member checked in to a lobby. */
+  lobby: "Lobby",
+  focusLobbyLabel: (name: string, status?: string | null) =>
+    `${name} is in the lobby${status ? `, status ${status}` : ""}`,
   unnamed: "Unnamed",
   source: { self: "Self", provider: "Third-party" },
   focusLabel: (name: string, code: string, status?: string | null) =>

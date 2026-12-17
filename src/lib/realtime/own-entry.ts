@@ -1,20 +1,31 @@
-import type { SeatedMember } from "@/lib/presence/types";
+import type { SeatView } from "@/lib/sprites/layout";
 import type { RoomPositionDto } from "@/lib/realtime/positions";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { RemoteTarget } from "@/lib/sprites/remote";
 
 /**
- * The server's entry of the member at the own seat (PRE-09, OQ-126): the target, null when the member has no entry
- * (the character is at its seat), undefined when the member is not in `members` (nothing to decide yet).
+ * The own member id: the chat identity, else the occupant of the own seat (a seat view's avatar seed is its occupant's
+ * member id). Null when neither is known (a lobby member waits for the chat identity).
+ */
+export function ownMemberIdOf(i: {
+  chatMemberId: string | null;
+  seatId: string | null;
+  seatViews: Readonly<Record<string, Pick<SeatView, "avatarSeed">>> | undefined;
+}): string | null {
+  return i.chatMemberId ?? (i.seatId ? (i.seatViews?.[i.seatId]?.avatarSeed ?? null) : null);
+}
+
+/**
+ * The server's entry of the own member (PRE-09, OQ-126): the target, null when the member has no entry (the
+ * character is at its seat), undefined when the member is not in `members` (nothing to decide yet).
  */
 export function ownPosition(
   positions: readonly RoomPositionDto[],
-  members: readonly SeatedMember[],
-  ownSeatId: string,
+  members: readonly { memberId: string }[],
+  ownMemberId: string,
 ): RemoteTarget | null | undefined {
-  const me = members.find((m) => m.seatId === ownSeatId);
-  if (!me) return undefined;
-  const p = positions.find((x) => x.memberId === me.memberId);
+  if (!members.some((m) => m.memberId === ownMemberId)) return undefined;
+  const p = positions.find((x) => x.memberId === ownMemberId);
   return p ? { x: p.x, y: p.y, sit: p.sit } : null;
 }
 
@@ -49,16 +60,16 @@ export function ownForeign(i: {
  */
 export function ownRemoteFor(i: {
   steer: boolean;
-  seatId: string | null;
-  members: readonly SeatedMember[] | null;
+  memberId: string | null;
+  members: readonly { memberId: string }[] | null;
   positions: readonly RoomPositionDto[];
   mapReady: boolean;
   ack: PositionWrite | null;
   stable: boolean;
 }): PositionWrite | null {
-  if (!i.steer || !i.seatId || !i.members || !i.mapReady) return null;
+  if (!i.steer || !i.memberId || !i.members || !i.mapReady) return null;
   return ownForeign({
-    entry: ownPosition(i.positions, i.members, i.seatId),
+    entry: ownPosition(i.positions, i.members, i.memberId),
     ack: i.ack,
     stable: i.stable,
   });

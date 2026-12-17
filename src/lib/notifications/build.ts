@@ -188,14 +188,26 @@ export function kudosReceived(
   };
 }
 
-/** NTF-01: the result of a SiLoteri draw for one ticket holder. Entity = the draw id; `amount` only on a win. */
+/**
+ * NTF-01: the result of a SiLoteri draw for one ticket holder. Entity = the draw id. `amount` (only when > 0) is the
+ * member's whole prize row, jackpot share plus 2-digit part; `twoDigitCount` / `twoDigitAmount` (only when > 0) carry
+ * the 2-digit part, so the jackpot share is `amount - (twoDigitAmount ?? 0)`.
+ */
 export function lotteryResult(
   memberId: string,
   drawId: string,
-  p: { drawNo: number; number: string; amount: number },
+  p: {
+    drawNo: number;
+    number: string;
+    amount: number;
+    twoDigitCount?: number;
+    twoDigitAmount?: number;
+  },
 ): NotificationEvent {
   const payload: NotificationPayload = { drawNo: p.drawNo, number: p.number };
   if (p.amount > 0) payload.amount = p.amount;
+  if ((p.twoDigitCount ?? 0) > 0) payload.twoDigitCount = p.twoDigitCount;
+  if ((p.twoDigitAmount ?? 0) > 0) payload.twoDigitAmount = p.twoDigitAmount;
   return { memberId, kind: "lottery_result", entityType: "points", entityId: drawId, payload };
 }
 

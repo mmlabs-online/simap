@@ -34,7 +34,7 @@ const rows = seatRows({
       occupant: { id: "m1", displayName: "x" },
     },
   ],
-  presence: [{ memberId: "m1", seatId: "s2" }],
+  presence: [{ memberId: "m1", seatId: "s2", roomId: "r1" }],
 });
 
 const render = (over: Partial<Parameters<typeof FindColleagueView>[0]> = {}) =>
@@ -68,6 +68,33 @@ describe("FindColleagueView", () => {
     expect(render({ announcement: copy.announce("A1", "R1") })).toContain(
       `aria-live="polite" class="sr-only">Showing seat A1 in room R1`,
     );
+  });
+});
+
+describe("FindList lobby row", () => {
+  const lobbyRows = seatRows({
+    members: [bao],
+    seatHits: [],
+    presence: [{ memberId: "m2", seatId: null, roomId: "rl" }],
+    lobbies: [{ roomId: "rl", roomCode: "L1", name: "Sảnh" }],
+  });
+  it("a lobby row names the lobby and is pickable; pick sends a lobby target", () => {
+    const html = renderToStaticMarkup(
+      <FindList
+        listId="L"
+        rows={lobbyRows}
+        status="ready"
+        active={0}
+        atlas={null}
+        onPick={() => {}}
+      />,
+    );
+    expect(html).toContain(copy.lobbyOf("Sảnh"));
+    expect(html).toContain(copy.checkedIn);
+    expect(html).not.toContain("aria-disabled");
+    expect(html).toContain("cursor-pointer");
+    expect(html).not.toContain(copy.noSeat);
+    expect(copy.announceLobby("Sảnh")).toBe("Showing Sảnh (Lobby)");
   });
 });
 

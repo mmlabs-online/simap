@@ -493,7 +493,7 @@ describe("RoomMap remote positions (GAME-032)", () => {
           onOpenTag: () => {},
           busy: false,
           focusSeat: null,
-          positions: { s: { x: 1, y: 1, sit: false } },
+          positions: { "m-s": { x: 1, y: 1, sit: false } },
         }}
       />,
     );

@@ -63,6 +63,10 @@ const go = (m: Motion, i: MoveIntent, c = ctx()) => moveTo(m, i, c);
 const tiles = (p: Tile[]) => p.map((t) => `${t.x},${t.y}`);
 
 describe("atSeat", () => {
+  it("atSeat sets memberId from who.seed", () => {
+    expect(atSeat("a", who).memberId).toBe(who.seed);
+  });
+
   it("is the initial state: not away, no hidden seat, no frame", () => {
     const m = atSeat("a", who);
     expect(isAway(m)).toBe(false);
@@ -395,7 +399,7 @@ describe("labels and routing", () => {
       { kind: "move", from: "a", to: "b", who },
       { kind: "in", seat: "b", who: other },
     ];
-    const s = splitIntents(intents, "m1", new Set(["a", "b"]));
+    const s = splitIntents(intents, "m1", new Set(["m2"]));
     expect(s.own.map((i) => i.kind)).toEqual(["in", "move"]);
     expect(s.remote.map((i) => i.kind)).toEqual(["out"]);
     expect(s.others.map((i) => i.kind)).toEqual(["in"]);
@@ -406,14 +410,14 @@ describe("labels and routing", () => {
     });
   });
 
-  it("splitIntents routes out and move intents of seats with a remote motion to remote", () => {
+  it("splitIntents routes to remote by member id; another member at the same seat id is not routed", () => {
     const other = { seed: "m2", look: null };
     const out: Intent = { kind: "out", seat: "b", who: other };
     const move: Intent = { kind: "move", from: "b", to: "a", who: other };
-    const s = splitIntents([out, move], "m1", new Set(["b"]));
+    const s = splitIntents([out, move], "m1", new Set(["m2"]));
     expect(s.remote).toEqual([out, move]);
     expect(s.others).toEqual([]);
-    expect(splitIntents([out, move], "m1", new Set(["a"])).others).toEqual([out, move]);
+    expect(splitIntents([out, move], "m1", new Set(["b", "a", "m3"])).others).toEqual([out, move]);
   });
 });
 

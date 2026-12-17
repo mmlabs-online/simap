@@ -3,7 +3,7 @@ import { registrySpecs } from "./item-spec";
 import type { RoomLayout } from "./layout";
 import { atSeat, type Motion } from "./move";
 import {
-  positionsBySeat,
+  positionsByMember,
   presenceRemote,
   reconcile,
   remoteHiddenSeats,
@@ -49,31 +49,35 @@ const ctx = (over: Partial<Parameters<typeof reconcile>[2]> = {}) => ({
   busy: 0,
   ...over,
 });
-const present = new Set(["a", "b", "c"]);
+const rosterOf = (ws: Record<string, { seed: string; look: null }>, seats = Object.keys(ws)) =>
+  new Map(seats.map((seatId) => [ws[seatId].seed, { seatId, who: ws[seatId] }]));
+const roster = rosterOf(whos);
 const run = (
   targets: Record<string, { x: number; y: number; sit: boolean }>,
   prev: Map<string, Motion> = new Map(),
   c = ctx(),
-) => reconcile(prev, { targets, present, who: (s) => whos[s] ?? null }, c);
+) => reconcile(prev, { targets, roster }, c);
 const sofa = Object.values(grid.sitSpots)[0];
 
-describe("positionsBySeat", () => {
-  const members = [
-    { memberId: "m1", seatId: "a" },
-    { memberId: "m2", seatId: "b" },
-  ] as never;
+describe("positionsByMember", () => {
+  const members = [{ memberId: "m1" }, { memberId: "m2" }, { memberId: "m3" }];
   const pos = (memberId: string, x: number) => ({ memberId, x, y: 2, sit: false });
-  it("joins memberId to the seat; drops members not in presence and the own seat", () => {
-    expect(positionsBySeat([pos("m1", 1), pos("m2", 2), pos("m9", 3)], members, "b")).toEqual({
-      a: { x: 1, y: 2, sit: false },
+  it("keyed by member id; the own member and members not listed are left out", () => {
+    expect(positionsByMember([pos("m1", 1), pos("m2", 2), pos("m9", 3)], members, "m2")).toEqual({
+      m1: { x: 1, y: 2, sit: false },
     });
-    expect(positionsBySeat([], members, null)).toEqual({});
+    expect(positionsByMember([], members, null)).toEqual({});
+  });
+  it("a seatless member is kept (no seat needed)", () => {
+    expect(positionsByMember([pos("m3", 4)], members, "m1")).toEqual({
+      m3: { x: 4, y: 2, sit: false },
+    });
   });
 });
 
 describe("reconcile", () => {
   it("a new stand target walks from the seat spot along findPath, rest stand at the tile", () => {
-    const m = run({ a: { x: 5, y: 3, sit: false } }).get("a")!;
+    const m = run({ ma: { x: 5, y: 3, sit: false } }).get("ma")!;
     const spot = grid.spots.a;
     const path = findPath(
       { w: grid.w, h: grid.h, blocked: grid.free.map((f) => (f ? 0 : 1)) as Uint8Array },
@@ -87,22 +91,22 @@ describe("reconcile", () => {
   });
 
   it("sit: true ends in the sit spot's pose and rest sit with its dir", () => {
-    const m = run({ a: { x: sofa.x, y: sofa.y, sit: true } }).get("a")!;
+    const m = run({ ma: { x: sofa.x, y: sofa.y, sit: true } }).get("ma")!;
     expect(m.rest).toMatchObject({ kind: "sit", tile: { x: sofa.x, y: sofa.y }, dir: sofa.dir });
     expect(m.walk!.endPose).toMatchObject({ anim: "sit", dir: sofa.dir });
   });
 
   it("an unchanged target returns the same Motion object", () => {
-    const t = { a: { x: 5, y: 3, sit: false } };
+    const t = { ma: { x: 5, y: 3, sit: false } };
     const first = run(t);
-    expect(run(t, first, ctx({ now: 1100 })).get("a")).toBe(first.get("a"));
+    expect(run(t, first, ctx({ now: 1100 })).get("ma")).toBe(first.get("ma"));
   });
 
   it("a new target mid-walk re-routes from the tile being entered", () => {
-    const first = run({ a: { x: 5, y: 3, sit: false } });
-    const m0 = first.get("a")!;
+    const first = run({ ma: { x: 5, y: 3, sit: false } });
+    const m0 = first.get("ma")!;
     const now = 1000 + STEP_MS * 1.5;
-    const m1 = run({ a: { x: 3, y: 2, sit: false } }, first, ctx({ now })).get("a")!;
+    const m1 = run({ ma: { x: 3, y: 2, sit: false } }, first, ctx({ now })).get("ma")!;
     const entered = m0.walk!.path[2];
     expect(m1.walk!.path[0]).toEqual(m0.walk!.path[1]);
     expect(m1.walk!.path[1]).toEqual(entered);
@@ -110,53 +114,49 @@ describe("reconcile", () => {
   });
 
   it("a cleared target removes the motion (no walk back)", () => {
-    const first = run({ a: { x: 5, y: 3, sit: false } });
+    const first = run({ ma: { x: 5, y: 3, sit: false } });
     expect(run({}, first).size).toBe(0);
   });
 
-  it("a seat not present, a missing who, or a changed avatar seed is dropped", () => {
-    const first = run({ a: { x: 5, y: 3, sit: false }, b: { x: 5, y: 2, sit: false } });
+  it("a member not in the roster is dropped", () => {
+    const first = run({ ma: { x: 5, y: 3, sit: false }, mb: { x: 5, y: 2, sit: false } });
     const out = reconcile(
       first,
       {
-        targets: { a: { x: 5, y: 3, sit: false }, b: { x: 5, y: 2, sit: false } },
-        present: new Set(["a"]),
-        who: () => whos.a,
+        targets: { ma: { x: 5, y: 3, sit: false }, mb: { x: 5, y: 2, sit: false } },
+        roster: rosterOf(whos, ["a"]),
       },
       ctx(),
     );
-    expect([...out.keys()]).toEqual(["a"]);
+    expect([...out.keys()]).toEqual(["ma"]);
     const none = reconcile(
       first,
-      { targets: { a: { x: 5, y: 3, sit: false } }, present, who: () => null },
+      { targets: { ma: { x: 5, y: 3, sit: false } }, roster: new Map() },
       ctx(),
     );
     expect(none.size).toBe(0);
-    const swapped = reconcile(
-      first,
-      {
-        targets: { a: { x: 5, y: 3, sit: false } },
-        present,
-        who: () => ({ seed: "zz", look: null }),
-      },
-      ctx({ now: 5000 }),
-    );
-    expect(swapped.get("a")!.who.seed).toBe("zz");
-    expect(swapped.get("a")).not.toBe(first.get("a"));
-    expect(swapped.get("a")!.walk!.t0).toBe(5000);
+  });
+
+  it("reconcile: motions keyed by member id; a member whose seat changed keeps the same key and motion", () => {
+    const t = { ma: { x: 5, y: 3, sit: false } };
+    const first = run(t);
+    const moved = new Map([["ma", { seatId: "c", who: whos.a }]]);
+    const out = reconcile(first, { targets: t, roster: moved }, ctx({ now: 1100 }));
+    expect([...out.keys()]).toEqual(["ma"]);
+    expect(out.get("ma")).toBe(first.get("ma"));
   });
 
   it("reduced: rest at the target, walk null", () => {
-    const m = run({ a: { x: 5, y: 3, sit: false } }, new Map(), ctx({ reduced: true })).get("a")!;
+    const m = run({ ma: { x: 5, y: 3, sit: false } }, new Map(), ctx({ reduced: true })).get("ma")!;
     expect(m.walk).toBeNull();
     expect(m.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 3 } });
   });
 
   it("an invalid target (blocked, another seat, out of bounds) goes back to the seat", () => {
-    const t = (x: number, y: number) => ({ a: { x, y, sit: false } });
+    const t = (x: number, y: number) => ({ ma: { x, y, sit: false } });
     expect(run(t(grid.spots.b.x, grid.spots.b.y)).size).toBe(0);
     expect(run(t(50, 50)).size).toBe(0);
-    expect(run({ a: { x: 5, y: 3, sit: true } }).size).toBe(0);
+    expect(run({ ma: { x: 5, y: 3, sit: true } }).size).toBe(0);
   });
 
   it("an unreachable target snaps to the tile (no walk) when its kind matches, else is dropped", () => {
@@ -173,57 +173,57 @@ describe("reconcile", () => {
     };
     const tile = { x: 5, y: 3 };
     const freeCtx = ctx({ grid: wall(tile) });
-    const stand = run({ a: { ...tile, sit: false } }, new Map(), freeCtx).get("a")!;
+    const stand = run({ ma: { ...tile, sit: false } }, new Map(), freeCtx).get("ma")!;
     expect(stand.walk).toBeNull();
     expect(stand.rest).toMatchObject({ kind: "stand", tile });
-    expect(run({ a: { ...tile, sit: true } }, new Map(), freeCtx).size).toBe(0);
+    expect(run({ ma: { ...tile, sit: true } }, new Map(), freeCtx).size).toBe(0);
 
     const spot = { x: sofa.x, y: sofa.y };
     const sitCtx = ctx({ grid: wall(spot) });
-    const sat = run({ a: { ...spot, sit: true } }, new Map(), sitCtx).get("a")!;
+    const sat = run({ ma: { ...spot, sit: true } }, new Map(), sitCtx).get("ma")!;
     expect(sat.walk).toBeNull();
     expect(sat.rest).toMatchObject({ kind: "sit", tile: spot, dir: sofa.dir });
-    expect(run({ a: { ...spot, sit: false } }, new Map(), sitCtx).size).toBe(0);
+    expect(run({ ma: { ...spot, sit: false } }, new Map(), sitCtx).size).toBe(0);
   });
 
   it("cap: busy 6 and 3 new walks give 2 walks, the third snaps; a re-route does not use a new slot", () => {
     const t = {
-      a: { x: 5, y: 3, sit: false },
-      b: { x: 3, y: 2, sit: false },
-      c: { x: 5, y: 2, sit: false },
+      ma: { x: 5, y: 3, sit: false },
+      mb: { x: 3, y: 2, sit: false },
+      mc: { x: 5, y: 2, sit: false },
     };
     const out = run(t, new Map(), ctx({ busy: MAX_WALKERS - 2 }));
     expect([...out.values()].filter((m) => m.walk).length).toBe(2);
-    expect(out.get("c")!.walk).toBeNull();
-    expect(out.get("c")!.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 2 } });
-    const full = run({ a: { x: 5, y: 3, sit: false } }, new Map(), ctx({ busy: MAX_WALKERS - 1 }));
-    const re = run({ a: { x: 3, y: 2, sit: false } }, full, ctx({ busy: MAX_WALKERS - 1 }));
-    expect(re.get("a")!.walk).not.toBeNull();
+    expect(out.get("mc")!.walk).toBeNull();
+    expect(out.get("mc")!.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 2 } });
+    const full = run({ ma: { x: 5, y: 3, sit: false } }, new Map(), ctx({ busy: MAX_WALKERS - 1 }));
+    const re = run({ ma: { x: 3, y: 2, sit: false } }, full, ctx({ busy: MAX_WALKERS - 1 }));
+    expect(re.get("ma")!.walk).not.toBeNull();
   });
 });
 
 describe("remote helpers", () => {
-  const first = () => run({ a: { x: 5, y: 3, sit: false } });
+  const first = () => run({ ma: { x: 5, y: 3, sit: false } });
   it("settleRemote keeps the rest of a done walk; hidden seats and walking follow the map", () => {
     const m = first();
-    const w = m.get("a")!.walk!;
+    const w = m.get("ma")!.walk!;
     expect(remoteWalking(m)).toBe(true);
-    expect(settleRemote(m, ctx({ now: w.t0 + 100 })).get("a")!.walk).not.toBeNull();
+    expect(settleRemote(m, ctx({ now: w.t0 + 100 })).get("ma")!.walk).not.toBeNull();
     const done = settleRemote(m, ctx({ now: w.t0 + w.duration }));
-    expect(done.get("a")!.walk).toBeNull();
-    expect(done.get("a")!.rest.kind).toBe("stand");
+    expect(done.get("ma")!.walk).toBeNull();
+    expect(done.get("ma")!.rest.kind).toBe("stand");
     expect(remoteWalking(done)).toBe(false);
     expect(remoteHiddenSeats(done)).toEqual(["a"]);
   });
   it("skipRemote ends all walks keeping the rest", () => {
     const s = skipRemote(first());
-    expect(s.get("a")!.walk).toBeNull();
-    expect(s.get("a")!.rest.kind).toBe("stand");
+    expect(s.get("ma")!.walk).toBeNull();
+    expect(s.get("ma")!.rest.kind).toBe("stand");
   });
   it("revalidateRemote sends an invalid rest back to the seat", () => {
     const m = new Map([
       [
-        "a",
+        "ma",
         {
           ...atSeat("a", whos.a),
           rest: { kind: "stand" as const, tile: { x: 4, y: 1 }, dir: "s" as const },
@@ -237,7 +237,7 @@ describe("remote helpers", () => {
 
 describe("presenceRemote (GAME-035)", () => {
   const standing = () => {
-    const first = run({ a: { x: 5, y: 3, sit: false } });
+    const first = run({ ma: { x: 5, y: 3, sit: false } });
     return new Map(settleRemote(first, { grid, now: 100_000, reduced: false, transition: false }));
   };
   const out = { kind: "out", seat: "a", who: whos.a } as const;
@@ -245,18 +245,19 @@ describe("presenceRemote (GAME-035)", () => {
 
   it("presenceRemote walks an away member out from the standing tile", () => {
     const m0 = standing();
-    expect(m0.get("a")!.walk).toBeNull();
-    const m = presenceRemote(m0, [out], at()).get("a")!;
+    expect(m0.get("ma")!.walk).toBeNull();
+    const m = presenceRemote(m0, [out], at()).get("ma")!;
     expect(m.walk!.mode).toBe("out");
     expect(m.walk!.path[0]).toEqual({ x: 5, y: 3 });
     expect(grid.entries).toContainEqual(m.walk!.path.at(-1));
   });
 
-  it("presenceRemote moves a standing member to the new seat from the tile, keyed by the new seat", () => {
+  it("presenceRemote: a move intent keeps the motion under the member id (was: re-keyed to the new seat)", () => {
     const m0 = standing();
     const r = presenceRemote(m0, [{ kind: "move", from: "a", to: "b", who: whos.a }], at());
-    expect(r.has("a")).toBe(false);
-    const m = r.get("b")!;
+    expect([...r.keys()]).toEqual(["ma"]);
+    const m = r.get("ma")!;
+    expect(m.seatId).toBe("b");
     expect(m.walk!.path[0]).toEqual({ x: 5, y: 3 });
     expect(m.walk!.hideSeat).toBe("b");
   });
@@ -270,15 +271,15 @@ describe("presenceRemote (GAME-035)", () => {
     const walking = presenceRemote(standing(), [out], at());
     const r = reconcile(
       walking,
-      { targets: {}, present: new Set(["b", "c"]), who: (s) => whos[s] ?? null },
+      { targets: {}, roster: rosterOf(whos, ["b", "c"]) },
       at({ now: 100_100 }),
     );
-    expect(r.get("a")).toBe(walking.get("a"));
+    expect(r.get("ma")).toBe(walking.get("ma"));
   });
 
   it("settleRemote removes a finished out-walk", () => {
     const walking = presenceRemote(standing(), [out], at());
-    const w = walking.get("a")!.walk!;
+    const w = walking.get("ma")!.walk!;
     const done = settleRemote(walking, {
       grid,
       now: w.t0 + w.duration + 1,
@@ -289,11 +290,7 @@ describe("presenceRemote (GAME-035)", () => {
   });
 
   it("reconcile still drops a present member with no target (jump to seat)", () => {
-    const r = reconcile(
-      standing(),
-      { targets: {}, present, who: (s) => whos[s] ?? null },
-      at({ now: 100_100 }),
-    );
+    const r = reconcile(standing(), { targets: {}, roster }, at({ now: 100_100 }));
     expect(r.size).toBe(0);
   });
 });
@@ -321,10 +318,10 @@ describe("remote pets (GAME-041)", () => {
     prev: Map<string, Motion> = new Map(),
     c = pc(),
     known?: ReadonlySet<string>,
-  ) => reconcile(prev, { targets, present, who: (s) => pwhos[s] ?? null, known }, c);
+  ) => reconcile(prev, { targets, roster: rosterOf(pwhos), known }, c);
 
   it("remote walk carries petFrom/petTo from Ctx.pets", () => {
-    const m = runP({ a: { x: 5, y: 3, sit: false } }).get("a")!;
+    const m = runP({ ma: { x: 5, y: 3, sit: false } }).get("ma")!;
     const w = m.walk!;
     expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
     expect(w.petTo).toEqual(petRestTile(m, grid, rests));
@@ -333,26 +330,26 @@ describe("remote pets (GAME-041)", () => {
   });
 
   it("re-target mid-walk is continuous", () => {
-    const first = runP({ a: { x: 5, y: 3, sit: false } });
+    const first = runP({ ma: { x: 5, y: 3, sit: false } });
     const now = 1000 + Math.round(STEP_MS * 1.5);
-    const next = runP({ a: { x: 3, y: 2, sit: false } }, first, pc({ now })).get("a")!;
-    const before = petFrame(first.get("a")!.walk!, now)!;
+    const next = runP({ ma: { x: 3, y: 2, sit: false } }, first, pc({ now })).get("ma")!;
+    const before = petFrame(first.get("ma")!.walk!, now)!;
     const after = petFrame(next.walk!, now)!;
     expect(Math.hypot(before.x - after.x, before.y - after.y)).toBeLessThan(1e-9);
   });
 
   it("unseen or no walker slot: no walk; the pet rest moves with the owner", () => {
-    const targets = { a: { x: 5, y: 3, sit: false } };
-    const unseen = runP(targets, new Map(), pc(), new Set()).get("a")!;
+    const targets = { ma: { x: 5, y: 3, sit: false } };
+    const unseen = runP(targets, new Map(), pc(), new Set()).get("ma")!;
     expect(unseen.walk).toBeNull();
     expect(petRestTile(unseen, grid, rests)).toEqual({ x: 5, y: 2, dx: 0 });
-    const full = runP(targets, new Map(), pc({ busy: MAX_WALKERS })).get("a")!;
+    const full = runP(targets, new Map(), pc({ busy: MAX_WALKERS })).get("ma")!;
     expect(full.walk).toBeNull();
     expect(full.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 3 } });
   });
 
   it("no pet in who: no pet fields", () => {
-    const m = run({ a: { x: 5, y: 3, sit: false } }, new Map(), pc()).get("a")!;
+    const m = run({ ma: { x: 5, y: 3, sit: false } }, new Map(), pc()).get("ma")!;
     expect(m.walk).not.toHaveProperty("petFrom");
   });
 });

@@ -3,9 +3,9 @@ import type { SeatView } from "@/lib/sprites/layout";
 import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { checkinTime, whosHereRows } from "./whos-here";
-import type { SeatedMember } from "./types";
+import type { RoomPresenceMember } from "./types";
 
-const member = (p: Partial<SeatedMember> = {}): SeatedMember => ({
+const member = (p: Partial<RoomPresenceMember> = {}): RoomPresenceMember => ({
   memberId: "m1",
   displayName: "Lee",
   seatId: "s1",
@@ -82,5 +82,25 @@ describe("checkinTime", () => {
 
   it("returns an invalid input unchanged", () => {
     expect(checkinTime("not a time")).toBe("not a time");
+  });
+});
+
+describe("whosHereRows lobby (PRE-16)", () => {
+  it("a seatless member: seatCode null, lobby true, not focusable; Vietnamese name kept", () => {
+    const rows = whosHereRows({
+      members: [
+        member({ memberId: "m3", displayName: "Nguyễn Thị Ánh", seatId: null, seatCode: null }),
+        member(),
+      ],
+      seatViews: { s1: { state: "occupied", avatarSeed: "m1", name: "Lee", look: null } },
+      placedCodes: new Set(["A1"]),
+    });
+    expect(rows[0]).toMatchObject({
+      name: "Nguyễn Thị Ánh",
+      seatCode: null,
+      lobby: true,
+      focusable: false,
+    });
+    expect(rows[1]).toMatchObject({ seatCode: "A1", lobby: false, focusable: true });
   });
 });
