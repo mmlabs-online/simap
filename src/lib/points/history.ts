@@ -21,7 +21,14 @@ export type PointsHistoryItem = {
   reversed: boolean;
   earnMonth: string;
   /** SiLoteri draw and ticket number (PTS-05); only in the caller's own history, `number` null for a prize. */
-  lottery?: { drawNo: number; number: string | null } | null;
+  lottery?: {
+    drawNo: number;
+    number: string | null;
+    /** `lottery_prize` rows only: the member's jackpot cookies in the draw (D219). */
+    jackpotShare?: number | null;
+    /** `lottery_prize` rows only: the member's 2-digit tickets in the draw (D219). */
+    twoDigitCount?: number | null;
+  } | null;
 };
 
 export type GrantedItem = PointsHistoryItem & {
@@ -55,6 +62,8 @@ export type PointsHistoryRow = {
   reversed: boolean;
   lottery_draw_no?: number | null;
   lottery_number?: number | null;
+  lottery_jackpot_share?: number | null;
+  lottery_two_digit_count?: number | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
@@ -77,6 +86,12 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
         : {
             drawNo: r.lottery_draw_no,
             number: r.lottery_number == null ? null : formatNumber(r.lottery_number),
+            ...(r.source === "lottery_prize"
+              ? {
+                  jackpotShare: r.lottery_jackpot_share ?? null,
+                  twoDigitCount: r.lottery_two_digit_count ?? null,
+                }
+              : {}),
           },
   };
 }
@@ -90,4 +105,22 @@ export type PointsPublicSettings = Omit<
 export function toPublicSettings(s: PointsSettings): PointsPublicSettings {
   const { managerGrantCap: _a, managerWeeklyBudget: _b, adminGrantCap: _c, ...pub } = s;
   return pub;
+}
+
+export type LotteryPrizeParts = { jackpot: number; twoDigitCount: number; twoDigitAmount: number };
+
+/**
+ * PTS-05 / PTS-14: the parts of a SiLoteri prize row that holds 2-digit prizes (D219), else null (the plain label).
+ * The 2-digit amount is the row's ledger amount minus the jackpot share.
+ */
+export function lotteryPrizeParts(
+  item: Pick<PointsHistoryItem, "source" | "amount" | "lottery">,
+): LotteryPrizeParts | null {
+  if (item.source !== "lottery_prize") return null;
+  const count = item.lottery?.twoDigitCount;
+  const jackpot = item.lottery?.jackpotShare;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count <= 0) return null;
+  if (typeof jackpot !== "number" || !Number.isSafeInteger(jackpot) || jackpot < 0) return null;
+  const twoDigitAmount = item.amount - jackpot;
+  return twoDigitAmount > 0 ? { jackpot, twoDigitCount: count, twoDigitAmount } : null;
 }

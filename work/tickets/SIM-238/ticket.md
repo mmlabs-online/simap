@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-236, SIM-237 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/538 |
 
 ## Goal
 Players understand the new rule at a glance: any order wins, two digits win a small prize, and their tickets and results show which they won.
@@ -44,4 +44,18 @@ Spec GAM-04, GAM-05, GAM-06 (D219), NTF-01, PTS-05, PTS-13, PTS-14; OQ-298, OQ-3
 ## Notes / answers from Ming
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
+- 2026-12-17 Split declined (Ming: "Làm gộp một PR"): one ticket and one PR, including the cookie history label and PTS-14 celebration (with the per-row server field).
+
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 opus 103k; ux-architect×1 opus 38k; planner×1 opus 144k)
+- Done: consults, plan.md READY for SIM-238.1 (UI + read-side lib); split proposal for SIM-238.2 (cookie history label + PTS-14 celebration, needs a per-row server field).
+- In progress / next: Ming approves the split; then create SIM-238.2 and implement this plan.
+- Gotchas: M-244 — SIM-236 ships with this UI; deploy main only after SIM-238 (238.1) merges.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 9 (frontend-developer×1 opus 103k; ux-architect×1 opus 38k; planner×2 opus 144k+83k; implementer×2 opus 206k+61k; reviewer×2 opus 118k+64k; security-ai-generated-code-auditor×2 opus 61k+39k)
+- Done: whole ticket in one PR (Ming declined the split): Buy sheet, panel, card, results, badges, kiosk bubble, notification DTO + text, own-history prize parts (server), celebration, Cookie rules, dev pages and 13 screenshots. Attempt 1 REWORK (conflict with solo #537), attempt 2 PASS after merging main and consolidating duplicates. Security: no blockers. PR https://github.com/mmlabs-online/simap/pull/538.
+- In progress / next: Ming merges #538, then deploys (M-244: SIM-236 ships with this UI).
+- Gotchas: GitHub returned 500 on PR creation several times; it succeeded after a minute.

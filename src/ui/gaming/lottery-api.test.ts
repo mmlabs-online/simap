@@ -49,6 +49,22 @@ describe("lottery-api state", () => {
     expect(readState(null)).toBeUndefined();
   });
 
+  it("readState rejects a bad matchRule or a string twoDigitPrize, accepts them absent", () => {
+    const s = lotteryState();
+    expect(readState(s)).toBe(s);
+    const sel = (extra: Record<string, unknown>) => ({ ...s, selling: { ...s.selling, ...extra } });
+    expect(readState(sel({ matchRule: "any_order", twoDigitPrize: 100 }))).toBeDefined();
+    expect(readState(sel({ matchRule: "x" }))).toBeUndefined();
+    expect(readState(sel({ twoDigitPrize: "100" }))).toBeUndefined();
+    const res = (extra: Record<string, unknown>) => ({
+      ...s,
+      results: [result(), { ...result(), ...extra }],
+    });
+    expect(readState(res({ matchRule: "any_order", twoDigitTicketCount: 3 }))).toBeDefined();
+    expect(readState(res({ matchRule: 1 }))).toBeUndefined();
+    expect(readState(res({ twoDigitTicketCount: "3" }))).toBeUndefined();
+  });
+
   it("readState keeps the kiosk w/h, fills 1 x 1 when an older server sends none, rejects a non-number w", () => {
     const s = lotteryState();
     expect(readState(s)?.kiosk).toMatchObject({ w: 2, h: 1 });
@@ -87,7 +103,7 @@ describe("lottery-api buy", () => {
     });
     expect(
       await fake(() => err("ticket_cap", 422, { cap: 500, remaining: 3 })).api.buy(input),
-    ).toMatchObject({ code: "ticket_cap", status: 422, remaining: 3 });
+    ).toMatchObject({ code: "ticket_cap", status: 422, remaining: 3, cap: 500 });
     expect(await fake(() => err("draw_closed", 409, { next: { id: 1 } })).api.buy(input)).toEqual({
       ok: false,
       code: "draw_closed",

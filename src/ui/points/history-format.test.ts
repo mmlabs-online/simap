@@ -128,6 +128,23 @@ describe("entryLabel", () => {
 
 describe("entryLabel lottery", () => {
   const actor = null;
+  it("prize rows name their parts (PTS-05, D219); bad or missing fields fall back to the plain label", () => {
+    const prize = (amount: number, jackpotShare: number | null, twoDigitCount: number | null) =>
+      entryLabel({
+        source: "lottery_prize",
+        actor,
+        amount,
+        lottery: { drawNo: 12, number: null, jackpotShare, twoDigitCount },
+      });
+    expect(prize(1534, 1234, 3)).toBe(
+      "SiLoteri prize \u00b7 draw #12 (jackpot 1,234 + 2 digits \u00d7 3 tickets 300)",
+    );
+    expect(prize(300, 0, 3)).toBe("SiLoteri prize \u00b7 draw #12 (2 digits \u00d7 3 tickets)");
+    expect(prize(100, 0, 1)).toBe("SiLoteri prize \u00b7 draw #12 (2 digits \u00d7 1 ticket)");
+    expect(prize(1234, 1234, 0)).toBe("SiLoteri prize \u00b7 draw #12");
+    expect(prize(300, null, null)).toBe("SiLoteri prize \u00b7 draw #12");
+    expect(prize(300, 300, 3)).toBe("SiLoteri prize \u00b7 draw #12");
+  });
   it("ticket, prize, and the fallback with no draw info", () => {
     expect(
       entryLabel({ source: "lottery_ticket", actor, lottery: { drawNo: 12, number: "472" } }),

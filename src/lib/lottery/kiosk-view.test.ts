@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  KIOSK_BUBBLE_CHARS,
   blinkWindowMs,
   COUNT_MS,
   countUp,
@@ -15,6 +16,7 @@ import {
   ROLL_MS,
   ROLL_STOPS_MS,
   MOMENT_MS,
+  type KioskMoment,
 } from "./kiosk-view";
 import { countdownText } from "./led";
 
@@ -339,5 +341,19 @@ describe("kioskViewKey / kioskTicking", () => {
     expect(kioskTicking({ ...o, reduced: true })).toBe(false);
     expect(kioskTicking({ ...o, closed: true })).toBe(false);
     expect(kioskTicking({ ...o, closed: true, moment: true })).toBe(true);
+  });
+});
+
+describe("any_order result moment (D219)", () => {
+  const any = result({ matchRule: "any_order", twoDigitPrize: 100, twoDigitTicketCount: 8 });
+  const mo: KioskMoment = { t0: 1_000_000, result: any };
+  it("reduced: the bubble is there at t0 with no rolling digits", () => {
+    expect(momentPhase(mo, mo.t0, true)).toBe("bubble");
+    expect(digitsAt(mo, mo.t0 + ROLL_MS)).toEqual(["4", "7", "2"]);
+  });
+  it("the digits stop one by one (x, then y, then z)", () => {
+    expect(ROLL_STOPS_MS[0]).toBeLessThan(ROLL_STOPS_MS[1]);
+    expect(ROLL_STOPS_MS[1]).toBeLessThan(ROLL_STOPS_MS[2]);
+    expect(KIOSK_BUBBLE_CHARS).toBe(64);
   });
 });

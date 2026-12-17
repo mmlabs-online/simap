@@ -106,3 +106,69 @@ describe("digit picker", () => {
     expect(buyBlock({ ...i, rows: ["007"] })).toBeNull();
   });
 });
+
+/** A fake source: `first` once, then 0 (so a rejected draw retries with an accepted value). */
+const once = (first: number) => {
+  let used = false;
+  return () => (used ? 0 : ((used = true), first));
+};
+
+describe("any_order picker (D219)", () => {
+  it("addToSlip any_order: 581 over held 158 / slip 158 refused as same 158; exact keeps 581", () => {
+    expect(addToSlip([], "581", ["158"], "any_order")).toEqual({
+      ok: false,
+      reason: "same",
+      as: "158",
+      held: true,
+    });
+    expect(addToSlip(["158"], "581", [], "any_order")).toEqual({
+      ok: false,
+      reason: "same",
+      as: "158",
+      held: false,
+    });
+    expect(addToSlip(["001"], "581", [], "any_order")).toEqual({ ok: true, slip: ["001", "158"] });
+    expect(addToSlip(["158"], "158", [], "any_order")).toEqual({ ok: false, reason: "duplicate" });
+    expect(addToSlip(["158"], "581", [], "exact")).toEqual({ ok: true, slip: ["158", "581"] });
+  });
+
+  it("draftIssues and buyBlock any_order: same digit set is held / duplicate; exact unchanged", () => {
+    expect(draftIssues(["158", "581"], [], "any_order")).toEqual([null, "duplicate"]);
+    expect(draftIssues(["581"], ["158"], "any_order")).toEqual(["held"]);
+    expect(draftIssues(["158", "581"], ["185"])).toEqual([null, null]);
+    const i = {
+      rows: ["158"],
+      held: ["581"],
+      remaining: 3,
+      price: 5,
+      balance: 100,
+      phase: "selling" as const,
+    };
+    expect(buyBlock({ ...i, rule: "any_order" })).toBe("invalid");
+    expect(buyBlock(i)).toBeNull();
+    expect(
+      buyBlock({ ...i, held: [], rows: ["001", "002", "003", "004"], rule: "any_order" }),
+    ).toBe("cap");
+  });
+
+  it("randomFree any_order never returns a taken digit set, null when all 220 are taken, follows numbers", () => {
+    for (let u = 0; u < 300; u++) {
+      const n = randomFree(["158"], once(u * 211), "any_order")!;
+      expect(n.split("").sort().join("")).not.toBe("158");
+    }
+    const sets = new Set<string>();
+    for (let a = 0; a < 10; a++)
+      for (let b = a; b < 10; b++) for (let c = b; c < 10; c++) sets.add(`${a}${b}${c}`);
+    expect(randomFree([...sets], () => 0, "any_order")).toBeNull();
+    // All sets free: u = 0..999 picks each number once (no rejection below the limit), so a pair set (3 numbers)
+    // is hit 3x as often as a triple (1 number).
+    const hits = new Map<string, number>();
+    for (let u = 0; u < 1000; u++) {
+      const n = randomFree([], once(u), "any_order")!;
+      const k = n.split("").sort().join("");
+      hits.set(k, (hits.get(k) ?? 0) + 1);
+    }
+    expect(hits.get("001")).toBe(3);
+    expect(hits.get("000")).toBe(1);
+  });
+});

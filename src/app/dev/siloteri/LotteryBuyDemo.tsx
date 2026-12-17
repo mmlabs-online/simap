@@ -30,6 +30,8 @@ export function LotteryBuyDemo({ count, held }: { count: number; held: boolean }
         issues: slip.map((_, i) => (held && i === 1 ? "held" : null)),
         block: slip.length === 0 ? "empty" : null,
         remaining: 500 - slip.length,
+        cap: 500,
+        rule: "exact",
         price: 10,
         balance: 1155,
         busy: false,

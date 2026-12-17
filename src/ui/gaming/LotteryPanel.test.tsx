@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { lotteryCopy } from "../copy/lottery";
 import { LotteryPanelView, type LotteryPanelViewProps } from "./LotteryPanel";
-import { draw, lotteryState, result } from "./lottery-fixtures";
+import { draw, lotteryState, myResult, result } from "./lottery-fixtures";
 
 const copy = lotteryCopy;
 const noop = () => {};
@@ -81,7 +81,7 @@ describe("LotteryPanelView states", () => {
     expect(out).toContain("Winners: Mai, Linh");
     expect(out).toContain("2 winning tickets");
     expect(out).toContain("Draw #11");
-    expect(out).toContain("472");
+    expect(out).toContain("Number 4 7 2");
     expect(out).toContain(
       '<ul class="flex flex-col overflow-hidden rounded-xl border border-border"',
     );
@@ -138,5 +138,46 @@ describe("LotteryPanelView a11y", () => {
     expect(closed).toContain("Sales closed");
     const drawing = html({ serverMs: Date.parse("2026-12-15T09:00:01Z") });
     expect(drawing).toContain("Drawing");
+  });
+});
+
+describe("LotteryPanelView D219", () => {
+  const any = { matchRule: "any_order" as const, twoDigitPrize: 100 };
+  it("result row: three digit balls, 2-digit line on any_order with prize > 0; none on exact (labelled) or prize 0", () => {
+    const row = (over = {}) =>
+      html({ state: lotteryState({ results: [result({ id: "a", ...over })] }) });
+    const withTwo = row({ ...any, twoDigitTicketCount: 3 });
+    expect(withTwo).toContain("3 tickets matched 2 digits · 100 cookies each");
+    expect(withTwo.match(/>[472]<\/span>/g)).toHaveLength(3);
+    expect(withTwo).not.toContain("Exact order");
+    const exact = row({ matchRule: "exact", twoDigitTicketCount: 0 });
+    expect(exact).not.toContain("matched 2 digits");
+    expect(exact).toContain("Exact order");
+    expect(row({ ...any, twoDigitPrize: 0, twoDigitTicketCount: 0 })).not.toContain(
+      "matched 2 digits",
+    );
+  });
+
+  it("result rows never name 2-digit winners", () => {
+    const out = html({
+      state: lotteryState({
+        results: [result({ ...any, twoDigitTicketCount: 2, winners: ["Jackpot Jane"] })],
+      }),
+    });
+    expect(out).toContain("Winners: Jackpot Jane");
+    expect(out).toContain("2 tickets matched 2 digits");
+  });
+
+  it("just-settled draw: my tickets with badges; hidden for super admin and when not the newest", () => {
+    const mine = myResult({ drawId: "a" });
+    const state = (id: string) =>
+      lotteryState({ results: [result({ id, ...any })], myResults: [mine] });
+    const out = html({ state: state("a") });
+    expect(out).toContain(">Jackpot<");
+    expect(out).toContain("1 5 9, 2 digits");
+    expect(html({ state: state("a"), viewer: { ...near, superAdmin: true } })).not.toContain(
+      "1 5 9, 2 digits",
+    );
+    expect(html({ state: state("other") })).not.toContain("1 5 9, 2 digits");
   });
 });

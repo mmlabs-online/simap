@@ -1,4 +1,9 @@
-import type { LotteryStateDto, ResultDto, UnsettledDrawDto } from "@/lib/lottery/types";
+import type {
+  LotteryStateDto,
+  MyResultDto,
+  ResultDto,
+  UnsettledDrawDto,
+} from "@/lib/lottery/types";
 
 /** Test builders for SiLoteri DTOs. */
 export const draw = (over: Partial<UnsettledDrawDto> = {}): UnsettledDrawDto => ({
@@ -52,5 +57,25 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   results: [],
   myResults: [],
   settling: false,
+  ...over,
+});
+
+/** An `any_order` settled draw 158 where I hold a jackpot ticket, 2-digit tickets and a lost one (D219). */
+export const myResult = (over: Partial<MyResultDto> = {}): MyResultDto => ({
+  drawId: "r1",
+  drawNo: 11,
+  drawAt: "2026-12-15T05:00:00Z",
+  number: "158",
+  myTickets: [
+    { number: "007", won: false, result: "lost", digitsMatched: 0 },
+    { number: "159", won: false, result: "won_2", digitsMatched: 2 },
+    { number: "158", won: true, result: "won", digitsMatched: 3 },
+    { number: "015", won: false, result: "won_2", digitsMatched: 2 },
+  ],
+  prize: 934 + 300,
+  matchRule: "any_order",
+  jackpotShare: 934,
+  twoDigitCount: 3,
+  twoDigitPrize: 100,
   ...over,
 });

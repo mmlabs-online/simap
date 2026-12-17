@@ -39,7 +39,7 @@ export function celebrationLineText(
     case "mission":
       return { text: copy.mission(line.amount), quote: line.reason };
     case "lottery":
-      return { text: copy.lottery(line.drawNo, line.amount), quote: null };
+      return { text: copy.lottery(line.drawNo, line.amount, line.parts), quote: null };
     case "auto":
       return { text: copy.auto(sourceLabel(line.source), line.amount), quote: null };
   }

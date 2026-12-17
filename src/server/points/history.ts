@@ -38,11 +38,23 @@ export const HISTORY_COLUMNS = `l.id, l.amount, l.source, l.reason, l.reverses,
 export const HISTORY_ACTOR_JOIN = `left join members a on a.org_id = l.org_id
   and a.sub = (case when l.actor = 'system' then null else l.actor end)::uuid`;
 
-/** Own history only (GAM-03: a ticket number is visible only to its member). */
-const HISTORY_LOTTERY_COLUMNS = `, d.draw_no as lottery_draw_no, k.number as lottery_number`;
+/**
+ * Own history only (GAM-03: a ticket number is visible only to its member). A prize row also carries the member's own
+ * jackpot share and 2-digit ticket count for that draw (D219, PTS-05), counted like `state.ts` from the caller's own
+ * tickets (`p.member_id = l.member_id`), always within the row's org.
+ */
+const HISTORY_LOTTERY_COLUMNS = `, d.draw_no as lottery_draw_no, k.number as lottery_number,
+  case when l.source = 'lottery_prize' and d.id is not null
+    then (p.won::bigint * coalesce(d.prize_per_ticket, 0))::int end as lottery_jackpot_share,
+  case when l.source = 'lottery_prize' and d.id is not null then p.two end as lottery_two_digit_count`;
 const HISTORY_LOTTERY_JOIN = `left join lottery_tickets k on k.org_id = l.org_id and k.ledger_id = l.id
   left join lottery_draws d on d.org_id = l.org_id
-    and d.id = coalesce(k.draw_id, case when l.source = 'lottery_prize' then l.ref::uuid end)`;
+    and d.id = coalesce(k.draw_id, case when l.source = 'lottery_prize' then l.ref::uuid end)
+  left join lateral (
+    select count(*) filter (where t.status = 'won')::int as won, count(*) filter (where t.status = 'won_2')::int as two
+    from lottery_tickets t
+    where l.source = 'lottery_prize' and t.org_id = l.org_id and t.draw_id = d.id and t.member_id = l.member_id
+  ) p on true`;
 
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {

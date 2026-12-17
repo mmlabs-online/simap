@@ -3,7 +3,7 @@ import type {
   NotificationPayload,
   NotificationReason,
 } from "@/lib/notifications/types";
-import { cookies } from "./cookies";
+import { cookieNumber, cookies } from "./cookies";
 
 const seatIn = (p: NotificationPayload) =>
   p.seat && p.room ? `seat ${p.seat} in ${p.room}` : p.seat ? `seat ${p.seat}` : null;
@@ -84,12 +84,20 @@ export const notificationsCopy = {
     mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
     kudos_received: (p) =>
       `${p.sender || "Someone"} sent you a cookie${p.amount ? `: +${cookies(p.amount)}` : ""}.`,
-    lottery_result: (p) =>
-      p.drawNo && p.number
-        ? `SiLoteri draw #${p.drawNo}: ${[...p.number].join(" ")}. ${
-            p.amount ? `You won ${cookies(p.amount)}!` : "No win this time."
-          }`
-        : "Your SiLoteri draw has a result.",
+    lottery_result: (p) => {
+      if (!p.drawNo || !p.number) return "Your SiLoteri draw has a result.";
+      const head = `SiLoteri draw #${p.drawNo}: ${[...p.number].join(" ")}.`;
+      const two = p.twoDigitAmount ?? 0;
+      const total = p.amount ?? 0;
+      if (total <= 0) return `${head} No win this time.`;
+      if (two <= 0) return `${head} You won ${cookies(total)}!`;
+      const n = p.twoDigitCount ?? 0;
+      const digits = `2 digits${n > 0 ? ` on ${n} ${n === 1 ? "ticket" : "tickets"}` : ""}`;
+      const jackpot = total - two;
+      return jackpot > 0
+        ? `${head} Jackpot +${cookieNumber(jackpot)}, ${digits} +${cookieNumber(two)}.`
+        : `${head} ${digits}: +${cookies(two)}.`;
+    },
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

@@ -11,11 +11,12 @@ import {
   panelMode,
   type Viewer,
 } from "@/lib/lottery/panel";
+import { ruleOf } from "@/lib/lottery/ticket-outcome";
 import type { LotteryStateDto } from "@/lib/lottery/types";
 import { Button } from "../Button";
 import { lotteryCopy } from "../copy/lottery";
 import { ResultsList } from "./LotteryParts";
-import { InfoRow, PanelHero, TicketBalls } from "./LotteryPanelParts";
+import { InfoRow, PanelHero, SettledTicketBalls, TicketBalls } from "./LotteryPanelParts";
 import { LotteryDialog } from "./LotteryDialog";
 import type { LotterySnapshot, LotteryStatus } from "./useLotteryState";
 import { useServerNow } from "./useServerNow";
@@ -45,6 +46,10 @@ export function LotteryPanelView(p: LotteryPanelViewProps) {
   const draw = s ? headlineDraw(s) : null;
   const phase = s && draw && serverMs !== null ? drawPhase(draw, serverMs, s.settling) : null;
   const gate = s ? buyGate(s, p.viewer) : null;
+  // The newest settled draw, when I held tickets in it: each ticket shows its outcome (GAM-05).
+  const mine = s?.myResults[0];
+  const justSettled =
+    mine && mine.myTickets.length > 0 && s?.results[0]?.id === mine.drawId ? mine : null;
 
   return (
     <LotteryDialog open title={copy.title} onClose={p.onClose}>
@@ -76,6 +81,21 @@ export function LotteryPanelView(p: LotteryPanelViewProps) {
             <PanelHero draw={draw} serverMs={serverMs} phase={mode === "open" ? phase : null} />
           )}
           {!p.viewer.superAdmin && mode !== "closed" && <TicketBalls groups={myTicketGroups(s)} />}
+          {!p.viewer.superAdmin && justSettled && (
+            <section
+              aria-label={copy.myTicketsGroup(justSettled.drawNo)}
+              className="flex flex-col gap-1"
+            >
+              <span className="text-caption text-text-secondary">
+                {copy.myTicketsGroup(justSettled.drawNo)}
+              </span>
+              <SettledTicketBalls
+                tickets={justSettled.myTickets}
+                drawn={justSettled.number}
+                rule={ruleOf(justSettled)}
+              />
+            </section>
+          )}
           {gate && !gate.show && gate.reason !== "closed" && (
             <InfoRow>{copy.gate[gate.reason]}</InfoRow>
           )}

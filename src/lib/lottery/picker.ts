@@ -1,4 +1,10 @@
+import { canonicalDigits } from "./match";
 import type { DrawPhase } from "./panel";
+import type { MatchRule } from "./types";
+
+/** The identity of a ticket within a draw: the number itself, or its sorted digits on an `any_order` draw (D219). */
+const keyOf = (n: string, rule: MatchRule): string =>
+  rule === "any_order" ? canonicalDigits(Number(n)) : n;
 
 /** Ticket numbers are three-digit strings and are never parsed, so leading zeros survive (GAM-03). */
 export const sanitizeDigits = (raw: string): string => raw.replace(/\D/g, "").slice(0, 3);
@@ -12,14 +18,17 @@ export type DraftIssue = "incomplete" | "duplicate" | "held";
 export function draftIssues(
   rows: readonly string[],
   held: readonly string[],
+  rule: MatchRule = "exact",
 ): (DraftIssue | null)[] {
   const seen = new Set<string>();
+  const heldKeys = new Set(held.map((h) => keyOf(h, rule)));
   return rows.map((r) => {
     if (r === "") return null;
     if (!/^\d{3}$/.test(r)) return "incomplete";
-    if (held.includes(r)) return "held";
-    if (seen.has(r)) return "duplicate";
-    seen.add(r);
+    const k = keyOf(r, rule);
+    if (heldKeys.has(k)) return "held";
+    if (seen.has(k)) return "duplicate";
+    seen.add(k);
     return null;
   });
 }
@@ -34,11 +43,12 @@ export function buyBlock(i: {
   price: number;
   balance: number | null;
   phase: DrawPhase;
+  rule?: MatchRule;
 }): BuyBlock | null {
   if (i.phase !== "selling") return "sales_closed";
   const numbers = draftNumbers(i.rows);
   if (numbers.length === 0) return "empty";
-  if (draftIssues(i.rows, i.held).some((x) => x !== null)) return "invalid";
+  if (draftIssues(i.rows, i.held, i.rule).some((x) => x !== null)) return "invalid";
   if (numbers.length > i.remaining) return "cap";
   if (i.balance !== null && numbers.length * i.price > i.balance) return "short";
   return null;
@@ -47,15 +57,20 @@ export function buyBlock(i: {
 const SPACE = 1000;
 
 /**
- * A random three-digit number not in `taken`, or null when all 1000 are taken. Rejection sampling over a 16-bit source
- * keeps every free number equally likely.
+ * A random three-digit number not in `taken`, or null when none is free. Rejection sampling over a 16-bit source keeps
+ * every free number equally likely. On `any_order` a number is taken when its digit set is (OQ-301: each digit uniform,
+ * retried while the set is held, which is uniform over the free numbers).
  */
-export function randomFree(taken: Iterable<string>, nextUint16: () => number): string | null {
-  const used = new Set(taken);
+export function randomFree(
+  taken: Iterable<string>,
+  nextUint16: () => number,
+  rule: MatchRule = "exact",
+): string | null {
+  const used = new Set([...taken].map((t) => keyOf(t, rule)));
   const free: string[] = [];
   for (let n = 0; n < SPACE; n++) {
     const s = String(n).padStart(3, "0");
-    if (!used.has(s)) free.push(s);
+    if (!used.has(keyOf(s, rule))) free.push(s);
   }
   if (free.length === 0) return null;
   const limit = Math.floor(65536 / free.length) * free.length;
@@ -88,13 +103,28 @@ export function pickFromNumber(n: string): Pick {
   return [0, 1, 2].map((i) => Number(n[i]) as Digit) as unknown as Pick;
 }
 
-/** Adds `n` to the slip unless the caller holds it in the draw (`held`) or it is already on the slip (`duplicate`). */
+export type SlipRefusal =
+  | { reason: "held" | "duplicate" }
+  | { reason: "same"; as: string; held: boolean };
+
+/**
+ * Adds `n` to the slip unless the caller holds it in the draw (`held`) or it is already on the slip (`duplicate`). On an
+ * `any_order` draw the same digits in another order are refused as `same` (581 = 158) and an added ticket is stored
+ * sorted (OQ-303).
+ */
 export function addToSlip(
   slip: readonly string[],
   n: string,
   held: readonly string[],
-): { ok: true; slip: string[] } | { ok: false; reason: "held" | "duplicate" } {
+  rule: MatchRule = "exact",
+): { ok: true; slip: string[] } | ({ ok: false } & SlipRefusal) {
   if (held.includes(n)) return { ok: false, reason: "held" };
   if (slip.includes(n)) return { ok: false, reason: "duplicate" };
-  return { ok: true, slip: [...slip, n] };
+  if (rule === "exact") return { ok: true, slip: [...slip, n] };
+  const key = keyOf(n, rule);
+  const inHeld = held.find((h) => keyOf(h, rule) === key);
+  if (inHeld !== undefined) return { ok: false, reason: "same", as: key, held: true };
+  if (slip.some((x) => keyOf(x, rule) === key))
+    return { ok: false, reason: "same", as: key, held: false };
+  return { ok: true, slip: [...slip, key] };
 }

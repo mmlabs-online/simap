@@ -181,11 +181,31 @@ describe("SiLoteri prize celebration (PTS-14, OQ-266)", () => {
       kind: "celebrate",
       newestId: "p",
       total: 1234,
-      lines: [{ kind: "lottery", amount: 1234, drawNo: 12 }],
+      lines: [{ kind: "lottery", amount: 1234, drawNo: 12, parts: null }],
       more: 0,
     });
     const r = sel([prize("p", { lottery: null }), row({ id: "m" })], at("m"));
     expect(r).toMatchObject({ lines: [{ kind: "lottery", drawNo: null }] });
+  });
+  it("lottery_prize with 2-digit parts → one lottery line with parts", () => {
+    const r = sel(
+      [
+        prize("p", {
+          amount: 1534,
+          lottery: { drawNo: 12, number: null, jackpotShare: 1234, twoDigitCount: 3 },
+        }),
+        row({ id: "m" }),
+      ],
+      at("m"),
+    );
+    expect(r).toMatchObject({
+      lines: [
+        {
+          kind: "lottery",
+          parts: { jackpot: 1234, twoDigitCount: 3, twoDigitAmount: 300 },
+        },
+      ],
+    });
   });
   it("lottery_ticket, a reversed prize and a zero amount are not celebrated", () => {
     expect(isCelebratedCredit(prize("a"))).toBe(true);

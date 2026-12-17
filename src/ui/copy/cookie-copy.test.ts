@@ -47,6 +47,16 @@ describe("templates agree in number", () => {
       "SiLoteri draw #12: 4 7 2. No win this time.",
     );
     expect(kinds.lottery_result({ amount: 5 })).toBe("Your SiLoteri draw has a result.");
+    const two = { drawNo: 12, number: "472" };
+    expect(
+      kinds.lottery_result({ ...two, amount: 300, twoDigitCount: 3, twoDigitAmount: 300 }),
+    ).toBe("SiLoteri draw #12: 4 7 2. 2 digits on 3 tickets: +300 cookies.");
+    expect(
+      kinds.lottery_result({ ...two, amount: 100, twoDigitCount: 1, twoDigitAmount: 100 }),
+    ).toBe("SiLoteri draw #12: 4 7 2. 2 digits on 1 ticket: +100 cookies.");
+    expect(
+      kinds.lottery_result({ ...two, amount: 1534, twoDigitCount: 3, twoDigitAmount: 300 }),
+    ).toBe("SiLoteri draw #12: 4 7 2. Jackpot +1,234, 2 digits on 3 tickets +300.");
   });
 
   it("lounge prices", () => {

@@ -17,7 +17,7 @@ const ok: BuyTicketsResponse = {
 };
 const refuse = (
   code: string,
-  extra: Partial<{ next: NextDrawDto; remaining: number }> = {},
+  extra: Partial<{ next: NextDrawDto; remaining: number; cap: number }> = {},
   status = 422,
 ): LotteryResult<BuyTicketsResponse> => ({ ok: false, code, status, ...extra });
 const next: NextDrawDto = {
@@ -91,6 +91,10 @@ describe("settleBuy", () => {
     const cap = settleBuy(refuse("ticket_cap", { remaining: 3 }), ctx);
     expect(cap.refetch).toBe(true);
     expect(cap.message.text).toContain("3");
+    const capped = settleBuy(refuse("ticket_cap", { remaining: 3, cap: 80 }), ctx);
+    expect(capped.message.text).toBe(
+      "You can hold at most 80 tickets in one draw. You can buy 3 more.",
+    );
     const poor = settleBuy(refuse("not_enough_points"), ctx);
     expect(poor).toMatchObject({ readBalance: true, refetch: false, clearDraft: false });
     expect(settleBuy(refuse("internal", {}, 400), ctx).message.text).toBeTruthy();

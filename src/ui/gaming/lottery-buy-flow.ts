@@ -78,7 +78,7 @@ export function settleBuy(
   }
   const text =
     r.code === "ticket_cap" && r.remaining !== undefined
-      ? lotteryCopy.buy.capRemaining(r.remaining)
+      ? lotteryCopy.buy.capRemaining(r.remaining, r.cap)
       : lotteryCopy.buy.errorFor(r.code);
   return {
     ...base,

@@ -7,6 +7,8 @@ import type { LotteryStateDto, ResultDto } from "./types";
 export const ROLL_STOPS_MS = [2000, 2900, 3800] as const;
 export const ROLL_MS = 4000;
 export const BUBBLE_MS = 6000;
+/** The kiosk result bubble holds up to this many characters (the 2-digit count must fit, D219). */
+export const KIOSK_BUBBLE_CHARS = 64;
 export const MOMENT_MS = ROLL_MS + BUBBLE_MS;
 export const LAMP_SLOW_MS = 1000;
 export const LAMP_FAST_MS = 250;
