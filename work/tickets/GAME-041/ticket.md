@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -44,8 +44,10 @@ Spec VIS-08 *On the maps*; PRE-07 walk-in/out; PRE-09 free movement; D78.
 - Manual: walk around, sit on a sofa, walk out.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-17-2). Ming: "Duyệt theo mặc định"; Decisions 1–10 take their defaults. Split: off-seat rests moved to GAME-041.1.
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-2; consult (frontend-developer, software-architect).
+- 2026-12-17 — claude — plan READY (medium); approved in batch round (defaults). IN_PROGRESS.
