@@ -2,7 +2,6 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { verifyDraw } from "@/lib/lottery/commit";
 import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
-import { isAlignedSlot } from "@/lib/lottery/schedule";
 import type { OrgScope } from "@/server/http/org-scope";
 import {
   addMember,
@@ -107,7 +106,7 @@ const statuses = async (orgId: string) =>
   ).rows.map((r) => r.status as string);
 
 describe("opening (db)", () => {
-  it("points on + SiLoteri on + no draw: opens draw 1 at the first aligned slot more than 1 minute away, price copied, seed = starting, commitment verifies", async () => {
+  it("points on + SiLoteri on + no draw: opens draw 1 one full interval after the rounded-up first-open moment, price copied, seed = starting, commitment verifies", async () => {
     const { orgId, scope } = await setup({ starting: 1500 });
     await lotterySettings(pool, orgId, {
       startingJackpot: 1500,
@@ -125,7 +124,8 @@ describe("opening (db)", () => {
     });
     const now = Date.now();
     expect(d!.draw_at.getTime()).toBeGreaterThan(now + 60_000 - 2000);
-    expect(isAlignedSlot(d!.draw_at, 4)).toBe(true);
+    expect(d!.draw_at.getTime() % 60_000).toBe(0);
+    expect(d!.draw_at.getTime()).toBeLessThanOrEqual(now + 4 * 3_600_000 + 60_000);
     expect(d!.sales_close_at.getTime()).toBe(d!.draw_at.getTime() - 60_000);
     expect(d!.opened_at.getTime()).toBeLessThanOrEqual(d!.sales_close_at.getTime());
     const s = (
@@ -353,7 +353,7 @@ describe("off (db)", () => {
 });
 
 describe("interval change (db)", () => {
-  it("4 h -> 1 h: the open draw keeps its time; the next one opens at the first 1 h slot after it", async () => {
+  it("4 h -> 1 h on a legacy row: the open draw keeps its time; the next one opens exactly 1 h after it", async () => {
     const { orgId, scope } = await setup();
     const d = await insertDraw(pool, orgId, {
       drawNo: 1,
@@ -368,9 +368,60 @@ describe("interval change (db)", () => {
     const ds = await draws(orgId);
     expect(ds[0]!.id).toBe(d.id);
     expect(ds[0]!.draw_at.getTime()).toBe(before);
-    expect(isAlignedSlot(ds[1]!.draw_at, 1)).toBe(true);
-    expect(ds[1]!.draw_at.getTime()).toBeGreaterThan(before);
-    expect(ds[1]!.draw_at.getTime() - Date.now()).toBeLessThanOrEqual(3_600_000 + 61_000);
+    expect(ds[1]!.draw_at.getTime()).toBe(before + 3_600_000);
+  });
+});
+
+describe("schedule anchor (db)", () => {
+  it("legacy row (minutes and anchor NULL) with an open draw: next draw = last draw_at + hours x 60", async () => {
+    const { orgId, scope } = await setup();
+    await insertDraw(pool, orgId, { drawNo: 1, drawInMs: 30_000, salesCloseInMs: -30_000 });
+    const last = (await draws(orgId))[0]!.draw_at.getTime();
+    await settleDue(pool, scope);
+    expect((await draws(orgId))[1]!.draw_at.getTime()).toBe(last + 4 * 3_600_000);
+  });
+
+  it("legacy row, no draws: first draw = ceil(t) + interval", async () => {
+    const { orgId, scope } = await setup();
+    const before = Date.now();
+    await settleDue(pool, scope);
+    const t = (await draws(orgId))[0]!.draw_at.getTime() - 4 * 3_600_000;
+    expect(t % 60_000).toBe(0);
+    expect(t).toBeGreaterThanOrEqual(before - 1000);
+    expect(t).toBeLessThanOrEqual(Date.now() + 60_000);
+  });
+
+  it("1-minute interval stores sales_close_at = draw_at - 10 s", async () => {
+    const org = newOrg();
+    await enablePoints(pool, org.orgId, true);
+    await lotterySettings(pool, org.orgId, {
+      intervalMinutes: 1,
+      anchorAt: new Date(Math.ceil(Date.now() / 60_000) * 60_000),
+    });
+    await settleDue(pool, org.scope);
+    const [d] = await draws(org.orgId);
+    expect(d!.sales_close_at.getTime()).toBe(d!.draw_at.getTime() - 10_000);
+    expect(d!.draw_at.getTime()).toBeGreaterThan(Date.now() + 10_000 - 2000);
+    expect(d!.draw_at.getTime() % 60_000).toBe(0);
+  });
+
+  it("idle gap: anchor 3 h ago, 1 min, old draw settled -> exactly one new draw on anchor + k x 1 min", async () => {
+    const org = newOrg();
+    await enablePoints(pool, org.orgId, true);
+    const anchor = new Date(Math.floor(Date.now() / 60_000) * 60_000 - 3 * 3_600_000);
+    await lotterySettings(pool, org.orgId, { intervalMinutes: 1, anchorAt: anchor });
+    await insertDraw(pool, org.orgId, {
+      drawNo: 1,
+      drawInMs: -2 * 3_600_000,
+      salesCloseInMs: -2 * 3_600_000 - 10_000,
+    });
+    await settleDue(pool, org.scope);
+    const ds = await draws(org.orgId);
+    expect(ds.map((r) => r.status)).toEqual(["settled", "open"]);
+    const k = (ds[1]!.draw_at.getTime() - anchor.getTime()) / 60_000;
+    expect(Number.isInteger(k)).toBe(true);
+    expect(ds[1]!.draw_at.getTime()).toBeGreaterThan(Date.now() + 10_000 - 2000);
+    expect(ds[1]!.draw_at.getTime()).toBeLessThanOrEqual(Date.now() + 2 * 60_000);
   });
 });
 

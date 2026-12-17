@@ -2,6 +2,7 @@ import "server-only";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { reanchorOnPointsOn } from "@/server/lottery/anchor";
 import { readPointsSettings } from "@/server/points/settings";
 import { ISO } from "@/server/requests/requests";
 import {
@@ -80,6 +81,7 @@ export async function savePointsSettings(
       `update points_settings set ${sets}, updated_by = $2::uuid, updated_at = now() where org_id = $1`,
       [actorSub, ...keys.map((k) => next[k])],
     );
+    if (!old.enabled && next.enabled) await reanchorOnPointsOn(c, scope);
     await writeAudit(c, scope, {
       actorSub,
       action: "points.settings_update",

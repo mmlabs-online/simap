@@ -24,6 +24,10 @@ export type LotterySettingsOpts = {
   carried?: number;
   /** SIM-236: sent only when set, so the column default (100) applies otherwise. */
   twoDigitPrize?: number;
+  /** SIM-244: sent only when set; otherwise the column stays NULL (a legacy hours-only row). */
+  intervalMinutes?: number;
+  /** SIM-244: sent only when set; otherwise the column stays NULL (no anchor yet). */
+  anchorAt?: Date;
 };
 
 export async function lotterySettings(
@@ -31,16 +35,18 @@ export async function lotterySettings(
   orgId: string,
   o: LotterySettingsOpts = {},
 ): Promise<void> {
+  const extra: [string, unknown][] = [];
+  if (o.twoDigitPrize !== undefined) extra.push(["two_digit_prize", o.twoDigitPrize]);
+  if (o.intervalMinutes !== undefined) extra.push(["draw_interval_minutes", o.intervalMinutes]);
+  if (o.anchorAt !== undefined) extra.push(["schedule_anchor_at", o.anchorAt]);
   await db.query(
     `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
-       show_winner_names, carried_jackpot${o.twoDigitPrize !== undefined ? ", two_digit_prize" : ""})
-     values ($1, $2, $3, $4, $5, $6, $7${o.twoDigitPrize !== undefined ? ", $8" : ""})
+       show_winner_names, carried_jackpot${extra.map(([c]) => `, ${c}`).join("")})
+     values ($1, $2, $3, $4, $5, $6, $7${extra.map((_, i) => `, $${i + 8}`).join("")})
      on conflict (org_id) do update set enabled = excluded.enabled,
        draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
        starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
-       carried_jackpot = excluded.carried_jackpot${
-         o.twoDigitPrize !== undefined ? ", two_digit_prize = excluded.two_digit_prize" : ""
-       }`,
+       carried_jackpot = excluded.carried_jackpot${extra.map(([c]) => `, ${c} = excluded.${c}`).join("")}`,
     [
       orgId,
       o.enabled ?? true,
@@ -49,7 +55,7 @@ export async function lotterySettings(
       o.startingJackpot ?? 1000,
       o.showWinnerNames ?? true,
       o.carried ?? 0,
-      ...(o.twoDigitPrize !== undefined ? [o.twoDigitPrize] : []),
+      ...extra.map(([, v]) => v),
     ],
   );
 }
@@ -58,7 +64,7 @@ export type InsertDrawOpts = {
   drawNo?: number;
   /** Draw time as milliseconds from the DB clock (negative = already due). */
   drawInMs?: number;
-  /** Defaults to the draw time minus LOTTERY_SALES_CLOSE_MS. */
+  /** Defaults to the draw time minus 1 minute (the window for intervals of 10 minutes or more). */
   salesCloseInMs?: number;
   carryIn?: number;
   seedAdded?: number;

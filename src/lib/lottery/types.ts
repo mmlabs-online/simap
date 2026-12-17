@@ -2,8 +2,12 @@
 
 /** Every jackpot value is capped here (GAM-02 *Ceiling*). */
 export const JACKPOT_CEILING = 99_999_999;
-/** Sales close this long before the draw time (OQ-261). */
+/** Sales close this long before the draw time when the interval is 10 minutes or more (OQ-261). */
 export const LOTTERY_SALES_CLOSE_MS = 60_000;
+/** Sales close this long before the draw time when the interval is under `SHORT_INTERVAL_MINUTES` (D222). */
+export const LOTTERY_SALES_CLOSE_SHORT_MS = 10_000;
+/** Intervals under this many minutes use the short sales-close window (D222). */
+export const SHORT_INTERVAL_MINUTES = 10;
 /** Tickets one member may hold per draw (OQ-257); enforced by the buy engine. */
 export const LOTTERY_MAX_TICKETS_PER_MEMBER = 500;
 /** Tickets one member may hold per `any_order` draw (D219, GAM-03). */

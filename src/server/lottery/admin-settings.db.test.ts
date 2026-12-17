@@ -45,14 +45,31 @@ const setup = async (points = true) => {
   await enablePoints(pool, o.orgId, points);
   return o;
 };
-const save = (o: ReturnType<typeof newOrg>, put: Partial<LotterySettings> = {}) =>
-  saveLotterySettings(pool, o.scope, ACTOR, { ...PUT, ...put });
+const save = (
+  o: ReturnType<typeof newOrg>,
+  put: Partial<LotterySettings> = {},
+  intervalMinutes?: number,
+) =>
+  saveLotterySettings(
+    pool,
+    o.scope,
+    ACTOR,
+    { ...PUT, ...put },
+    intervalMinutes ?? (put.intervalHours ?? PUT.intervalHours) * 60,
+  );
 const row = async (orgId: string) =>
   (await pool.query("select * from lottery_settings where org_id = $1", [orgId])).rows[0];
 const audits = async (orgId: string) =>
   (
     await pool.query(
       "select action, entity, entity_id, actor_sub, meta from audit_log where org_id = $1 and action = 'lottery.settings_update' order by id",
+      [orgId],
+    )
+  ).rows;
+const dueDraws = async (orgId: string) =>
+  (
+    await pool.query(
+      "select draw_at, sales_close_at from lottery_draws where org_id = $1 order by draw_no",
       [orgId],
     )
   ).rows;
@@ -235,7 +252,11 @@ describe("audit (db)", () => {
       actor_sub: ACTOR,
     });
     expect(rows[0].meta).toEqual({
-      changed: { ticketPrice: { old: 10, new: 20 }, intervalHours: { old: 4, new: 2 } },
+      changed: {
+        ticketPrice: { old: 10, new: 20 },
+        intervalHours: { old: 4, new: 2 },
+        intervalMinutes: { old: 240, new: 120 },
+      },
     });
   });
 
@@ -392,5 +413,140 @@ describe("enable opens a draw (db)", () => {
       starting_jackpot: 100000,
       draw_interval_hours: 24,
     });
+  });
+});
+
+describe("schedule anchor (db)", () => {
+  it("enable sets anchor = a whole minute at or after the save, and the first draw = anchor + 90 min", async () => {
+    const o = await setup();
+    const t0 = Date.now();
+    await save(o, {}, 90);
+    const r = await row(o.orgId);
+    const a = (r.schedule_anchor_at as Date).getTime();
+    expect(a % 60_000).toBe(0);
+    expect(a).toBeGreaterThanOrEqual(t0 - 1000);
+    expect(a).toBeLessThanOrEqual(Date.now() + 60_000);
+    expect(r.draw_interval_minutes).toBe(90);
+    await settleDue(pool, o.scope);
+    expect((await dueDraws(o.orgId))[0]!.draw_at.getTime()).toBe(a + 90 * 60_000);
+  });
+
+  it("1-minute enable: first draw = anchor + 1 min, sales_close_at = draw_at - 10 s", async () => {
+    const o = await setup();
+    await save(o, {}, 1);
+    const a = ((await row(o.orgId)).schedule_anchor_at as Date).getTime();
+    await settleDue(pool, o.scope);
+    const [d] = await dueDraws(o.orgId);
+    expect(d!.draw_at.getTime()).toBe(a + 60_000);
+    expect(d!.sales_close_at.getTime()).toBe(d!.draw_at.getTime() - 10_000);
+  });
+
+  it("re-enable with a still-selling pre-switch-off draw: anchor = its draw_at, no new draw while it sells", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, { enabled: false });
+    await insertDraw(pool, o.orgId, { drawInMs: 3_600_000 });
+    const at = (await dueDraws(o.orgId))[0]!.draw_at.getTime();
+    await save(o, {});
+    expect(((await row(o.orgId)).schedule_anchor_at as Date).getTime()).toBe(at);
+    await settleDue(pool, o.scope);
+    expect(await dueDraws(o.orgId)).toHaveLength(1);
+  });
+
+  it("re-enable with a closed-but-unsettled draw: anchor = ceil(t), next draw after that draw", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, { enabled: false });
+    await insertDraw(pool, o.orgId, { drawInMs: 30_000, salesCloseInMs: -30_000 });
+    const at = (await dueDraws(o.orgId))[0]!.draw_at.getTime();
+    await save(o, {});
+    const a = ((await row(o.orgId)).schedule_anchor_at as Date).getTime();
+    expect(a % 60_000).toBe(0);
+    expect(a).not.toBe(at);
+    await settleDue(pool, o.scope);
+    const ds = await dueDraws(o.orgId);
+    expect(ds).toHaveLength(2);
+    expect(ds[1]!.draw_at.getTime()).toBeGreaterThan(at);
+  });
+
+  it("interval change: a selling draw anchors it; without one ceil(t); while disabled the anchor is untouched", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, {
+      enabled: true,
+      intervalMinutes: 240,
+      anchorAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await insertDraw(pool, o.orgId, { drawInMs: 3_600_000 });
+    const at = (await dueDraws(o.orgId))[0]!.draw_at.getTime();
+    await save(o, {}, 1);
+    expect(((await row(o.orgId)).schedule_anchor_at as Date).getTime()).toBe(at);
+
+    const p = await setup();
+    await lotterySettings(pool, p.orgId, {
+      enabled: true,
+      intervalMinutes: 240,
+      anchorAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await save(p, {}, 1);
+    const a = ((await row(p.orgId)).schedule_anchor_at as Date).getTime();
+    expect(a % 60_000).toBe(0);
+    expect(a).toBeGreaterThan(new Date("2026-01-01T00:00:00Z").getTime());
+
+    const q = await setup();
+    await lotterySettings(pool, q.orgId, {
+      enabled: false,
+      intervalMinutes: 240,
+      anchorAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await save(q, { enabled: false }, 1);
+    expect(((await row(q.orgId)).schedule_anchor_at as Date).toISOString()).toBe(
+      "2026-01-01T00:00:00.000Z",
+    );
+  });
+
+  it("writes hours only for legacy values: 90 keeps hours, 360 writes 6", async () => {
+    const o = await setup();
+    await save(o, {}, 90);
+    expect((await row(o.orgId)).draw_interval_hours).toBe(4);
+    await save(o, { intervalHours: 6 }, 360);
+    expect(await row(o.orgId)).toMatchObject({
+      draw_interval_hours: 6,
+      draw_interval_minutes: 360,
+    });
+  });
+
+  it("a drifted row (hours 6, minutes 240) re-saved as 6 h writes minutes 360 and audits intervalMinutes", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, { intervalHours: 6, intervalMinutes: 240 });
+    await save(o, { intervalHours: 6 }, 360);
+    expect((await row(o.orgId)).draw_interval_minutes).toBe(360);
+    expect((await audits(o.orgId))[0].meta.changed).toMatchObject({
+      intervalMinutes: { old: 240, new: 360 },
+    });
+  });
+
+  it("a no-op save changes nothing: no audit row, anchor kept", async () => {
+    const o = await setup();
+    await save(o, {}, 240);
+    const before = await row(o.orgId);
+    await save(o, {}, 240);
+    expect(await row(o.orgId)).toEqual(before);
+    expect(await audits(o.orgId)).toHaveLength(1);
+  });
+
+  it("the previous image's upsert still works on a row written by the new image", async () => {
+    const o = await setup();
+    await save(o, {}, 90);
+    await pool.query(
+      `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
+         show_winner_names, two_digit_prize, updated_by, updated_at)
+       select o.org_id, $2, $3, $4, $5, $6, $7, $8::uuid, now()
+       from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+       on conflict (org_id) do update set enabled = excluded.enabled,
+         draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
+         starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
+         two_digit_prize = excluded.two_digit_prize,
+         updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+      [o.orgId, true, 2, 20, 1000, true, 100, ACTOR],
+    );
+    expect(await row(o.orgId)).toMatchObject({ draw_interval_hours: 2, ticket_price: 20 });
   });
 });

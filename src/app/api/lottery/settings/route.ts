@@ -46,7 +46,13 @@ export const PUT = withAuth(
     }
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const saved = await saveLotterySettings(pool, ctx.scope, ctx.sub, v.value);
+    const saved = await saveLotterySettings(
+      pool,
+      ctx.scope,
+      ctx.sub,
+      v.value,
+      v.value.intervalHours * 60,
+    );
     if (!saved.ok) return apiError(409, saved.code);
     await settleQuietly(pool, ctx.scope);
     return Response.json(await readLotteryAdmin(pool, ctx.scope), { headers: NO_STORE });

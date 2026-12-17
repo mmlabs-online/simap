@@ -1,6 +1,6 @@
 import "server-only";
 import { openingCarry, settleChain } from "@/lib/lottery/jackpot";
-import { nextDrawAt, salesCloseAt } from "@/lib/lottery/schedule";
+import { effectiveAnchor, nextDrawAt, salesCloseAt } from "@/lib/lottery/schedule";
 import { formatNumber } from "@/lib/lottery/commit";
 import { digitSetMatches } from "@/lib/lottery/match";
 import { checkOpenValues } from "@/lib/lottery/open-values";
@@ -46,7 +46,8 @@ export async function lockLottery(c: Db, scope: OrgScope, mode: "wait" | "try"):
 
 type SettingsRow = {
   enabled: boolean;
-  draw_interval_hours: number;
+  interval_minutes: number;
+  schedule_anchor_at: Date | null;
   ticket_price: number;
   starting_jackpot: number;
   carried_jackpot: number;
@@ -89,13 +90,15 @@ export async function settleLocked(c: Db, scope: OrgScope): Promise<{ changed: b
     await orgQuery<SettingsRow>(
       c,
       scope,
-      `select enabled, draw_interval_hours, ticket_price, starting_jackpot, carried_jackpot, two_digit_prize
+      `select enabled, coalesce(draw_interval_minutes, draw_interval_hours * 60)::int as interval_minutes,
+         schedule_anchor_at, ticket_price, starting_jackpot, carried_jackpot, two_digit_prize
        from lottery_settings where org_id = $1 for update`,
     )
   ).rows[0];
   const settings: SettingsRow = s ?? {
     enabled: false,
-    draw_interval_hours: 4,
+    interval_minutes: 240,
+    schedule_anchor_at: null,
     ticket_price: 10,
     starting_jackpot: 1000,
     carried_jackpot: 0,
@@ -299,7 +302,12 @@ export async function settleLocked(c: Db, scope: OrgScope): Promise<{ changed: b
       lastWon = last.rows[0] ? last.rows[0].won : null;
     }
     const drawNo = (facts.max_no ?? 0) + 1;
-    const drawAt = nextDrawAt(t, settings.draw_interval_hours, facts.after);
+    const drawAt = nextDrawAt({
+      now: t,
+      anchor: effectiveAnchor(settings.schedule_anchor_at, facts.after, t),
+      intervalMinutes: settings.interval_minutes,
+      after: facts.after,
+    });
     const carry =
       open.length > 0
         ? { carryIn: 0, seedAdded: 0 }
@@ -319,7 +327,7 @@ export async function settleLocked(c: Db, scope: OrgScope): Promise<{ changed: b
       [
         drawNo,
         t,
-        salesCloseAt(drawAt),
+        salesCloseAt(drawAt, settings.interval_minutes),
         drawAt,
         settings.ticket_price,
         carry.seedAdded,

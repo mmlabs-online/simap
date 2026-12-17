@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { enablePoints, insertDraw, lotterySettings } from "@/test/db/lottery";
 import { POINTS_DEFAULTS } from "@/lib/points/settings";
 import { validatePointsSettingsPut } from "@/lib/validate/points";
 import { readPointsSettingsAdmin, savePointsSettings } from "./settings-write";
@@ -164,5 +165,53 @@ describe("points settings write (db)", () => {
       enabled: true,
     });
     expect(v.updatedBy).toEqual({ displayName: null });
+  });
+});
+
+describe("points back on re-anchors SiLoteri (db)", () => {
+  const ANCHOR = new Date("2026-01-01T00:00:00Z");
+  const anchorOf = async (orgId: string) =>
+    (
+      await pool.query("select schedule_anchor_at as a from lottery_settings where org_id = $1", [
+        orgId,
+      ])
+    ).rows[0]?.a as Date | null | undefined;
+  const turnOn = async (scope: ReturnType<typeof newOrg>["scope"]) =>
+    savePointsSettings(pool, scope, randomUUID(), { ...POINTS_DEFAULTS, enabled: true });
+
+  it("off -> on with SiLoteri on sets the anchor to a whole minute at or after now", async () => {
+    const { orgId, scope } = newOrg();
+    await enablePoints(pool, orgId, false);
+    await lotterySettings(pool, orgId, { enabled: true, intervalMinutes: 60, anchorAt: ANCHOR });
+    const t0 = Date.now();
+    await turnOn(scope);
+    const a = (await anchorOf(orgId))!.getTime();
+    expect(a % 60_000).toBe(0);
+    expect(a).toBeGreaterThanOrEqual(t0 - 1000);
+  });
+
+  it("with a selling draw the anchor is its draw_at", async () => {
+    const { orgId, scope } = newOrg();
+    await enablePoints(pool, orgId, false);
+    await lotterySettings(pool, orgId, { enabled: true, intervalMinutes: 60, anchorAt: ANCHOR });
+    await insertDraw(pool, orgId, { drawInMs: 3_600_000 });
+    const at = (await pool.query("select draw_at from lottery_draws where org_id = $1", [orgId]))
+      .rows[0].draw_at as Date;
+    await turnOn(scope);
+    expect((await anchorOf(orgId))!.getTime()).toBe(at.getTime());
+  });
+
+  it("SiLoteri off: the anchor is unchanged", async () => {
+    const { orgId, scope } = newOrg();
+    await enablePoints(pool, orgId, false);
+    await lotterySettings(pool, orgId, { enabled: false, intervalMinutes: 60, anchorAt: ANCHOR });
+    await turnOn(scope);
+    expect((await anchorOf(orgId))!.toISOString()).toBe(ANCHOR.toISOString());
+  });
+
+  it("no lottery row: none is created", async () => {
+    const { orgId, scope } = newOrg();
+    await turnOn(scope);
+    expect(await anchorOf(orgId)).toBeUndefined();
   });
 });

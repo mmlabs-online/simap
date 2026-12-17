@@ -153,6 +153,7 @@ describe("/api/lottery/settings", () => {
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![0]).toBe(pool);
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![2]).toBe("s1");
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![3]).toEqual(BODY);
+    expect(vi.mocked(saveLotterySettings).mock.calls[0]![4]).toBe(BODY.intervalHours * 60);
   });
 
   it("PUT: settleDue throws after the save: logged, still 200 with the view", async () => {
