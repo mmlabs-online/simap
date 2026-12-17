@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T17:27:36Z |
+| Claimed by | claude@2026-12-17T01:23:31Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -43,7 +43,10 @@ Spec VIS-08 phase 2; VIS-07; D208.
 - Manual: upload a sheet.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-16-7). Ming: "duyệt hết, theo mặc định"; Decisions D1–D6 take their defaults.
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+- 2026-12-16 — claude — PLANNING; consult (api-platform-engineer, frontend-developer) and plan READY (predicted tier medium).
+- 2026-12-17 — claude — IN_PROGRESS; plan approved in batch round. Branch rebased on GAME-040 (PR #500, not merged yet); this PR will contain GAME-040's commits until #500 merges.
