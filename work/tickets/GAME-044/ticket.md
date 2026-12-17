@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -53,3 +53,4 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D218).
+- 2026-12-17 — claude — PLANNING: consult frontend-developer; plan READY (medium, no High path, Gate none). Defaults for Decisions 1–5 taken; Ming can change them at the contact-sheet review (D138).
