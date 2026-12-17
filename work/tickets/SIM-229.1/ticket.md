@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, architecture |
 | Gate | plan-approval |
-| Depends on | SIM-228 |
+| Depends on | SIM-228.2 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
