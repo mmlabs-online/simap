@@ -5,13 +5,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
 import { chatPhotoRefs } from "@/lib/chat/author-photos";
-import { bubbleSeats } from "@/lib/chat/bubbles";
-import { emoteSeats } from "@/lib/realtime/emotes";
+import { bubbleMembers, bubbleSeats } from "@/lib/chat/bubbles";
+import { emoteMembers, emoteSeats } from "@/lib/realtime/emotes";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { isSeated } from "@/lib/presence/types";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
 import { ownMemberIdOf, ownRemoteFor } from "@/lib/realtime/own-entry";
+import { lobbyRoster } from "@/lib/presence/home";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsByMember } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -278,6 +279,8 @@ function CheckinPageInner() {
   // PRE-12: a found colleague's seat waits here until its room's map is shown.
   const [pendingFind, setPendingFind] = useState<FindTarget | null>(null);
   const [foundNote, setFoundNote] = useState("");
+  // PRE-16: a lobby member to centre the map on (an Online card or a found colleague).
+  const [focusMember, setFocusMember] = useState<{ memberId: string; n: number } | null>(null);
   // The held layout lags the room during a reload: only a layout of the shown room counts.
   const placedCodes = useMemo(
     () => new Set(map.roomId === roomId ? mapView?.layout.seats.map((s) => s.code) : []),
@@ -285,7 +288,8 @@ function CheckinPageInner() {
   );
   const focusFound = (t: FindTarget) => {
     if (t.kind === "lobby") {
-      // A lobby has no seat to focus; centring on the character comes with SIM-229.3.
+      // A lobby has no seat button: the map centres on the character and flashes its tag.
+      setFocusMember((f) => ({ memberId: t.memberId, n: (f?.n ?? 0) + 1 }));
       setFoundNote(findColleagueCopy.announceLobby(t.name));
       return;
     }
@@ -331,10 +335,15 @@ function CheckinPageInner() {
       roomPresenceData && roomPresenceData.roomId === roomId ? roomPresenceData.members : null,
     [roomPresenceData, roomId],
   );
-  // The map draws only seated members until SIM-229.3.
+  // Seat-keyed uses (tags, bubbles, emotes, the seat map) take the seated members; a lobby member has no seat (PRE-16).
   const members = useMemo(() => allMembers?.filter(isSeated) ?? null, [allMembers]);
-  // Keyed by value so a poll with the same answer does not redraw the map.
-  const memberKey = members?.map((m) => `${m.seatId}|${m.memberId}`).join(",") ?? null;
+  // Keyed by value so a poll with the same answer does not redraw the map. A seatless row carries its look.
+  const memberKey =
+    allMembers
+      ?.map(
+        (m) => `${m.seatId}|${m.memberId}${m.seatId === null ? JSON.stringify(m.character) : ""}`,
+      )
+      .join(",") ?? null;
   // A changed room answer (check-in, check-out, move) re-reads the positions that are joined to it.
   const refreshPositions = useRef(() => {});
   useEffect(() => {
@@ -404,7 +413,7 @@ function CheckinPageInner() {
   // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
   const heldRef = useRef<HoldState>(EMPTY_HOLD);
   const memberIds = useMemo(
-    () => (members ? new Set(members.map((m) => m.memberId)) : null),
+    () => (allMembers ? new Set(allMembers.map((m) => m.memberId)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [memberKey],
   );
@@ -432,14 +441,14 @@ function CheckinPageInner() {
     seatViews: mapView?.seatViews,
   });
   const remoteNow =
-    members && positions.snapshot
-      ? positionsByMember(hold.positions, members, ownMemberId)
+    allMembers && positions.snapshot
+      ? positionsByMember(hold.positions, allMembers, ownMemberId)
       : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
     steer,
     memberId: ownMemberId,
-    members,
+    members: allMembers,
     positions: hold.positions,
     mapReady: mapView !== null && mapView !== undefined,
     ...positions.own,
@@ -565,6 +574,19 @@ function CheckinPageInner() {
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
   const musicApi = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
   const openMusicPanel = () => setMusicOpen(true);
+  // PRE-16: the seatless members, with their live bubble and emote (keyed by member id, like the seat ones).
+  const lobbyKey = JSON.stringify(allMembers ? lobbyRoster(allMembers) : []);
+  const lobby = useMemo(() => {
+    const roster = allMembers ? lobbyRoster(allMembers) : [];
+    if (roster.length === 0) return undefined;
+    const ids = new Set(roster.map((m) => m.memberId));
+    const bubbles = bubbleMembers(chatBubbles, ids, Date.now());
+    const live = emoteMembers(emotes.emotes, ids, Date.now());
+    return roster.map((m) => ({ ...m, bubble: bubbles[m.memberId], emote: live[m.memberId] }));
+    // Keyed by value so a poll with the same answer does not redraw the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lobbyKey, chatBubbles, emotes.emotes]);
+  const lobbyShown = lobbies.some((l) => l.roomId === roomId) && mapView !== null;
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -579,6 +601,8 @@ function CheckinPageInner() {
           onOpenTag: (seatId: string) => void mover.move(seatId),
           busy: mover.busy,
           focusSeat: focus,
+          lobby,
+          focusMember,
           bubbles: shownBubbles,
           statuses,
           emotes: emoteBySeat,
@@ -609,9 +633,10 @@ function CheckinPageInner() {
               }
             : undefined,
           move:
-            steer && my && my.seatId !== null
+            steer && my
               ? {
                   ownSeatId: my.seatId,
+                  ownMemberId,
                   takenSitSpots,
                   onAwayChange: setAway,
                   onDestination: positions.write,
@@ -882,6 +907,7 @@ function CheckinPageInner() {
                 thank={thanks.control}
                 status={listStatus}
                 rows={whosHereRows({
+                  lobbyShown,
                   members: allMembers ?? [],
                   seatViews: mapView?.seatViews ?? {},
                   placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
@@ -889,6 +915,9 @@ function CheckinPageInner() {
                 stale={poll.stale}
                 atlas={atlas}
                 onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                onFocusMember={(memberId) =>
+                  setFocusMember((f) => ({ memberId, n: (f?.n ?? 0) + 1 }))
+                }
                 onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
               />
             }

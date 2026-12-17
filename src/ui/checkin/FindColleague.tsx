@@ -120,7 +120,12 @@ export function FindColleagueView({
     setActive(-1);
     onFind(
       row.lobby
-        ? { kind: "lobby", roomCode: row.lobby.roomCode, name: row.lobby.name }
+        ? {
+            kind: "lobby",
+            roomCode: row.lobby.roomCode,
+            name: row.lobby.name,
+            memberId: row.member.id,
+          }
         : { kind: "seat", roomCode: row.seat!.roomCode, seatCode: row.seat!.code },
     );
   };

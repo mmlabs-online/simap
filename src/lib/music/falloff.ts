@@ -65,10 +65,12 @@ export function listenGain(i: {
 export function listenerRestTile(
   motion: Motion | null,
   spots: WalkGrid["spots"],
-  ownSeatId: string,
+  ownSeatId: string | null,
 ): Tile | null {
   if (motion && motion.rest.kind !== "seat") return motion.rest.tile;
-  const s = spots[motion?.seatId ?? ownSeatId];
+  if (motion && motion.seatId === null) return motion.spawn ?? null;
+  const id = motion?.seatId ?? ownSeatId;
+  const s = id === null ? undefined : spots[id];
   return s ? { x: s.x, y: s.y } : null;
 }
 
