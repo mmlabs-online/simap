@@ -444,7 +444,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-223.1 | Tidy the SiLoteri kiosk info panel layout (GAM-05) | MERGED | P2 | S | ui, ux | SIM-223 | none | 1 | 2026-12-16 |
 | SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | MERGED | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 1 | 2026-12-17 |
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
-| SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
+| SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | MERGED | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
 | SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | MERGED | P1 | S | db, security | — | plan-approval | 1 | 2026-12-17 |
 | SIM-227 | Presence reads the room from presence.room_id (PRE-16) | MERGED | P1 | M | db, architecture | SIM-226 | plan-approval | 1 | 2026-12-17 |
 | SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | MERGED | P1 | M | api, db, security | SIM-227 | plan-approval | 1 | 2026-12-17 |
@@ -479,8 +479,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
-| SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | DONE | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
-| BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | DONE | P2 | S | ui | — | none | 1 | 2026-12-17 |
+| SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
+| BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
+| SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | PLANNING | P2 | M | api, db, ui | — | none | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
