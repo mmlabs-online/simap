@@ -46,7 +46,7 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 113 keys in OQ-256/D218 order, no .w key", () => {
+  it("PET_KEYS is exactly the 129 keys in OQ-256/D218/D222 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -55,6 +55,7 @@ describe("pet keys", () => {
       "butterfly",
       "snake",
       "snowman",
+      "chibi_boy",
     ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
@@ -63,12 +64,14 @@ describe("pet keys", () => {
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
     expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
-    expect(PET_KEYS).toHaveLength(113);
+    expect(PET_KEYS).toHaveLength(129);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS equals script PET_IDS", () => {
-    expect(PET_IDS).toEqual([...LIB_PET_IDS]);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS (until GAME-048)", () => {
+    // GAME-048 seeds chibi_boy, adds it to the lib PET_IDS and restores the equality.
+    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["chibi_boy"]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -127,6 +130,27 @@ describe("pet drawings", () => {
       });
   });
 
+  it("PET_BANDS of the GAME-044 pets keep their literals", () => {
+    expect(PET_BANDS.butterfly).toEqual({
+      walk: [7, 8],
+      sit: [8, 8],
+      sleep: [5, 5],
+      walkY1: [12, 13],
+    });
+    expect(PET_BANDS.snake).toEqual({
+      walk: [8, 9],
+      sit: [9, 10],
+      sleep: [6, 6],
+      walkY1: [15, 15],
+    });
+    expect(PET_BANDS.snowman).toEqual({
+      walk: [12, 14],
+      sit: [12, 12],
+      sleep: [10, 10],
+      walkY1: [15, 15],
+    });
+  });
+
   it("visible height and bottom row per pet; s/n frames centred within 2 px", () => {
     for (const k of petFrameKeys) {
       const img = buildFrame(k);
@@ -173,7 +197,48 @@ describe("pet drawings", () => {
       }
   });
 
-  it("the 7 pets differ in every frame", () => {
+  it("chibi_boy walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 3 rows; y1 is 15", () => {
+    for (const d of ["s", "e", "n"]) {
+      const legs = (i: number) => keyRows(`pet.chibi_boy.walk.${d}.${i}`).slice(13).join("|");
+      expect(legs(1), `${d} 1`).not.toBe(legs(0));
+      expect(legs(3), `${d} 3`).not.toBe(legs(0));
+      expect(legs(3), `${d} 3`).not.toBe(legs(1));
+      for (const i of [0, 1, 2, 3])
+        expect(bbox(buildFrame(`pet.chibi_boy.walk.${d}.${i}`))[3]).toBe(15);
+    }
+  });
+
+  it("chibi_boy sit waves both hands: hand pixels above the jacket", () => {
+    const jacket = (rows: string[]) => rows.findIndex((r) => r.includes("W"));
+    const above = (rows: string[]) =>
+      rows.slice(0, jacket(rows)).map((r) => [...r].flatMap((c, x) => (c === "P" ? [x] : [])));
+    for (const d of ["s", "e", "n"]) {
+      const cols = above(keyRows(`pet.chibi_boy.sit.${d}`)).flat();
+      expect(cols.length, d).toBeGreaterThan(0);
+      if (d !== "e") {
+        expect(
+          cols.some((x) => x <= 7),
+          d,
+        ).toBe(true);
+        expect(
+          cols.some((x) => x >= 8),
+          d,
+        ).toBe(true);
+      }
+    }
+    for (const d of ["s", "e", "n"])
+      for (const i of [0, 1, 2, 3])
+        expect(above(keyRows(`pet.chibi_boy.walk.${d}.${i}`)).flat(), `${d} ${i}`).toEqual([]);
+  });
+
+  it("chibi_boy sleep: eyes closed (no E letter), y1 15, wider than tall", () => {
+    expect(keyRows("pet.chibi_boy.sleep").join("")).not.toContain("E");
+    const [x0, x1, y0, y1] = bbox(buildFrame("pet.chibi_boy.sleep"));
+    expect(y1).toBe(15);
+    expect(x1 - x0 + 1).toBeGreaterThan(y1 - y0 + 1);
+  });
+
+  it("the 8 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -251,7 +316,7 @@ describe("contact sheet", () => {
     expect(px(1, sheet.h - 2)).toBe("#202a3a");
     expect(
       Buffer.compare(
-        readFileSync("work/tickets/GAME-044/contact-pets.png"),
+        readFileSync("work/tickets/GAME-047/contact-pets.png"),
         Buffer.from(encodePng(sheet)),
       ),
     ).toBe(0);

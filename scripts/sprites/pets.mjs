@@ -1,4 +1,4 @@
-// GAME-038, GAME-044: the 4 starter pets and the butterfly, snake and snowman (VIS-08, D218, OQ-251/252/256), pixel grids in code, 16 x 16 px cells (D138).
+// GAME-038, GAME-044, GAME-047: the 4 starter pets, the butterfly, snake and snowman, and the Chibi boy (VIS-08, D218, D222, OQ-251/252/256), pixel grids in code, 16 x 16 px cells (D138).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { drawText } from "./font.mjs";
 import { encodePng } from "./png.mjs";
 import { blit, create, fillRect, flipX, rgba, scaleNearest } from "./raster.mjs";
 
-/** Equals the lib PET_IDS in src/lib/sprites/wardrobe.ts (a test keeps them equal; D218). */
+/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-048 seeds `chibi_boy` (D222). */
 export const PET_IDS = [
   "cat_orange",
   "cat_black",
@@ -17,6 +17,7 @@ export const PET_IDS = [
   "butterfly",
   "snake",
   "snowman",
+  "chibi_boy",
 ];
 
 const SIZE = 16;
@@ -92,6 +93,23 @@ export const PET_LEGENDS = {
     J: "#4462b5",
     A: "#a86d36",
   },
+  // GAME-047 (D222): O outline, R light rim of hair and trousers (reads on the dark map), H hair, J hair highlight,
+  // K sleeves and trousers, L skin, P hands, T blush, E eye, Y iris, W jacket and shoes, S jacket shade, U badge.
+  chibi_boy: {
+    O: OUTLINE,
+    R: "#8b95a7",
+    H: "#262b33",
+    J: "#3a4250",
+    K: "#3a4250",
+    L: "#f3e6d0",
+    P: "#f3e6d0",
+    T: "#e8b8a0",
+    E: "#3a2a20",
+    Y: "#a86d36",
+    W: "#fbf7f0",
+    S: "#d2d8e0",
+    U: "#5a7bd6",
+  },
 };
 
 /** Which drawing a pet uses: the two cats share their geometry. */
@@ -103,6 +121,7 @@ const SHAPE = {
   butterfly: "butterfly",
   snake: "snake",
   snowman: "snowman",
+  chibi_boy: "chibi_boy",
 };
 
 // Shared sit and sleep bodies (below each pet's own head rows). Rows are right-padded with "." to 16.
@@ -606,8 +625,127 @@ const SM_SLEEP = [
   "..OOOOOOOOOOOO..",
 ];
 
+// ---- GAME-047 (D222): Chibi boy. Own full-frame grids with legs; 14 rows standing, `sit` = standing and waving. ----
+
+// Head (7 rows), body (4 rows) and legs (3 rows) of the front view. Rows are 16 wide.
+const CB_HEAD_S = [
+  "......RR........",
+  "....RHJHHHHR....",
+  "...RHHJHHJHHR...",
+  "..RHHJHLHLHHHR..",
+  "..RHLEELLEELHR..",
+  "..RHTYYLLYYTHR..",
+  "....OLLOOLLO....",
+];
+const CB_HEAD_N = [
+  "......RR........",
+  "....RHJHHHHR....",
+  "...RHHJHHJHHR...",
+  "..RHHJHHHHJHHR..",
+  "..RHHHHJHHHHHR..",
+  "..RHHHHHHHHHHR..",
+  "....RHHJHHHR....",
+];
+const CB_BODY_S = ["..OKKWSSSSWKKO..", "..OKKWUWWWWKKO..", "..OKKWWWWWWKKO..", "..OPPSWWWWSPPO.."];
+const CB_LEGS_S = [
+  ["....RKKKKKKR....", "....RKKHHKKR....", "...OWWWOOWWWO..."],
+  ["....RKKKKKKR....", "....RKKR.RKKR...", "...OWWWO.OWWWO.."],
+  null,
+  ["....RKKKKKKR....", "...RKKR.RKKR....", "..OWWWO.OWWWO..."],
+];
+
+const CB_HEAD_E = [
+  ".....RR.........",
+  "...RHJHHHHRR....",
+  "..RHHJHHHHHHR...",
+  "..RHHHHJHHLHLR..",
+  "..RHHHHHLLEELR..",
+  "..RHHHHHLLYYTR..",
+  "...RHHLLLLLOR...",
+];
+const CB_BODY_E = ["...OWWWWWWWO....", "...OWWKWWWUO....", "...OWWKWWWWO....", "...OSWPPWWSO...."];
+const CB_LEGS_E = [
+  ["...RKKKKKKKR....", "....RKKKKKR.....", "....OWWWWWWO...."],
+  ["...RKKKKKKKR....", "...RKKR..RKKR...", "..OWWWO..OWWWO.."],
+  null,
+  ["...RKKKKKKKR....", "....RKR.RKKKR...", "...OWWO.OWWWWO.."],
+];
+
+/** The Chibi boy waves with both hands (D222); one static pose per direction. */
+const CB_SIT_S = [
+  CB_HEAD_S[0],
+  CB_HEAD_S[1],
+  ".P.RHHJHHJHHR.P.",
+  "PPRHHJHLHLHHHRPP",
+  "PPRHLEELLEELHRPP",
+  "PPRHTYYLLYYTHRPP",
+  ".KK.OLLOOLLO.KK.",
+  ".KKKKWSSSSWKKKK.",
+  "...OSWUWWWWSO...",
+  "...OSWWWWWWSO...",
+  "...OSSWWWWSSO...",
+  ...CB_LEGS_S[0],
+];
+const CB_SIT_N = [
+  CB_HEAD_N[0],
+  CB_HEAD_N[1],
+  ".P.RHHJHHJHHR.P.",
+  "PPRHHJHHHHJHHRPP",
+  "PPRHHHHJHHHHHRPP",
+  "PPRHHHHHHHHHHRPP",
+  ".KK.RHHJHHHR.KK.",
+  ".KKKKWSSSSWKKKK.",
+  "...OSWWWWWWSO...",
+  "...OSWWWWWWSO...",
+  "...OSSWWWWSSO...",
+  ...CB_LEGS_S[0],
+];
+const CB_SIT_E = [
+  CB_HEAD_E[0],
+  CB_HEAD_E[1],
+  "PPRHHJHHHHHHR...",
+  "PPRHHHHJHHLHLRPP",
+  ".KRHHHHHLLEELRPP",
+  ".KRHHHHHLLYYTRPP",
+  ".K.RHHLLLLLOR.KK",
+  ".KKOWWWWWWWOKK..",
+  "...OWWKWWWUO....",
+  "...OWWKWWWWO....",
+  "...OSWWWWWSO....",
+  ...CB_LEGS_E[0],
+];
+const CB_SLEEP = [
+  ".........RRRR...",
+  "........RHJHHR..",
+  "...OOO.RHHHHHHR.",
+  "..OWWWOHHHLLLLR.",
+  ".OWSWWWRHLLTLLO.",
+  ".OWWWWWOLLOOTLO.",
+  ".OKKKWWOOLLLLO..",
+  ".ORKKKKKOOOOOO..",
+];
+
+/** @param {string[]} head @param {string[]} body @param {(string | null)[]} legs @param {number} frame */
+function cbStand(head, body, legs, frame) {
+  const l = legs[frame] ?? legs[0];
+  const rows = [...head, ...body, ...l];
+  return at(frame === 2 ? rows.filter((_, i) => i !== 12) : rows, 15);
+}
+
+/** @param {string} anim @param {string} dir @param {number} frame */
+function chibiRows(anim, dir, frame) {
+  if (anim === "walk") {
+    if (dir === "e") return cbStand(CB_HEAD_E, CB_BODY_E, CB_LEGS_E, frame);
+    if (dir === "s") return cbStand(CB_HEAD_S, CB_BODY_S, CB_LEGS_S, frame);
+    return cbStand(CB_HEAD_N, back(CB_BODY_S, { U: "W", P: "P" }), CB_LEGS_S, frame);
+  }
+  if (anim === "sit") return at(dir === "e" ? CB_SIT_E : dir === "s" ? CB_SIT_S : CB_SIT_N, 15);
+  return at(CB_SLEEP, 15);
+}
+
 /** @param {string} id @param {string} anim @param {string} dir @param {number} frame */
 function fullRows(id, anim, dir, frame) {
+  if (id === "chibi_boy") return chibiRows(anim, dir, frame);
   if (id === "butterfly") {
     if (anim === "walk") {
       const [shape, y1] = BF_GAIT[frame];
@@ -669,11 +807,12 @@ export const PET_BANDS = {
   butterfly: { walk: [7, 8], sit: [8, 8], sleep: [5, 5], walkY1: [12, 13] },
   snake: { walk: [8, 9], sit: [9, 10], sleep: [6, 6], walkY1: [15, 15] },
   snowman: { walk: [12, 14], sit: [12, 12], sleep: [10, 10], walkY1: [15, 15] },
+  chibi_boy: { walk: [13, 14], sit: [13, 14], sleep: [7, 9], walkY1: [15, 15] },
 };
 
 /** All 16 rows of a pet frame (rows of 16 letters and dots). @param {string} id @param {string} anim @param {string} dir @param {number} frame */
 export function gridRows(id, anim, dir, frame) {
-  if (id === "butterfly" || id === "snake" || id === "snowman")
+  if (id === "butterfly" || id === "snake" || id === "snowman" || id === "chibi_boy")
     return fullRows(id, anim, dir, frame);
   const shape = SHAPES[SHAPE[id]];
   if (anim === "walk") {

@@ -473,9 +473,38 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(488 + 48);
+    // GAME-047 adds the 16 chibi_boy frames on top.
+    expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman)\./);
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy)\./);
+      if (!(k in before)) expect(PET_KEYS, k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas (origin/main) before GAME-047 (536 frames, atlas 1024 x 560).
+  // This ticket adds the 16 chibi_boy frames only.
+  it("every pre-GAME-047 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-047.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(536);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(536 + 16);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.chibi_boy\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
