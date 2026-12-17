@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T11:02:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/528 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -62,3 +62,8 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
 - 2026-12-17 — claude — attempt 1 REWORK (hand outline); rework stopped and discarded after Ming's size change; back to PLANNING for a re-plan with the larger cell.
 - 2026-12-17 — claude — re-plan READY (32 x 48 cell, chibi style, plan Decisions 1-10); IN_PROGRESS, attempt 2 (full redraw).
+### 2026-12-17 — claude — DONE
+- Agent calls: 9 (frontend-developer×2 69k+33k, planner×2 84k+121k, implementer×3 102k+partial (stopped)+166k, reviewer×2 66k+100k; default models).
+- Done: attempt 1 (14 px pet) REWORK; Ming changed size and style; re-plan; attempt 2 full redraw (32 x 48 chibi, sleep 32 x 16); review PASS (all checks green, 10569 tests); PR https://github.com/mmlabs-online/simap/pull/528 with contact sheet and screenshots.
+- In progress / next: Ming reviews the likeness (D138, AC4) and records his answer here before merge; then GAME-048 (plan approval).
+- Gotchas: the repack moves every frame position (shelf packer sorts by height): any ticket that repacks the atlas before merge forces a re-pack and `OFFICE_ATLAS_VERSION` / scene-prop updates. Ran on the session branch, not ticket/GAME-047.
