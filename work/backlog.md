@@ -452,7 +452,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-229.1 | Lobby on the map: characters keyed by member, Online and find a colleague (PRE-16) | MERGED | P1 | M | ui, architecture | SIM-228.2 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.3 | Lobby on the map: door spawn, walk-in/out, lobby controls (PRE-16) | MERGED | P1 | M | ui, architecture | SIM-229.1 | plan-approval | 1 | 2026-12-17 |
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | MERGED | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
-| SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | PLANNING | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
+| SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | IN_PROGRESS | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
 | SIM-232 | Bulk cookie grant API for Admins (PTS-15) | MERGED | P2 | M | api, db, security | SIM-231 | none | 1 | 2026-12-17 |
 | SIM-233 | Members page selection and bulk grant dialog (PTS-15) | MERGED | P2 | M | ui, ux | SIM-232 | none | 1 | 2026-12-17 |
