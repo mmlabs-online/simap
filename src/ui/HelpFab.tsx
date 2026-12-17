@@ -65,7 +65,7 @@ export function HelpFab({
     <div
       ref={root}
       data-slot="help-fab"
-      className="fixed right-4 z-30 flex flex-col items-end gap-3 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] max-md:[body:has([data-slot=checkin-button])_&]:bottom-[calc(--spacing(36)+env(safe-area-inset-bottom))] md:right-6 md:bottom-6"
+      className="fixed right-4 z-30 flex flex-col items-end gap-3 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] max-md:[body:has([data-slot=checkin-button])_&]:bottom-[calc(--spacing(36)+env(safe-area-inset-bottom))] md:right-6 md:bottom-6 [body:has([data-slot=save-bar])_&]:bottom-[calc(--spacing(48)+env(safe-area-inset-bottom))] md:[body:has([data-slot=save-bar])_&]:bottom-24"
     >
       {open && (
         <div id={panelId} className="flex flex-col items-end gap-3">

@@ -1,0 +1,41 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { FormFooterBar } from "./FormFooterBar";
+
+const props = {
+  status: { tone: "dirty" as const, text: "Unsaved changes" },
+  cancelLabel: "Cancel",
+  saveLabel: "Save changes",
+  busyLabel: "Saving",
+  canCancel: true,
+  canSave: true,
+  busy: false,
+  onCancel: () => {},
+};
+const render = (extra: { sticky?: boolean; busy?: boolean } = {}) =>
+  renderToStaticMarkup(<FormFooterBar {...props} {...extra} />);
+
+describe("FormFooterBar", () => {
+  it("default is in flow (no sticky, no data-slot)", () => {
+    const h = render();
+    expect(h).not.toContain("sticky");
+    expect(h).not.toContain("data-slot");
+  });
+  it("sticky: data-slot=save-bar, sticky bottom-0, bg-surface, end padding, buttons flex-wrap", () => {
+    const h = render({ sticky: true });
+    for (const c of [
+      'data-slot="save-bar"',
+      "sticky",
+      "bottom-0",
+      "bg-surface",
+      "pe-16",
+      "md:pe-20",
+      "flex-wrap",
+    ])
+      expect(h).toContain(c);
+  });
+  it("Save label is rendered in full while idle and busy", () => {
+    expect(render({ sticky: true })).toContain("Save changes");
+    expect(render({ sticky: true, busy: true })).toContain("Saving");
+  });
+});

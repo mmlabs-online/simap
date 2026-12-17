@@ -7,7 +7,7 @@ export type FooterStatus = {
   detail?: string;
 };
 
-/** Save status on the left, Cancel and a submit Save on the right. In flow, not sticky. Copy-free. */
+/** Save status on the left, Cancel and a submit Save on the right. In flow by default; `sticky` pins it to the bottom of the scroll area with room for the Help button. Copy-free. */
 export function FormFooterBar({
   status,
   cancelLabel,
@@ -17,6 +17,7 @@ export function FormFooterBar({
   canSave,
   busy,
   onCancel,
+  sticky = false,
 }: {
   status: FooterStatus;
   cancelLabel: string;
@@ -26,10 +27,19 @@ export function FormFooterBar({
   canSave: boolean;
   busy: boolean;
   onCancel: () => void;
+  sticky?: boolean;
 }) {
   const isError = status.tone === "error";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4">
+    <div
+      data-slot={sticky ? "save-bar" : undefined}
+      className={[
+        "flex flex-wrap items-center justify-between gap-3 border-t border-divider",
+        sticky
+          ? "sticky bottom-0 z-10 bg-surface py-3 pe-16 shadow-card md:pe-20 [@media(max-height:480px)]:static"
+          : "pt-4",
+      ].join(" ")}
+    >
       <p
         role={isError ? "alert" : "status"}
         className={[
@@ -41,7 +51,7 @@ export function FormFooterBar({
         <span>{status.text}</span>
         {status.detail && <span className="font-normal text-text-secondary">{status.detail}</span>}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="tonal" disabled={!canCancel || busy} onClick={onCancel}>
           {cancelLabel}
         </Button>

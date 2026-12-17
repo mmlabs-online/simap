@@ -56,6 +56,7 @@ export function ProfileTabView(p: ProfileTabViewProps) {
         {p.character !== null && <div>{p.character}</div>}
       </div>
       <FormFooterBar
+        sticky
         status={p.footer.status}
         cancelLabel={copy.footer.cancel}
         saveLabel={copy.footer.save}

@@ -22,6 +22,12 @@ describe("HelpFab", () => {
     expect(root).toContain("max-md:[body:has([data-slot=checkin-button])_&amp;]:bottom-");
   });
 
+  it("lifts above a save bar via body:has rule on phone and md", () => {
+    const root = /<div [^>]*data-slot="help-fab"[^>]*>/.exec(render())![0];
+    expect(root).toContain("[body:has([data-slot=save-bar])_&amp;]:bottom-[calc(--spacing(48)");
+    expect(root).toContain("md:[body:has([data-slot=save-bar])_&amp;]:bottom-24");
+  });
+
   it("open: version, Credits and report pills stacked above the trigger", () => {
     const html = render({ initialOpen: true, onReport: () => {} });
     expect(html).toContain(`aria-label="${shellCopy.help.close}"`);
