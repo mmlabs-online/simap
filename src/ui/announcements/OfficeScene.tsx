@@ -1,4 +1,10 @@
-import { OFFICE_ATLAS_WIDTH, SCENE_PROPS, SCENE_SCALE as S, type SceneProp } from "./officeScene";
+import {
+  OFFICE_ATLAS_WIDTH,
+  SCENE_PROPS,
+  SCENE_SCALE as S,
+  officeSceneImageUrl,
+  type SceneProp,
+} from "./officeScene";
 
 const propStyle = (p: SceneProp): React.CSSProperties => ({
   position: "absolute",
@@ -6,7 +12,7 @@ const propStyle = (p: SceneProp): React.CSSProperties => ({
   ...("left" in p.at ? { left: p.at.left } : { right: p.at.right }),
   width: p.w * S,
   height: p.h * S,
-  backgroundImage: "url(/sprites/office.png)",
+  backgroundImage: `url(${officeSceneImageUrl()})`,
   backgroundRepeat: "no-repeat",
   backgroundSize: `${OFFICE_ATLAS_WIDTH * S}px auto`,
   backgroundPosition: `-${p.x * S}px -${p.y * S}px`,

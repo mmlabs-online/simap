@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | DONE |
 | Severity | S3 |
 | Priority | P3 |
 | Size | XS |
@@ -13,10 +13,10 @@
 | Introduced in | unknown (the NTF-02 "What's new" header) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | [#504](https://github.com/mmlabs-online/simap/pull/504) |
 
 ## Report
 Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScene tải office.png không kèm phiên bản".
@@ -53,5 +53,9 @@ Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScen
 - `public/sprites/office.json` `meta.version` is a string (e.g. `d8e281af82f4`); `loadAtlas.ts` URL-encodes it.
 
 ## Notes / answers from Ming
+- 2026-12-17 "Duyệt, cho merge": Plan approved (2026-12-17, batch 2026-12-17-2). Merge approved (2026-12-17, batch 2026-12-17-2).
 
 ## Handoff
+- 2026-12-17 — claude — claimed (batch 2026-12-17-2); fast lane (XS, Gate none): no consult, planner on sonnet.
+- 2026-12-17 — claude — plan READY (planner, sonnet): OFFICE_ATLAS_VERSION + officeSceneImageUrl(); tier low.
+2026-12-17 — claude — batch 2026-12-17-2, attempt 1: planner (sonnet) → implementer → reviewer PASS (no findings). Regression test fails on main, passes after. Checks: format, typecheck, layers 2479, tests 10214, build. Next: PR, CI, merge (Merge approved, batch 2026-12-17-2).

@@ -1,8 +1,15 @@
 /**
  * Frames of the office atlas (public/sprites/office.json) used by the "What's new" card header (NTF-02, design A).
- * Decorative only. A test checks these against the atlas json, so a re-packed atlas fails loudly.
+ * Decorative only. A test checks these and the version below against the atlas json, so a re-packed atlas fails loudly.
  */
 export const OFFICE_ATLAS_WIDTH = 1024;
+
+/** Must equal `meta.version` of public/sprites/office.json (checked by a test); keeps a cached old office.png from being reused. */
+export const OFFICE_ATLAS_VERSION = "d8e281af82f4";
+
+export function officeSceneImageUrl(): string {
+  return `/sprites/office.png?v=${encodeURIComponent(OFFICE_ATLAS_VERSION)}`;
+}
 
 export type SceneProp = {
   frame: string;
