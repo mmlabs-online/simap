@@ -16,7 +16,7 @@ const ISSUER = "https://api.mmlabs.online";
 const ctx = { params: Promise.resolve({}) };
 const BODY = {
   enabled: true,
-  intervalHours: 4,
+  intervalMinutes: 240,
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
@@ -107,6 +107,19 @@ describe("/api/lottery/settings", () => {
     expect(saveLotterySettings).not.toHaveBeenCalled();
   });
 
+  it("PUT 422 invalid_settings field drawInterval for 0 and 1441 minutes", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    for (const intervalMinutes of [0, 1441]) {
+      const r = await PUT(req("PUT", { ...BODY, intervalMinutes }), ctx);
+      expect(r.status).toBe(422);
+      expect(await r.json()).toEqual({
+        error: { code: "invalid_settings", field: "drawInterval" },
+      });
+    }
+    expect(saveLotterySettings).not.toHaveBeenCalled();
+  });
+
   it("PUT 422 invalid_settings with the field for a prize of 10001", async () => {
     fakeAuth(["simap:admin"]);
     vi.mocked(getPool).mockReturnValue({} as never);
@@ -153,7 +166,7 @@ describe("/api/lottery/settings", () => {
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![0]).toBe(pool);
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![2]).toBe("s1");
     expect(vi.mocked(saveLotterySettings).mock.calls[0]![3]).toEqual(BODY);
-    expect(vi.mocked(saveLotterySettings).mock.calls[0]![4]).toBe(BODY.intervalHours * 60);
+    expect(vi.mocked(saveLotterySettings).mock.calls[0]![3]?.intervalMinutes).toBe(240);
   });
 
   it("PUT: settleDue throws after the save: logged, still 200 with the view", async () => {

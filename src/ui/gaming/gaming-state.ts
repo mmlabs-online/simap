@@ -1,4 +1,4 @@
-import { LOTTERY_INTERVALS } from "@/lib/lottery/types";
+import { joinParts, salesCloseHint, splitMinutes } from "@/lib/lottery/interval";
 import {
   LOTTERY_RANGES,
   type LotteryAdminView,
@@ -14,10 +14,11 @@ export function canManageGaming(tier: Tier | null | undefined): boolean {
   return tier ? atLeastTier(tier, "admin") : false;
 }
 
-/** Booleans stay booleans, the interval comes from a select, the amounts are the typed text. */
+/** Booleans stay booleans, the interval hours and minutes and the amounts are the typed text. */
 export type GamingDraft = {
   enabled: boolean;
-  intervalHours: number;
+  intervalHours: string;
+  intervalMinutes: string;
   ticketPrice: string;
   startingJackpot: string;
   twoDigitPrize: string;
@@ -37,7 +38,8 @@ export type FieldErrors = Partial<Record<LotterySettingsField, string>>;
 
 export const formFromSettings = (s: LotterySettings): GamingDraft => ({
   enabled: s.enabled,
-  intervalHours: s.intervalHours,
+  intervalHours: String(splitMinutes(s.intervalMinutes).hours),
+  intervalMinutes: String(splitMinutes(s.intervalMinutes).minutes),
   ticketPrice: String(s.ticketPrice),
   startingJackpot: String(s.startingJackpot),
   twoDigitPrize: String(s.twoDigitPrize),
@@ -56,8 +58,8 @@ function parseNumber(text: string, [min, max]: readonly [number, number]): numbe
 /** Field errors; the same rules as the API (OQ-277). */
 export function validateForm(d: GamingDraft): FieldErrors {
   const errors: FieldErrors = {};
-  if (!(LOTTERY_INTERVALS as readonly number[]).includes(d.intervalHours)) {
-    errors.intervalHours = gamingCopy.errors.intervalHours;
+  if (joinParts(d.intervalHours, d.intervalMinutes) === null) {
+    errors.drawInterval = gamingCopy.errors.drawInterval;
   }
   if (parseNumber(d.ticketPrice, LOTTERY_RANGES.ticketPrice) === null) {
     errors.ticketPrice = gamingCopy.errors.ticketPrice;
@@ -84,7 +86,7 @@ export function settingsFromForm(form: GamingForm): SettingsResult {
     ok: true,
     value: {
       enabled: form.saved.pointsOn ? d.enabled : form.saved.settings.enabled,
-      intervalHours: d.intervalHours,
+      intervalMinutes: joinParts(d.intervalHours, d.intervalMinutes)!,
       ticketPrice: Number(d.ticketPrice.trim()),
       startingJackpot: Number(d.startingJackpot.trim()),
       twoDigitPrize: Number(d.twoDigitPrize.trim()),
@@ -144,5 +146,8 @@ export function statusKind(view: LotteryAdminView): "none" | "open" | "offPendin
   return view.settings.enabled && view.pointsOn ? "open" : "offPending";
 }
 
-export const intervalOptions = (): { value: number; label: string }[] =>
-  LOTTERY_INTERVALS.map((h) => ({ value: h, label: gamingCopy.interval.option(h) }));
+/** The sales-close hint under the interval fields; null while the typed interval is invalid (OQ-326). */
+export function intervalHint(d: GamingDraft): ReturnType<typeof salesCloseHint> | null {
+  const minutes = joinParts(d.intervalHours, d.intervalMinutes);
+  return minutes === null ? null : salesCloseHint(minutes);
+}

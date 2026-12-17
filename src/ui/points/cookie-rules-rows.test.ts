@@ -180,7 +180,7 @@ describe("buildCookieRules", () => {
 });
 
 describe("lottery row (OQ-276)", () => {
-  const lot = { intervalHours: 6, ticketPrice: 10 };
+  const lot = { intervalMinutes: 360, ticketPrice: 10 };
   const costKeys = (r: CookieRules) => r.costs.map((x) => x.key);
   it("present with price and interval when on; absent when off or unknown", () => {
     const on = buildCookieRules(base, null, [], lot) as CookieRules;
@@ -188,6 +188,12 @@ describe("lottery row (OQ-276)", () => {
     expect(r.amount).toEqual({ kind: "price", n: 10 });
     expect(r.details.join(" ")).toContain("A draw every 6 hours");
     expect(r.details.join(" ")).toContain("not earnings");
+    const text = (intervalMinutes: number) =>
+      (buildCookieRules(base, null, [], { ...lot, intervalMinutes }) as CookieRules).costs
+        .find((x) => x.key === "lottery")!
+        .details.join(" ");
+    expect(text(90)).toContain("A draw every 90 minutes");
+    expect(text(1)).toContain("A draw every minute");
     expect(costKeys(buildCookieRules(base, null, [], null) as CookieRules)).not.toContain(
       "lottery",
     );

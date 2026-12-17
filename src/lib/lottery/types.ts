@@ -108,7 +108,9 @@ export type LotteryStateDto = {
   enabled: boolean;
   pointsOn: boolean;
   settings: {
+    /** Dropped in SIM-247; only `intervalMinutes` is authoritative. */
     intervalHours: number;
+    intervalMinutes: number;
     ticketPrice: number;
     showWinnerNames: boolean;
     twoDigitPrize: number;

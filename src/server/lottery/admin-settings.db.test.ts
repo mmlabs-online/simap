@@ -32,7 +32,7 @@ afterAll(async () => {
 
 const PUT: LotterySettings = {
   enabled: true,
-  intervalHours: 4,
+  intervalMinutes: 240,
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
@@ -45,18 +45,8 @@ const setup = async (points = true) => {
   await enablePoints(pool, o.orgId, points);
   return o;
 };
-const save = (
-  o: ReturnType<typeof newOrg>,
-  put: Partial<LotterySettings> = {},
-  intervalMinutes?: number,
-) =>
-  saveLotterySettings(
-    pool,
-    o.scope,
-    ACTOR,
-    { ...PUT, ...put },
-    intervalMinutes ?? (put.intervalHours ?? PUT.intervalHours) * 60,
-  );
+const save = (o: ReturnType<typeof newOrg>, put: Partial<LotterySettings> = {}) =>
+  saveLotterySettings(pool, o.scope, ACTOR, { ...PUT, ...put });
 const row = async (orgId: string) =>
   (await pool.query("select * from lottery_settings where org_id = $1", [orgId])).rows[0];
 const audits = async (orgId: string) =>
@@ -87,7 +77,7 @@ describe("readLotteryAdmin (db)", () => {
     expect(await readLotteryAdmin(pool, o.scope)).toEqual({
       settings: {
         enabled: false,
-        intervalHours: 4,
+        intervalMinutes: 240,
         ticketPrice: 10,
         startingJackpot: 1000,
         showWinnerNames: true,
@@ -160,7 +150,7 @@ describe("saveLotterySettings (db)", () => {
     expect(
       await save(o, {
         enabled: false,
-        intervalHours: 6,
+        intervalMinutes: 360,
         ticketPrice: 25,
         startingJackpot: 0,
         showWinnerNames: false,
@@ -182,11 +172,27 @@ describe("saveLotterySettings (db)", () => {
   it("second save updates the values; readLotteryAdmin shows them", async () => {
     const o = await setup();
     await save(o, { enabled: false });
-    await save(o, { enabled: false, ticketPrice: 30, intervalHours: 2 });
+    await save(o, { enabled: false, ticketPrice: 30, intervalMinutes: 120 });
     expect((await readLotteryAdmin(pool, o.scope)).settings).toMatchObject({
       ticketPrice: 30,
-      intervalHours: 2,
+      intervalMinutes: 120,
     });
+  });
+
+  it("saves 1 minute and 1440 minutes", async () => {
+    const o = await setup();
+    for (const intervalMinutes of [1, 1440]) {
+      expect(await save(o, { enabled: false, intervalMinutes })).toEqual({ ok: true });
+      expect((await row(o.orgId)).draw_interval_minutes).toBe(intervalMinutes);
+    }
+  });
+
+  it("read returns intervalMinutes (minutes row and legacy hours-only row)", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, { enabled: false, intervalHours: 6 });
+    expect((await readLotteryAdmin(pool, o.scope)).settings.intervalMinutes).toBe(360);
+    await lotterySettings(pool, o.orgId, { enabled: false, intervalHours: 4, intervalMinutes: 90 });
+    expect((await readLotteryAdmin(pool, o.scope)).settings.intervalMinutes).toBe(90);
   });
 
   it("carried_jackpot unchanged by saves: 777 before and after an update; a new row gets the default", async () => {
@@ -243,7 +249,7 @@ describe("audit (db)", () => {
   it("one lottery.settings_update row with meta.changed old and new", async () => {
     const o = await setup();
     await lotterySettings(pool, o.orgId, { enabled: false });
-    await save(o, { enabled: false, ticketPrice: 20, intervalHours: 2 });
+    await save(o, { enabled: false, ticketPrice: 20, intervalMinutes: 120 });
     const rows = await audits(o.orgId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -254,7 +260,6 @@ describe("audit (db)", () => {
     expect(rows[0].meta).toEqual({
       changed: {
         ticketPrice: { old: 10, new: 20 },
-        intervalHours: { old: 4, new: 2 },
         intervalMinutes: { old: 240, new: 120 },
       },
     });
@@ -398,14 +403,14 @@ describe("enable opens a draw (db)", () => {
     expect((await draws(o.orgId))[0].ticket_price).toBe(10);
   });
 
-  it("boundary values (price 1000, starting jackpot 100000, interval 24) are accepted by the schema checks", async () => {
+  it("boundary values (price 1000, starting jackpot 100000, interval 1440 minutes) are accepted by the schema checks", async () => {
     const o = await setup();
     expect(
       await save(o, {
         enabled: false,
         ticketPrice: 1000,
         startingJackpot: 100000,
-        intervalHours: 24,
+        intervalMinutes: 1440,
       }),
     ).toEqual({ ok: true });
     expect(await row(o.orgId)).toMatchObject({
@@ -420,7 +425,7 @@ describe("schedule anchor (db)", () => {
   it("enable sets anchor = a whole minute at or after the save, and the first draw = anchor + 90 min", async () => {
     const o = await setup();
     const t0 = Date.now();
-    await save(o, {}, 90);
+    await save(o, { intervalMinutes: 90 });
     const r = await row(o.orgId);
     const a = (r.schedule_anchor_at as Date).getTime();
     expect(a % 60_000).toBe(0);
@@ -433,7 +438,7 @@ describe("schedule anchor (db)", () => {
 
   it("1-minute enable: first draw = anchor + 1 min, sales_close_at = draw_at - 10 s", async () => {
     const o = await setup();
-    await save(o, {}, 1);
+    await save(o, { intervalMinutes: 1 });
     const a = ((await row(o.orgId)).schedule_anchor_at as Date).getTime();
     await settleDue(pool, o.scope);
     const [d] = await dueDraws(o.orgId);
@@ -476,7 +481,7 @@ describe("schedule anchor (db)", () => {
     });
     await insertDraw(pool, o.orgId, { drawInMs: 3_600_000 });
     const at = (await dueDraws(o.orgId))[0]!.draw_at.getTime();
-    await save(o, {}, 1);
+    await save(o, { intervalMinutes: 1 });
     expect(((await row(o.orgId)).schedule_anchor_at as Date).getTime()).toBe(at);
 
     const p = await setup();
@@ -485,7 +490,7 @@ describe("schedule anchor (db)", () => {
       intervalMinutes: 240,
       anchorAt: new Date("2026-01-01T00:00:00Z"),
     });
-    await save(p, {}, 1);
+    await save(p, { intervalMinutes: 1 });
     const a = ((await row(p.orgId)).schedule_anchor_at as Date).getTime();
     expect(a % 60_000).toBe(0);
     expect(a).toBeGreaterThan(new Date("2026-01-01T00:00:00Z").getTime());
@@ -496,7 +501,7 @@ describe("schedule anchor (db)", () => {
       intervalMinutes: 240,
       anchorAt: new Date("2026-01-01T00:00:00Z"),
     });
-    await save(q, { enabled: false }, 1);
+    await save(q, { enabled: false, intervalMinutes: 1 });
     expect(((await row(q.orgId)).schedule_anchor_at as Date).toISOString()).toBe(
       "2026-01-01T00:00:00.000Z",
     );
@@ -504,9 +509,9 @@ describe("schedule anchor (db)", () => {
 
   it("writes hours only for legacy values: 90 keeps hours, 360 writes 6", async () => {
     const o = await setup();
-    await save(o, {}, 90);
+    await save(o, { intervalMinutes: 90 });
     expect((await row(o.orgId)).draw_interval_hours).toBe(4);
-    await save(o, { intervalHours: 6 }, 360);
+    await save(o, { intervalMinutes: 360 });
     expect(await row(o.orgId)).toMatchObject({
       draw_interval_hours: 6,
       draw_interval_minutes: 360,
@@ -516,7 +521,7 @@ describe("schedule anchor (db)", () => {
   it("a drifted row (hours 6, minutes 240) re-saved as 6 h writes minutes 360 and audits intervalMinutes", async () => {
     const o = await setup();
     await lotterySettings(pool, o.orgId, { intervalHours: 6, intervalMinutes: 240 });
-    await save(o, { intervalHours: 6 }, 360);
+    await save(o, { intervalMinutes: 360 });
     expect((await row(o.orgId)).draw_interval_minutes).toBe(360);
     expect((await audits(o.orgId))[0].meta.changed).toMatchObject({
       intervalMinutes: { old: 240, new: 360 },
@@ -525,16 +530,16 @@ describe("schedule anchor (db)", () => {
 
   it("a no-op save changes nothing: no audit row, anchor kept", async () => {
     const o = await setup();
-    await save(o, {}, 240);
+    await save(o, { intervalMinutes: 240 });
     const before = await row(o.orgId);
-    await save(o, {}, 240);
+    await save(o, { intervalMinutes: 240 });
     expect(await row(o.orgId)).toEqual(before);
     expect(await audits(o.orgId)).toHaveLength(1);
   });
 
   it("the previous image's upsert still works on a row written by the new image", async () => {
     const o = await setup();
-    await save(o, {}, 90);
+    await save(o, { intervalMinutes: 90 });
     await pool.query(
       `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
          show_winner_names, two_digit_prize, updated_by, updated_at)

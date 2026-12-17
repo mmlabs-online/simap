@@ -42,6 +42,7 @@ export async function readLotteryState(
     await orgQuery<{
       enabled: boolean | null;
       draw_interval_hours: number | null;
+      interval_minutes: number | null;
       ticket_price: number | null;
       show_winner_names: boolean | null;
       two_digit_prize: number | null;
@@ -49,7 +50,8 @@ export async function readLotteryState(
     }>(
       db,
       scope,
-      `select ls.enabled, ls.draw_interval_hours, ls.ticket_price, ls.show_winner_names, ls.two_digit_prize, ps.enabled as points_on
+      `select ls.enabled, ls.draw_interval_hours,
+              coalesce(ls.draw_interval_minutes, ls.draw_interval_hours * 60)::int as interval_minutes, ls.ticket_price, ls.show_winner_names, ls.two_digit_prize, ps.enabled as points_on
        from (select $1::uuid as org_id) o
        left join lottery_settings ls on ls.org_id = o.org_id
        left join points_settings ps on ps.org_id = o.org_id
@@ -254,6 +256,7 @@ export async function readLotteryState(
     pointsOn: settings.points_on === true,
     settings: {
       intervalHours: settings.draw_interval_hours ?? 4,
+      intervalMinutes: settings.interval_minutes ?? 240,
       ticketPrice: settings.ticket_price ?? 10,
       showWinnerNames: showNames,
       twoDigitPrize: settings.two_digit_prize ?? 100,
