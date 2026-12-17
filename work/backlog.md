@@ -438,6 +438,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-223.1 | Tidy the SiLoteri kiosk info panel layout (GAM-05) | MERGED | P2 | S | ui, ux | SIM-223 | none | 1 | 2026-12-16 |
 | SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | MERGED | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 1 | 2026-12-17 |
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
+| SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 1 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
