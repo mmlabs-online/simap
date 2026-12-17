@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T15:07:21Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -44,4 +44,12 @@ Spec GAM-04, GAM-05, GAM-06 (D219), NTF-01, PTS-05, PTS-13, PTS-14; OQ-298, OQ-3
 ## Notes / answers from Ming
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
+- Waiting for Ming: split approval (plan covers SIM-238.1; history + celebration proposed as SIM-238.2).
+
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 opus 103k; ux-architect×1 opus 38k; planner×1 opus 144k)
+- Done: consults, plan.md READY for SIM-238.1 (UI + read-side lib); split proposal for SIM-238.2 (cookie history label + PTS-14 celebration, needs a per-row server field).
+- In progress / next: Ming approves the split; then create SIM-238.2 and implement this plan.
+- Gotchas: M-244 — SIM-236 ships with this UI; deploy main only after SIM-238 (238.1) merges.
