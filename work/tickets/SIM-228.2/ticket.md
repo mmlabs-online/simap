@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -46,5 +46,7 @@ docs/spec-v1.md PRE-16 *Move room*, *On the map*, *Entry points* (provider); PRE
 
 ## Notes / answers from Ming
 - Split approved (2026-12-17, batch 2026-12-17-6). Provider "seatless member" = no seat anywhere in the org (default accepted).
+- Plan approved (2026-12-17, batch 2026-12-17-7). Ming: "Approve and merge": provider lobby with no space → `skip_no_seat`; fallback tries only the first open lobby by code; same-room check before `room_disabled`.
+- Merge approved (2026-12-17, batch 2026-12-17-7).
 
 ## Handoff
