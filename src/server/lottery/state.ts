@@ -44,11 +44,12 @@ export async function readLotteryState(
       draw_interval_hours: number | null;
       ticket_price: number | null;
       show_winner_names: boolean | null;
+      two_digit_prize: number | null;
       points_on: boolean | null;
     }>(
       db,
       scope,
-      `select ls.enabled, ls.draw_interval_hours, ls.ticket_price, ls.show_winner_names, ps.enabled as points_on
+      `select ls.enabled, ls.draw_interval_hours, ls.ticket_price, ls.show_winner_names, ls.two_digit_prize, ps.enabled as points_on
        from (select $1::uuid as org_id) o
        left join lottery_settings ls on ls.org_id = o.org_id
        left join points_settings ps on ps.org_id = o.org_id
@@ -255,6 +256,7 @@ export async function readLotteryState(
       intervalHours: settings.draw_interval_hours ?? 4,
       ticketPrice: settings.ticket_price ?? 10,
       showWinnerNames: showNames,
+      twoDigitPrize: settings.two_digit_prize ?? 100,
     },
     maxTicketsPerMember: LOTTERY_MAX_TICKETS_PER_MEMBER,
     kiosk:

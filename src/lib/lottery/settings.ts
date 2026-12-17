@@ -1,4 +1,4 @@
-import { LOTTERY_INTERVALS } from "@/lib/lottery/types";
+import { LOTTERY_INTERVALS, TWO_DIGIT_PRIZE_MAX } from "@/lib/lottery/types";
 
 /** The Admin-editable SiLoteri settings (GAM-01). There is no ticket-cap setting (OQ-257). */
 export type LotterySettings = {
@@ -7,6 +7,8 @@ export type LotterySettings = {
   ticketPrice: number;
   startingJackpot: number;
   showWinnerNames: boolean;
+  /** Cookies paid per 2-digit ticket; 0 = no 2-digit prize (D219). */
+  twoDigitPrize: number;
 };
 
 /** API key -> `lottery_settings` column. `carried_jackpot` is engine state and never listed here. */
@@ -16,6 +18,7 @@ export const LOTTERY_SETTINGS_COLUMNS: Record<keyof LotterySettings, string> = {
   ticketPrice: "ticket_price",
   startingJackpot: "starting_jackpot",
   showWinnerNames: "show_winner_names",
+  twoDigitPrize: "two_digit_prize",
 };
 
 /** No row = off with these values (OQ-263). */
@@ -25,15 +28,21 @@ export const LOTTERY_SETTINGS_DEFAULTS: LotterySettings = {
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
+  twoDigitPrize: 100,
 };
 
 /** Inclusive ranges (OQ-277). */
 export const LOTTERY_RANGES = {
   ticketPrice: [1, 1000],
   startingJackpot: [0, 100_000],
+  twoDigitPrize: [0, TWO_DIGIT_PRIZE_MAX],
 } as const;
 
-export type LotterySettingsField = "intervalHours" | "ticketPrice" | "startingJackpot";
+export type LotterySettingsField =
+  | "intervalHours"
+  | "ticketPrice"
+  | "startingJackpot"
+  | "twoDigitPrize";
 
 export const isLotteryInterval = (n: number): boolean =>
   (LOTTERY_INTERVALS as readonly number[]).includes(n);

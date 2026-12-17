@@ -36,6 +36,7 @@ const PUT: LotterySettings = {
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
+  twoDigitPrize: 100,
 };
 const ACTOR = "11111111-1111-4111-8111-111111111111";
 
@@ -73,6 +74,7 @@ describe("readLotteryAdmin (db)", () => {
         ticketPrice: 10,
         startingJackpot: 1000,
         showWinnerNames: true,
+        twoDigitPrize: 100,
       },
       pointsOn: false,
       draw: null,
@@ -136,7 +138,7 @@ describe("readLotteryAdmin (db)", () => {
 });
 
 describe("saveLotterySettings (db)", () => {
-  it("first save inserts the row with the five values, updated_by = actor, updated_at set", async () => {
+  it("first save inserts the row with the six values, updated_by = actor, updated_at set", async () => {
     const o = await setup();
     expect(
       await save(o, {
@@ -145,6 +147,7 @@ describe("saveLotterySettings (db)", () => {
         ticketPrice: 25,
         startingJackpot: 0,
         showWinnerNames: false,
+        twoDigitPrize: 0,
       }),
     ).toEqual({ ok: true });
     expect(await row(o.orgId)).toMatchObject({
@@ -153,6 +156,7 @@ describe("saveLotterySettings (db)", () => {
       ticket_price: 25,
       starting_jackpot: 0,
       show_winner_names: false,
+      two_digit_prize: 0,
       updated_by: ACTOR,
     });
     expect((await row(o.orgId)).updated_at).toBeInstanceOf(Date);
@@ -176,6 +180,45 @@ describe("saveLotterySettings (db)", () => {
     const n = await setup();
     await save(n, { enabled: false, ticketPrice: 20 });
     expect((await row(n.orgId)).carried_jackpot).toBe(0);
+  });
+});
+
+describe("two-digit prize (db)", () => {
+  it("saves 0, 100 and 10000 and reads them back", async () => {
+    const o = await setup();
+    for (const twoDigitPrize of [0, 100, 10000]) {
+      await save(o, { enabled: false, twoDigitPrize });
+      expect((await readLotteryAdmin(pool, o.scope)).settings.twoDigitPrize).toBe(twoDigitPrize);
+    }
+  });
+
+  it("audits old and new; the same value writes no row; the open draw keeps its snapshot", async () => {
+    const o = await setup();
+    await lotterySettings(pool, o.orgId, { enabled: false });
+    await insertDraw(pool, o.orgId, {
+      drawInMs: 60_000,
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+    });
+    await save(o, { enabled: false, twoDigitPrize: 250 });
+    const rows = await audits(o.orgId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta).toEqual({ changed: { twoDigitPrize: { old: 100, new: 250 } } });
+    await save(o, { enabled: false, twoDigitPrize: 250 });
+    expect(await audits(o.orgId)).toHaveLength(1);
+    const d = await pool.query("select two_digit_prize from lottery_draws where org_id = $1", [
+      o.orgId,
+    ]);
+    expect(d.rows[0].two_digit_prize).toBe(100);
+  });
+
+  it("org B's setting is untouched by org A's save", async () => {
+    const a = await setup();
+    const b = await setup();
+    await lotterySettings(pool, b.orgId, { enabled: false, twoDigitPrize: 40 });
+    await save(a, { enabled: false, twoDigitPrize: 900 });
+    expect((await row(b.orgId)).two_digit_prize).toBe(40);
+    expect((await row(a.orgId)).two_digit_prize).toBe(900);
   });
 });
 

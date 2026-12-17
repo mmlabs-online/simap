@@ -59,6 +59,14 @@ describe("readLotteryState (db)", () => {
     });
   });
 
+  it("settings.twoDigitPrize: 100 with no row, then the saved value", async () => {
+    const o = newOrg();
+    const m = await addMember(pool, o.orgId);
+    expect((await read(o, m)).settings.twoDigitPrize).toBe(100);
+    await lotterySettings(pool, o.orgId, { twoDigitPrize: 250 });
+    expect((await read(o, m)).settings.twoDigitPrize).toBe(250);
+  });
+
   it("selling draw: jackpot = carry + seed + revenue, only the caller's numbers, myRemaining = 500 - count, no cap key", async () => {
     const o = await setup();
     const [a, b] = [await addMember(pool, o.orgId), await addMember(pool, o.orgId)];

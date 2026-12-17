@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import { checkinTime } from "@/lib/presence/whos-here";
+import { expectedCookiesPerTicket } from "@/lib/lottery/two-digit";
 import { LOTTERY_MAX_TICKETS_PER_MEMBER } from "@/lib/lottery/types";
 import { POINTS_PATH } from "@/lib/nav";
 import { apiErrorMessage } from "../copy/api";
@@ -36,6 +37,7 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
   const saving = form.status === "saving";
   const headingId = useId();
   const pointsHintId = useId();
+  const prizeHintId = useId();
   const sw = switchState(form);
   const pointsOff = !form.saved.pointsOn;
 
@@ -124,6 +126,35 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
               onChange={(t) => onChange("startingJackpot", t)}
             />
           </div>
+        </Group>
+        <Group title={gamingCopy.sections.twoDigit}>
+          <div className="sm:w-1/2">
+            <NumberField
+              label={gamingCopy.twoDigit.label}
+              hint={gamingCopy.twoDigit.hint}
+              value={d.twoDigitPrize}
+              error={errors.twoDigitPrize}
+              disabled={saving}
+              describedBy={prizeHintId}
+              onChange={(t) => onChange("twoDigitPrize", t)}
+            />
+          </div>
+          {!all.twoDigitPrize && (
+            <p id={prizeHintId} className="flex flex-col text-label text-text-secondary">
+              {Number(d.twoDigitPrize.trim()) === 0 ? (
+                <span>{gamingCopy.twoDigit.none}</span>
+              ) : (
+                <>
+                  <span>
+                    {gamingCopy.twoDigit.average(
+                      expectedCookiesPerTicket(Number(d.twoDigitPrize.trim())),
+                    )}
+                  </span>
+                  <span>{gamingCopy.twoDigit.jackpotExtra}</span>
+                </>
+              )}
+            </p>
+          )}
         </Group>
         <Group title={gamingCopy.sections.display}>
           <Switch

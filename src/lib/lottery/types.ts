@@ -103,7 +103,12 @@ export type LotteryStateDto = {
   orgId: string;
   enabled: boolean;
   pointsOn: boolean;
-  settings: { intervalHours: number; ticketPrice: number; showWinnerNames: boolean };
+  settings: {
+    intervalHours: number;
+    ticketPrice: number;
+    showWinnerNames: boolean;
+    twoDigitPrize: number;
+  };
   maxTicketsPerMember: number;
   kiosk: LotteryKioskDto | null;
   kioskClosed: boolean;
