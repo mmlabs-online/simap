@@ -31,3 +31,31 @@ export async function writeAudit(
     ],
   );
 }
+
+/** SYS-03: one audit row per entry in a single statement (same action and actor); no-op on an empty list. */
+export async function writeAuditMany(
+  db: Db,
+  scope: OrgScope,
+  actorSub: string,
+  action: string,
+  entity: string,
+  rows: readonly { entityId: string; meta: Record<string, unknown> }[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await orgQuery(
+    db,
+    scope,
+    `insert into audit_log (org_id, actor_sub, action, entity, entity_id, meta)
+     select o.org_id, $2::uuid, $3::text, $4::text, a.entity_id, a.meta
+     from (select $1::uuid as org_id) o
+     cross join unnest($5::uuid[], $6::jsonb[]) as a(entity_id, meta)
+     where o.org_id = $1::uuid`,
+    [
+      actorSub,
+      action,
+      entity,
+      rows.map((r) => r.entityId),
+      rows.map((r) => JSON.stringify(r.meta)),
+    ],
+  );
+}

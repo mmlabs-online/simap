@@ -1,5 +1,8 @@
 import type { PointsSource } from "@/lib/points/sources";
+import type { BulkGrantSkipCode } from "@/lib/points/bulk-grant";
 import { cookieNumber, cookies } from "./cookies";
+
+const members = (n: number): string => `${cookieNumber(n)} ${n === 1 ? "member" : "members"}`;
 
 export const pointsCopy = {
   title: "Cookies",
@@ -168,6 +171,44 @@ export const pointsCopy = {
     overRemaining: (remaining: number) => `You have ${cookies(remaining)} left this week.`,
     reasonRequired: "Enter a reason.",
     reasonInvalid: "Use 1 to 200 characters on one line.",
+  },
+  bulk: {
+    region: "Give cookies to members",
+    selected: (n: number) => `${cookieNumber(n)} selected`,
+    hiddenByFilter: (n: number) => `${cookieNumber(n)} not in the current list`,
+    giveSelected: (n: number) => `Give cookies (${cookieNumber(n)})`,
+    giveAll: (n: number) => `Give cookies to all active members (${cookieNumber(n)})`,
+    selectOne: (name: string) => `Select ${name}`,
+    selectLoaded: "Select all loaded active members",
+    selfReason: "You can't give cookies to yourself.",
+    capHint: "You can select at most 1,000 members at a time.",
+    titleSelected: "Give cookies to selected members",
+    titleAll: "Give cookies to all active members",
+    allNote:
+      "This gives cookies to every active member of the organization, not only the members in the current list.",
+    confirm: (amount: number, count: number) =>
+      `Give ${cookies(amount)} to ${members(count)}, ${cookies(amount * count)} in total.`,
+    confirmAll: (amount: number, count: number) =>
+      `Give ${cookies(amount)} to all ${cookieNumber(count)} active ${count === 1 ? "member" : "members"}, ${cookies(amount * count)} in total.`,
+    countLoading: "Counting members…",
+    submit: "Give cookies",
+    submitting: "Giving…",
+    resultGranted: (count: number, amount: number) =>
+      `Gave ${cookies(amount)} to ${members(count)}.`,
+    skippedHeading: (n: number) => `Skipped ${members(n)}`,
+    more: (n: number) => `and ${cookieNumber(n)} more`,
+    close: "Close",
+    notice: (count: number, amount: number) => `Gave ${cookies(amount)} to ${members(count)}.`,
+    reasons: {
+      self_grant: "You can't give cookies to yourself.",
+      inactive: "Not an active member.",
+      not_found: "Member not found.",
+      not_allowed: "Already given in another request.",
+    } satisfies Record<BulkGrantSkipCode, string>,
+    reasonFallback: "Could not give cookies.",
+    unknownMember: "A member not in the list",
+    empty: "Select at least one member.",
+    tooMany: "Select at most 1,000 members.",
   },
   memberView: {
     button: "Cookies",

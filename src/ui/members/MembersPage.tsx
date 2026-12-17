@@ -6,6 +6,7 @@ import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { pointsCopy } from "../copy/points";
 import { useThanks } from "../kudos/useThanks";
+import { BulkGrantDialog } from "../points/BulkGrantDialog";
 import { GrantPointsDialog } from "../points/GrantPointsDialog";
 import { MemberPointsDialog } from "../points/MemberPointsDialog";
 import { usePointsGate } from "../points/points-gate";
@@ -18,6 +19,7 @@ import { listQuery } from "./members-state";
 import { MembersView } from "./MembersView";
 import { ReactivateMemberDialog } from "./ReactivateMemberDialog";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
+import { useBulkGrant } from "./useBulkGrant";
 import { useMemberPhotos } from "./useMemberPhotos";
 import { useMemberSync } from "./useMemberSync";
 import { useMembers } from "./useMembers";
@@ -38,7 +40,9 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const canRemove = session ? atLeastTier(session.tier, "admin") && !session.devToken : false;
   const api = useMemo(() => createMembersApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
-  const pointsOn = usePointsGate().on && canManage;
+  const gateOn = usePointsGate().on;
+  const pointsOn = gateOn && canManage;
+  const bulkAllowed = !!session && atLeastTier(session.tier, "admin") && gateOn;
   const thanks = useThanks();
 
   const [search, setSearch] = useState("");
@@ -62,6 +66,8 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const sync = useMemberSync(api, canManage, () => void reloadMembers());
   const invitations = usePendingInvitations(api, canManage);
   const photoUrl = useMemberPhotos(api, members.items);
+
+  const bulk = useBulkGrant(pointsApi, bulkAllowed, members, query);
 
   const close = () => setDialog(null);
   const done = () => {
@@ -104,6 +110,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         onGrantPoints={(member) => setDialog({ kind: "grant", member })}
         onViewPoints={(member) => setDialog({ kind: "points", member })}
         notice={notice}
+        bulk={bulk.control}
         thank={thanks.control}
       />
       {thanks.dialog}
@@ -117,6 +124,16 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
           setNotice(pointsCopy.grant.notice(entry.amount, name));
         }}
         onGone={done}
+      />
+      <BulkGrantDialog
+        target={bulk.target}
+        api={pointsApi}
+        onClose={bulk.close}
+        onFinish={(report, amount) => {
+          bulk.finish();
+          setNotice(pointsCopy.bulk.notice(report.granted, amount));
+          void members.reload();
+        }}
       />
       <MemberPointsDialog
         member={dialog?.kind === "points" ? dialog.member : null}

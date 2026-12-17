@@ -16,7 +16,9 @@ import {
 } from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
+import type { BulkGrantPreview, BulkGrantReport } from "@/lib/points/bulk-grant";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
+import type { BulkGrantBody } from "./bulk-grant-form";
 import type { GrantLimits } from "./grant-form";
 import type { LotteryRule } from "./cookie-rules-rows";
 import { minutesToTime } from "./points-state";
@@ -187,6 +189,21 @@ export function readLotteryRule(b: unknown): { on: LotteryRule | null } | undefi
   return { on: { intervalHours: s.intervalHours as number, ticketPrice: s.ticketPrice as number } };
 }
 
+const readBulkPreview = (b: unknown): BulkGrantPreview | undefined =>
+  isRecord(b) &&
+  isNum(b.recipients) &&
+  (b.ownMemberId === null || typeof b.ownMemberId === "string")
+    ? { recipients: b.recipients, ownMemberId: b.ownMemberId }
+    : undefined;
+
+const readBulkReport = (b: unknown): BulkGrantReport | undefined =>
+  isRecord(b) &&
+  isNum(b.granted) &&
+  Array.isArray(b.skipped) &&
+  b.skipped.every((s) => isRecord(s) && typeof s.id === "string" && typeof s.code === "string")
+    ? (b as BulkGrantReport)
+    : undefined;
+
 /** Points calls for the Points tab, the Members dialogs and the gate. Every method resolves and never throws. */
 export function createPointsMemberApi(fetcher: ApiFetch) {
   async function call<T>(
@@ -262,6 +279,9 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         readPage,
       ),
     grant: (input: GrantInput) => call("/api/points/grants", readEntry, post(input)),
+    /** PTS-15 (Admin): how many active members "all" would reach now, and the caller's own member id. */
+    bulkGrantPreview: () => call("/api/points/grants/bulk", readBulkPreview),
+    bulkGrant: (body: BulkGrantBody) => call("/api/points/grants/bulk", readBulkReport, post(body)),
     /** PTS-09: the request id is the ledger ref, so a re-send or double click replays the first write (201 new, 200 replay). */
     unlockItem: (itemId: string, requestId: string, expectedPrice?: number) =>
       call(

@@ -4,6 +4,7 @@ import type { MemberDto } from "@/lib/members/types";
 import { apiCopy } from "../copy/api";
 import { membersCopy } from "../copy/members";
 import { shellCopy } from "../copy/shell";
+import type { BulkControl } from "./BulkGrantBar";
 import { MembersView, type MembersViewProps } from "./MembersView";
 import type { MemberSyncControl } from "./useMemberSync";
 
@@ -397,5 +398,88 @@ describe("MembersView Thanks (PTS-07)", () => {
     const html = render({ canManage: true, thank, items: [other] });
     expect(html.indexOf(label("Lan"))).toBeGreaterThan(-1);
     expect(html.indexOf(label("Lan"))).toBeLessThan(html.indexOf("Edit"));
+  });
+});
+
+describe("MembersView bulk grant (PTS-15)", () => {
+  const lan: MemberDto = { ...base, id: "a", displayName: "Lan" };
+  const me: MemberDto = { ...base, id: "me", displayName: "Admin Me" };
+  const left: MemberDto = {
+    ...base,
+    id: "l",
+    displayName: "Left",
+    leftOrgAt: "2026-01-01T00:00:00Z",
+  };
+  const pending: MemberDto = { ...base, id: "p", displayName: "Pending", removalPending: true };
+  const bulk = (over: Partial<BulkControl> = {}): BulkControl => ({
+    status: "ready",
+    errorText: null,
+    header: "none",
+    tickedCount: 0,
+    hiddenCount: 0,
+    recipients: 42,
+    atCap: false,
+    isTicked: () => false,
+    isSelectable: (m) =>
+      m.status === "active" && m.leftOrgAt === null && !m.removalPending && m.id !== "me",
+    isSelf: (m) => m.id === "me",
+    onToggle: noop,
+    onToggleLoaded: noop,
+    onGiveSelected: noop,
+    onGiveAll: noop,
+    onRetry: noop,
+    ...over,
+  });
+  const items = [lan, me, gone, left, pending];
+
+  it("shows no checkbox, bar or Select all without the bulk prop", () => {
+    for (const p of [{}, { bulk: null }, { canManage: true }]) {
+      const html = render({ items, ...p });
+      expect(html).not.toContain('type="checkbox"');
+      expect(html).not.toContain("Give cookies");
+    }
+  });
+
+  it("Admin view: header and row checkboxes, bar outside the table", () => {
+    const html = render({ items, bulk: bulk() });
+    expect(html).toContain("Select all loaded active members");
+    expect(html).toContain('aria-label="Select Lan"');
+    expect(html).not.toContain('aria-label="Select Bình"');
+    expect(html).not.toContain('aria-label="Select Left"');
+    expect(html).not.toContain('aria-label="Select Pending"');
+    expect(html).toContain("Give cookies to all active members (42)");
+    expect(html).not.toContain("Give cookies (");
+    expect(html.indexOf("Give cookies to all")).toBeLessThan(html.indexOf("<table"));
+    expect(html).toMatch(/<label class="[^"]*\bmin-h-control\b[^"]*\bmin-w-11\b/);
+    expect(html).toContain("flex-wrap");
+  });
+
+  it("the self row has a disabled checkbox with the reason", () => {
+    const html = render({ items, bulk: bulk() });
+    const input = html.match(/<input[^>]*aria-label="Select Admin Me"[^>]*>/)?.[0] ?? "";
+    expect(input).toContain(`disabled=""`);
+    expect(html).toContain("You can&#x27;t give cookies to yourself.");
+    expect(html).toContain('aria-describedby="self-me"');
+  });
+
+  it("shows Give cookies (N) with ticks, and disables unticked boxes at the cap", () => {
+    const html = render({
+      items,
+      bulk: bulk({ tickedCount: 2, hiddenCount: 1, atCap: true, isTicked: (m) => m.id === "a" }),
+    });
+    expect(html).toContain("Give cookies (2)");
+    expect(html).toContain("2 selected");
+    expect(html).toContain("1 not in the current list");
+    expect(html).toContain("at most 1,000 members");
+    expect(html).toMatch(/<input[^>]*aria-label="Select Lan"[^>]*checked=""/);
+  });
+
+  it("Select all is disabled with no recipients; an error shows Retry and no checkboxes", () => {
+    expect(render({ items, bulk: bulk({ recipients: 0 }) })).toMatch(
+      /<button[^>]*disabled=""[^>]*>Give cookies to all active members \(0\)/,
+    );
+    const html = render({ items, bulk: bulk({ status: "error", errorText: "Boom" }) });
+    expect(html).toContain("Boom");
+    expect(html).not.toContain('type="checkbox"');
   });
 });

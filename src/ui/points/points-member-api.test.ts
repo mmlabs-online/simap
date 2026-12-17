@@ -314,3 +314,54 @@ describe("lotteryRules", () => {
     expect((await fake(() => jsonRes({}, 500)).api.lotteryRules()).ok).toBe(false);
   });
 });
+
+describe("bulk grant calls", () => {
+  it("GET reads the preview, ownMemberId may be null", async () => {
+    const a = fake(() => jsonRes({ recipients: 42, ownMemberId: null }));
+    expect(await a.api.bulkGrantPreview()).toEqual({
+      ok: true,
+      status: 200,
+      value: { recipients: 42, ownMemberId: null },
+    });
+    expect(a.calls[0][0]).toBe("/api/points/grants/bulk");
+    expect(a.calls[0][1]).toBeUndefined();
+    const bad = await fake(() =>
+      jsonRes({ recipients: "x", ownMemberId: null }),
+    ).api.bulkGrantPreview();
+    expect(bad).toMatchObject({ ok: false, code: "internal" });
+  });
+  it("POST sends the body as given and reads the report", async () => {
+    const body = { all: true as const, amount: 5, reason: "ok", requestId: "r1" };
+    const a = fake(() => jsonRes({ granted: 2, skipped: [{ id: ID, code: "inactive" }] }));
+    const r = await a.api.bulkGrant(body);
+    expect(r).toMatchObject({ ok: true, value: { granted: 2 } });
+    expect(a.calls[0][0]).toBe("/api/points/grants/bulk");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual(body);
+  });
+  it("rejects a malformed report", async () => {
+    const body = { all: true as const, amount: 5, reason: "ok", requestId: "r1" };
+    for (const bad of [{ skipped: [] }, { granted: 1, skipped: [{ id: 3 }] }, { granted: 1 }]) {
+      expect(await fake(() => jsonRes(bad)).api.bulkGrant(body)).toMatchObject({
+        ok: false,
+        code: "internal",
+      });
+    }
+  });
+  it("a 422 grant_limit keeps limit and cap", async () => {
+    const a = fake(() =>
+      jsonRes(
+        { error: { code: "grant_limit", limit: "per_grant", cap: 500, remaining: null } },
+        422,
+      ),
+    );
+    expect(await a.api.bulkGrant({ all: true, amount: 9, reason: "x", requestId: "r" })).toEqual({
+      ok: false,
+      code: "grant_limit",
+      status: 422,
+      limit: "per_grant",
+      cap: 500,
+      remaining: null,
+    });
+  });
+});

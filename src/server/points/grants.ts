@@ -7,6 +7,7 @@ import { insertLedgerRow, findLedgerRowByKey } from "@/server/points/ledger";
 import { POINTS_OFF, POINTS_NOT_FOUND, readHistoryEntry } from "@/server/points/history";
 import type { PointsNotFound, PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
+import { classifyGrantTarget } from "@/lib/points/bulk-grant";
 import { checkGrantLimit, remainingBudget } from "@/lib/points/limits";
 import { weekEarnMonthsUtc7, weekWindowUtc7 } from "@/lib/points/week";
 import type { PointsHistoryItem } from "@/lib/points/history";
@@ -137,22 +138,19 @@ export async function grantPoints(
       [input.memberId],
     );
     const member = rows[0];
-    if (!member) return POINTS_NOT_FOUND;
-    if (member.sub === ctx.sub) return { ok: false, status: 422, code: "self_grant" };
-    const prior = await findLedgerRowByKey(c, scope, member.id, "grant", input.requestId);
-    if (prior) {
-      if (prior.actor !== ctx.sub) return { ok: false, status: 409, code: "not_allowed" };
+    const prior = member
+      ? await findLedgerRowByKey(c, scope, member.id, "grant", input.requestId)
+      : null;
+    const kind = classifyGrantTarget({ member, callerSub: ctx.sub, prior });
+    if (kind === "not_found" || !member) return POINTS_NOT_FOUND;
+    if (kind === "self_grant") return { ok: false, status: 422, code: "self_grant" };
+    if (kind === "not_allowed") return { ok: false, status: 409, code: "not_allowed" };
+    if (kind === "replay" && prior) {
       const entry = await readHistoryEntry(c, scope, prior.id);
       if (!entry) throw new Error("points grant replay: row not readable");
       return { ok: true, status: 200, entry };
     }
-    if (
-      member.status !== "active" ||
-      member.left_org_at !== null ||
-      member.removal_requested_at !== null
-    ) {
-      return { ok: false, status: 422, code: "member_not_assignable" };
-    }
+    if (kind === "inactive") return { ok: false, status: 422, code: "member_not_assignable" };
     const usedThisWeek = ctx.tier === "admin" ? 0 : await usedInWeek(c, scope, ctx.sub, now);
     const limit = checkGrantLimit({
       tier: ctx.tier,
