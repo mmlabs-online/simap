@@ -68,3 +68,10 @@ Commits (all on `claude/vibrant-babbage-isu35h`, not pushed): 194f2b1 tokens + d
 - `LookStage.tsx`: stage inner block is an `@container`; figure + controls sit in a row only from `@2xl` (42rem), otherwise the controls stack under the figure at full width.
 - `PoseControls.tsx`: segments are `shrink-0 whitespace-nowrap px-3` (no `flex-1`), group `flex-wrap gap-2`; legend sits left of the row from `@2xl`, above it below. No arbitrary values.
 - Checks: format:check ok; typecheck + check:layers exit 0; full `pnpm test` 10252 passed, 7 skipped; `pnpm build` exit 0. No test changes needed. Not verified in a browser.
+
+## Attempt 3 — 2026-12-17 (REWORK, review attempt 2 Issue 1)
+- `src/ui/FormFooterBar.tsx`: status text span uses `truncate` only for non-error tones; errors use `min-w-0 break-words` so they wrap. Required because: review Issue 1 (errors cut off on phone).
+- `src/ui/FormFooterBar.test.tsx`: added case "error status wraps instead of truncating"; saved case still asserts `truncate`.
+- Checks: format ok, format:check ok, typecheck + check:layers ok (2485 files, no violations), `pnpm test` 10253 passed | 7 skipped, `pnpm build` exit 0.
+- Out-of-plan files: none. Follow-ups: none.
+- Scope self-check: only the two files above changed.

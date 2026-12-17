@@ -50,7 +50,7 @@ export function FormFooterBar({
         {status.tone === "saved" && (
           <Icon name="check" size={18} className="shrink-0 text-success" />
         )}
-        <span className="truncate">{status.text}</span>
+        <span className={isError ? "min-w-0 break-words" : "truncate"}>{status.text}</span>
         {status.detail && (
           <span className="hidden font-normal text-text-secondary sm:inline">{status.detail}</span>
         )}

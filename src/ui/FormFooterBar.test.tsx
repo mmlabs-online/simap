@@ -45,6 +45,13 @@ describe("FormFooterBar", () => {
     expect(h).toContain('class="truncate"');
     expect(h).toMatch(/class="hidden[^"]*sm:inline"[^>]*>Saved to your account/);
   });
+  it("error status wraps instead of truncating", () => {
+    const h = renderToStaticMarkup(
+      <FormFooterBar {...props} status={{ tone: "error", text: "Photo too big" }} sticky />,
+    );
+    expect(h).toContain("break-words");
+    expect(h).not.toContain("truncate");
+  });
   it("Save label is rendered in full while idle and busy", () => {
     expect(render({ sticky: true })).toContain("Save changes");
     expect(render({ sticky: true, busy: true })).toContain("Saving");
