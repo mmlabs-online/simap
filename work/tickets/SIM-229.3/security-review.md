@@ -29,3 +29,33 @@ I read the changed files directly because I could not run git: `/home/user/simap
 
 ### Follow-ups (out of scope)
 None.
+
+## Attempt 2
+
+**Verdict: PASS. Nothing blocks and nothing must be fixed.**
+
+I had no git or shell access in this run, so I read the files directly and compared them with the line references in my Attempt 1 report (`/home/user/simap/work/tickets/SIM-229.3/security-review.md`).
+
+### Findings
+
+- 🟢 **The two label changes add no risk.** In `/home/user/simap/src/app/dev/roommap-lobby/LobbyDemo.tsx:51` and `:59`, the labels are now `{"Check in one more"}` and `{"Check out"}`. These are fixed strings that React escapes when it renders them. Nothing user-controlled reaches them and there is no `dangerouslySetInnerHTML`. This matches what `impl-log.md` says for Attempt 2.
+
+- 🟢 **The demo is still dev-only.**
+  - `/home/user/simap/src/app/dev/roommap-lobby/page.tsx:5-9` renders only when `process.env.NODE_ENV === "development"` and otherwise calls `notFound()`.
+  - The demo is still loaded with a dynamic import inside that check.
+  - `LobbyDemo.tsx` imports only `@/lib`, `@/ui` and local fixtures, with no `@/server` imports (R1 holds).
+  - It reads no env values and holds no secrets or tokens.
+  - It makes no network calls: `noApi` at `:16` always returns a 404 `Response`.
+  - The folder has the same files as before: `page.tsx`, `page.test.tsx`, `lobby-fixture.ts` and `LobbyDemo.tsx`.
+
+- 🟢 **`/home/user/simap/src/server/presence/read.ts` is as I reviewed it.**
+  - It starts with `import "server-only"`.
+  - It checks `findVisibleRoom` at `:26`, then runs the query through `orgQuery` with `p.org_id = $1` and `m.org_id = p.org_id` (`:29-40`).
+  - The only new column is `m.pixel_look_v2` at `:34`. The response never includes the raw value, only the result of `characterOfStored` (`:56-63`).
+  - It does not select email or `sub`, and sends no pet.
+  - It returns only `200` or `404 not_found`, and it has no side effects (R6 and R7 still hold).
+
+- 🟡 **Note only, carried from Attempt 1:** `read.ts:42` reads the look options only when the room has a seatless row. If that read throws, the whole presence answer becomes a 500, the same as layout does today. This is acceptable and needs no fix.
+
+### Follow-ups (out of scope)
+None.
