@@ -1,0 +1,57 @@
+# GAME-047: Draw the Chibi boy pet
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui |
+| Gate | none |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-17 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (VIS), branches from and PRs into `main` (D144).
+
+## Goal
+Claude draws the Chibi boy pet in MetroCity style and packs it into the sprite atlas for Ming's review, so GAME-048 can seed it.
+
+## Scope reference
+Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (cell size), OQ-252 (frame set), OQ-256 (keys). Follows GAME-044.
+
+## Scope
+- A pixel grid for the Chibi boy in `scripts/sprites/pets.mjs`, next to the GAME-038 / GAME-044 pets; `pnpm sprites:pets` exports `assets/art/export/pet.chibi_boy.*.png` and the review sheet in `.cache/`; `pnpm sprites:pack --keep-atlas`.
+- Keys `pet.chibi_boy.walk.{s,e,n}.{0..3}`, `pet.chibi_boy.sit.{s,e,n}`, `pet.chibi_boy.sleep` (`w` mirrored); `keys.json` registry and `itemKeys` for slot `pet`; `PET_IDS` gets `chibi_boy` after `snowman`.
+- Look (D222), kept readable at pet size: messy black hair with a cowlick, big brown eyes, blush, white jacket with black sleeves and a plain blue round badge (no emblem, no text), black trousers, white shoes. Readable outline on the light and the dark map background.
+- Motion: walks like a small person (legs alternate in the walk frames); `sit` = standing and waving both hands (as in the reference); `sleep` = curled up, eyes closed.
+- The reference picture (`work/tickets/GAME-047/reference/concept.png`) is a concept reference only: original art, not traced or copied (D222, as D218).
+- `docs/art/style-guide.md` pet section lists the new pet, its palette and its `PET_BANDS` heights.
+
+## Out of scope
+- Seeding the item in the database (GAME-048); any change to how pets move, rest or fly (GAME-040/041/046); a bigger cell than OQ-251.
+
+## Acceptance criteria
+- [ ] 1 pet, 16 frames (OQ-252 frame set), packed by `pnpm sprites:pack`; never recolourable (no index colours).
+- [ ] It fits the OQ-251 cell and reads clearly on both the light and the dark map background.
+- [ ] Ming reviews the contact sheet before merge (D138); his answer is recorded in this ticket.
+- [ ] The key resolves through the renderer fallback; the atlas stays within its size limit; tests pin the new key list.
+- [ ] The 7 existing pets' exported frames are unchanged.
+
+## Technical notes
+- Files: `scripts/sprites/pets.mjs` (+ `pets.test.ts`), `assets/art/export/pet.chibi_boy.*.png`, `public/sprites/office.png/json`, `src/lib/sprites/wardrobe.ts` (`PET_IDS`) and its tests, the key registry, `docs/art/style-guide.md`.
+- Must merge before GAME-048, so no seeded item points at a missing key.
+- Art is code-drawn; no licence row needed. The PR shows the contact sheet and an in-map screenshot (CLAUDE.md, UI PRs).
+- Risk: the reference is a large illustration; at about 14 px tall only its main traits survive. Ming judges the likeness at the contact-sheet review.
+
+## Test plan
+- Unit: key list, manifest entries, mirroring, `PET_BANDS`, existing frames unchanged.
+- Manual (Ming): contact sheet review, on light and dark backgrounds.
+
+## Notes / answers from Ming
+- 2026-12-17 Ming: "thêm 1 con pet, là con này, giống ảnh anime nhất có thể" (reference picture); "Có sẵn, 500 cookie"; name "Chibi boy"; rest pose "Vẫy hai tay" (D222).
+
+## Handoff
+- 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
