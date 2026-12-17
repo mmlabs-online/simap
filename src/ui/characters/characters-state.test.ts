@@ -355,6 +355,13 @@ describe("items", () => {
     expect(itemsOf({ items: {} } as never, "face")).toEqual([]);
   });
 
+  it("canPreviewItem true for an uploaded pet (imageVersion set); sampleLook gives pet.u-<id>-<gen>", () => {
+    const up = item("pet", 0, { builtinKey: null, imageVersion: 2 });
+    expect(canPreviewItem(up)).toBe(true);
+    const s = sampleLook(o, sel, null, up, 3)!;
+    expect(s.pet).toBe(`pet.u-${up.id}-3`);
+  });
+
   it("canPreviewItem is true for a builtin pet, false without a builtinKey; sampleLook(pet) keeps the base look and returns the pet key and name; samplePreview with a pet is wider", () => {
     const base = lookWithItem({} as never, item("face", 0));
     expect(canPreviewItem(item("pet", 0))).toBe(true);

@@ -1,0 +1,87 @@
+{
+  "kind": "pet",
+  "cell": 16,
+  "feet": [8, 15],
+  "cells": [
+    {
+      "suffix": "walk.s.0",
+      "rect": [8, 12, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.s.1",
+      "rect": [40, 12, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.s.2",
+      "rect": [72, 12, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.s.3",
+      "rect": [104, 12, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.0",
+      "rect": [8, 44, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.1",
+      "rect": [40, 44, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.2",
+      "rect": [72, 44, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.3",
+      "rect": [104, 44, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.0",
+      "rect": [8, 76, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.1",
+      "rect": [40, 76, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.2",
+      "rect": [72, 76, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.3",
+      "rect": [104, 76, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "sit.s",
+      "rect": [8, 108, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "sit.e",
+      "rect": [40, 108, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "sit.n",
+      "rect": [72, 108, 16, 16],
+      "required": true
+    },
+    {
+      "suffix": "sleep",
+      "rect": [104, 108, 16, 16],
+      "required": true
+    }
+  ]
+}

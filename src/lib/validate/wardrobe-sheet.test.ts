@@ -147,4 +147,64 @@ describe("validateWardrobeSheet", () => {
       ok: true,
     });
   });
+
+  describe("pet", () => {
+    it("a valid sheet passes, also when recolourable is set", () => {
+      expect(run("pet", sheet("pet"))).toEqual({ ok: true });
+      expect(run("pet", sheet("pet"), true)).toEqual({ ok: true });
+    });
+
+    it("wrong_size for a top-sized sheet", () => {
+      const t = wardrobeTemplate("top");
+      expect(
+        validateWardrobeSheet({
+          slot: "pet",
+          recolourable: false,
+          width: t.width,
+          height: t.height,
+          data: new Uint8Array(t.width * t.height * 4),
+        }),
+      ).toEqual({ ok: false, code: "wrong_size" });
+    });
+
+    it("missing_frame names sleep", () => {
+      const s = sheet("pet");
+      const [x, y] = s.t.cells.find((c) => c.label === "sleep")!.rect;
+      for (let dy = 0; dy < 16; dy++)
+        for (let dx = 0; dx < 16; dx++)
+          s.data.fill(0, ((y + dy) * s.width + x + dx) * 4, ((y + dy) * s.width + x + dx) * 4 + 4);
+      expect(run("pet", s)).toEqual({ ok: false, code: "missing_frame", cells: ["sleep"] });
+    });
+
+    it("background_not_transparent names walk.e.1", () => {
+      const s = sheet("pet");
+      const [x, y] = s.t.cells.find((c) => c.label === "walk.e.1")!.rect;
+      for (let dy = 0; dy < 16; dy++) for (let dx = 0; dx < 16; dx++) s.put(x + dx, y + dy, OTHER);
+      expect(run("pet", s)).toEqual({
+        ok: false,
+        code: "background_not_transparent",
+        cells: ["walk.e.1"],
+      });
+    });
+
+    it("index_colours_not_allowed names the cells with an index-colour pixel", () => {
+      const s = sheet("pet");
+      for (const l of ["sit.s", "walk.s.0"]) {
+        const [x, y] = s.t.cells.find((c) => c.label === l)!.rect;
+        s.put(x + 1, y + 1, INDEX_COLOURS[0]);
+      }
+      expect(run("pet", s)).toEqual({
+        ok: false,
+        code: "index_colours_not_allowed",
+        cells: ["walk.s.0", "sit.s"],
+      });
+    });
+
+    it("an index colour at alpha < 255 is allowed", () => {
+      const s = sheet("pet");
+      const [x, y] = s.t.cells.find((c) => c.label === "sleep")!.rect;
+      s.put(x + 1, y + 1, INDEX_COLOURS[0], 128);
+      expect(run("pet", s)).toEqual({ ok: true });
+    });
+  });
 });

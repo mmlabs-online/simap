@@ -346,6 +346,27 @@ describe("pets", () => {
     expect(pickerPet(locked)).toBeNull();
   });
 
+  it("pickerSheetRefs includes an offered uploaded pet; pickerPet gives its uploaded key", () => {
+    const d = lookDtosWithPets();
+    const up = item("pet", null, { id: U("pet-up"), imageVersion: 2, price: 200 });
+    d.items.items.pet.push(up);
+    const s = withShop(readyPicker(null, d), shopOn({ owned: [up.id] }));
+    expect(pickerSheetRefs(s)).toContainEqual({ id: up.id, version: 2, slot: "pet" });
+    expect(pickerPet(choose(s, "pet", up.id))).toMatchObject({ key: `pet.u-${up.id}-2` });
+  });
+
+  it("offered lists a visible uploaded pet with its price and lock; a hidden one only when owned or worn", () => {
+    const d = lookDtosWithPets();
+    const vis = item("pet", null, { id: U("pet-vis"), imageVersion: 1, price: 200 });
+    const hid = item("pet", null, { id: U("pet-hid"), imageVersion: 1, hidden: true });
+    d.items.items.pet.push(vis, hid);
+    const list = offered(d, null, shopOn()).pet;
+    expect(list.find((o) => o.id === vis.id)).toMatchObject({ price: 200, lock: true });
+    expect(ids(list)).not.toContain(hid.id);
+    expect(ids(offered(d, null, shopOn({ owned: [hid.id] })).pet)).toContain(hid.id);
+    expect(ids(offered(d, refs({ pet: hid.id })).pet)).toContain(hid.id);
+  });
+
   it("reconcileDraft drops a pet that became locked; derived + pet is save; Reset draft drops the pet", () => {
     let s = ready(null, shopOn({ owned: [priced] }));
     s = choose(s, "pet", priced);

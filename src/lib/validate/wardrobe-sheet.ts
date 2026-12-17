@@ -16,8 +16,13 @@ export type WardrobeSheetResult =
   | { ok: true }
   | {
       ok: false;
-      code: "wrong_size" | "missing_frame" | "background_not_transparent" | "no_index_colours";
-      /** Labels of the offending cells (missing_frame, background_not_transparent). */
+      code:
+        | "wrong_size"
+        | "missing_frame"
+        | "background_not_transparent"
+        | "no_index_colours"
+        | "index_colours_not_allowed";
+      /** Labels of the offending cells (missing_frame, background_not_transparent, index_colours_not_allowed). */
       cells?: string[];
     };
 
@@ -61,6 +66,16 @@ export function validateWardrobeSheet(input: WardrobeSheetInput): WardrobeSheetR
       cells: filled.map((s) => s.cell.label),
     };
 
+  if (slot === "pet") {
+    // Pets are never recolourable (D208): an index-colour pixel would be tinted wrongly, so name the cells.
+    const indexed = stats.filter((s) => s.hasIndex);
+    if (indexed.length)
+      return {
+        ok: false,
+        code: "index_colours_not_allowed",
+        cells: indexed.map((s) => s.cell.label),
+      };
+  }
   if (input.recolourable && (slot === "top" || slot === "outfit")) {
     if (!stats.some((s) => s.hasIndex)) return { ok: false, code: "no_index_colours" };
   }

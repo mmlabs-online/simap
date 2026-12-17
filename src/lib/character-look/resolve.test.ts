@@ -336,6 +336,20 @@ describe("pets", () => {
     h.items.find((i) => i.id === pet)!.hidden = true;
     expect(petOfStored({ ...full, pet }, h)).toBe("pet.cat_orange");
   });
+  it("petOfStored gives pet.u-<id>-<ver> for an uploaded pet (also hidden); null when both keys are null", () => {
+    const o = fresh();
+    const row = o.items.find((i) => i.id === pet)!;
+    row.builtinKey = null;
+    row.imageVersion = 3;
+    expect(petOfStored({ ...full, pet }, o)).toBe(`pet.u-${pet}-3`);
+    row.hidden = true;
+    expect(petOfStored({ ...full, pet }, o)).toBe(`pet.u-${pet}-3`);
+    row.imageVersion = null;
+    expect(petOfStored({ ...full, pet }, o)).toBeNull();
+  });
+  it("isPetDrawKey accepts pet.u-<uuid>-<ver>", () => {
+    expect(isPetDrawKey(`pet.u-${pet}-12`)).toBe(true);
+  });
   it("characterOfStored is the same with and without a pet", () => {
     expect(characterOfStored({ v2: { ...full, pet }, v1: null, seed }, opts)).toEqual(
       characterOfStored({ v2: full, v1: null, seed }, opts),

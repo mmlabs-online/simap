@@ -145,7 +145,13 @@ describe("ItemUploadDialog", () => {
 
   it("a ready file shows the worn grid; an unchecked file shows the note; headwear without hair mode shows the hint", () => {
     const form = { ...createForm("headwear"), file: readyFile() };
-    const worn = { state: "loading", atlas: null, grid: null, hairDefaulted: true } as const;
+    const worn = {
+      state: "loading",
+      atlas: null,
+      grid: null,
+      pet: null,
+      hairDefaulted: true,
+    } as const;
     const html = render(form, { worn });
     expect(html).toContain(copy.worn.heading);
     expect(html).toContain(copy.worn.loading);
@@ -155,5 +161,39 @@ describe("ItemUploadDialog", () => {
     expect(unchecked).not.toContain(copy.worn.hairHint);
     expect(render(createForm("top"), { worn })).not.toContain(copy.worn.heading);
     expect(render(form)).not.toContain(copy.worn.heading);
+  });
+
+  it("pet: template link /wardrobe-templates/pet.png, pet hint, no recolourable or hair mode controls", () => {
+    const html = render(createForm("pet"));
+    expect(html).toContain(copy.titleCreate("pet"));
+    expect(html).toMatch(/<a[^>]*href="\/wardrobe-templates\/pet\.png"[^>]*download/);
+    expect(html).toContain("Draw the pet in all 16 cells");
+    expect(html).toContain("128 × 128");
+    expect(html).not.toContain(copy.recolourable);
+    expect(html).not.toContain(copy.hairMode.label);
+    const replace = render(replaceForm(item("pet", 0, { builtinKey: null, imageVersion: 1 })));
+    expect(replace).toContain(copy.keepsNotePet);
+  });
+
+  it("pet: shows the pet frame grid, not the sample character grid", () => {
+    const form = { ...createForm("pet"), file: readyFile() };
+    const cells = Array.from({ length: 18 }, (_, i) => ({
+      dir: "s" as const,
+      pose: String(i),
+      box: null,
+    }));
+    const worn = {
+      state: "ready",
+      atlas: null,
+      grid: null,
+      pet: { width: 16, height: 16, cells },
+      hairDefaulted: false,
+    } as const;
+    const html = render(form, { worn });
+    expect(html).toContain(copy.pet.heading);
+    expect(html).toContain(copy.pet.caption(1));
+    expect(html).toContain(copy.pet.poses.sleep);
+    expect(html).not.toContain(copy.worn.heading);
+    expect(html).not.toContain(copy.worn.poses.stand);
   });
 });

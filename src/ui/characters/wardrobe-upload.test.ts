@@ -145,6 +145,14 @@ describe("sheetVerdict", () => {
     });
   });
 
+  it("pet: index_colours_not_allowed with the cells that hold an index colour", () => {
+    const s = sheet("pet", INDEX_COLOURS[0]);
+    const r = sheetVerdict("pet", false, s);
+    expect(r).toMatchObject({ ok: false, code: "index_colours_not_allowed" });
+    expect((r as { cells: string[] }).cells).toHaveLength(16);
+    expect(sheetVerdict("pet", false, sheet("pet"))).toEqual({ ok: true, unchecked: false });
+  });
+
   it("no index colours fails only when recolourable", () => {
     const s = sheet("top");
     expect(sheetVerdict("top", false, s)).toEqual({ ok: true, unchecked: false });
@@ -218,6 +226,18 @@ describe("createQuery", () => {
     );
   });
 
+  it("createQuery for pet has slot, name, licence only", () => {
+    const pet = {
+      ...createForm("pet"),
+      name: "Mèo",
+      recolourable: true,
+      hairMode: "full" as const,
+    };
+    expect(q(pet)).toBe(
+      new URLSearchParams({ slot: "pet", name: "Mèo", licence: "confirmed" }).toString(),
+    );
+  });
+
   it("every result passes the server's query validator with the same name", () => {
     const forms: UploadForm[] = [
       { ...createForm("top"), name: "Áo  dài đỏ", recolourable: true },
@@ -247,6 +267,17 @@ describe("uploadErrorMessage", () => {
     expect(uploadErrorMessage("option_limit", "top")).not.toContain("colours");
     expect(uploadErrorMessage("image_not_png", "top")).toContain("APNG");
     expect(uploadErrorMessage("no_index_colours", "top")).toBe(e.noIndex);
+  });
+
+  it("index_colours_not_allowed and pet missing_frame have their own texts", () => {
+    expect(uploadErrorMessage("index_colours_not_allowed", "pet", { cells: ["sleep"] })).toBe(
+      e.indexNotAllowed("sleep"),
+    );
+    expect(uploadErrorMessage("missing_frame", "pet", { cells: ["sleep"] })).toBe(
+      e.missingFramePet("sleep"),
+    );
+    expect(uploadErrorMessage("missing_frame", "top", { cells: ["s"] })).toBe(e.missingFrame("s"));
+    expect(uploadErrorMessage("image_bad_size", "pet")).toBe(e.badSize(128, 128));
   });
 
   it("lists cells, capped at 8 plus 'and N more'", () => {
@@ -317,6 +348,19 @@ describe("draftPreview", () => {
     expect(top.present.has("stand.w")).toBe(false);
     const face = draftPreview(ready({ ...createForm("face"), recolourable: true }))!;
     expect(face.item.recolourable).toBe(false);
+  });
+
+  it("draftPreview for a pet gives the draft pet item and its present cells", () => {
+    const p = draftPreview(ready({ ...createForm("pet"), name: "Cat" }))!;
+    expect(p.item).toMatchObject({
+      id: DRAFT_SHEET_ID,
+      slot: "pet",
+      builtinKey: null,
+      name: "Cat",
+    });
+    expect(p.item.recolourable).toBe(false);
+    expect(p.item.hairMode).toBeNull();
+    expect(p.present.size).toBe(16);
   });
 
   it("headwear with hairMode null previews as full and flags it; a chosen mode is kept", () => {

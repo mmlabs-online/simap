@@ -100,10 +100,10 @@ describe("pixel look api", () => {
     });
   });
 
-  it("loadItems accepts a body without pet (a server before GAME-037)", async () => {
+  it("loadItems refuses a body without pet (pets are an upload slot since GAME-043)", async () => {
     const { pet: _pet, ...items } = lookDtos().items.items;
     const res = await api(async () => ok({ items })).loadItems();
-    expect(res.ok).toBe(true);
+    expect(res.ok).toBe(false);
   });
 
   it("loadItems tolerates an extra slot", async () => {

@@ -138,6 +138,8 @@ export const apiCopy = {
     bulk_too_many: "Select at most 1,000 devices.",
     missing_frame: "Some required frames of the sheet are empty. Fill every required cell.",
     background_not_transparent: "Some cells have no transparent background. Clear the background.",
+    index_colours_not_allowed:
+      "A pet cannot use the template's index colours. Repaint those pixels in their real colours.",
     no_index_colours: "A recolourable item must use the template's three index colours.",
     licence_not_confirmed: "Confirm that you have the right to use this art.",
     audio_invalid: "This is not a valid MP3 or MP4 audio file.",

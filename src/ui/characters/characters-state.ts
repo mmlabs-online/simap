@@ -11,7 +11,7 @@ import {
 import type { AvatarView } from "@/lib/sprites/avatar";
 import { NO_RECOLOUR, type CharacterLook } from "@/lib/sprites/character";
 import type { SpriteManifest } from "@/lib/sprites/types";
-import { uploadedItemKey } from "@/lib/sprites/wardrobe";
+import { itemKeyPrefix, uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import {
   WARDROBE_LIMITS,
@@ -219,7 +219,10 @@ export function sampleLook(
     return {
       look: lookWithItem(look, item, version),
       parts,
-      pet: item.slot === "pet" ? `pet.${item.builtinKey}` : null,
+      pet:
+        item.slot === "pet"
+          ? itemKeyPrefix({ id: previewItemKey(item, version), slot: "pet" })
+          : null,
     };
   }
   return { look, parts, pet: null };
@@ -260,10 +263,10 @@ export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: str
 export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly WardrobeItemDto[] =>
   dto.items[slot] ?? [];
 
-/** False for an item the sample cannot draw: headwear without a hair mode, and a pet without a built-in key. Uploaded items draw from their sheet. */
+/** False for an item the sample cannot draw: headwear without a hair mode, and a pet with neither a built-in key nor a sheet. Uploaded items draw from their sheet. */
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
   item.slot === "pet"
-    ? item.builtinKey !== null
+    ? item.builtinKey !== null || item.imageVersion !== null
     : item.slot !== "headwear" || item.hairMode !== null;
 
 /** The frame key segment of an item: its built-in key, else the key of its uploaded sheet at `version`. */

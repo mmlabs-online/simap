@@ -25,12 +25,17 @@ describe("validateWardrobeCreateQuery", () => {
     expect(code("slot=face&name=Glasses&recolourable=false&licence=confirmed")).toBe("ok");
   });
 
-  it("refuses slot pet with 422 invalid_option, also without the licence", () => {
-    const bad = { ok: false, status: 422, code: "invalid_option" };
-    expect(
-      validateWardrobeCreateQuery(new URLSearchParams("slot=pet&name=x&licence=confirmed")),
-    ).toEqual(bad);
-    expect(validateWardrobeCreateQuery(new URLSearchParams("slot=pet&name=x"))).toEqual(bad);
+  it("slot=pet with name and licence is ok", () => {
+    expect(q("slot=pet&name=x&licence=confirmed")).toMatchObject({
+      ok: true,
+      value: { slot: "pet", recolourable: false, hairMode: null },
+    });
+    expect(code("slot=pet&name=x")).toBe("422 licence_not_confirmed");
+  });
+
+  it("pet with recolourable=true or any hairMode is 422 invalid_option", () => {
+    expect(code("slot=pet&name=x&recolourable=true&licence=confirmed")).toBe("422 invalid_option");
+    expect(code("slot=pet&name=x&hairMode=full&licence=confirmed")).toBe("422 invalid_option");
   });
 
   it("normalises a Vietnamese name to NFC and refuses blank or over-long names", () => {
@@ -73,6 +78,7 @@ describe("isWardrobeTemplateSize", () => {
   it("is true for the template sizes only", () => {
     expect(isWardrobeTemplateSize(160, 336)).toBe(true);
     expect(isWardrobeTemplateSize(160, 48)).toBe(true);
+    expect(isWardrobeTemplateSize(128, 128)).toBe(true);
     expect(isWardrobeTemplateSize(160, 100)).toBe(false);
     expect(isWardrobeTemplateSize(336, 160)).toBe(false);
   });
