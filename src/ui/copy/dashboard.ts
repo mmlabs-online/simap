@@ -7,6 +7,7 @@ export const dashboardCopy = {
     seats: "Seats",
     occupied: "Occupied seats",
     rate: "Occupancy rate",
+    inLobbies: "In lobbies now",
     devicesPlaced: "Devices placed",
     devicesInventory: "Devices in inventory",
   },

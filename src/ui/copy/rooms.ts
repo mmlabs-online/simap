@@ -39,6 +39,7 @@ export const roomsCopy = {
   disable: "Disable room",
   enable: "Enable room",
   disabledMark: "Disabled",
+  lobbyMark: "Lobby",
   disableTitle: "Disable room",
   disableSubmit: "Disable room",
   disableBody: (code: string) =>
