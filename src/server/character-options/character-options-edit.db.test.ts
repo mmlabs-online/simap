@@ -298,7 +298,7 @@ describe("character options edit (db)", () => {
     expect((await listCharacterOptions(pool, o.scope)).hairStyles).toHaveLength(7);
   });
 
-  it("org without a marker row: listCharacterOptions seeds it (23 colours, 7 styles) and the org has 7 clothing items and 4 pets", async () => {
+  it("org without a marker row: listCharacterOptions seeds it (23 colours, 7 styles) and the org has 7 clothing items and 7 pets", async () => {
     const o = newOrg();
     const l = await listCharacterOptions(pool, o.scope);
     expect(Object.values(l.colours).flat()).toHaveLength(23);
@@ -309,6 +309,6 @@ describe("character options edit (db)", () => {
          from wardrobe_items where org_id = $1`,
       [o.orgId],
     );
-    expect(n.rows[0]).toEqual({ clothing: 7, pets: 4 });
+    expect(n.rows[0]).toEqual({ clothing: 7, pets: 7 });
   });
 });
