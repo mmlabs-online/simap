@@ -32,6 +32,8 @@ export type RoomPresenceMember = {
   status: PresenceStatus | null;
   /** Seatless (lobby) rows only: the look to draw the character with; absent in older answers (SIM-229.3). */
   character?: CharacterLook;
+  /** Seatless (lobby) rows only: the pet draw key (`pet.<key>`); absent = no pet or an older answer (SIM-248). */
+  pet?: string;
 };
 
 /** A room presence member with a seat; a lobby member has none (PRE-16). */

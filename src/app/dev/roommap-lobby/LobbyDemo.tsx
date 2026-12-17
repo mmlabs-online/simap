@@ -9,9 +9,11 @@ import { LOBBY_LAYOUT, LOBBY_NAMES, lobbyIds } from "./lobby-fixture";
 
 /**
  * Dev-only lobby map (SIM-229.3, PRE-16): the real map with seatless members at their spawn tiles, one chat bubble
- * and one emote, one member standing away from the door. "Check in" adds a member (a walk-in), "Check out" removes
+ * and one emote, one member standing away from the door, pets on the first three. "Check in" adds a member (a walk-in), "Check out" removes
  * the one standing away (a walk-out from where it stands). Fixture data, no API.
  */
+// SIM-248: members 1-3 wear a pet (the second a Butterfly), by index; the fourth has none.
+const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba"];
 // The map reads uploaded wardrobe art through `apiFetch`; the demo has no API and no uploaded art.
 const noApi = () => Promise.resolve(new Response(null, { status: 404 }));
 
@@ -23,7 +25,7 @@ export function LobbyDemo() {
   const members = ids.slice(gone, count).map((id) => ({
     memberId: id,
     name: LOBBY_NAMES[ids.indexOf(id)],
-    who: { seed: id, look: null },
+    who: { seed: id, look: null, ...(PETS[ids.indexOf(id)] ? { pet: PETS[ids.indexOf(id)] } : {}) },
     status: null,
     ...(id === ids[1] ? { bubble: { text: "Chào buổi sáng!", image: false } } : {}),
     ...(id === ids[0] ? { emote: { emote: "wave" as const, seq: 1, startedAt: Date.now() } } : {}),

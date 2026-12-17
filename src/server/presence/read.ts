@@ -1,6 +1,6 @@
 import "server-only";
 import type { RoomPresenceResponse } from "@/lib/presence/types";
-import { characterOfStored } from "@/lib/character-look/resolve";
+import { characterOfStored, petOfStored } from "@/lib/character-look/resolve";
 import { toStatus } from "@/lib/presence/status";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { Tier } from "@/lib/auth/tier";
@@ -14,6 +14,17 @@ type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 export type RoomPresenceResult =
   | { ok: true; value: RoomPresenceResponse }
   | { ok: false; status: 404; code: "not_found" };
+
+type LookOpts = Parameters<typeof characterOfStored>[1];
+
+/** The look of a seatless row: its character, and its pet when it wears a resolvable one (SIM-248). */
+function lobbyLook(r: { pixel_look_v2: unknown; member_id: string }, lookOpts: LookOpts) {
+  const pet = petOfStored(r.pixel_look_v2, lookOpts);
+  return {
+    character: characterOfStored({ v2: r.pixel_look_v2, v1: null, seed: r.member_id }, lookOpts),
+    ...(pet ? { pet } : {}),
+  };
+}
 
 /** PRE-06: who is checked in to the room now, for any member of the org. No ended rows, no email or sub. */
 export async function listRoomPresence(
@@ -53,14 +64,7 @@ export async function listRoomPresence(
         checkedInAt: r.checked_in_at,
         source: r.source,
         status: toStatus(r.status_key),
-        ...(r.seat_id === null && lookOpts
-          ? {
-              character: characterOfStored(
-                { v2: r.pixel_look_v2, v1: null, seed: r.member_id },
-                lookOpts,
-              ),
-            }
-          : {}),
+        ...(r.seat_id === null && lookOpts ? lobbyLook(r, lookOpts) : {}),
       })),
     },
   };

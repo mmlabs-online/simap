@@ -43,6 +43,7 @@ import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence, type Who } from "@/lib/sprites/walk";
 import {
   offSeatRests,
+  petRestOf,
   offSeatSleepers,
   restingPets,
   type PetOwner,
@@ -255,7 +256,7 @@ export function RoomMap({
           ...Object.values(seatViews).map((v) => v.character),
           ...(lobby ?? []).map((m) => m.who.character),
         ],
-        Object.values(seatViews).map((v) => v.pet),
+        [...Object.values(seatViews).map((v) => v.pet), ...(lobby ?? []).map((m) => m.who.pet)],
       ),
     [seatViews, lobby],
   );
@@ -313,12 +314,12 @@ export function RoomMap({
   const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
   // GAME-041.1: every own and remote character with a pet that rests off its seat takes part in the off-seat allocation.
   const restOwners = [ownMotion, ...remoteList].filter(
-    (m): m is Motion => m != null && !!m.who.pet && m.rest.kind !== "seat",
+    (m): m is Motion => m != null && !!m.who.pet && petRestOf(m).kind !== "seat",
   );
   const petOwnersRef = useRef<readonly PetOwner[]>(restOwners);
   petOwnersRef.current = restOwners;
   const getPetOwners = useCallback(() => petOwnersRef.current, []);
-  const ownersKey = JSON.stringify(restOwners.map((m) => [m.who.seed, m.who.pet, m.rest]));
+  const ownersKey = JSON.stringify(restOwners.map((m) => [m.who.seed, m.who.pet, petRestOf(m)]));
   const offSeat = useMemo(
     () => (grid ? offSeatRests(restOwners, grid, petRests) : undefined),
     // Keyed by value: a new motion object with the same destinations allocates nothing.

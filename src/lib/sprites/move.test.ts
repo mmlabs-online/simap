@@ -954,6 +954,30 @@ describe("lobby home (PRE-16)", () => {
     expect(nd.walk).toMatchObject({ kind: "fade", mode: "out" });
   });
 
+  it("SIM-248 a lobby walk from spawn and back carries the pet from and to its rest tile", () => {
+    const pw = { ...lw, pet: "pet.cat_orange" };
+    const ph = atLobby(pw, spawn);
+    const owners = [ph];
+    const homeTile = petRestTile(ph, lobbyGrid, {}, owners);
+    expect(homeTile).not.toBeNull();
+    const c = lc(T, { pets: { rests: {}, owners } });
+    const out = moveTo(ph, { kind: "goto", tile: { x: 5, y: 2 } }, c);
+    expect(out.outcome).toEqual({ ok: true });
+    const w = out.motion.walk!;
+    expect(w.petFrom).toEqual(homeTile);
+    const back = moveTo(
+      { ...out.motion, walk: null, rest: { kind: "stand", tile: { x: 5, y: 2 }, dir: "s" } },
+      { kind: "seat" },
+      lc(T, {
+        pets: {
+          rests: {},
+          owners: [{ ...ph, rest: { kind: "stand", tile: { x: 5, y: 2 }, dir: "s" } }],
+        },
+      }),
+    );
+    expect(back.motion.walk!.petTo).toEqual(homeTile);
+  });
+
   it("M7 splitIntents: another member's lobby in/out goes to remote; the own member's to own", () => {
     const other = { seed: "Nguyễn Thị Hằng", look: null };
     const intents: Intent[] = [
