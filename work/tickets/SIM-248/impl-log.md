@@ -35,3 +35,26 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Rework (attempt 2) — 2026-12-17
+
+Fixes review Issue 1 (screenshots) and two of the three nits. Product code unchanged.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/app/dev/roommap-lobby/LobbyDemo.tsx` | fixture: three members start in the room (cat, Butterfly, shiba), four wear a pet; `positions` puts the cat owner below the sofa (6,5), the shiba owner below the plant (8,1) and the Butterfly owner on open floor (3,3), so no pet sits under a label or bubble; doc comment re-wrapped (nit) |
+| `src/lib/sprites/pet-follow.test.ts` | nit: the seat-rest assertion now compares `petRestTile(atSeat("a", who), …)` with `seatRestTile(rests, "a")` (imported from `./walk`) |
+| `work/tickets/SIM-248/screenshots/*` | old files deleted; new set below |
+
+### Screenshots (all looked at before commit)
+- `lobby-pets.png` (2x, canvas crop): three members inside the canvas; the cat beside Nguyen Thi Hang, the shiba beside Le Hoang Minh, the Butterfly beside Tran Duc Anh. No pet is under a label or bubble.
+- `lobby-butterfly-zoom.png` (deviceScaleFactor 4, crop): the Butterfly (blue and brown wings) beside its owner's head.
+- `lobby-pet-walk.gif` (40 frames, recorded from just before clicking "Check out"): the cat owner walks from below the sofa toward the door with the cat one tile behind, then both leave. Walk-in is not used: a lobby walk-in is one tile from the door and the pet is not stamped there (FU-1).
+
+### Nits
+- Done: the self-comparing assertion; the doc comment wrap.
+- Not done: `RoomMap.tsx` import order (`petRestOf`), because the rework scope says product code stays as it is. Cosmetic.
+
+### Checks
+See the final run recorded in the hand-off message (format:check, typecheck, check:layers, full pnpm test).

@@ -9,18 +9,18 @@ import { LOBBY_LAYOUT, LOBBY_NAMES, lobbyIds } from "./lobby-fixture";
 
 /**
  * Dev-only lobby map (SIM-229.3, PRE-16): the real map with seatless members at their spawn tiles, one chat bubble
- * and one emote, one member standing away from the door, pets on the first three. "Check in" adds a member (a walk-in), "Check out" removes
- * the one standing away (a walk-out from where it stands). Fixture data, no API.
+ * and one emote, three members standing away from the door, pets on the first four. "Check in" adds a member (a walk-in),
+ * "Check out" removes the first one (a walk-out from where it stands). Fixture data, no API.
  */
-// SIM-248: members 1-3 wear a pet (the second a Butterfly), by index; the fourth has none.
-const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba"];
+// SIM-248: members 1-4 wear a pet (the second a Butterfly), by index; the fifth has none.
+const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba", "pet.cat_orange"];
 // The map reads uploaded wardrobe art through `apiFetch`; the demo has no API and no uploaded art.
 const noApi = () => Promise.resolve(new Response(null, { status: 404 }));
 
 export function LobbyDemo() {
   const ids = useMemo(lobbyIds, []);
   const [zoom, setZoom] = useState<Zoom>(2);
-  const [count, setCount] = useState(2);
+  const [count, setCount] = useState(3);
   const [gone, setGone] = useState(0);
   const members = ids.slice(gone, count).map((id) => ({
     memberId: id,
@@ -75,8 +75,14 @@ export function LobbyDemo() {
             busy: false,
             focusSeat: null,
             lobby: members,
-            // The first member stands away from the door; the rest are at their spawn tiles.
-            positions: { [ids[0]]: { x: 5, y: 5, sit: false } },
+            // Three members stand on open floor away from the door and the canvas edge; two of them on tiles whose north tile
+            // is blocked (below the sofa, below the plant), so their pets rest beside them and not under the name label.
+            // Later check-ins are at their spawn tiles.
+            positions: {
+              [ids[0]]: { x: 6, y: 5, sit: false },
+              [ids[1]]: { x: 3, y: 3, sit: false },
+              [ids[2]]: { x: 8, y: 1, sit: false },
+            },
           }}
         />
       </ApiFetchProvider>

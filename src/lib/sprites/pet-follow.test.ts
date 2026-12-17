@@ -21,6 +21,7 @@ import {
   MAX_WALK_MS,
   STEP_MS,
   TRANSITION_MS,
+  seatRestTile,
   stampPet,
   walkFrame,
   walkProgress,
@@ -682,9 +683,7 @@ describe("SIM-248 lobby home pet rest", () => {
     const bare = atLobby({ seed: "m1", look: null }, spawn);
     expect(petRestTile(bare, grid, rests)).toBeNull();
     expect(petRestFrame(bare, undefined)).toBeNull();
-    expect(petRestTile(atSeat("a", who), grid, rests)).toEqual(
-      petRestTile({ ...atSeat("a", who) }, grid, rests),
-    );
+    expect(petRestTile(atSeat("a", who), grid, rests)).toEqual(seatRestTile(rests, "a"));
     expect(petRestFrame(atSeat("a", who), off.m1)).toBeNull();
   });
 
