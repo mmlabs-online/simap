@@ -679,7 +679,13 @@ export function RoomMap({
     presenceView && !idleEnabled
       ? Object.values(list.petRests ?? {}).filter((r) => drawn?.[r.seatId] === "present")
       : [];
-  petStore.current.statics = boxesOf(staticPetTargets(staticRests, atlas.manifest));
+  petStore.current.statics = boxesOf(
+    staticPetTargets(
+      staticRests,
+      atlas.manifest,
+      (id) => list.seats.find((s) => s.id === id)?.headY,
+    ),
+  );
   const onPets = (targets: readonly PetTarget[]) => {
     petStore.current.live = boxesOf(targets);
     applyPetBoxes(petStore.current);
@@ -738,6 +744,7 @@ export function RoomMap({
               onDone={finish}
               onFollow={onFollow}
               onPets={presenceView ? onPets : undefined}
+              reduced={reduced}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
             />

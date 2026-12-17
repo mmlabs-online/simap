@@ -534,6 +534,35 @@ describe("invite", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it("origin_not_allowed is kept as that code", async () => {
+    const { client } = setup(() => json({ error: { code: "origin_not_allowed" } }, 403));
+    expect((await reject(client.invite(args))).code).toBe("origin_not_allowed");
+  });
+
+  it("an external abort rejects network and the signal is not in the body", async () => {
+    const ctl = new AbortController();
+    const fetchFn = vi.fn(
+      (_u: unknown, init: RequestInit) =>
+        new Promise<Response>((_res, rej) => {
+          init.signal?.addEventListener("abort", () => rej(new DOMException("x", "AbortError")));
+        }),
+    );
+    const client = createIdentityClient({
+      baseUrl: BASE,
+      app: "simap",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    const p = reject(client.invite({ ...args, signal: ctl.signal }));
+    ctl.abort();
+    expect((await p).code).toBe("network");
+    const init = fetchFn.mock.calls[0]![1];
+    expect(JSON.parse(String(init.body))).toEqual({
+      account_id: ID,
+      email: "a@b.co",
+      role: "simap:user",
+    });
+  });
+
   it("maps errors: code, Retry-After, network", async () => {
     const forbidden = setup(() =>
       json({ error: { code: "invite_role_forbidden", message: "x" } }, 403),

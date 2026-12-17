@@ -2,7 +2,8 @@ import { opsRect, type DepthPainter } from "./depth";
 import type { Rect } from "./placement";
 import type { Zoom } from "./layout";
 import { screenEdge } from "./zoom";
-import { petOps, type PetRest } from "./pet";
+import type { PetRest } from "./pet";
+import { staticPetOps } from "./pet-fly";
 import type { SpriteManifest } from "./types";
 
 /** A pet that can be clicked: its owner's seat id and where its frame is drawn, in room pixels. */
@@ -41,12 +42,18 @@ export function petTargets(
 
 /**
  * The clickable pets the static canvas draws (idle animation off: reduced motion or `idleFailed`), from the same
- * `petOps` the static layer paints, without the shadow. A rest whose frame is missing has no target.
+ * `staticPetOps` the static layer paints, without the shadow. A rest whose frame is missing has no target.
  */
-export function staticPetTargets(rests: readonly PetRest[], manifest: SpriteManifest): PetTarget[] {
+export function staticPetTargets(
+  rests: readonly PetRest[],
+  manifest: SpriteManifest,
+  headOf?: (seatId: string) => number | undefined,
+): PetTarget[] {
   const out: PetTarget[] = [];
   for (const rest of rests) {
-    const rect = opsRect(petOps(manifest, rest, false).filter((o) => o.key !== "pet.shadow"));
+    const rect = opsRect(
+      staticPetOps(manifest, rest, headOf?.(rest.seatId)).filter((o) => o.key !== "pet.shadow"),
+    );
     if (rect) out.push({ seatId: rest.seatId, rect });
   }
   return out;

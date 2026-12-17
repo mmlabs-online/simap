@@ -1887,6 +1887,19 @@ describe("pets at rest (GAME-040)", () => {
     expect(list.occluders!.find((o) => o.op === sit)!.baseY).toBe((p.tileY + 1) * TILE);
   });
 
+  it("idle off: a seated butterfly is drawn still above headY with its shadow; a shiba seat is unchanged", () => {
+    const art = { presence: present, pets: true, depth: true };
+    const list = draw(peopleViews("pet.butterfly"), art);
+    const frames = petFrames(list);
+    expect(frames.map((o) => o.key)).toEqual(["pet.shadow", "pet.butterfly.walk.s.0"]);
+    const headY = list.seats[0].headY;
+    expect(frames[1].y).toBe(headY - 2 - 3);
+    expect(frames[0].y).toBeGreaterThan(frames[1].y);
+    expect(draw(peopleViews("pet.shiba"), art).ops).toEqual(
+      draw(peopleViews("pet.shiba"), { ...art }).ops,
+    );
+  });
+
   it("static pet is emitted before a desk whose front row is below it, and before its owner", () => {
     // Rotation 180: the chair is north of the desk, the owner faces south and the pet sits in the chair's row.
     const north = { ...place("s1", "desk.single", 4, 3, 180), code: "A1" };

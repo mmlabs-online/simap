@@ -1,4 +1,9 @@
-import { networkError, REMOVE_MEMBER_ERROR_CODES, toAuthError } from "@/lib/identity/errors";
+import {
+  INVITE_ERROR_CODES,
+  networkError,
+  REMOVE_MEMBER_ERROR_CODES,
+  toAuthError,
+} from "@/lib/identity/errors";
 import type { AuthError, AuthErrorCode, OrgChoice } from "@/lib/identity/types";
 
 type FetchFn = typeof fetch;
@@ -37,6 +42,8 @@ export interface IdentityClient {
     orgId: string;
     email: string;
     role: string;
+    /** Aborts the call (bulk Stop); it is not sent in the body. */
+    signal?: AbortSignal;
   }): Promise<{ id: string; expiresAt: string }>;
   /**
    * Accepts an org invitation as the signed-in account (`POST /auth/invitations/accept`, cookie mode, no bearer).
@@ -270,14 +277,17 @@ export function createIdentityClient({
         ),
       );
     },
-    async invite({ accountId, orgId, email, role }) {
+    async invite({ accountId, orgId, email, role, signal }) {
       if (!UUID_RE.test(accountId) || !UUID_RE.test(orgId)) throw unknownError();
       const json = asObject(
         await post(
           `/auth/orgs/${encodeURIComponent(orgId)}/invitations`,
           { account_id: accountId, email, role },
           "cookie",
-          AbortSignal.timeout(INVITE_TIMEOUT_MS),
+          signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(INVITE_TIMEOUT_MS)])
+            : AbortSignal.timeout(INVITE_TIMEOUT_MS),
+          INVITE_ERROR_CODES,
         ),
       );
       const { id, org_id, expires_at } = json;

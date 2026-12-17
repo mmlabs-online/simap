@@ -11,6 +11,7 @@ import {
 import { nextSince, petKey, type PetRest } from "@/lib/sprites/pet";
 import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
 import { layerPainters, type Occluder } from "@/lib/sprites/depth";
+import { flyFrameKey, hasFlier } from "@/lib/sprites/pet-fly";
 import { petTargets, type PetTarget } from "@/lib/sprites/pet-hit";
 import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
@@ -60,6 +61,8 @@ type Props = {
   onFollow?: (followers: readonly Follower[]) => void;
   /** Called on every draw with the pets just drawn (GAME-042), for the buttons that make them clickable; empty when the layer cannot paint. */
   onPets?: (targets: readonly PetTarget[]) => void;
+  /** Reduced motion: a flying pet (GAME-046) is shown still. */
+  reduced?: boolean;
   /** Called when the layer cannot paint the idle characters. */
   onIdleFail: () => void;
   /** Called when the layer cannot paint the ambient frames. */
@@ -100,6 +103,7 @@ export function WalkLayer({
   onDone,
   onFollow,
   onPets,
+  reduced = false,
   onIdleFail,
   onAmbientFail,
 }: Props) {
@@ -126,6 +130,7 @@ export function WalkLayer({
     onDone,
     onFollow,
     onPets,
+    reduced,
     onIdleFail,
     onAmbientFail,
   });
@@ -151,6 +156,7 @@ export function WalkLayer({
     onDone,
     onFollow,
     onPets,
+    reduced,
     onIdleFail,
     onAmbientFail,
   };
@@ -169,9 +175,18 @@ export function WalkLayer({
     );
   }, [pets]);
 
+  /** GAME-046: whether any pet of this draw flies (a butterfly: seated, standing or walking owner). */
+  const fliersOf = (cur: Pick<Props, "pets" | "own" | "remote" | "walks">) =>
+    hasFlier([
+      ...(cur.pets ?? []).map((p) => p.prefix),
+      cur.own?.who.pet,
+      ...cur.remote.map((m) => m.who.pet),
+      ...cur.walks.map((w) => w.who.pet),
+    ]);
+
   /** One key for everything that changes frame on a timer: idle seats, ambient items and waves. */
   const timerKey = (cur: typeof latest.current, now: number) =>
-    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}|${petFrameKey(cur.pets, since.current, now)}`;
+    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}|${petFrameKey(cur.pets, since.current, now)}|${flyFrameKey(fliersOf(cur) && !cur.reduced, Date.now())}`;
 
   const draw = () => {
     const canvas = ref.current;
@@ -215,6 +230,7 @@ export function WalkLayer({
       since: since.current,
       petGrid: cur.petGrid ?? undefined,
       offSeat: cur.offSeat,
+      fly: { clock: Date.now(), still: cur.reduced },
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,
@@ -254,7 +270,7 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, remote, idle, pets, petGrid, offSeat, waves, ambient, bounds, zoom]);
+  }, [walks, own, remote, idle, pets, petGrid, offSeat, waves, ambient, bounds, zoom, reduced]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;
@@ -280,7 +296,8 @@ export function WalkLayer({
     idleTicking({ seats: idle.length, hidden }) ||
     ambientTicking({ items: ambient.length, hidden }) ||
     (waves.size > 0 && !hidden) ||
-    (pets.length > 0 && !hidden);
+    (pets.length > 0 && !hidden) ||
+    (fliersOf({ pets, own, remote, walks }) && !reduced && !hidden);
   useEffect(() => {
     if (!ticking) return;
     draw();

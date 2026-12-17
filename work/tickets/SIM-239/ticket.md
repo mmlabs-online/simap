@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, api, security |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T09:44:41Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/518 |
 
 ## Goal
 Admins and Managers paste up to 200 email addresses and send paced `simap:user` Identity invitations from simap, with a clear result per address.
@@ -49,7 +49,6 @@ Spec AUT-07 (D220); OQ-305 to OQ-309 (accepted 2026-12-17); AUT-03 (invitation f
 - Manual (Ming): paste ~10 addresses, check emails arrive and the pending list.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
 - Plan approved (2026-12-17, Ming: "Duyệt mặc định 1 PR"): decisions 1-8 as defaults, one PR.
 - 2026-12-17 Ming: "làm theo cả 3 hướng"; "Duyệt mặc định" (OQ-305 to OQ-320, D220).
 
@@ -61,3 +60,9 @@ Waiting for Ming: plan approval (High tier)
 - Done: consults saved; plan.md READY (no blocking questions, 8 decisions with defaults, optional 2-PR split).
 - In progress / next: Ming approves the plan (M-224), then implement → review (reviewer + security auditor) → PR.
 - Gotchas: Invite dialog lives in `src/ui/invitations/`; no migration (batch only in audit meta); ~600 non-test lines.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (implementer×1 ~107k, reviewer×1 ~65k, security-ai-generated-code-auditor×1 ~47k)
+- Done: attempt 1 PASS; security no 🔴/🟡; PR #518 (medium tier).
+- In progress / next: Ming reviews and merges #518; manual check with ~10 addresses.
+- Gotchas: parser drops a bare address in a chunk that also has `<…>` (follow-up); bulk Retry-After wait uncapped up to 86,400 s (follow-up).

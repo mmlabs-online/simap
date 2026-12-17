@@ -1,6 +1,6 @@
 import { walkDir } from "./avatar";
 import type { Motion } from "./move";
-import { restTiles, sideTiles, type PetPose, type PetRest } from "./pet";
+import { isFlyingPet, restTiles, sideTiles, type PetPose, type PetRest } from "./pet";
 import { petBridge, petNode, seatRestTile, walkProgress, type ActiveWalk } from "./walk";
 import type { Tile, WalkGrid } from "./walk-path";
 
@@ -34,7 +34,8 @@ export function offSeatRests(
   );
   if (placed.length === 0) return {};
   const reserved = new Set<string>();
-  for (const r of Object.values(rests ?? {})) if (r.dx === 0) reserved.add(`${r.tileX},${r.tileY}`);
+  for (const r of Object.values(rests ?? {}))
+    if (r.dx === 0 && !isFlyingPet(r.prefix)) reserved.add(`${r.tileX},${r.tileY}`);
   const stood = new Set(placed.filter((o) => o.rest.kind === "stand").map((o) => o.who.seed));
   const anchors = placed.map((o) => ({
     seatId: o.who.seed,
@@ -66,7 +67,10 @@ export function offSeatSleepers(
   offSeat: Readonly<Record<string, PetRest>>,
 ): PetRest[] {
   return motions.flatMap((m) => {
-    const r = m.rest.kind === "sit" && m.walk === null ? offSeat[m.who.seed] : undefined;
+    const r =
+      m.rest.kind === "sit" && m.walk === null && !isFlyingPet(m.who.pet)
+        ? offSeat[m.who.seed]
+        : undefined;
     return r ? [r] : [];
   });
 }
