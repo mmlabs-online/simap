@@ -396,6 +396,24 @@ describe("sales close (db)", () => {
     expect(ok).toMatchObject({ ok: true, value: { drawNo: 2 } });
   });
 
+  it("10 s close: a buy 5 s before a 1-minute draw gets 409 draw_closed with next, whose sales close 10 s before its draw", async () => {
+    const w = await world({ draw: false });
+    await lotterySettings(pool, w.orgId, {
+      intervalMinutes: 1,
+      anchorAt: new Date(Math.ceil(Date.now() / 60_000) * 60_000),
+    });
+    w.draw = await insertDraw(pool, w.orgId, { drawInMs: 5_000, salesCloseInMs: -5_000 });
+    const m = await member(w);
+    const r = await buy(m, input(w, nums(1)));
+    expect(r).toMatchObject({ ok: false, status: 409, code: "draw_closed" });
+    if (r.ok || r.code !== "draw_closed") throw new Error("expected draw_closed");
+    expect(r.next).not.toBeNull();
+    expect(new Date(r.next!.drawAt).getTime() - new Date(r.next!.salesCloseAt).getTime()).toBe(
+      10_000,
+    );
+    expect(await counts(w.orgId)).toEqual({ ledger: 1, tickets: 0 });
+  });
+
   it("a settled draw id -> 409 draw_closed", async () => {
     const w = await world({ draw: false });
     const m = await member(w);

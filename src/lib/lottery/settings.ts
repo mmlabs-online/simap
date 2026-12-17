@@ -47,6 +47,16 @@ export type LotterySettingsField =
 export const isLotteryInterval = (n: number): boolean =>
   (LOTTERY_INTERVALS as readonly number[]).includes(n);
 
+/** The interval in minutes: `draw_interval_minutes`, else the old hours column × 60 (GAM-02 *Migration*). */
+export const effectiveIntervalMinutes = (minutes: number | null, hours: number): number =>
+  minutes ?? hours * 60;
+
+/** The value to keep in the old `draw_interval_hours` column for a minute interval, or null when it is not an old allowed value. */
+export function legacyHoursFor(minutes: number): number | null {
+  const h = minutes / 60;
+  return (LOTTERY_INTERVALS as readonly number[]).includes(h) ? h : null;
+}
+
 type SettingsRow = Record<string, unknown> | undefined;
 
 /** Maps a `lottery_settings` row (selected with `LOTTERY_SETTINGS_COLUMNS`) to settings; no row = defaults. */
