@@ -317,7 +317,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-038 | Draw the 4 starter pets | MERGED | P2 | M | ui | — | none | 2 | 2026-12-16 |
 | GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | MERGED | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 1 | 2026-12-16 |
 | GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | MERGED | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
-| GAME-041 | Pets follow their owner on the check-in map | BACKLOG | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
+| GAME-041 | Pets follow their owner on the check-in map | PLANNING | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
 | GAME-042 | Hearts when someone clicks a pet | BACKLOG | P3 | S | ui, ux | GAME-041 | none | 0 | 2026-12-16 |
 | GAME-043 | Admin-uploaded pets | DONE | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
