@@ -44,7 +44,7 @@ export function KioskDemo({ interval, left, moment, reduced, rule, two }: Props)
     twoDigitTicketCount: rule === "any_order" ? two : 0,
   });
   const state = lotteryState({
-    settings: { ...lotteryState().settings, intervalMinutes: interval, intervalHours: 0 },
+    settings: { ...lotteryState().settings, intervalMinutes: interval },
     selling: draw({ drawAt, jackpot: 1250 }),
     results: moment === null ? [] : [res],
   });

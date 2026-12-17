@@ -288,7 +288,7 @@ describe("lotteryRules", () => {
   const body = (o: Record<string, unknown> = {}) => ({
     enabled: true,
     pointsOn: true,
-    settings: { intervalHours: 4, intervalMinutes: 90, ticketPrice: 10, showWinnerNames: false },
+    settings: { intervalMinutes: 90, ticketPrice: 10, showWinnerNames: false },
     ...o,
   });
   it("reads GET /api/lottery: on only when enabled and points on", async () => {
@@ -315,22 +315,17 @@ describe("lotteryRules", () => {
       value: { on: { twoDigitPrize: 0 } },
     });
   });
-  it("falls back to hours x 60 when the server sends no minutes", async () => {
+  it("a body with only intervalHours (no intervalMinutes) is not ok", async () => {
     const a = fake(() =>
       jsonRes(body({ settings: { intervalHours: 6, ticketPrice: 10, showWinnerNames: false } })),
     );
-    expect(await a.api.lotteryRules()).toMatchObject({
-      ok: true,
-      value: { on: { intervalMinutes: 360, ticketPrice: 10 } },
-    });
+    expect((await a.api.lotteryRules()).ok).toBe(false);
   });
   it("bad body or an error is not ok", async () => {
     expect(
       (
         await fake(() =>
-          jsonRes(
-            body({ settings: { intervalHours: 1.5, intervalMinutes: 1.5, ticketPrice: 10 } }),
-          ),
+          jsonRes(body({ settings: { intervalMinutes: 1.5, ticketPrice: 10 } })),
         ).api.lotteryRules()
       ).ok,
     ).toBe(false);

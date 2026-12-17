@@ -184,13 +184,8 @@ export function readLotteryRule(b: unknown): { on: LotteryRule | null } | undefi
   const s = b.settings;
   if (!b.enabled || !b.pointsOn) return { on: null };
   if (!isRecord(s) || !Number.isInteger(s.ticketPrice)) return undefined;
-  // A server still on the previous image sends only `intervalHours`.
-  const intervalMinutes = Number.isInteger(s.intervalMinutes)
-    ? (s.intervalMinutes as number)
-    : Number.isInteger(s.intervalHours)
-      ? (s.intervalHours as number) * 60
-      : undefined;
-  if (intervalMinutes === undefined) return undefined;
+  if (!Number.isInteger(s.intervalMinutes)) return undefined;
+  const intervalMinutes = s.intervalMinutes as number;
   const twoDigitPrize =
     Number.isInteger(s.twoDigitPrize) && (s.twoDigitPrize as number) > 0
       ? (s.twoDigitPrize as number)

@@ -60,7 +60,6 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   enabled: true,
   pointsOn: true,
   settings: {
-    intervalHours: 4,
     intervalMinutes: 240,
     ticketPrice: 5,
     showWinnerNames: false,
@@ -165,7 +164,7 @@ describe("blinkWindowMs", () => {
 describe("moment at a 1-minute interval", () => {
   const one = (results: ResultDto[]) =>
     lotteryState({
-      settings: { ...lotteryState().settings, intervalMinutes: 1, intervalHours: 0 },
+      settings: { ...lotteryState().settings, intervalMinutes: 1 },
       results,
     });
   const r13 = result({ id: "r13", drawNo: 13, settledAt: "2026-12-15T09:01:01Z" });

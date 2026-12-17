@@ -159,7 +159,7 @@ describe("saveLotterySettings (db)", () => {
     ).toEqual({ ok: true });
     expect(await row(o.orgId)).toMatchObject({
       enabled: false,
-      draw_interval_hours: 6,
+      draw_interval_minutes: 360,
       ticket_price: 25,
       starting_jackpot: 0,
       show_winner_names: false,
@@ -187,11 +187,13 @@ describe("saveLotterySettings (db)", () => {
     }
   });
 
-  it("read returns intervalMinutes (minutes row and legacy hours-only row)", async () => {
+  it("read returns intervalMinutes: a minutes row gives its minutes; a NULL-minutes row gives 240", async () => {
     const o = await setup();
-    await lotterySettings(pool, o.orgId, { enabled: false, intervalHours: 6 });
-    expect((await readLotteryAdmin(pool, o.scope)).settings.intervalMinutes).toBe(360);
-    await lotterySettings(pool, o.orgId, { enabled: false, intervalHours: 4, intervalMinutes: 90 });
+    await pool.query("insert into lottery_settings (org_id, enabled) values ($1, false)", [
+      o.orgId,
+    ]);
+    expect((await readLotteryAdmin(pool, o.scope)).settings.intervalMinutes).toBe(240);
+    await lotterySettings(pool, o.orgId, { enabled: false, intervalMinutes: 90 });
     expect((await readLotteryAdmin(pool, o.scope)).settings.intervalMinutes).toBe(90);
   });
 
@@ -416,7 +418,7 @@ describe("enable opens a draw (db)", () => {
     expect(await row(o.orgId)).toMatchObject({
       ticket_price: 1000,
       starting_jackpot: 100000,
-      draw_interval_hours: 24,
+      draw_interval_minutes: 1440,
     });
   });
 });
@@ -507,20 +509,20 @@ describe("schedule anchor (db)", () => {
     );
   });
 
-  it("writes hours only for legacy values: 90 keeps hours, 360 writes 6", async () => {
+  it("saves write minutes only: hours keeps its value after saves of 90 and 360", async () => {
     const o = await setup();
     await save(o, { intervalMinutes: 90 });
     expect((await row(o.orgId)).draw_interval_hours).toBe(4);
     await save(o, { intervalMinutes: 360 });
     expect(await row(o.orgId)).toMatchObject({
-      draw_interval_hours: 6,
+      draw_interval_hours: 4,
       draw_interval_minutes: 360,
     });
   });
 
-  it("a drifted row (hours 6, minutes 240) re-saved as 6 h writes minutes 360 and audits intervalMinutes", async () => {
+  it("a row at 240 min re-saved as 360 writes minutes 360 and audits intervalMinutes", async () => {
     const o = await setup();
-    await lotterySettings(pool, o.orgId, { intervalHours: 6, intervalMinutes: 240 });
+    await lotterySettings(pool, o.orgId, { intervalMinutes: 240 });
     await save(o, { intervalMinutes: 360 });
     expect((await row(o.orgId)).draw_interval_minutes).toBe(360);
     expect((await audits(o.orgId))[0].meta.changed).toMatchObject({

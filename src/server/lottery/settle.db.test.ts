@@ -111,7 +111,6 @@ describe("opening (db)", () => {
     await lotterySettings(pool, orgId, {
       startingJackpot: 1500,
       ticketPrice: 25,
-      intervalHours: 4,
     });
     expect(await settleDue(pool, scope)).toEqual({ settling: false });
     const [d] = await draws(orgId);
@@ -353,7 +352,7 @@ describe("off (db)", () => {
 });
 
 describe("interval change (db)", () => {
-  it("4 h -> 1 h on a legacy row: the open draw keeps its time; the next one opens exactly 1 h after it", async () => {
+  it("240 -> 60 min: the open draw keeps its time; the next one opens exactly 1 h after it", async () => {
     const { orgId, scope } = await setup();
     const d = await insertDraw(pool, orgId, {
       drawNo: 1,
@@ -361,7 +360,7 @@ describe("interval change (db)", () => {
       salesCloseInMs: -30_000,
     });
     const before = (await draws(orgId))[0]!.draw_at.getTime();
-    await pool.query("update lottery_settings set draw_interval_hours = 1 where org_id = $1", [
+    await pool.query("update lottery_settings set draw_interval_minutes = 60 where org_id = $1", [
       orgId,
     ]);
     await settleDue(pool, scope);
@@ -373,7 +372,7 @@ describe("interval change (db)", () => {
 });
 
 describe("schedule anchor (db)", () => {
-  it("legacy row (minutes and anchor NULL) with an open draw: next draw = last draw_at + hours x 60", async () => {
+  it("anchor NULL row (240 min) with an open draw: next draw = last draw_at + 240 min", async () => {
     const { orgId, scope } = await setup();
     await insertDraw(pool, orgId, { drawNo: 1, drawInMs: 30_000, salesCloseInMs: -30_000 });
     const last = (await draws(orgId))[0]!.draw_at.getTime();
@@ -381,7 +380,7 @@ describe("schedule anchor (db)", () => {
     expect((await draws(orgId))[1]!.draw_at.getTime()).toBe(last + 4 * 3_600_000);
   });
 
-  it("legacy row, no draws: first draw = ceil(t) + interval", async () => {
+  it("anchor NULL row (240 min), no draws: first draw = ceil(t) + interval", async () => {
     const { orgId, scope } = await setup();
     const before = Date.now();
     await settleDue(pool, scope);

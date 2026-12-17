@@ -43,7 +43,6 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   enabled: true,
   pointsOn: true,
   settings: {
-    intervalHours: 4,
     intervalMinutes: 240,
     ticketPrice: 5,
     showWinnerNames: false,
