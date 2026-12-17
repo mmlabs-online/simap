@@ -142,6 +142,18 @@ describe("derive", () => {
     expect(px(img, 5, 4)).toEqual([0, 255, 0, 255]);
   });
 
+  it("mirror flips the cell horizontally, twice is identity, rejects a non-true value", () => {
+    const img = source();
+    const before = img.data.slice();
+    applyStep(img, { mirror: true }, 0);
+    expect(px(img, img.w - 1 - 1, 1)).toEqual(
+      Array.from(before.subarray((1 * img.w + 1) * 4, (1 * img.w + 1) * 4 + 4)),
+    );
+    applyStep(img, { mirror: true }, 0);
+    expect(Array.from(img.data)).toEqual(Array.from(before));
+    expect(() => applyStep(img, { mirror: false }, 0)).toThrow(/mirror/);
+  });
+
   it("paint: `.` keeps, `-` clears, letters write palette colours (index names and #rrggbb) with alpha 255, at the given offset", () => {
     const img = source();
     applyStep(

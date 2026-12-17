@@ -5,7 +5,7 @@
 export const OFFICE_ATLAS_WIDTH = 1024;
 
 /** Must equal `meta.version` of public/sprites/office.json (checked by a test); keeps a cached old office.png from being reused. */
-export const OFFICE_ATLAS_VERSION = "0cd6121653b4";
+export const OFFICE_ATLAS_VERSION = "47ac0335c947";
 
 export function officeSceneImageUrl(): string {
   return `/sprites/office.png?v=${encodeURIComponent(OFFICE_ATLAS_VERSION)}`;

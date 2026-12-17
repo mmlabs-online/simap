@@ -613,7 +613,7 @@
     {
       "at": [96, 0],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 96, 32, 32],
+      "rect": [192, 96, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -633,13 +633,14 @@
             "#000000": "#2a3140"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 32],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 224, 32, 32],
+      "rect": [192, 224, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -659,13 +660,14 @@
             "#000000": "#2a3140"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 64],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 160, 32, 32],
+      "rect": [192, 160, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -685,13 +687,14 @@
             "#000000": "#2a3140"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 96],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 0, 32, 32],
+      "rect": [192, 0, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -717,13 +720,14 @@
             "#320000": "#2a3140"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 128],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 192, 32, 32],
+      "rect": [192, 192, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -745,13 +749,14 @@
             "#424242": "mid"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 160],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 64, 32, 32],
+      "rect": [192, 64, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -778,13 +783,14 @@
             "#8c1a22": "#2a3140"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     },
     {
       "at": [96, 192],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 32, 32, 32],
+      "rect": [192, 32, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -810,7 +816,8 @@
             "#bfb6b3": "dark"
           },
           "strict": true
-        }
+        },
+        { "mirror": true }
       ]
     }
   ]
