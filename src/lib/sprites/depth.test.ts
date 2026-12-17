@@ -607,3 +607,177 @@ describe("off-seat rests (GAME-041.1)", () => {
     expect(out.some((x) => x.id.startsWith("zzz:"))).toBe(false);
   });
 });
+
+describe("fliers (GAME-046)", () => {
+  const B = "pet.butterfly";
+  const bwho: Who = { seed: "m1", look: null, pet: B };
+  const swho: Who = { seed: "m1", look: null, pet: "pet.shiba" };
+  const grid = walkGrid({ w: 10, h: 10, floors: [], seats: [], fixtures: [] }, registrySpecs);
+  const rest = (over: Partial<PetRest> = {}): PetRest => ({
+    seatId: "seat",
+    memberId: "m1",
+    prefix: B,
+    x: 3,
+    y: 4,
+    dir: "s",
+    tileX: 4,
+    tileY: 4,
+    dx: 0,
+    ...over,
+  });
+  const idleSeat: IdleSeat = {
+    seatId: "seat",
+    seed: fnv1a("seat"),
+    look: fromAvatarLook(resolveLook(null, "seat")),
+    mode: "chair",
+    dir: "s",
+    x: 3 * TILE,
+    y: 4 * TILE,
+    mask: [],
+  };
+  const base = {
+    idle: [idleSeat],
+    ambient: [],
+    walkers: [],
+    own: null,
+    occluders: [],
+    manifest,
+    now: 0,
+    petGrid: grid,
+  };
+  const body = (p: { ops: readonly { type: string; key?: string }[] }) =>
+    p.ops.find((o) => o.type === "frame" && o.key !== "pet.shadow") as unknown as {
+      key: string;
+      x: number;
+      y: number;
+    };
+  const idleTop = (out: ReturnType<typeof layerPainters>) =>
+    opsRect(out.find((p) => p.id === "seat")!.ops)!.y;
+  const clocks = Array.from({ length: 32 }, (_, i) => i * 125);
+
+  it("a seated owner's butterfly circles over the idle seat's head", () => {
+    const at = (clock: number) =>
+      layerPainters({ ...base, pets: [rest()], fly: { clock, still: false } });
+    const dxs = new Set(clocks.map((c) => body(at(c).find((p) => p.id === "pet:seat")!).x));
+    expect(dxs.size).toBeGreaterThan(8);
+    const out = at(500);
+    const top = idleTop(out);
+    const b = body(out.find((p) => p.id === "pet:seat")!);
+    expect(b.key).toMatch(/^pet\.butterfly\.walk\./);
+    expect(b.y).toBeGreaterThanOrEqual(top - 5);
+    expect(b.y).toBeLessThanOrEqual(top + 1);
+    expect(out.map((p) => p.id)).toContain("flyshadow:pet:seat");
+  });
+
+  it("depth: near half sorts right after the owner, far half right before; shadow before the owner", () => {
+    for (const c of clocks) {
+      const out = layerPainters({ ...base, pets: [rest()], fly: { clock: c, still: false } });
+      const ids = out.map((p) => p.id);
+      const owner = ids.indexOf("seat");
+      const pet = ids.indexOf("pet:seat");
+      expect(ids.indexOf("flyshadow:pet:seat")).toBeLessThan(owner);
+      const front = out[pet].baseY > out[owner].baseY;
+      expect(pet > owner).toBe(front);
+    }
+    const fronts = clocks.map(
+      (c) =>
+        layerPainters({ ...base, pets: [rest()], fly: { clock: c, still: false } }).find(
+          (p) => p.id === "pet:seat",
+        )!.baseY >
+        base.idle[0].y + TILE,
+    );
+    expect(fronts).toContain(true);
+    expect(fronts).toContain(false);
+  });
+
+  it("no sleep key and no zzz painter long after PET_SLEEP_MS", () => {
+    const since = new Map([[petKey("seat", "m1"), 0]]);
+    const out = layerPainters({ ...base, pets: [rest()], since, now: PET_SLEEP_MS * 10 });
+    expect(out.map((p) => p.id).some((id) => id.startsWith("zzz:"))).toBe(false);
+    expect(out.some((p) => p.ops.some((o) => o.type === "frame" && o.key.endsWith(".sleep")))).toBe(
+      false,
+    );
+  });
+
+  it("fly.still: standing own butterfly is the still frame, whatever the clock", () => {
+    const m: Motion = {
+      ...atSeat("a", bwho),
+      rest: { kind: "stand", tile: { x: 3, y: 3 }, dir: "e" },
+    };
+    const frame: WalkFrame = { ...stand(3, 3), done: true };
+    const run = (clock: number) =>
+      layerPainters({
+        ...base,
+        idle: [],
+        own: { who: bwho, frame, seatId: "a", resting: true, motion: m },
+        fly: { clock, still: true },
+      });
+    const pet = run(0).find((p) => p.id === "petw:own")!;
+    expect(body(pet).key).toBe("pet.butterfly.walk.s.0");
+    expect(run(777).find((p) => p.id === "petw:own")!.ops).toEqual(pet.ops);
+  });
+
+  it("standing and walking owners (own, remote, presence walker) are anchored at the owner's frame; alpha follows a fade", () => {
+    const m = (seat: string): Motion => ({
+      ...atSeat(seat, bwho),
+      rest: { kind: "stand", tile: { x: 5, y: 5 }, dir: "s" },
+    });
+    const walker: WalkFrame = { ...stand(2, 6), alpha: 0.5 };
+    const w: ActiveWalk = stampPet(
+      {
+        id: "w1",
+        seed: "m1",
+        kind: "walk",
+        mode: "move",
+        who: bwho,
+        path: [0, 1, 2].map((x) => ({ x, y: 6 })),
+        t0: 0,
+        duration: 714,
+        leadMs: 0,
+        tailMs: 0,
+        startPose: null,
+        endPose: null,
+        hideSeat: null,
+      },
+      { x: 0, y: 6 },
+      { x: 1, y: 6 },
+    );
+    const out = layerPainters({
+      ...base,
+      idle: [],
+      walkers: [{ id: "w1", who: bwho, frame: walker, walk: w }],
+      own: { who: bwho, frame: stand(3, 3), seatId: "a", resting: true, motion: m("a") },
+      remote: [m("r")],
+      fly: { clock: 250, still: false },
+    });
+    const ids = out.map((p) => p.id);
+    for (const id of ["petw:w1", "petw:own", "petw:remote:r"]) expect(ids).toContain(id);
+    expect(out.find((p) => p.id === "petw:w1")!.alpha).toBe(0.5);
+    const ownerTop = opsRect(out.find((p) => p.id === "own")!.ops)!.y;
+    const b = body(out.find((p) => p.id === "petw:own")!);
+    expect(b.y).toBeGreaterThanOrEqual(ownerTop - 5);
+    expect(b.y).toBeLessThanOrEqual(ownerTop + 1);
+    // No shiba-style follow painter (petFrame) for the flier on the walk.
+    expect(body(out.find((p) => p.id === "petw:w1")!).key).toMatch(/walk\.[es]\./);
+  });
+
+  it("non-flying pets: layerPainters output is identical with and without the fly options", () => {
+    const m: Motion = {
+      ...atSeat("a", swho),
+      rest: { kind: "stand", tile: { x: 3, y: 3 }, dir: "e" },
+    };
+    const frame: WalkFrame = { ...stand(3, 3), done: true };
+    const since = new Map([[petKey("seat", "m1"), 0]]);
+    const input = {
+      ...base,
+      pets: [rest({ prefix: "pet.shiba" })],
+      since,
+      now: PET_SLEEP_MS * 2,
+      own: { who: swho, frame, seatId: "a", resting: true, motion: m },
+    };
+    const plain = layerPainters(input);
+    expect(layerPainters({ ...input, fly: { clock: 123, still: false } })).toEqual(plain);
+    expect(layerPainters({ ...input, fly: { clock: 123, still: true } })).toEqual(plain);
+    expect(plain.some((p) => p.id.startsWith("zzz:"))).toBe(true);
+  });
+});

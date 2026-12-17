@@ -5,6 +5,7 @@ import { motionFrame, type Motion } from "./move";
 import { offSeatRests, petFrame, petRestFrame, type PetFrame } from "./pet-follow";
 import {
   isAsleep,
+  isFlyingPet,
   petOps,
   petPoseOps,
   zzzOps,
@@ -13,6 +14,7 @@ import {
   type PetRest,
   type PixelOp,
 } from "./pet";
+import { flyOps, type FlyAnchor } from "./pet-fly";
 import { fnv1a } from "./avatar";
 import { ambientIndex } from "./ambient";
 import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
@@ -146,6 +148,46 @@ export function followPetPainter(
   ];
 }
 
+/**
+ * A flying pet (GAME-046) as depth painters: its shadow on the owner's ground line (before the owner) and its body, which
+ * orbits the head: the near half (`front`) sorts just after the owner, the far half just before. Both are masked by the
+ * furniture in front of the owner's row. Nothing when the frame is missing.
+ */
+export function flyPainters(
+  manifest: SpriteManifest,
+  id: string,
+  prefix: string,
+  at: FlyAnchor,
+  seed: string,
+  clock: number | null,
+  ownerBaseY: number,
+  alpha: number,
+  occluders: readonly Occluder[],
+): DepthPainter[] {
+  const { shadow, body, front } = flyOps(manifest, prefix, at, seed, clock);
+  if (!body) return [];
+  const out: DepthPainter[] = [];
+  if (shadow) {
+    out.push({
+      id: `flyshadow:${id}`,
+      kind: "pet",
+      baseY: ownerBaseY,
+      ops: [shadow],
+      alpha,
+      mask: masksFor(occluders, ownerBaseY, shadow),
+    });
+  }
+  out.push({
+    id,
+    kind: "pet",
+    baseY: front ? ownerBaseY + 0.5 : ownerBaseY,
+    ops: [body],
+    alpha,
+    mask: masksFor(occluders, ownerBaseY, body),
+  });
+  return out;
+}
+
 /** Back to front: by `baseY`, then pets, characters, ambient (ambient lands on top on a tie), then id. */
 export function sortPainters<T extends Pick<DepthPainter, "id" | "kind" | "baseY">>(
   painters: readonly T[],
@@ -185,18 +227,25 @@ export function layerPainters(o: {
   petGrid?: WalkGrid;
   /** The allocated rest of every off-seat owner's pet by owner seed (GAME-041.1); a rest also in `pets` is drawn by `petPainters`. */
   offSeat?: Readonly<Record<string, PetRest>>;
+  /** GAME-046: the wall clock (ms) of a flying pet's circle, and whether it is still (reduced motion). Defaults: `now`, moving. */
+  fly?: { clock: number; still: boolean };
 }): DepthPainter[] {
   const { manifest, occluders } = o;
+  const flyClock = o.fly?.still ? null : (o.fly?.clock ?? o.now);
+  const idle = idlePainters(o.idle, o.now, manifest, o.waves).map((p) => ({
+    ...p,
+    kind: "character" as const,
+  }));
+  const walkerPainters = o.walkers.map((w) =>
+    characterPainter(manifest, w.id, w.who, w.frame, occluders),
+  );
   const all: DepthPainter[] = [
-    ...idlePainters(o.idle, o.now, manifest, o.waves).map((p) => ({
-      ...p,
-      kind: "character" as const,
-    })),
+    ...idle,
     ...ambientPainters(o.ambient, o.now, manifest).map((p) => ({
       ...p,
       kind: "ambient" as const,
     })),
-    ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
+    ...walkerPainters,
   ];
   /** A pet that follows its owner's walk, or sits still beside a standing or sitting owner; none at the seat (the static layer draws it). */
   const follow = (
@@ -204,8 +253,28 @@ export function layerPainters(o: {
     who: Who,
     walk: ActiveWalk | null | undefined,
     rest: Motion | null,
+    owner?: { painter: DepthPainter; frame: WalkFrame },
   ) => {
     if (!who.pet) return;
+    if (isFlyingPet(who.pet)) {
+      if (owner) {
+        const { painter, frame } = owner;
+        all.push(
+          ...flyPainters(
+            manifest,
+            `petw:${id}`,
+            who.pet,
+            { x: frame.x, y: frame.y, headY: opsRect(painter.ops)?.y ?? frame.y * TILE },
+            who.seed,
+            flyClock,
+            painter.baseY,
+            frame.alpha,
+            occluders,
+          ),
+        );
+      }
+      return;
+    }
     let frame: PetFrame | null = null;
     if (walk) frame = petFrame(walk, o.now);
     else if (rest) {
@@ -219,9 +288,27 @@ export function layerPainters(o: {
     }
     if (frame) all.push(...followPetPainter(manifest, id, who.pet, frame, occluders));
   };
-  for (const w of o.walkers) follow(w.id, w.who, w.walk, null);
+  o.walkers.forEach((w, i) =>
+    follow(w.id, w.who, w.walk, null, { painter: walkerPainters[i], frame: w.frame }),
+  );
+  const idleOf = new Map(idle.map((p) => [p.id, p]));
   for (const p of o.pets ?? []) {
-    all.push(...petPainters(manifest, p, isAsleep(o.since, p, o.now), occluders, o.now));
+    if (isFlyingPet(p.prefix)) {
+      const owner = idleOf.get(p.seatId);
+      all.push(
+        ...flyPainters(
+          manifest,
+          `pet:${p.seatId}`,
+          p.prefix,
+          { x: p.x, y: p.y, headY: (owner && opsRect(owner.ops)?.y) ?? p.y * TILE },
+          p.memberId,
+          flyClock,
+          owner?.baseY ?? (p.y + 1) * TILE,
+          1,
+          occluders,
+        ),
+      );
+    } else all.push(...petPainters(manifest, p, isAsleep(o.since, p, o.now), occluders, o.now));
   }
   /** A resting standing or front-facing seated character waves in place; a walking one never does. */
   const waving = (who: Who, frame: WalkFrame, seatId: string | undefined, resting: boolean) => {
@@ -236,14 +323,16 @@ export function layerPainters(o: {
     const frame = motionFrame(m, o.now);
     if (frame) {
       const f = waving(m.who, frame, m.seatId, m.walk === null);
-      all.push(characterPainter(manifest, `remote:${m.seatId}`, m.who, f, occluders));
-    }
-    follow(`remote:${m.seatId}`, m.who, m.walk, m);
+      const painter = characterPainter(manifest, `remote:${m.seatId}`, m.who, f, occluders);
+      all.push(painter);
+      follow(`remote:${m.seatId}`, m.who, m.walk, m, { painter, frame: f });
+    } else follow(`remote:${m.seatId}`, m.who, m.walk, m);
   }
   if (o.own) {
     const f = waving(o.own.who, o.own.frame, o.own.seatId, o.own.resting === true);
-    all.push(characterPainter(manifest, "own", o.own.who, f, occluders));
-    follow("own", o.own.who, o.own.motion?.walk, o.own.motion ?? null);
+    const painter = characterPainter(manifest, "own", o.own.who, f, occluders);
+    all.push(painter);
+    follow("own", o.own.who, o.own.motion?.walk, o.own.motion ?? null, { painter, frame: f });
   }
   return sortPainters(all);
 }

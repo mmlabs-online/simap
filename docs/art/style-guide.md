@@ -437,7 +437,10 @@ The 7 pets (VIS-08; D218 adds the butterfly, snake and snowman) are pixel grids 
   carrot `#f59e0b`, arms `#a86d36`.
 - The butterfly, snake and snowman have their own full-frame grids (no legs). Butterfly: wings open, half, closed, half over
   the walk frames; walk frames float 2-3 px above row 15 over the shadow (lowest pixel on row 12 or 13); sit and sleep touch
-  row 15. Snake: the body wave shifts in each walk frame. Snowman: hops by squash and stretch only, the base always on row 15.
+  row 15. On the maps the butterfly does not walk, sit or sleep: it flies around the top of its owner's head on a flat
+  ellipse, using the walk frames as its wing cycle (`e`, mirrored when it moves left; still frame `walk.s.0` under
+  reduced motion), with `pet.shadow` on the floor below it (D221, GAME-046). The `sit` and `sleep` frames remain for the
+  picker preview. Snake: the body wave shifts in each walk frame. Snowman: hops by squash and stretch only, the base always on row 15.
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
   sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6; snowman walk 12-14, sit 12, sleep 10.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of

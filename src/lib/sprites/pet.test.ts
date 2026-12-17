@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   OVERLAP_DX,
   PET_SLEEP_MS,
+  isAsleep,
+  isFlyingPet,
   nextSince,
   petKey,
   petOps,
@@ -125,6 +127,52 @@ describe("restTiles", () => {
     const r = restTiles(list, (x, y) => x === 9 && y === 8, size);
     expect(r.a.overlap).toBe(true);
     expect(r.b).toEqual({ tile: { x: 9, y: 8 }, dx: 0, overlap: false });
+  });
+});
+
+describe("fliers (GAME-046)", () => {
+  const flier = (id: string, x: number, y: number, memberId = id): RestAnchor => ({
+    ...anchor(id, x, y, "s", memberId),
+    prefix: "pet.butterfly",
+  });
+
+  it("isFlyingPet: only pet.butterfly", () => {
+    expect(isFlyingPet("pet.butterfly")).toBe(true);
+    for (const p of ["pet.snake", "pet.snowman", "pet.shiba", "pet.cat_orange", "pet.u-abc-1"])
+      expect(isFlyingPet(p)).toBe(false);
+    expect(isFlyingPet(undefined)).toBe(false);
+  });
+
+  it("restTiles: a flier takes no tile; its record is its own tile with dx 0", () => {
+    const r = restTiles([flier("a", 4, 4)], allFree, size);
+    expect(r.a).toEqual({ tile: { x: 4, y: 4 }, dx: 0, overlap: true });
+  });
+
+  it("restTiles: a flier ordered first no longer blocks the next pet's left tile", () => {
+    const b = anchor("b", 6, 4, "n", "m2");
+    const withFlier = restTiles([flier("a", 4, 4, "m1"), b], allFree, size);
+    expect(tileOf(withFlier, "b")).toEqual({ x: 5, y: 4 });
+    const withShiba = restTiles([anchor("a", 4, 4, "s", "m1"), b], allFree, size);
+    expect(tileOf(withShiba, "a")).toEqual({ x: 5, y: 4 });
+    expect(tileOf(withShiba, "b")).toEqual({ x: 7, y: 4 });
+  });
+
+  it("restTiles without fliers is unchanged", () => {
+    const r = restTiles(
+      [anchor("a", 4, 4, "s", "m1"), anchor("b", 3, 4, "s", "m2")],
+      allFree,
+      size,
+    );
+    expect(tileOf(r, "a")).toEqual({ x: 5, y: 4 });
+    expect(tileOf(r, "b")).toEqual({ x: 2, y: 4 });
+  });
+
+  it("isAsleep is false for a flier long after PET_SLEEP_MS; unchanged without prefix or for a shiba", () => {
+    const since = new Map([[petKey("s", "m"), 0]]);
+    const p = { seatId: "s", memberId: "m" };
+    expect(isAsleep(since, { ...p, prefix: "pet.butterfly" }, PET_SLEEP_MS * 10)).toBe(false);
+    expect(isAsleep(since, p, PET_SLEEP_MS)).toBe(true);
+    expect(isAsleep(since, { ...p, prefix: "pet.shiba" }, PET_SLEEP_MS)).toBe(true);
   });
 });
 
