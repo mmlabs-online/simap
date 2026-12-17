@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | S |
 | Areas | db, api |
@@ -11,7 +11,7 @@
 | Needs Ming | SIM-243 to SIM-245 deployed and live (no image that reads draw_interval_hours still runs) |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T16:15:43Z |
 | PR | — |
 
 ## Goal
@@ -38,5 +38,7 @@ Spec GAM-02 *Migration*; OQ-322. Decision D222. R2.
 
 ## Notes / answers from Ming
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
+
+- 2026-12-17 Ming: "Đã deploy, chạy SIM-247" — SIM-243 to SIM-245 (and the rest of main up to #538) are deployed; the Needs Ming condition is met.
 
 ## Handoff
