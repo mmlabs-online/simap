@@ -61,3 +61,4 @@ Spec VIS-08 *Starter set* and *Buying*; D218 (Ming: built-in for every org, 500 
 - Next: Ming approves the plan, then implement on `claude/keen-ride-a9979z`.
 - Gotchas: rename the migration if another migration lands first; `scripts/schema-check.mjs` is a hotspot.
 - 2026-12-17 — claude — plan approved by Ming; IN_PROGRESS, implementing attempt 1.
+- 2026-12-17 — claude — MERGED: Ming merged PR #514. Before release: DB backup; release with GAME-044 or later.

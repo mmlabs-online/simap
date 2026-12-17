@@ -8,6 +8,7 @@ Never write a secret value here: name the secret and where Ming puts it.
 - Review and merge the PRs that `/run` opens (`/status` lists them). Agents never merge.
 
 ## Open
+- [ ] M-G45R (2026-12-17, GAME-044/GAME-045 pets) Before the next release: take the pre-release DB backup (migration `20261217140000_wardrobe_pets_more.sql` seeds Butterfly, Snake, Snowman). After release: Characters page shows 7 pets; shop shows the 3 new pets at 500 cookies.
 - [x] M-G45 (2026-12-17, GAME-045) Approve plan for GAME-045: work/tickets/GAME-045/plan.md (High: migration seeding Butterfly, Snake, Snowman for every org).
 - [ ] M-214 (2026-12-16, SIM-214/SIM-215 SiLoteri) Before releasing SiLoteri: (1) take the pre-release DB backup and run the kiosk name-clash query in the header of `db/migrations/20261216110000_lottery_schema.sql` (expected: no rows); (2) confirm the shared Postgres does not log statements or bind parameters for role `simap` (a draw's secret number and salt are bind parameters when the draw opens, GAM-07). If it does, as superuser: `ALTER ROLE simap SET log_statement = 'none'; ALTER ROLE simap SET log_min_duration_statement = -1; ALTER ROLE simap SET log_parameter_max_length = 0;`.
 - [x] M-220 (2026-12-16, SIM-220) Review the SiLoteri kiosk art: `work/tickets/SIM-220/kiosk-contact.png` on branch `ticket/SIM-220` (PR https://github.com/mmlabs-online/simap/pull/491). Approve (then merge #491 or say "cho merge SIM-220") or ask for changes.
