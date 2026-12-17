@@ -6,12 +6,14 @@ import {
   characterPainter,
   layerPainters,
   masksFor,
+  petPainters,
   opsRect,
   sortPainters,
   type Occluder,
 } from "./depth";
 import { atSeat, type Motion } from "./move";
 import { TILE, type AmbientItem, type IdleSeat } from "./placement";
+import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type WalkFrame, type Who } from "./walk";
@@ -247,5 +249,86 @@ describe("layerPainters", () => {
           "avatar.body.wave.s.0",
         );
     });
+  });
+});
+
+describe("pets (GAME-040)", () => {
+  const rest = (over: Partial<PetRest> = {}): PetRest => ({
+    seatId: "seat",
+    memberId: "m1",
+    prefix: "pet.shiba",
+    x: 3,
+    y: 4,
+    dir: "s",
+    tileX: 4,
+    tileY: 4,
+    dx: 0,
+    ...over,
+  });
+  const idleSeat: IdleSeat = {
+    seatId: "seat",
+    seed: fnv1a("seat"),
+    look: fromAvatarLook(resolveLook(null, "seat")),
+    mode: "chair",
+    dir: "s",
+    x: 3 * TILE,
+    y: 4 * TILE,
+    mask: [],
+  };
+  const base = {
+    idle: [idleSeat],
+    ambient: [],
+    walkers: [],
+    own: null,
+    occluders: [],
+    manifest,
+    now: 0,
+  };
+
+  it("petPainter: a desk whose front row is below the pet is in its mask; one above is not", () => {
+    const below = box(3, 5);
+    const above = box(3, 2);
+    const [p] = petPainters(manifest, rest(), false, [below, above], 0);
+    expect(p.kind).toBe("pet");
+    expect(p.baseY).toBe(feet(4));
+    expect(p.mask).toEqual([below.op]);
+  });
+
+  it("petPainter: nothing for a missing frame", () => {
+    expect(petPainters(manifest, rest({ prefix: "pet.u-x-1" }), false, [], 0)).toEqual([]);
+  });
+
+  it("sortPainters: on equal baseY pet < character < ambient; the old order is unchanged", () => {
+    const at = (id: string, kind: "pet" | "character" | "ambient") => ({ id, kind, baseY: 64 });
+    expect(
+      sortPainters([at("b", "ambient"), at("a", "character"), at("z", "pet")]).map((p) => p.id),
+    ).toEqual(["z", "a", "b"]);
+    expect(sortPainters([at("b", "character"), at("a", "character")]).map((p) => p.id)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("layerPainters: an awake pet uses sit.<d> and has no zzz; a sleeping one uses sleep and adds zzz after it", () => {
+    const pets = [rest()];
+    const awake = layerPainters({ ...base, pets, since: new Map([[petKey("seat", "m1"), 0]]) });
+    expect(awake.map((p) => p.id)).toEqual(["pet:seat", "seat"]);
+    const awakeFrame = awake[0].ops.find((o) => o.type === "frame" && o.key !== "pet.shadow");
+    expect(awakeFrame).toMatchObject({ key: "pet.shiba.sit.s" });
+    const since = new Map([[petKey("seat", "m1"), 0]]);
+    const asleep = layerPainters({ ...base, pets, since, now: PET_SLEEP_MS });
+    expect(asleep.map((p) => p.id)).toEqual(["pet:seat", "seat", "zzz:seat"]);
+    expect(asleep[0].ops.some((o) => o.type === "frame" && o.key === "pet.shiba.sleep")).toBe(true);
+    expect(asleep[2].ops.every((o) => o.type === "pixel")).toBe(true);
+  });
+
+  it("layerPainters: a pet without a start time is awake", () => {
+    const out = layerPainters({ ...base, pets: [rest()], now: PET_SLEEP_MS * 2 });
+    expect(out.map((p) => p.id)).toEqual(["pet:seat", "seat"]);
+  });
+
+  it("an overlap pet ties with its owner and sorts behind it", () => {
+    const out = layerPainters({ ...base, pets: [rest({ tileX: 3, dx: 8 })] });
+    expect(out.map((p) => p.id)).toEqual(["pet:seat", "seat"]);
   });
 });

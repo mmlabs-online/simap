@@ -28,6 +28,8 @@ import type {
 } from "./layout";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { Occluder } from "./depth";
+import { petOps, restTiles, type PetRest, type RestAnchor } from "./pet";
+import { walkGrid } from "./walk-path";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
 import { wavingPose } from "./wave";
@@ -39,6 +41,8 @@ export type DrawnPresence = SeatPresence | "vacant";
 export const TILE = 32;
 
 export { ROTATION_TO_DIR, chairFor, resolveFrameKey };
+
+export type { PetRest };
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -116,6 +120,8 @@ export type DrawList = {
   idle?: IdleSeat[];
   /** Only when `art.ambient` is on. */
   ambient?: AmbientItem[];
+  /** Only when `art.pets` and `art.idle` are on: the resting pets of present members, drawn by the overlay canvas (GAME-040). */
+  pets?: PetRest[];
   /** Only when `art.depth` is on: the furniture that may hide a character, with its depth line (GAME-029). */
   occluders?: Occluder[];
   /** Only when `art.depth` is on: the ops drawn again over character pixels (mine outline, seat state frames). */
@@ -230,6 +236,8 @@ export function buildDrawList(
     setImage?: (id: string, version: number) => ItemImageSize | null;
     /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
     ambient?: boolean;
+    /** Presence view only: a present member's pet (`SeatView.pet`) rests beside the seat (GAME-040). Off (editor, thumbnails) = no pets. */
+    pets?: boolean;
     /** Depth-sorted characters (GAME-029): also return `occluders` and `top`. Off = nothing added. */
     depth?: boolean;
     /** Check-in map only: return the jukebox's footprint box; `playing` adds a lit mark (and a pulse with `ambient`). */
@@ -737,6 +745,32 @@ export function buildDrawList(
         byId(a.item.id, b.item.id),
     );
 
+  /** Rest tiles of every occupied seat whose member has a pet, present or not, so a tile never shifts on a check-in (OQ-253). */
+  const withPet =
+    art.pets === true
+      ? seatItems.filter((s) => seatViews[s.id]?.pet && seatViews[s.id]?.avatarSeed != null)
+      : [];
+  const restOf = new Map<string, PetRest>();
+  if (withPet.length > 0) {
+    const grid = walkGrid(layout, specs, art.shapes);
+    const anchors: RestAnchor[] = withPet.map((s) => ({
+      seatId: s.id,
+      memberId: seatViews[s.id].avatarSeed!,
+      prefix: seatViews[s.id].pet!,
+      x: s.chairX,
+      y: s.chairY,
+      dir: s.dir,
+    }));
+    const tiles = restTiles(anchors, (x, y) => grid.free[y * grid.w + x] === 1, grid);
+    for (const a of anchors) {
+      const t = tiles[a.seatId];
+      restOf.set(a.seatId, { ...a, tileX: t.tile.x, tileY: t.tile.y, dx: t.dx });
+    }
+  }
+  /** Static pets (reduced motion, idle off), drawn in the row-sorted furniture loop: behind the owner on a tie. */
+  const petStatic: { row: number; ops: DrawOp[] }[] = [];
+  const idlePets: PetRest[] = [];
+
   type Seated = { look: CharacterLook; ops: DrawOp[]; presence: DrawnPresence | undefined };
   const seated = new Map<string, Seated>();
   const pendingBehind = new Map<string, DrawOp[]>();
@@ -764,6 +798,11 @@ export function buildDrawList(
     if (presence === "away" || presence === "vacant") continue;
     seated.set(s.id, { look, ops: charOps, presence });
     const isIdle = art.idle === true && presence === "present";
+    const rest = presence === "present" ? restOf.get(s.id) : undefined;
+    if (rest) {
+      if (isIdle) idlePets.push(rest);
+      else petStatic.push({ row: rest.tileY, ops: petOps(manifest, rest, false) });
+    }
     if (isIdle) {
       for (const op of charOps) bounds = union(bounds, op);
     } else if (s.dir === "s" && s.desk) pendingBehind.set(s.id, charOps);
@@ -840,7 +879,20 @@ export function buildDrawList(
     }
   };
 
+  petStatic.sort((a, b) => a.row - b.row);
+  const emitPets = (before: number) => {
+    while (petStatic.length > 0 && petStatic[0].row < before) {
+      const p = petStatic.shift()!;
+      for (const op of p.ops) {
+        emit(op);
+        furnitureRank.add(op);
+        if (art.depth === true) occluders.push({ baseY: (p.row + 1) * TILE, op });
+      }
+    }
+  };
+
   for (const { item, row } of entries) {
+    emitPets(row);
     const group = deskGroup.get(item.id);
     const behind = group === undefined ? undefined : pendingBehind.get(group);
     if (behind) {
@@ -867,6 +919,8 @@ export function buildDrawList(
       groupOps.set(group, list);
     }
   }
+
+  emitPets(Infinity);
 
   for (const s of seatItems) {
     const view = seatViews[s.id] ?? EMPTY_VIEW;
@@ -964,6 +1018,7 @@ export function buildDrawList(
     unknown,
     ...(art.idle ? { idle } : {}),
     ...(art.ambient ? { ambient } : {}),
+    ...(art.pets && art.idle ? { pets: idlePets } : {}),
     ...(art.depth ? { occluders, top } : {}),
     ...(art.jukebox ? { jukebox: jukeboxBox } : {}),
     ...(art.kiosk ? { kiosk: kioskBox } : {}),
