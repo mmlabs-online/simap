@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MUSIC_PRICE_KEYS, POINTS_DEFAULTS } from "@/lib/points/settings";
 import {
   pointsReason,
+  validateBulkGrantBody,
   validateGrantBody,
   validateKudosBody,
   validatePointsListQuery,
@@ -358,5 +359,60 @@ describe("validateUnlockBody", () => {
     ]) {
       expect(validateUnlockBody(b)).toEqual({ ok: false, field: "body" });
     }
+  });
+});
+
+describe("validateBulkGrantBody", () => {
+  const uuid = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => uuid(i + 1));
+  const base = { amount: 5, reason: "Thanks", requestId: U2 };
+  const v = (patch: Record<string, unknown>, ids_: unknown = [U1]) =>
+    validateBulkGrantBody({ memberIds: ids_, ...base, ...patch });
+  const body400 = { ok: false, status: 400, code: "invalid_request" };
+
+  it("ids: 1 and 1,000 ok; 0 -> bulk_empty; 1,001 (also with duplicates) -> bulk_too_many", () => {
+    expect(v({}, ids(1)).ok).toBe(true);
+    expect(v({}, ids(1000)).ok).toBe(true);
+    expect(v({}, [])).toEqual({ ok: false, status: 422, code: "bulk_empty" });
+    expect(v({}, ids(1001))).toEqual({ ok: false, status: 422, code: "bulk_too_many" });
+    expect(v({}, [...ids(1000), uuid(1)])).toEqual({
+      ok: false,
+      status: 422,
+      code: "bulk_too_many",
+    });
+  });
+
+  it("ids: non-UUID or non-canonical -> 400; dedupe keeps first-seen order", () => {
+    expect(v({}, ["nope"])).toEqual(body400);
+    expect(v({}, [U1.toUpperCase()])).toEqual(body400);
+    expect(v({}, "x")).toEqual(body400);
+    const r = v({}, [U2, U1, U2]);
+    expect(r.ok && r.value.target).toEqual({ kind: "ids", memberIds: [U2, U1] });
+  });
+
+  it("all: true ok; false, string, both selectors, neither, extra key -> 400", () => {
+    const all = (o: Record<string, unknown>) => validateBulkGrantBody({ ...base, ...o });
+    const ok = all({ all: true });
+    expect(ok.ok && ok.value.target).toEqual({ kind: "all" });
+    expect(all({ all: false })).toEqual(body400);
+    expect(all({ all: "true" })).toEqual(body400);
+    expect(all({ all: true, memberIds: [U1] })).toEqual(body400);
+    expect(all({})).toEqual(body400);
+    expect(v({ extra: 1 })).toEqual(body400);
+    expect(validateBulkGrantBody(null)).toEqual(body400);
+  });
+
+  it("amount, request id and reason", () => {
+    for (const amount of [0, -1, 1.5, 2 ** 53]) {
+      expect(v({ amount })).toEqual({ ok: false, status: 422, code: "invalid_points" });
+    }
+    expect(v({ amount: "5" })).toEqual(body400);
+    expect(v({ requestId: "nope" })).toEqual(body400);
+    for (const reason of ["", "  ", "x".repeat(201), "a\nb"]) {
+      expect(v({ reason })).toEqual({ ok: false, status: 422, code: "invalid_reason" });
+    }
+    expect(v({ reason: "x".repeat(200) }).ok).toBe(true);
+    const r = v({ reason: " Cảm ơn ".normalize("NFD") });
+    expect(r.ok && r.value.reason).toBe("Cảm ơn");
   });
 });

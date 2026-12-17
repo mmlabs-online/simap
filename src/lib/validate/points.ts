@@ -13,6 +13,7 @@ import {
   SETTINGS_INT_MAX,
   type PointsSettings,
 } from "@/lib/points/settings";
+import { BULK_GRANT_MAX_IDS } from "@/lib/points/bulk-grant";
 import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
@@ -135,6 +136,53 @@ export function validateGrantBody(body: unknown): Result<GrantInput> {
     ok: true,
     value: { memberId: body.memberId, amount: body.amount, reason, requestId: body.requestId },
   };
+}
+
+export type BulkGrantInput = {
+  target: { kind: "ids"; memberIds: string[] } | { kind: "all" };
+  amount: number;
+  reason: string;
+  requestId: string;
+};
+export type BulkGrantInvalid =
+  | { ok: false; status: 400; code: "invalid_request" }
+  | {
+      ok: false;
+      status: 422;
+      code: "bulk_empty" | "bulk_too_many" | "invalid_points" | "invalid_reason";
+    };
+
+/**
+ * PTS-15: exactly `{memberIds, amount, reason, requestId}` or `{all: true, amount, reason, requestId}`. Ids are counted
+ * before the dedupe (DEV-14): 0 is `bulk_empty`, over 1,000 is `bulk_too_many`.
+ */
+export function validateBulkGrantBody(
+  body: unknown,
+): { ok: true; value: BulkGrantInput } | BulkGrantInvalid {
+  const bad = { ok: false, status: 400, code: "invalid_request" } as const;
+  if (!isRecord(body)) return bad;
+  const rest = ["amount", "reason", "requestId"];
+  const selector = Object.hasOwn(body, "all") ? "all" : "memberIds";
+  if (!hasExactKeys(body, [selector, ...rest])) return bad;
+  if (!isCanonicalUuid(body.requestId)) return bad;
+  if (typeof body.amount !== "number" || typeof body.reason !== "string") return bad;
+  let target: BulkGrantInput["target"];
+  if (selector === "all") {
+    if (body.all !== true) return bad;
+    target = { kind: "all" };
+  } else {
+    const ids = body.memberIds;
+    if (!Array.isArray(ids) || !ids.every((v) => isCanonicalUuid(v))) return bad;
+    if (ids.length === 0) return { ok: false, status: 422, code: "bulk_empty" };
+    if (ids.length > BULK_GRANT_MAX_IDS) return { ok: false, status: 422, code: "bulk_too_many" };
+    target = { kind: "ids", memberIds: [...new Set(ids as string[])] };
+  }
+  if (!Number.isSafeInteger(body.amount) || body.amount <= 0) {
+    return { ok: false, status: 422, code: "invalid_points" };
+  }
+  const reason = pointsReason(body.reason);
+  if (reason === null) return { ok: false, status: 422, code: "invalid_reason" };
+  return { ok: true, value: { target, amount: body.amount, reason, requestId: body.requestId } };
 }
 
 export type KudosInput = { memberId: string; reason: string; requestId: string };
