@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | db |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T15:09Z |
 | PR | — |
 
 ## Goal
@@ -43,6 +43,6 @@ docs/spec-v1.md PRE-16 *Data* ("Contract steps … follow in a later migration")
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- 2026-12-17 — Ming: "đã release". Verified: release/0.5.4 (deployed 15:09 UTC, deployment 8636149748 success) contains SIM-228 (#517) and later lobby tickets, so no running image writes presence without `room_id`.
 
 ## Handoff
