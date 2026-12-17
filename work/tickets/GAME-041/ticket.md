@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -53,3 +53,4 @@ Spec VIS-08 *On the maps*; PRE-07 walk-in/out; PRE-09 free movement; D78.
 - 2026-12-17 — claude — plan READY (medium); approved in batch round (defaults). IN_PROGRESS.
 - 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 held arrow key out of a seat/sit spot stalls the owner 357 ms behind the pet bridge; 🟡 petRests via useState+effect goes stale when seat move and presence land in one commit). Checks green; AC4 spot-checked. Rework 1 dispatched.
 - 2026-12-17 — claude — REVIEW attempt 2: PASS (chain timing identical with/without pet; same-commit petRests test). DONE; PR opened. Tier medium. Agent calls: consult 2, planner 1, implementer 2, reviewer 2. Follow-ups: GAME-041.1 (off-seat rests, sleep, `list.pets` nit; keep chain-timing tests); ref assigned during render (RoomMap.tsx:485); continuity test allows half a tile across the whole sequence; busy demo walks have no `petTo`.
+- 2026-12-17 — claude — MERGED (Ming merged #505, 2026-12-17T03:12:49Z).
