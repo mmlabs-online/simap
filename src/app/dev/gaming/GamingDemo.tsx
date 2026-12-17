@@ -12,8 +12,12 @@ const VIEW = {
   kiosk: { roomCode: "C302", roomName: "Room C302", roomDisabled: false },
 };
 
-export function GamingDemo() {
-  const [form, setForm] = useState(() => initialForm(VIEW));
+export function GamingDemo({ hours, minutes }: { hours?: string; minutes?: string }) {
+  const [form, setForm] = useState(() => {
+    const f = initialForm(VIEW);
+    const withHours = hours === undefined ? f : setField(f, "intervalHours", hours);
+    return minutes === undefined ? withHours : setField(withHours, "intervalMinutes", minutes);
+  });
   return (
     <main className="p-6">
       <GamingSettingsView

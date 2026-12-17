@@ -1,3 +1,4 @@
+import { intervalWording } from "@/lib/lottery/interval";
 import { cookieNumber, cookieWord, cookies, signedCookies } from "./cookies";
 
 /** Copy for the Cookie rules page (PTS-13, D185). Amounts use the one plural rule of `./cookies` (PTS-11). */
@@ -71,7 +72,7 @@ export const cookieRulesCopy = {
     skipOwn: "Skip your own track",
     lottery: {
       label: "Buy SiLoteri tickets at the kiosk",
-      interval: (h: number) => `A draw every ${h} ${h === 1 ? "hour" : "hours"}`,
+      interval: (m: number) => `A draw ${intervalWording(m)}`,
       notEarned: "Prizes are not earnings.",
     },
     shop: {

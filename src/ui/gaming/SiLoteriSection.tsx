@@ -11,7 +11,7 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { Group, NumberField, Switch } from "../points/PointsSettingsView";
 import {
-  intervalOptions,
+  intervalHint,
   isDirty,
   statusKind,
   switchState,
@@ -47,7 +47,11 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
   const invalid = Object.keys(all).length > 0;
   const errors: FieldErrors = {};
   for (const key of Object.keys(all) as (keyof FieldErrors)[]) {
-    if (d[key] !== saved[key]) errors[key] = all[key];
+    const touched =
+      key === "drawInterval"
+        ? d.intervalHours !== saved.intervalHours || d.intervalMinutes !== saved.intervalMinutes
+        : d[key] !== saved[key];
+    if (touched) errors[key] = all[key];
   }
   if (form.errorField && form.status === "error") {
     errors[form.errorField] = gamingCopy.errors[form.errorField];
@@ -96,11 +100,11 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
         </Group>
         <Group title={gamingCopy.sections.draw}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <IntervalField
-              value={d.intervalHours}
-              error={errors.intervalHours}
+            <IntervalFields
+              draft={d}
+              error={errors.drawInterval}
               disabled={saving}
-              onChange={(h) => onChange("intervalHours", h)}
+              onChange={onChange}
             />
             <NumberField
               label={gamingCopy.price.label}
@@ -190,44 +194,55 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
   );
 }
 
-function IntervalField(props: {
-  value: number;
+function IntervalFields(props: {
+  draft: GamingDraft;
   error: string | undefined;
   disabled: boolean;
-  onChange: (hours: number) => void;
+  onChange: <K extends keyof GamingDraft>(key: K, value: GamingDraft[K]) => void;
 }) {
-  const id = useId();
   const hintId = useId();
   const errorId = useId();
+  const hint = intervalHint(props.draft);
+  const described = [hint ? hintId : "", props.error ? errorId : ""].filter(Boolean).join(" ");
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-label font-semibold text-text-primary">
+    <fieldset className="flex min-w-0 flex-col gap-1 border-0 p-0">
+      <legend className="mb-1 text-label font-semibold text-text-primary">
         {gamingCopy.interval.label}
-      </label>
-      <select
-        id={id}
-        value={props.value}
-        disabled={props.disabled}
-        aria-invalid={props.error ? true : undefined}
-        aria-describedby={props.error ? `${hintId} ${errorId}` : hintId}
-        onChange={(e) => props.onChange(Number(e.target.value))}
-        className="min-h-control w-full cursor-pointer rounded-lg border border-border bg-surface px-3 text-label text-text-primary aria-invalid:border-danger"
-      >
-        {intervalOptions().map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <p id={hintId} className="text-label text-text-secondary">
-        {gamingCopy.interval.hint}
-      </p>
+      </legend>
+      <div className="grid grid-cols-2 gap-3">
+        <NumberField
+          label={gamingCopy.interval.hours}
+          value={props.draft.intervalHours}
+          error={undefined}
+          disabled={props.disabled}
+          describedBy={described || undefined}
+          onChange={(t) => props.onChange("intervalHours", t)}
+        />
+        <NumberField
+          label={gamingCopy.interval.minutes}
+          value={props.draft.intervalMinutes}
+          error={undefined}
+          disabled={props.disabled}
+          describedBy={described || undefined}
+          onChange={(t) => props.onChange("intervalMinutes", t)}
+        />
+      </div>
+      {hint && (
+        <p id={hintId} className="flex flex-col text-label text-text-secondary">
+          <span>
+            {hint.closeSeconds === 10
+              ? gamingCopy.interval.closeShort
+              : gamingCopy.interval.closeLong}
+          </span>
+          {hint.notifyNote && <span>{gamingCopy.interval.notifyNote}</span>}
+        </p>
+      )}
       {props.error && (
         <p id={errorId} className="text-label font-semibold text-danger">
           {props.error}
         </p>
       )}
-    </div>
+    </fieldset>
   );
 }
 

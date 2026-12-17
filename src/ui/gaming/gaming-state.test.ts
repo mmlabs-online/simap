@@ -4,7 +4,7 @@ import {
   canManageGaming,
   formFromSettings,
   initialForm,
-  intervalOptions,
+  intervalHint,
   isDirty,
   setField,
   settingsFromForm,
@@ -42,7 +42,48 @@ describe("gaming-state", () => {
     for (const t of ["0", "100000"])
       expect(validateForm(draft({ startingJackpot: t }))).toEqual({});
     expect(validateForm(draft({ startingJackpot: "100001" })).startingJackpot).toBeTruthy();
-    expect(validateForm(draft({ intervalHours: 5 })).intervalHours).toBeTruthy();
+  });
+
+  it("interval: 0 h 0 min and 24 h 1 min are invalid; 0 h 1 min and 24 h 0 min give 1 and 1440", () => {
+    expect(
+      validateForm(draft({ intervalHours: "0", intervalMinutes: "0" })).drawInterval,
+    ).toBeTruthy();
+    expect(
+      validateForm(draft({ intervalHours: "24", intervalMinutes: "1" })).drawInterval,
+    ).toBeTruthy();
+    for (const [h, m, want] of [
+      ["0", "1", 1],
+      ["24", "0", 1440],
+    ] as const) {
+      const r = settingsFromForm(
+        setField(setField(initialForm(view()), "intervalHours", h), "intervalMinutes", m),
+      );
+      expect(r.ok && r.value.intervalMinutes).toBe(want);
+    }
+    for (const bad of [
+      ["", "5"],
+      ["1", "60"],
+      ["1", ""],
+    ] as const) {
+      expect(
+        validateForm(draft({ intervalHours: bad[0], intervalMinutes: bad[1] })).drawInterval,
+      ).toBeTruthy();
+    }
+  });
+
+  it("interval draft from settings 90 is 1 and 30; only minutes changing is dirty; hint follows the value", () => {
+    const f = initialForm(
+      view({ settings: { ...LOTTERY_SETTINGS_DEFAULTS, intervalMinutes: 90 } }),
+    );
+    expect(f.draft).toMatchObject({ intervalHours: "1", intervalMinutes: "30" });
+    expect(isDirty(f)).toBe(false);
+    expect(isDirty(setField(f, "intervalMinutes", "31"))).toBe(true);
+    expect(intervalHint(f.draft)).toEqual({ closeSeconds: 60, notifyNote: false });
+    expect(intervalHint(draft({ intervalHours: "0", intervalMinutes: "5" }))).toEqual({
+      closeSeconds: 10,
+      notifyNote: true,
+    });
+    expect(intervalHint(draft({ intervalHours: "0", intervalMinutes: "0" }))).toBeNull();
   });
 
   it("twoDigitPrize: 0 and 10000 valid; empty, 1.5, -1, 10001, abc invalid; round trips", () => {
@@ -96,7 +137,7 @@ describe("gaming-state", () => {
     expect(on.ok && Object.keys(on.value).sort()).toEqual(
       [
         "enabled",
-        "intervalHours",
+        "intervalMinutes",
         "showWinnerNames",
         "startingJackpot",
         "ticketPrice",
@@ -122,12 +163,5 @@ describe("gaming-state", () => {
     expect(statusKind(view({ draw, settings: on }))).toBe("open");
     expect(statusKind(view({ draw }))).toBe("offPending");
     expect(statusKind(view({ draw, settings: on, pointsOn: false }))).toBe("offPending");
-  });
-
-  it("intervalOptions: 8 options in order with 1 hour / 4 hours labels", () => {
-    const o = intervalOptions();
-    expect(o.map((x) => x.value)).toEqual([1, 2, 3, 4, 6, 8, 12, 24]);
-    expect(o[0]!.label).toBe("1 hour");
-    expect(o[3]!.label).toBe("4 hours");
   });
 });

@@ -32,8 +32,11 @@ export const gamingCopy = {
   },
   interval: {
     label: "Draw interval",
-    hint: "How often a draw happens.",
-    option: (hours: number): string => (hours === 1 ? "1 hour" : `${hours} hours`),
+    hours: "Hours",
+    minutes: "Minutes",
+    closeShort: "Sales close 10 seconds before each draw",
+    closeLong: "Sales close 1 minute before each draw",
+    notifyNote: "Every member who buys gets a result message after each draw",
   },
   price: {
     label: "Ticket price",
@@ -75,7 +78,7 @@ export const gamingCopy = {
     roomsLink: "Go to Rooms",
   },
   errors: {
-    intervalHours: "Choose one of the listed intervals.",
+    drawInterval: "Enter 1 minute to 24 hours (hours 0\u201324, minutes 0\u201359).",
     ticketPrice: "Enter a whole number from 1 to 1,000.",
     startingJackpot: "Enter a whole number from 0 to 100,000.",
     twoDigitPrize: "Enter a whole number from 0 to 10,000.",

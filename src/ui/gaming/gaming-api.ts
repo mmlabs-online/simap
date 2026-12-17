@@ -11,7 +11,7 @@ export type GamingResult<T> =
 
 const PATH = "/api/lottery/settings";
 const FIELDS: readonly string[] = [
-  "intervalHours",
+  "drawInterval",
   "ticketPrice",
   "startingJackpot",
   "twoDigitPrize",
@@ -44,7 +44,7 @@ export function readView(body: unknown): LotteryAdminView | undefined {
   if (
     !isObj(s) ||
     !isBool(s.enabled) ||
-    !isNum(s.intervalHours) ||
+    !isNum(s.intervalMinutes) ||
     !isNum(s.ticketPrice) ||
     !isNum(s.startingJackpot) ||
     !isBool(s.showWinnerNames) ||
@@ -81,7 +81,7 @@ export function readView(body: unknown): LotteryAdminView | undefined {
   return {
     settings: {
       enabled: s.enabled,
-      intervalHours: s.intervalHours,
+      intervalMinutes: s.intervalMinutes,
       ticketPrice: s.ticketPrice,
       startingJackpot: s.startingJackpot,
       showWinnerNames: s.showWinnerNames,
@@ -139,7 +139,7 @@ export function createGamingApi(fetcher: ApiFetch) {
     put: async (settings: LotterySettings): Promise<GamingResult<LotteryAdminView>> => {
       const body: LotterySettings = {
         enabled: settings.enabled,
-        intervalHours: settings.intervalHours,
+        intervalMinutes: settings.intervalMinutes,
         ticketPrice: settings.ticketPrice,
         startingJackpot: settings.startingJackpot,
         showWinnerNames: settings.showWinnerNames,

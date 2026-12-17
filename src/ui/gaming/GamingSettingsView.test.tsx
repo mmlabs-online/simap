@@ -40,11 +40,16 @@ describe("GamingSettingsView", () => {
     expect(html).toContain("Just for fun. Cookies have no cash value.");
   });
 
-  it("ready form: switches, interval select with 8 options, labelled inputs, rules line, no cap field", () => {
+  it("ready form: switches, interval hours and minutes, labelled inputs, rules line, no cap field", () => {
     const html = unescape(ready(initialForm(view())));
     expect(html.match(/role="switch"/g)).toHaveLength(2);
-    expect(html.match(/<option/g)).toHaveLength(8);
-    expect(html).toMatch(/<option value="4" selected="">4 hours<\/option>/);
+    expect(html).not.toContain("<option");
+    expect(html).toContain(">Draw interval</legend>");
+    expect(html).toContain(">Hours<");
+    expect(html).toContain(">Minutes<");
+    expect(html).toContain('value="4"');
+    expect(html).toContain(gamingCopy.interval.closeLong);
+    expect(html).not.toContain(gamingCopy.interval.notifyNote);
     expect(html).toContain(">Ticket price<");
     expect(html).toContain(">Starting jackpot<");
     expect(html).not.toMatch(/tickets per member/i);
@@ -53,6 +58,28 @@ describe("GamingSettingsView", () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save</);
     expect(html).toContain("Changes apply from the next draw.");
     expect(html).not.toMatch(/5 minutes?/i);
+  });
+
+  it("hint under the interval fields follows the typed value", () => {
+    const at = (h: string, m: string) =>
+      unescape(
+        ready(setField(setField(initialForm(view()), "intervalHours", h), "intervalMinutes", m)),
+      );
+    const short = at("0", "1");
+    expect(short).toContain(gamingCopy.interval.closeShort);
+    expect(short).toContain(gamingCopy.interval.notifyNote);
+    const ten = at("0", "10");
+    expect(ten).toContain(gamingCopy.interval.closeLong);
+    expect(ten).not.toContain(gamingCopy.interval.notifyNote);
+  });
+
+  it("24 h 1 min shows the field error and no hint; Save is disabled", () => {
+    const html = unescape(
+      ready(setField(setField(initialForm(view()), "intervalHours", "24"), "intervalMinutes", "1")),
+    );
+    expect(html).toContain(gamingCopy.errors.drawInterval);
+    expect(html).not.toContain(gamingCopy.interval.closeLong);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save</);
   });
 
   it("points off: switch disabled and unchecked, described by the hint, link outside the label; price enabled", () => {
