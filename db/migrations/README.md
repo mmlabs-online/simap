@@ -457,3 +457,14 @@ The app never migrates.
   unsafe); one window: its *Reset* on an unplaced kiosk row writes `w = 1` again (placed: refused `item_in_use`), the
   Admin resets again on the new image. Rollback note: forward-only; a later migration sets the row back to `1, 1` and
   restores the SIM-214 seed body; the one-tile move is not undone (harmless at 1 x 1).
+- Lobby expand (SIM-226, PRE-16, D216, OQ-290, `20261217120000_lobby_expand.sql`): `rooms.lobby boolean not null
+  default false`; `presence.room_id` (nullable, backfilled from each row's seat's room) with FK `presence_room_fkey`
+  `(org_id, room_id)` on delete cascade; unique `seats_org_id_room_key (org_id, id, room_id)` and the composite FK
+  `presence_seat_room_fkey (org_id, seat_id, room_id)` on delete cascade replacing `presence_seat_fkey`;
+  `presence_seat_room_check (seat_id is null or room_id is not null)` (a seat row cannot skip the composite FK);
+  `presence.seat_id` nullable; index `presence_org_room_date_idx`; trigger `presence_fill_room_trg` (before insert or
+  update of `seat_id`, fill-only: sets `room_id` from the seat's room when none is given). Expand-only (R2): the previous
+  image never gives `room_id`, so the trigger fills it on its inserts, reopens and moves; it never writes a seatless
+  row and never reads `lobby` or `room_id`. Rollback note: forward-only; a later migration (SIM-230 contracts) drops the
+  trigger and function; withdrawing the feature would delete seatless rows, restore `presence_seat_fkey` and `seat_id`
+  not null, then drop the new columns, constraints and index.
