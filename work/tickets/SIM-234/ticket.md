@@ -1,0 +1,50 @@
+# SIM-234: SiLoteri any-order schema: draw match rule, 2-digit prize, ticket digit set (GAM-01–03, D219)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | db, architecture, security |
+| Gate | plan-approval |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-17 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Give the database what the D219 rule needs (any-order matching and a fixed 2-digit prize) with one expand-only migration, so the previous image keeps working and old draws keep the exact rule.
+
+## Scope reference
+Spec §4 LotterySettings, LotteryDraw, LotteryTicket; GAM-01, GAM-02, GAM-03 (D219); OQ-296, OQ-297, OQ-298, OQ-302, OQ-303; R2, R6. Decisions D219, D210.
+
+## Scope
+- `lottery_settings`: 2-digit prize, integer not null default 100, check 0–10,000 (OQ-296).
+- `lottery_draws`: match rule (`exact` / `any_order`, not null default `exact` so existing rows and draws the previous image opens stay exact, OQ-298); 2-digit prize snapshot (default 0); 2-digit ticket count and 2-digit total paid (set at settlement, 0 on `exact` draws). Redefine the draw guard so settlement may write the new result columns and the match rule / prize never change after opening.
+- `lottery_tickets`: digit set (the three digits sorted, null on `exact` draws), digits matched (0–3, set at settlement), status widened to `active / won / won_2 / lost`; ticket guard allows `active` → `won_2`; unique index on (org, draw, member, digit set) (nulls never collide).
+- A backstop so the previous image cannot settle an `any_order` draw under the exact rule (architect consult: e.g. a settled `any_order` draw requires the 2-digit count to be set).
+
+## Out of scope
+- Engine, buy, settings API and UI changes (SIM-235 to SIM-238). No ledger migration: the 2-digit prize rides on `lottery_prize` (OQ-297).
+
+## Acceptance criteria
+- [ ] Forward-only migration in `db/migrations`; applies in `pnpm test:db`; `pnpm schema:check` passes.
+- [ ] Existing draws and tickets read as `exact` with null digit set; the previous image's open, buy and exact settle still work (R2).
+- [ ] Two tickets with the same digit set for the same member and `any_order` draw are refused by the unique index; `exact` draws keep unique (org, draw, member, number).
+- [ ] Guards: the match rule and 2-digit prize of a draw cannot change after opening; `won_2` only from `active`.
+- [ ] The previous image cannot settle an `any_order` draw silently under the exact rule (DB test).
+
+## Technical notes
+- Files: `db/migrations/<new>.sql`, `src/server/lottery/schema.db.test.ts`.
+- Risks: High path (migration). Spec stores both a sorted `number` and a `digit set` column (§4); the architect suggested sorting into `number` and reusing the existing unique key instead. The planner picks one and states it; the spec wins unless Ming agrees otherwise.
+- Sums of the 2-digit total across many members can pass 2^31 if left unbounded: compute as bigint or bound it (architect).
+
+## Test plan
+- DB: migration applies on seeded data; defaults; unique digit set; guard transitions; previous-image settle refused on `any_order`.
+
+## Notes / answers from Ming
+- 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
+
+## Handoff

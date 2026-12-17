@@ -164,14 +164,14 @@ needs to show.
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id) and `lottery_prize` (+, ref = draw id); there is no lottery refund source (OQ-263, OQ-274)), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
-| LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24; default 4), ticket price (default 10), starting jackpot (default 1000), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
-| LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at, draw at (an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, settled at | Unique (org, draw no.). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
-| LotteryTicket (GAM-03, D210) | org, draw, member, number (0–999, shown as three digits), price paid, purchase request id (D168), status (active / won / lost), created at | Unique (org, draw, member, number): a member holds a number at most once per draw and holds at most 500 tickets per draw (OQ-257; no limit on the draw total). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
+| LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24; default 4), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
+| LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at, draw at (an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
+| LotteryTicket (GAM-03, D210, D219) | org, draw, member, number (0–999, shown as three digits; on `any_order` draws stored and shown sorted ascending, 581 → 158, OQ-303), digit set (D219: the three digits sorted, e.g. 581 → "158"; set only on `any_order` draws, null on `exact` draws), price paid, purchase request id (D168), status (active / won / won_2 / lost; `won_2` = exactly 2 digits matched, D219), digits matched (0–3, set at settlement), created at | On `exact` draws: unique (org, draw, member, number). On `any_order` draws (D219): unique (org, draw, member, digit set), so 581 and 158 are one ticket and a member holds a digit set at most once per draw. A member holds at most 500 tickets per `exact` draw (OQ-257) and, by default, at most 80 per `any_order` draw (only 220 digit sets exist, OQ-302); no limit on the draw total. Expand migration (R2): new nullable columns and a unique index on the digit set (nulls never collide). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -1518,7 +1518,9 @@ the app, about the events that concern them.
   data change.
 - [ ] **SiLoteri result (GAM-06, D210):** when a draw settles, each member who held a ticket in it gets one
   notification for that draw (recipients per OQ-271), written in the settlement transaction: "SiLoteri draw #12: 4 7 2.
-  You won 1,234 cookies!" or "SiLoteri draw #12: 4 7 2. No win this time." It links to My Portal → Cookies (SiLoteri
+  You won 1,234 cookies!" or "SiLoteri draw #12: 4 7 2. No win this time." With the 2-digit prize (D219) the one
+  notification adds it: "SiLoteri draw #12: 4 7 2. 2 digits on 3 tickets: +300 cookies." (and "Jackpot +1,234, 2
+  digits on 3 tickets +300" when both); the payload holds the jackpot share, the 2-digit ticket count and amount. It links to My Portal → Cookies (SiLoteri
   section). It never names other winners or players. A draw that settles after SiLoteri or points were switched off
   notifies the same way (OQ-263: the open draw still settles and pays).
 
@@ -2736,7 +2738,7 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   reports. The UI says so on the Points page and on the Admin settings page.
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
   sum of all rows; earned = sum of every row except spends and their refunds (`purchase` and the PTS-12 music rows,
-  Ming 2026-12-10) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`; GAM-03, OQ-272): luck
+  Ming 2026-12-10) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272): luck
   never counts as earned and never moves the ranking.
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
@@ -2841,7 +2843,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   label, reason, and who granted (for missions and kudos; a grant reads "From the system", D217; never who skipped,
   for a PTS-12 refund). Every tier
   sees only their own history. SiLoteri rows (GAM-03) read "SiLoteri ticket 472 · draw #12", "SiLoteri prize · draw
-  #12".
+  #12"; under D219 the prize row names its parts from the ticket rows: "SiLoteri prize · draw #12 (jackpot 1,234 + 2
+  digits × 3 tickets 300)" or "SiLoteri prize · draw #12 (2 digits × 3 tickets)" (OQ-297).
 - [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
   the tab shows a read-only SiLoteri section (GAM-05; Ming 2026-12-16: "chỉ xem"):
   no buying there.
@@ -3065,7 +3068,8 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
   - When every music price is 0 the music rows read "free"; when no wardrobe item is priced the row says "All
     wardrobe items are free".
   - *SiLoteri* (GAM-03, D210; OQ-276): while the lottery is on, "SiLoteri ticket at the kiosk", the ticket price, "a
-    draw every N hours; the jackpot is shared by the winners". Read from the public lottery settings (GAM-01).
+    draw every N hours; match all 3 digits in any order to share the jackpot; match exactly 2 to win N cookies"
+    (the 2-digit part only while the 2-digit prize is above 0, D219). Read from the public lottery settings (GAM-01).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
   work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
@@ -3118,7 +3122,8 @@ check-in time; it shows only the member's own rows, to the member.
   grants (PTS-03) and mission approvals (PTS-06). Never a debit or a correction: no `purchase`, no music spend, no
   `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
   not celebrated). A SiLoteri prize (`lottery_prize`, GAM-06, D210) is celebrated with the line "SiLoteri draw #12
-  won +1,234"; SiLoteri tickets are not (OQ-266).
+  won +1,234"; a prize row holding 2-digit prizes (D219, OQ-297) with "SiLoteri draw #12: 2 digits × 3 tickets
+  +300" (or "jackpot +1,234, 2 digits × 3 tickets +300"); SiLoteri tickets are not (OQ-266).
 - [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
   the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
   survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
@@ -3243,7 +3248,8 @@ member.
 
 **Status: shaped with Ming, 2026-12-16 (D210); details OQ-257 to OQ-279 opened with PM defaults; OQ-258, OQ-263,
 OQ-271 and OQ-274 answered the same day (D210, amended), plus a jackpot ceiling of 99,999,999; at batch approval OQ-257
-and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the rest stay open.** A new feature area
+and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the rest stay open. Rule change 2026-12-17
+(D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định").** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
 
@@ -3254,7 +3260,8 @@ and cookies a playful use.
 
 *Success signal* (checked by hand, no new analytics, §9): after a month with SiLoteri on, members buy tickets in most
 draws; people gather near the kiosk at draw times; no reports that the game feels unfair or that cookies became
-worthless (watch the seed inflation, OQ-258).
+worthless (watch the seed inflation, OQ-258, and the 2-digit prize, which mints about 12.4 cookies per ticket at the
+defaults, D219, OQ-296).
 
 *Decided by Ming (2026-12-16, D210):*
 1. A ticket is one three-digit number 000–999, picked or random ("chỉ chơi 3 con số tức là 000-999").
@@ -3276,6 +3283,28 @@ worthless (watch the seed inflation, OQ-258).
     khác của game. Đầu tiên là vé số đặt lên SiLoteri. Cho phép config thời gian cách nhau mỗi lần quay số. Config giá
     vé, config default giải thưởng").
 13. Map presentation (Claude's proposal, accepted as the shape): GAM-04 below; phase 2 items in §10.
+
+*Rule change, decided by Ming (2026-12-17, D219; amends decisions 1 and 7):*
+14. **Order does not matter.** The three drawn digits are drawn one by one (x, then y, then z, each 0–9 on its own,
+    repeats possible), and a ticket's three digits are three separate picks, not one number ("mỗi số là 1 lựa chọn
+    riêng biệt chứ k phải 3 số gọp lại thành xyz. Ví dụ quay số sẽ quay từng số x rồi y rồi z. Ví dụ số trúng là "1" ,
+    "5", "8" vé của tôi là "5" "8" "1" thì vẫn trúng."). A ticket wins the jackpot when its digits equal the drawn
+    digits in any order.
+15. **2-digit prize.** A ticket matching exactly 2 of the 3 drawn digits wins a fixed prize ("nếu tôi đúng 2 số "5" "0"
+    "1" thì trúng 100 cookie"): default 100 cookies, Admin-configurable on Configurations → Gaming, paid by the system
+    as prize ledger rows, **not** taken from the jackpot ("Cố định, Admin chỉnh"). Ming was told that at price 10 /
+    prize 100 the game pays out about 12.4 cookies per ticket on average (it mints cookies) and the jackpot is hit
+    about 5 times as often (about 0.5% instead of 0.1% per ticket); he chose this, and the Admin can lower the prize.
+16. **Counting repeats.** Each digit counts once (multiset match, "Đếm từng chữ số"): drawn 1 1 5 against ticket 1 5 5
+    is 2 matches (2-digit prize); only 1 1 5 in any order wins the jackpot. A 3-match ticket gets its jackpot share
+    only, not also the 2-digit prize; 1 or 0 matches win nothing.
+17. **One ticket per digit set.** 581 and 158 are the same ticket: a member holds a digit set at most once per draw
+    ("Không, coi là một vé").
+18. **From the next draws.** Draws opened before the deploy keep the old exact-order rule and settle under it; the new
+    rule applies to draws opened after the deploy ("Áp từ lượt sau").
+
+Odds per ticket under D219 (each draw 1,000 equally likely digit sequences): three different digits 0.6% jackpot /
+14.4% exactly 2; one pair 0.3% / 7.6%; a triple 0.1% / 2.7%; over all tickets 0.514% / 12.447%.
 
 *Constraints for every GAM requirement.*
 - **No money, ever.** SiLoteri is played only with cookies, which have no cash value and cannot be bought, sold or
@@ -3302,11 +3331,16 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   the entry; the API refuses their writes (403 from the auth wrapper, R7) and their reads of Admin-only fields.
 - [ ] Section **SiLoteri** with: an on/off switch (default **off**, no row = off; OQ-263), **draw interval** (1, 2, 3,
   4, 6, 8, 12 or 24 hours, default 4; draws on slots aligned to 00:00 UTC+7, OQ-267), **ticket price** (default 10),
-  **starting jackpot** (default 1000) and **show winner names** (default on, OQ-265). There is no ticket-cap
-  setting: the only limit is a fixed 500 tickets per member per draw (OQ-257). Ranges per OQ-277; anything else 422 `invalid_settings` with the field.
+  **starting jackpot** (default 1000), **2-digit prize** (D219; default 100, range OQ-296; 0 turns the 2-digit prize
+  off) and **show winner names** (default on, OQ-265). Under the 2-digit prize the page shows the average payout per
+  ticket, "On average about N cookies per ticket go back to players as 2-digit prizes (price P)", computed as
+  0.12447 × prize and rounded to one decimal, plus "The jackpot is extra" (OQ-299). There is no ticket-cap
+  setting: the only limit is a fixed 500 tickets per member per draw (OQ-257), 80 on `any_order` draws by default
+  (D219, OQ-302). Ranges per OQ-277; anything else 422 `invalid_settings` with the field.
 - [ ] While points are off (PTS-02) the switch is disabled with "Turn cookies on first" and a link to Configurations
   → Cookies.
-- [ ] **Changes apply from the next draw** (OQ-268): each draw copies the price when it opens; a saved change
+- [ ] **Changes apply from the next draw** (OQ-268): each draw copies the price and the 2-digit prize (D219) when it
+  opens; a saved change
   applies to draws opened after the save. A new interval sets the time of the next draw to open (the first aligned slot
   of the new interval after the current draw time); the open draw keeps its time. A new starting jackpot applies at the
   next reset (first enable, or the draw after a win). "Show winner names" applies at once (display only). The page
@@ -3320,10 +3354,10 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   The carried jackpot is kept for a later re-enable. Turning points off does the same for SiLoteri. The page then
   shows "SiLoteri is off. Draw #12 still settles at 16:00" while such a draw is pending.
 - [ ] Every save writes one audit row (SYS-03) with old and new values (OQ-279). Any member may read the public values
-  (on/off, interval, price, show names) for the panel and the Cookie rules page.
+  (on/off, interval, price, 2-digit prize, show names) for the panel and the Cookie rules page.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 
-**GAM-02 SiLoteri draws and jackpot** (D210 decisions 2, 3, 5, 6, 7)
+**GAM-02 SiLoteri draws and jackpot** (D210 decisions 2, 3, 5, 6, 7; D219 decisions 14–16, 18)
 - [ ] **Schedule.** While enabled, the org has one draw open for sales. Draw times are aligned slots of the draw
   interval counted from 00:00 UTC+7 (every 4 hours: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00). On enable the first draw
   time is the first slot more than 1 minute away (OQ-261). Sales close **1 minute** before the draw time
@@ -3332,13 +3366,29 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   generator (uniform 000–999) and a random salt, stores both, and the API returns only the commitment
   SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`). At draw time the API reveals the number and salt with
   the result; the UI shows no hash, salt or "how to check" (D213). Nobody, Admins included, can read the number before draw time
-  through simap; the drawn number never depends on the tickets sold.
+  through simap; the drawn number never depends on the tickets sold. Under D219 the drawn number is read as three
+  digits drawn one by one (hundreds, tens, units = x, y, z), each uniform 0–9 and independent, repeats possible; this
+  is the same uniform 000–999 pick, so the RNG, the stored value and the commitment format are unchanged.
+- [ ] **Matching** (D219). On an `any_order` draw a ticket's matches = the size of the multiset intersection of its
+  three digits and the drawn three digits (each digit counts once: drawn 1 1 5, ticket 1 5 5 → 2). 3 matches = jackpot
+  ticket (status `won`), exactly 2 = 2-digit ticket (`won_2`), 0 or 1 = `lost`. On an `exact` draw (opened before
+  the deploy, OQ-298) only a ticket whose number equals the drawn number wins the jackpot; there is no 2-digit prize.
+  The match rule is a pure lib function shared by settlement and the UI result marks.
 - [ ] **Jackpot.** jackpot = carry in + the seed added (starting jackpot, only for the first draw after enabling and the
-  draw after a win) + every active ticket's price paid in the draw. With no winning ticket the whole jackpot carries
-  into the next draw. With winning tickets (tickets whose number equals the drawn number), each gets
-  floor(jackpot ÷ winning tickets) as one `lottery_prize` ledger row per winner (ref = draw id), the remainder carries
+  draw after a jackpot win; a 2-digit win never resets it) + every active ticket's price paid in the draw. With no
+  jackpot ticket the whole jackpot carries
+  into the next draw. With jackpot tickets (3 matches under *Matching*), each gets
+  floor(jackpot ÷ jackpot tickets) as one `lottery_prize` ledger row per winner (ref = draw id; a member holds a digit
+  set once per draw, so they hold at most one jackpot ticket), the remainder carries
   into the next draw, and the next draw adds the seed again (OQ-259, OQ-260). The seed is not a ledger row of its own:
   cookies enter balances only through the prize rows (OQ-258, answered D210).
+- [ ] **2-digit prize** (D219). Each 2-digit ticket wins the draw's 2-digit prize (copied from the settings at
+  opening). It is paid by the system, never from the jackpot: it does not lower the jackpot, the carry or the seed, and
+  the jackpot ceiling does not apply to it. A member's winnings in one draw are paid as **one** `lottery_prize` row
+  (amount = their jackpot share + prize × their 2-digit tickets, ref = draw id as today), so unique (org, member,
+  source, ref) holds, no ledger migration is needed and a big buyer gets one history line, not dozens (OQ-297; never a
+  suffixed ref). With the prize at 0 no 2-digit amount is added and tickets with 2 matches are `lost`. The prize row is written even while SiLoteri or points are off
+  (*Off* below). Largest row: 99,999,999 + 500 × 10,000 = 104,999,999 (OQ-296, OQ-302), inside the 32-bit `integer`.
 - [ ] **Jackpot ceiling** (D210, Ming 2026-12-16: "trần là 99999999"). The jackpot never exceeds **99,999,999**
   cookies: every jackpot value (carry in, seed plus remainder, the draw's jackpot and the carried jackpot) is capped
   there. Once the jackpot is at the ceiling, ticket revenue no longer adds to it: tickets still sell at full price, and
@@ -3351,7 +3401,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   and the own balance read (`GET /api/points/me`, BUG-024). Browsers showing the kiosk or a SiLoteri view call at the
   countdown's end, so the result shows on time while anyone is looking. Missed draws settle in order in one pass
   (a draw with no tickets settles with no winner). Settlement runs under a per-org lock in one transaction with its
-  prize rows, ticket statuses, notifications (GAM-06) and the next draw's opening; it is idempotent (a draw settles
+  prize rows (jackpot and 2-digit), ticket statuses and matches, notifications (GAM-06) and the next draw's opening
+  (with match rule `any_order`, D219); it is idempotent (a draw settles
   once) and sends a data-free `lottery` signal (D93) so viewers re-read.
 - [ ] **Off** (OQ-263, answered D210: "chọn kiến trúc sư"). Disabling SiLoteri or points stops new purchases only.
   Draws that already have tickets settle at their draw time and pay out normally; settlement keeps working while off
@@ -3366,9 +3417,13 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Tests.** Unit tests (pure lib) for slot alignment per interval and across UTC+7 midnight, the sales-close
   boundary, the commitment format, jackpot carry, seed after a win and on first enable, the split floor and remainder,
   the 99,999,999 ceiling (revenue above it dropped, seed plus remainder capped), catch-up of several missed draws, and
-  settlement after SiLoteri or points were switched off. DB tests for one settlement under two parallel requests.
+  settlement after SiLoteri or points were switched off. D219: matching for distinct, pair and triple tickets against
+  distinct, pair and triple draws (drawn 1 1 5 / ticket 1 5 5 → 2; 1 1 5 vs 5 1 1 → 3), 3 matches paying only the
+  jackpot share, one prize row per member summing jackpot share and 2-digit prizes, prize 0 adding nothing, an `exact` draw settling under the old rule
+  with no 2-digit prize, and a check that the matching odds over all 1,000 × 1,000 pairs give 0.514% / 12.447%.
+  DB tests for one settlement under two parallel requests.
 
-**GAM-03 Buying tickets at the kiosk** (D210 decisions 1, 4, 9)
+**GAM-03 Buying tickets at the kiosk** (D210 decisions 1, 4, 9; D219 decision 17)
 - [ ] **Where.** A member buys only at the kiosk: they need an active check-in in the kiosk's room (PRE-03) and their
   own character within **2 tiles** of the kiosk (OQ-275), measured from their PRE-09 position, else their checked-in
   seat spot, to the nearest of the kiosk's tiles (D214), as the server sees it (in-memory positions, PRE-09). The Buy button shows only then;
@@ -3376,8 +3431,14 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   active check-in 409 `not_checked_in`; another room 422 `not_checked_in_here`; too far 422 `too_far`.
 - [ ] **What.** One request buys 1 to 500 tickets for the open draw: a list of three-digit numbers (000–999), each typed
   or filled by **Random** in the browser (a random number the member does not already hold in this draw). A number
-  the member already holds in this draw is refused (422 `number_taken`); more than the member's remaining
-  allowance of 500 tickets per draw 422 `ticket_cap` with the remaining count (OQ-257). No limit on the draw's total. Other members may hold the same number.
+  the member already holds in this draw is refused (422 `number_taken`). On an `any_order` draw (D219) "already
+  holds" means the same digit set in any order: holding 581, buying 158 (or listing 581 and 158 in one request) is
+  422 `number_taken` with the held ticket ("You already hold 1 5 8 in this draw"), and **Random** picks a digit set
+  the member does not hold. The ticket is stored and shown sorted (581 → 1 5 8, OQ-303). On an `any_order` draw
+  only 220 digit sets exist, so 500 would let one member buy every set (2,200 cookies at price 10) and win the jackpot
+  every draw: the per-member limit there is **80** by default (about 48% coverage, like 500 of 1,000 today; OQ-302)
+  and stays 500 on `exact` draws. More than the member's remaining
+  allowance for the draw is 422 `ticket_cap` with the remaining count (OQ-257). No limit on the draw's total. Other members may hold the same number.
 - [ ] **Pay.** Price × tickets is spent in one transaction that locks the member's row (PTS-01): one `lottery_ticket`
   ledger row (−price paid, ref = ticket id) and one ticket row per number. A short balance is 422 `not_enough_points`.
   SiLoteri off 409 `lottery_off`; points off 409 `points_off`; sales closed for the draw named in the request 409
@@ -3392,7 +3453,10 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Privacy.** A member sees only their own tickets. Nobody else (Admins included) sees which numbers anyone bought
   or how many; the Gaming page shows only the open draw's ticket count.
 - [ ] **Tests.** Unit and DB tests: proximity in and out, every refusal above, cap and duplicate number, parallel buys
-  not overspending, request-id re-send charging once, the R6 rule (another org's draw 404).
+  not overspending, request-id re-send charging once, the R6 rule (another org's draw 404); D219: a permutation of a
+  held ticket refused on an `any_order` draw and allowed on an `exact` draw, two parallel buys of 581 and 158 by one
+  member leaving one ticket (the DB unique index decides), the 80 limit on `any_order` and 500 on `exact` draws,
+  tickets stored sorted.
 
 **GAM-04 SiLoteri kiosk on the map** (D210 decision 8; presentation accepted as the shape)
 - [ ] **Fixture.** `kiosk.lottery`, one per org (LAY-07 *SiLoteri kiosk*, 422 `kiosk_limit`). Art drawn by Claude to
@@ -3412,48 +3476,68 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Buying pose.** While the member's own Buy sheet is open their own character faces the kiosk in their own
   browser. Other viewers never see the numbers being bought.
 - [ ] **Draw moment.** Everyone viewing the kiosk's room at draw time sees three rolling digits above the kiosk stop one
-  by one over 3–5 s, then a bubble "Draw #12: 4 7 2" for a few seconds. Viewers who arrive later see the last result in
+  by one over 3–5 s (x, then y, then z, D219), then a bubble "Draw #12: 4 7 2" for a few seconds; on an `any_order`
+  draw the bubble adds "Any order wins" and, when the 2-digit prize is on, the count of 2-digit tickets ("8 tickets
+  matched 2 digits", a count only, OQ-300). Viewers who arrive later see the last result in
   the panel only. Reduced motion: the bubble appears at once without rolling.
 - [ ] **Winner moment.** When names are shown (OQ-265) and a winner's character is in that room, the character gets a
   short pixel confetti burst and a bubble "+1,234 cookies!"; with names hidden there is no character effect, only "1
   winner" in the result bubble. The LED then shows the reset jackpot; with no winner it counts up to the rolled-over
-  amount. Reduced motion: no confetti and no count-up.
+  amount. Reduced motion: no confetti and no count-up. 2-digit winners (D219) are never named and get no character
+  effect on the map (OQ-300); they learn it from their notification, PTS-14 and their ticket list.
 - [ ] Performance: the VIS-05 bar holds (8 walkers plus ambient animation).
 
 **GAM-05 SiLoteri panel and My Portal section** (D210 decisions 9, 10)
 - [ ] **Panel** (from the kiosk): jackpot, draw no. and draw time (UTC+7) with a live countdown, ticket price, "my tickets this draw" (members only), and the last 10 results (draw no., time, number,
-  winning ticket count, prize per winner, winner names when shown; OQ-278). No SHA-256 hash, salt or "how to check"
+  winning ticket count, prize per winner, winner names when shown; OQ-278; D219 adds the 2-digit ticket count and the
+  2-digit prize per ticket, and shows the drawn digits as three separate balls). A rule line under the jackpot reads
+  "Match all 3 digits in any order: share the jackpot. Match 2: +N cookies." (N = the open draw's 2-digit prize; the
+  2-digit part only while it is above 0; an `exact` draw still open at deploy reads "This draw: exact order", OQ-298). "My
+  tickets this draw" marks, once settled, each ticket's matched digits. No SHA-256 hash, salt or "how to check"
   is shown anywhere in the UI (D213, Ming: "ẩn tất cả SHA hash khỏi UI"); the API keeps returning them (OQ-262).
 - [ ] **Buy sheet** (D212; Ming: "Khi user move lại gần thì trên top của kiosk hiện nút Buy. Mở nút buy hiện UI chọn
   số như Vietlot"): opened only from the kiosk's Buy button (GAM-04), never from the panel. A Vietlott Max 3D-style
-  picker: the ticket being built shows as three large number balls; below, three rows of ten balls 0–9 (hundreds, tens,
-  units) pick each digit; **Random** fills all three; **Add ticket** adds it to a ticket slip listing the tickets of this
-  purchase (each removable, leading zeros kept, numbers already held or already on the slip refused); the slip shows
-  the total in cookies and the member's balance; **Buy** is disabled with a reason when short, over the 500-ticket limit
+  picker: the ticket being built shows as three large number balls; below, three rows of ten balls 0–9 (1st, 2nd and
+  3rd digit; D219: three separate picks whose order does not matter on an `any_order` draw) pick each digit; **Random**
+  fills all three; **Add ticket** adds it to a ticket slip listing the tickets of this
+  purchase (each removable, leading zeros kept, numbers already held or already on the slip refused; on an
+  `any_order` draw the same digits in another order count as the same ticket, "Same as 1 5 8", and an added ticket shows sorted,
+  OQ-303); under the balls a short odds line reads "Three different digits: 6 in 1,000 for the jackpot. A pair: 3 in
+  1,000. Three of a kind: 1 in 1,000." (OQ-304); the slip shows
+  the total in cookies and the member's balance; **Buy** is disabled with a reason when short, over the per-member limit of the draw (500 `exact`, 80 `any_order`, OQ-302)
   or during sales close. Jackpot, draw no. and countdown stay visible at the top. The panel shows no Buy area; while the
   member is away from the kiosk it shows "Walk up to the kiosk to buy".
 - [ ] **My Portal → Cookies** (Ming: "chỉ xem"): while SiLoteri is on, or the member holds tickets in a draw that is
   still pending after it was switched off, a read-only SiLoteri card with the jackpot,
-  next draw time and countdown, my tickets this draw, and my last results; a link "Go to the kiosk" opens the check-in
+  next draw time and countdown, my tickets this draw, and my last results (jackpot share and 2-digit prize per draw,
+  D219); a link "Go to the kiosk" opens the check-in
   view of the kiosk's room when one is placed. No Buy control there.
 - [ ] Copy says "Just for fun. Cookies have no cash value." on the My Portal card (not on the kiosk panel, D213). Keyboard-operable,
   screen-reader labelled (the countdown is not announced every second; the result is announced once), works at 390 px.
 
-**GAM-06 Results: notifications and celebration** (D210)
+**GAM-06 Results: notifications and celebration** (D210, D219)
 - [ ] NTF-01 *SiLoteri result*: one per ticket holder per draw, win or no win (OQ-271, answered D210).
-- [ ] A winner's `lottery_prize` row is celebrated by PTS-14 (OQ-266) on their next check.
+- [ ] A winner's `lottery_prize` row is celebrated by PTS-14 (OQ-266) on their next check, including a row that holds
+  only 2-digit prizes (D219, one celebration per member per draw: "SiLoteri draw #12: 2 digits × 3 tickets +300").
+- [ ] The result notification (NTF-01) covers both prizes in one message per holder per draw (D219): jackpot share,
+  2-digit tickets and amount, or "No win this time" when neither.
 - [ ] Winner names appear only on the kiosk bubble, the panel results and the winner's own notification, and only
-  while "show winner names" is on; there is never a list of losers or of players.
+  while "show winner names" is on; there is never a list of losers or of players. 2-digit winners are never named
+  anywhere, only counted (OQ-300).
 
 **GAM-07 Fairness and privacy** (every phase; PTS-10)
 - [ ] The drawn number comes only from the server's cryptographic random generator at draw opening; no Admin control
-  picks, re-rolls or triggers a draw early. Settings changes never touch an open draw's price or time (GAM-01).
+  picks, re-rolls or triggers a draw early. Settings changes never touch an open draw's price, 2-digit prize, match
+  rule or time (GAM-01, D219).
+- [ ] The match rule shown to players is the one settlement uses (D219): an `exact` draw is labelled so wherever its
+  tickets or result appear, and a rule change never re-settles or re-pays a settled draw.
 - [ ] The drawn number and salt are never in logs, audit, API answers or signals before draw time.
 - [ ] Draws and tickets are not audited one by one (the draw rows and the ledger are the record); settings changes
   are (OQ-279).
 - [ ] Unit tests cover that the API never returns an unrevealed number, and the R6 rule on every endpoint.
 
-*Out of scope (GAM P1):* other games, bigger number ranges or several prize tiers, buying away from the kiosk or from
+*Out of scope (GAM P1):* other games, bigger number ranges, prize tiers beyond the jackpot and the fixed 2-digit
+prize (D219; no 1-digit prize, no position-exact bonus), buying away from the kiosk or from
 My Portal, ticket gifting or trading, Admin manual draws, a public player list, sounds, phase 2 items (§10), and
 anything involving money or real lottery data.
 
@@ -4675,7 +4759,8 @@ confirmed by Ming)**
   PTS-01). *Blocks: the schema and engine tickets.*
 - **OQ-259 Split per ticket or per member.** Default: per winning ticket. Under OQ-257 a member holds a number at most
   once, so each winner has exactly one winning ticket and per ticket equals per member. Alternative: per member
-  (only differs if OQ-257 changes). *Blocks: the engine ticket.*
+  (only differs if OQ-257 changes). *Blocks: the engine ticket.* (D219: still true, a member holds a digit set once
+  per draw, so at most one jackpot ticket.)
 - **OQ-260 Uneven split.** Default: each winner gets floor(jackpot ÷ winners); the remainder carries into the next
   jackpot (on top of the seed). Alternative: round the remainder away (lost) or give it to the first buyer.
   *Blocks: the engine ticket.*
@@ -4817,12 +4902,66 @@ Ming on 2026-12-17 ("Accept all defaults"). All lobby questions are closed.
   own-grants reads keep the actor. Alternative: keep the field in the API and change only the labels. *Blocks: the
   sender label ticket.*
 
-New questions get the next free number (OQ-296).
+**SiLoteri rule change (GAM, D219; opened 2026-12-17 with PM and architect defaults).** Ming decided the rule itself
+(any order, fixed Admin-set 2-digit prize paid by the system, multiset matching, one ticket per digit set, from the
+next draws); these are the details left open.
+
+- **OQ-296 2-digit prize range.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: a whole number 0–10,000 (0 = no 2-digit prize; tickets with 2 matches are
+  then `lost` and the rule line drops the 2-digit part); out of range 422 `invalid_settings`. The bound keeps every
+  prize row inside the 32-bit ledger `integer` (GAM-02). Trade-off: about 12.4% of tickets win it, so above about
+  8 × the ticket price the game pays back more than it takes even before the jackpot (at the defaults 10 / 100 about
+  12.4 per 10-cookie ticket, which Ming accepted). Alternative: cap the prize at 8 × the ticket price, or warn above
+  it without a cap. *Blocks: the settings ticket.*
+- **OQ-297 Ledger shape for the 2-digit prize.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default (architect): **one combined `lottery_prize` row per member
+  per draw**, amount = jackpot share + the draw's 2-digit prize × that member's 2-digit tickets, ref = draw id as
+  today. No ledger migration, no new source to add to the earned and ranking exclusions, unique (org, member, source,
+  ref) holds, one history line and one celebration per draw; the split is rebuilt for labels from the ticket rows
+  (`won` / `won_2`) and the draw's 2-digit prize. A suffixed ref (e.g. `<draw id>:2`) is ruled out: the history reads
+  ref as a uuid. Alternative: a new source `lottery_prize_2` (one row per member per draw, ref = draw id): a separate
+  history line and a self-describing row, but an expand migration on the ledger source and one more source every
+  earned-total exclusion must list. Rejected shapes: one row per ticket (dozens of rows per draw for a big buyer);
+  `lottery_prize` per 2-digit ticket with ref = draw id (collides). *Blocks: the engine ticket.*
+- **OQ-298 The draw open at deploy.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: the match rule is fixed when a draw opens (like the price, OQ-268);
+  existing rows get `exact`. Every draw opened before the deploy stays `exact`, including the one selling at deploy
+  even if it has no tickets yet; tickets bought into it after the deploy follow the old rule, and the panel, Buy
+  sheet and My Portal label it "This draw: exact order". The first draw opened after the deploy is `any_order`. With a
+  4-hour interval the old rule lasts at most one more draw. Alternative: at deploy, switch a selling draw with no
+  tickets to `any_order` (the migration then edits a live draw row). *Blocks: the schema and engine tickets.*
+- **OQ-299 Payout hint on the Gaming page.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: under the 2-digit prize field the page shows "On average about
+  N cookies per ticket go back to players as 2-digit prizes (price P). The jackpot is extra." (N = 0.12447 × prize,
+  one decimal), so the Admin sees the minting Ming was told about. Alternative: no hint. *Blocks: the settings
+  ticket.*
+- **OQ-300 2-digit winners in public results.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: never named and no map effect, even with "show winner
+  names" on; the kiosk bubble and the panel results show only a count ("8 tickets matched 2 digits"). At about 12%
+  of tickets a named list would be close to a player list (GAM-07). Alternative: name them like jackpot winners when
+  names are shown. *Blocks: the panel and results tickets.*
+- **OQ-301 Random pick.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: **Random** draws each of the three digits on its own (uniform 0–9, as the draw
+  does) and retries when the digit set is already held or on the slip, so pairs and triples come up as often as in
+  the draw. Alternative: uniform over the 220 digit sets (more triples, which win least often). *Blocks: the Buy
+  sheet ticket.*
+- **OQ-302 Per-member limit on `any_order` draws.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Under any order there are only 220 digit sets
+  (C(12,3)); with the 500 limit (OQ-257) one member could buy all 220 for 2,200 cookies, win the jackpot every draw
+  for sure and also collect 9 to 27 2-digit prizes. Default: at most **80** tickets per member per `any_order` draw
+  (about 48% of the sets, close to today's 500 of 1,000), a fixed constant like the 500; 500 stays for `exact` draws.
+  Ming's OQ-257 answer ("Tối đa 500 vé trên mỗi người") was given for 1,000 numbers; he confirmed 80 on 2026-12-17.
+  Alternative: keep 500 (a sure jackpot can be bought), or an Admin setting. *Blocks: the buy ticket.*
+- **OQ-303 Stored and shown order.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Default: on `any_order` draws a ticket is stored canonically sorted
+  ascending and shown that way (581 bought shows as 1 5 8 everywhere), which matches "the same ticket" (D219 decision
+  17) and makes the unique index trivial. Alternative: keep and show the digits as entered, with the sorted digit set
+  only for uniqueness. *Blocks: the schema and Buy sheet tickets.*
+- **OQ-304 Odds copy.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Odds differ by digit set: three different digits win the jackpot 6 in 1,000
+  (2 digits 14.4%), a pair 3 in 1,000 (7.6%), three of a kind 1 in 1,000 (2.7%). Default: the Buy sheet shows one
+  line with the three jackpot odds (GAM-05); the Cookie rules page links nothing more. Alternative: no odds in the UI,
+  or the 2-digit odds too. *Blocks: the Buy sheet ticket.*
+
+New questions get the next free number (OQ-305).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
+| 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |
 | 2026-12-17 | Ming's idea (bulk cookie gift, "Hệ thống đã tặng"; D217): new PTS-15 Bulk grant (Admin only, incl. D86): on the Members page tick members (≤ 1,000) or Select all active members of the org; one amount within the Admin per-grant cap and one reason; the granting Admin, inactive and unknown members are skipped with a reason, the rest are granted (DEV-14 pattern); per recipient one `grant` ledger row, audit row and NTF-01 in one transaction, idempotent by request id. Every manual grant (single and bulk, Admin and Manager) now reads to its recipient as "The system gave you N cookies" with the reason and "From the system" in the history; audit, Admin and Manager views keep the real actor; Manager cap and weekly budget unchanged (D209). PTS intro and phases, PTS-03, PTS-05, PTS-14, NTF-01 points bullet, MEM-01 and §10 (seasonal gifts moved out) amended. OQ-291 to OQ-295 opened with PM defaults. |
 | 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
 | 2026-12-17 | Ming's idea (brainstorm): **lobby (sảnh)**, a room where any org member checks in without a seat (D216, Ming: "Ổn, chạy /idea với các phương án gợi ý"). New PRE-16: Admin-set `lobby` flag on Room (many per org, may be a music lounge, no seats in phase 1); check-in for every tier with an active member record, no seat taken, spawn at the nearest door else a free tile, then PRE-09 free movement; *Move room* between a lobby and a seat room (or lobby to lobby) keeps the check-in and pays nothing again; first check-in of the day in a lobby earns points (PTS-04); provider check-in of a seatless member goes to the default lobby; disable, delete or unmark ends lobby check-ins by `system`. Presence gains `room` (expand migration, `seat` optional). §4 Room, Presence and Room position rows, ROO-01, ROO-03, LAY-02, DSH-01, PRE intro and "What it is not", PRE-01 to PRE-06 and PRE phasing amended. OQ-280 to OQ-289 opened (OQ-282 to OQ-285 accepted by Ming). |

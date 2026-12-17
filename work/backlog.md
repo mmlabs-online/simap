@@ -451,6 +451,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
 | SIM-232 | Bulk cookie grant API for Admins (PTS-15) | MERGED | P2 | M | api, db, security | SIM-231 | none | 1 | 2026-12-17 |
 | SIM-233 | Members page selection and bulk grant dialog (PTS-15) | MERGED | P2 | M | ui, ux | SIM-232 | none | 1 | 2026-12-17 |
+| SIM-234 | SiLoteri any-order schema: draw match rule, 2-digit prize, ticket digit set (GAM-01–03) | BACKLOG | P2 | M | db, architecture, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-235 | SiLoteri buy rules for digit sets: one ticket per set, 80 per member (GAM-03) | BACKLOG | P2 | S | api, db, security | SIM-234 | none | 0 | 2026-12-17 |
+| SIM-236 | SiLoteri any-order settlement and 2-digit prize; new draws open as any-order (GAM-02, GAM-06) | BACKLOG | P2 | M | api, architecture, security | SIM-234, SIM-235 | none | 0 | 2026-12-17 |
+| SIM-237 | Gaming settings: SiLoteri 2-digit prize with payout hint (GAM-01) | BACKLOG | P2 | S | api, ui | SIM-234 | none | 0 | 2026-12-17 |
+| SIM-238 | SiLoteri UI for any-order matching and the 2-digit prize (GAM-04–06) | BACKLOG | P2 | M | ui, ux | SIM-236, SIM-237 | none | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -469,3 +474,5 @@ GAME-036…GAME-043 are pets (spec VIS-08, D208): GAME-036 (tolerance) must be l
 SIM-214…SIM-221 are SiLoteri, the lottery game paid in cookies (spec §6 GAM, D210).
 
 SIM-226…SIM-230 are the lobby (spec PRE-16, D216): expand migration, room_id reads, API, map and entry-point UI, then the contract migration one release after SIM-228.
+
+SIM-234…SIM-238 are the SiLoteri rule change (spec GAM, D219): any-order matching and a 2-digit prize; merge SIM-238 soon after SIM-236, which opens new draws as any-order.
