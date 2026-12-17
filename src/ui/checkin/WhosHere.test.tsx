@@ -11,6 +11,7 @@ const row = (p: Partial<WhosHereRow> = {}): WhosHereRow => ({
   name: "Nguyễn Thị Ánh",
   unnamed: false,
   seatCode: "A1",
+  lobby: false,
   checkedInAt: "2026-03-06T01:30:00Z",
   time: "08:30",
   source: "self",
@@ -164,5 +165,14 @@ describe("WhosHere layout (BUG-025)", () => {
     const html = render({ rows });
     expect(html).toContain(`<span class="sr-only">${presenceCopy.present}</span>`);
     expect(html).toMatch(/<span aria-hidden="true" class="[^"]*rounded-full[^"]*bg-success/);
+  });
+});
+
+describe("WhosHere lobby row (PRE-16)", () => {
+  it("a lobby row shows Lobby, not a seat code, and its label names the lobby", () => {
+    const html = render({ rows: [row({ seatCode: null, lobby: true, focusable: false })] });
+    expect(html).toContain(`<span class="whitespace-nowrap">${presenceCopy.lobby}</span>`);
+    expect(html).toContain(presenceCopy.focusLobbyLabel("Nguyễn Thị Ánh"));
+    expect(html).not.toContain("at seat");
   });
 });
