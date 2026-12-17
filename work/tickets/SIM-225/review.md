@@ -81,3 +81,48 @@ None (no review-trigger path changed).
 - Remove `shop.balance` from `src/ui/copy/portal.ts` together with its assertion in `src/ui/copy/cookie-copy.test.ts` (impl-log).
 - Admin Characters copy still says "colour" / "organisation" (en-US sweep beyond the Profile tab).
 - Default colour option names such as "Pants 1" come from seed/Admin data (ticket Out of scope).
+
+## Attempt 2 — 2026-12-17
+Verdict: REWORK
+
+Scope: commits 3d0e68f0 and c9bc3ed9 (rework for Ming's UI review, ticket.md Notes l.119), plus Ming's "Keep as shown" on the sticky preview height (l.120). 325bc3e2 only moves the ticket State to REVIEW.
+
+### Checks (run by reviewer)
+Branch `claude/vibrant-babbage-isu35h`, diff base `origin/main`.
+- `pnpm format:check` — "All matched files use the correct format.", exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 2485 files, no violations"
+- `pnpm test` — "Tests 10252 passed | 7 skipped (10259)", exit 0
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI only; no server, SQL or migration change in attempt 2.
+All match the impl-log attempt 2 summary (10252 passed, build exit 0).
+
+### Acceptance criteria (Ming's UI review fix)
+- [x] Compact sticky preview: only the 4x (2x on phone) figure, stage label and Pose/Facing controls are sticky; the 1x figure and maps caption sit below, not sticky — evidence: `LookStage.tsx:49-82`; `LookStage.test.tsx` › "the 1x preview and the maps caption sit outside the sticky block". Height as shown in the attempt 2 screenshots, accepted by Ming ("Keep as shown").
+- [x] Pose segments do not overflow; controls wrap — evidence: `PoseControls.tsx:8` (`shrink-0 whitespace-nowrap`, no `flex-1`, `min-h-control min-w-control` kept), `PoseControls.tsx:33` (`flex-wrap gap-2`); orchestrator browser check at 1280x900 and 390x844. Legend stays a real (sr-only) `<legend>`, so the radiogroup name is unchanged; `PoseControls.test.tsx` still green.
+- [x] Colour groups (Skin, Hair color, Shirt, Pants) in 2 columns first; card groups (Hair style, Top, Headwear, Face, Pet) each full width — evidence: `PixelLookPicker.tsx:277-288`; `PixelLookPicker.test.tsx` › legend order and "options: colour groups share a 2-column grid first; card groups are full-width equal-card grids".
+- [x] Card groups use an even grid (`repeat(auto-fill, minmax(8rem, 1fr))`) — evidence: `globals.css` `@utility grid-cards`; `PixelLookPicker.tsx:193-198`, Owned sub-group `col-span-full grid grid-cards` (l.168-178); `LookOptionCard.tsx:111` `w-32` -> `w-full`; test asserts `grid grid-cards gap-1` and no `grid-cols-3`.
+- [x] Group headings not hidden under the sticky stage — evidence: each fieldset has `scroll-mt-look-stage` (15rem, `globals.css`); orchestrator browser check. (Applies to scroll-into-view/focus, not free scrolling; acceptable.)
+- [x] Phone save bar status on one line — evidence: `FormFooterBar.tsx:46-57`; `FormFooterBar.test.tsx` › "status stays on one line on a phone". But see Issue 1: the same truncation applies to error text.
+- [x] Attempt 1 evidence still holds: full suite green; the only attempt-1 tests changed are the legend-order and option-grid tests, rewritten to the layout Ming asked for. Save bar, disabled style, initials, accessible names, nav, columns, pet lock, push notice, header and sidebar code untouched by attempt 2.
+
+Scope: all 9 source files are attempt-1 files of this ticket; the two new `globals.css` utilities are justified in impl-log (check-tokens forbids arbitrary rem classes) and are additive (no other route uses them). No High path. No API or data-model change.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — error message cut off on phone
+- **Where**: `src/ui/FormFooterBar.tsx:53` (`<span className="truncate">{status.text}</span>`)
+- **Expected**: Ming asked for the *status* line to stay on one line on a phone (the "All changes saved / Saved to your account" case). An error status must stay fully readable, because the footer is the only place several errors appear: `ProfileTab.tsx:217-226` joins `photoError`, `nameNotice` and the look save error into `footerStatus` (`profile-draft.ts:15`), and `photoError` / `nameNotice` are not shown anywhere else.
+- **Actual**: `truncate` applies to every tone, so on a 390px phone a photo error such as "This image is too big to process. Try a photo under N MB." or two joined errors is cut to one line with an ellipsis. Screen readers still get the full `role="alert"` text, but sighted phone users cannot read why Save failed or what to do.
+- **Fix instruction**: apply `truncate` only when `status.tone !== "error"`; for errors let the text wrap (keep `min-w-0`, add e.g. `break-words`). Keep the detail `hidden sm:inline`. Add a `FormFooterBar.test.tsx` case: an `error` status renders its text without `truncate`, a `saved` status keeps `truncate`.
+
+### Rules (CLAUDE.md)
+No violations found. R1: only `src/ui/**` and `globals.css` changed, `check:layers` clean. R4: inside Ming's UI review scope. R5: checks green; new layout logic has tests. D36: no new copy strings.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `scroll-mt-look-stage` is a fixed 15rem estimate of the stage height; on phone the stacked controls make the stage taller than on desktop. Fine for now (orchestrator saw headings visible at 390x844); revisit if the stage changes.
+- `PoseControls.tsx:28` class order puts `@2xl:w-14` before `font-semibold`; cosmetic.
+
+### Follow-ups (out of scope)
+- None new. Attempt 1 follow-ups (AvatarMenu onBlur, Admin copy en-US sweep, seed colour names) stand.

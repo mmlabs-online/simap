@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | L |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 2 |
+| Attempts | 3 |
 | Created | 2026-12-17 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/503 |
