@@ -67,10 +67,8 @@ describe("pet keys", () => {
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS (until GAME-045)", () => {
-    // GAME-045 adds the last three to the lib PET_IDS and the seed, and restores the equality.
-    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
-    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["butterfly", "snake", "snowman"]);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS equals script PET_IDS", () => {
+    expect(PET_IDS).toEqual([...LIB_PET_IDS]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",

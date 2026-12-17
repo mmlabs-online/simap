@@ -8,6 +8,7 @@ import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { emoteSeats } from "@/lib/realtime/emotes";
 import { openTagSeats } from "@/lib/presence/open-tags";
+import { isSeated } from "@/lib/presence/types";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
 import { ownRemoteFor } from "@/lib/realtime/own-entry";
@@ -313,8 +314,15 @@ function CheckinPageInner() {
     // Own check-in, check-out or move: show it now, not at the next poll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mySeatId]);
-  const members =
-    roomPresence.data && roomPresence.data.roomId === roomId ? roomPresence.data.members : null;
+  const roomPresenceData = roomPresence.data;
+  // Seatless (lobby) members are not drawn until SIM-229.1.
+  const members = useMemo(
+    () =>
+      roomPresenceData && roomPresenceData.roomId === roomId
+        ? roomPresenceData.members.filter(isSeated)
+        : null,
+    [roomPresenceData, roomId],
+  );
   // Keyed by value so a poll with the same answer does not redraw the map.
   const memberKey = members?.map((m) => `${m.seatId}|${m.memberId}`).join(",") ?? null;
   // A changed room answer (check-in, check-out, move) re-reads the positions that are joined to it.
@@ -586,7 +594,7 @@ function CheckinPageInner() {
               }
             : undefined,
           move:
-            steer && my
+            steer && my && my.seatId !== null
               ? {
                   ownSeatId: my.seatId,
                   takenSitSpots,

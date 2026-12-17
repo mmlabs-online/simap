@@ -322,7 +322,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-042 | Hearts when someone clicks a pet | MERGED | P3 | S | ui, ux | GAME-041 | none | 2 | 2026-12-16 |
 | GAME-043 | Admin-uploaded pets | MERGED | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
 | GAME-044 | Draw the Butterfly, Snake and Snowman pets | MERGED | P2 | M | ui | — | none | 0 | 2026-12-17 |
-| GAME-045 | Seed the Butterfly, Snake and Snowman pets for every org | IN_PROGRESS | P2 | M | db, security | GAME-044 | plan-approval | 0 | 2026-12-17 |
+| GAME-045 | Seed the Butterfly, Snake and Snowman pets for every org | MERGED | P2 | M | db, security | GAME-044 | plan-approval | 0 | 2026-12-17 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
@@ -442,8 +442,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
 | SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
 | SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | MERGED | P1 | S | db, security | — | plan-approval | 1 | 2026-12-17 |
-| SIM-227 | Presence reads the room from presence.room_id (PRE-16) | IN_PROGRESS | P1 | M | db, architecture | SIM-226 | plan-approval | 0 | 2026-12-17 |
-| SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | BACKLOG | P1 | M | api, db, security | SIM-227 | plan-approval | 0 | 2026-12-17 |
+| SIM-227 | Presence reads the room from presence.room_id (PRE-16) | MERGED | P1 | M | db, architecture | SIM-226 | plan-approval | 1 | 2026-12-17 |
+| SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | PLANNING | P1 | M | api, db, security | SIM-227 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.1 | Lobby on the map: characters keyed by member, door spawn (PRE-16) | BACKLOG | P1 | M | ui, architecture | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | BACKLOG | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | BACKLOG | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |

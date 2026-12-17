@@ -1,11 +1,11 @@
 import type { SeatBubble } from "@/lib/chat/bubbles";
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 import { STATUS_DOT } from "@/lib/sprites/overlay";
 import { ROLL_MS, type KioskMoment } from "./kiosk-view";
 
 export type WinnerSeat = { cookies: number };
 
-type MemberAt = Pick<RoomPresenceMember, "displayName" | "seatId">;
+type MemberAt = Pick<SeatedMember, "displayName" | "seatId">;
 
 /**
  * The winners present in the room (GAM-04, default of batch 2026-12-16-4): exact display-name match (NFC, no trimming

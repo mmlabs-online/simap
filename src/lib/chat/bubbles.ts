@@ -1,4 +1,4 @@
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 import type { ChatMessageDto } from "./types";
 
 export const BUBBLE_MS = 5000;
@@ -57,7 +57,7 @@ export function nextExpiry(bubbles: Bubbles): number | null {
 /** Seat id to bubble, for members present on the map at a seat of this room, with a live bubble. */
 export function bubbleSeats(
   bubbles: Bubbles,
-  members: readonly Pick<RoomPresenceMember, "memberId" | "seatId">[],
+  members: readonly Pick<SeatedMember, "memberId" | "seatId">[],
   seatIds: ReadonlySet<string>,
   now: number,
 ): Record<string, SeatBubble> {

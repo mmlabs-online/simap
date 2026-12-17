@@ -61,7 +61,9 @@ describe("isActive", () => {
     workDate: "2026-11-26",
     today: "2026-11-26",
     checkedOut: false,
-    seatOccupantId: "m1",
+    seatId: "s1" as string | null,
+    roomLobby: false,
+    seatOccupantId: "m1" as string | null,
     memberId: "m1",
   };
   it("today, open and held is active", () => {
@@ -72,6 +74,18 @@ describe("isActive", () => {
     expect(isActive({ ...ok, checkedOut: true })).toBe(false);
     expect(isActive({ ...ok, seatOccupantId: "m2" })).toBe(false);
     expect(isActive({ ...ok, seatOccupantId: null })).toBe(false);
+  });
+  const lobby = { ...ok, seatId: null, roomLobby: true, seatOccupantId: null };
+  it("isActive: seatless row in a lobby is active today and open; ended when checked out or an earlier work date", () => {
+    expect(isActive(lobby)).toBe(true);
+    expect(isActive({ ...lobby, checkedOut: true })).toBe(false);
+    expect(isActive({ ...lobby, workDate: "2026-11-25" })).toBe(false);
+  });
+  it("isActive: seatless row outside a lobby is never active", () => {
+    expect(isActive({ ...lobby, roomLobby: false })).toBe(false);
+  });
+  it("isActive: a seated row in a lobby room still needs its seat held", () => {
+    expect(isActive({ ...ok, roomLobby: true, seatOccupantId: "m2" })).toBe(false);
   });
 });
 

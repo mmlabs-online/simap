@@ -1,4 +1,4 @@
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 import type { RoomPositionDto } from "@/lib/realtime/positions";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { RemoteTarget } from "@/lib/sprites/remote";
@@ -9,7 +9,7 @@ import type { RemoteTarget } from "@/lib/sprites/remote";
  */
 export function ownPosition(
   positions: readonly RoomPositionDto[],
-  members: readonly RoomPresenceMember[],
+  members: readonly SeatedMember[],
   ownSeatId: string,
 ): RemoteTarget | null | undefined {
   const me = members.find((m) => m.seatId === ownSeatId);
@@ -50,7 +50,7 @@ export function ownForeign(i: {
 export function ownRemoteFor(i: {
   steer: boolean;
   seatId: string | null;
-  members: readonly RoomPresenceMember[] | null;
+  members: readonly SeatedMember[] | null;
   positions: readonly RoomPositionDto[];
   mapReady: boolean;
   ack: PositionWrite | null;

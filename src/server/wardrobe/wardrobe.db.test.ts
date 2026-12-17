@@ -142,14 +142,14 @@ describe("wardrobe items (db)", () => {
     });
   });
 
-  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 4 pets, 23 colours", async () => {
+  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 7 pets, 23 colours", async () => {
     const o = newOrg();
     const [a, b] = await Promise.all([
       listWardrobeItems(pool, o.scope),
       listWardrobeItems(pool, o.scope),
     ]);
-    expect(Object.values(a.items).flat()).toHaveLength(11);
-    expect(Object.values(b.items).flat()).toHaveLength(11);
+    expect(Object.values(a.items).flat()).toHaveLength(14);
+    expect(Object.values(b.items).flat()).toHaveLength(14);
     expect(await items(o.orgId)).toHaveLength(7);
     expect(await nColours(o.orgId)).toBe(23);
   });
@@ -163,7 +163,7 @@ describe("wardrobe items (db)", () => {
       .map((i) => i.id);
     const aIds = (await allItems(a.orgId)).map((r) => r.id);
     const bIds = (await allItems(b.orgId)).map((r) => r.id);
-    expect(bIds).toHaveLength(11);
+    expect(bIds).toHaveLength(14);
     expect([...ids].sort()).toEqual([...aIds].sort());
     expect(ids.some((i) => bIds.includes(i))).toBe(false);
   });

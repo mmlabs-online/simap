@@ -47,7 +47,7 @@ describe("isNearKiosk with a 2 x 1 kiosk (D214)", () => {
 });
 
 describe("memberTile", () => {
-  const active = { id: "p1", seatId: "s1", checkedInAt: "t1" };
+  const active = { id: "p1", roomId: "r1", seatId: "s1", checkedInAt: "t1" };
   const entry = { x: 3, y: 4, layoutVersion: 2, presence: { ...active } };
   const seatSpot = { x: 9, y: 9 };
   it("a matching live entry gives its tile", () => {
@@ -57,6 +57,7 @@ describe("memberTile", () => {
     for (const presence of [
       { ...active, id: "p2" },
       { ...active, seatId: "s2" },
+      { ...active, roomId: "r2" },
       { ...active, checkedInAt: "t2" },
     ]) {
       expect(

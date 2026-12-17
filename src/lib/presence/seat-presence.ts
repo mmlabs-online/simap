@@ -1,5 +1,5 @@
 import type { SeatView } from "@/lib/sprites/layout";
-import type { RoomPresenceMember } from "./types";
+import type { SeatedMember } from "./types";
 
 /** An occupied seat in the presence view: its occupant is checked in to the room (present) or not (away). */
 export type SeatPresence = "present" | "away";
@@ -10,7 +10,7 @@ export type SeatPresence = "present" | "away";
  */
 export function seatPresenceMap(
   seatViews: Readonly<Record<string, SeatView>>,
-  members: readonly RoomPresenceMember[],
+  members: readonly SeatedMember[],
 ): Record<string, SeatPresence> {
   const here = new Set(members.map((m) => `${m.seatId}|${m.memberId}`));
   const out: Record<string, SeatPresence> = {};

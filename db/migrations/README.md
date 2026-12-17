@@ -457,6 +457,15 @@ The app never migrates.
   unsafe); one window: its *Reset* on an unplaced kiosk row writes `w = 1` again (placed: refused `item_in_use`), the
   Admin resets again on the new image. Rollback note: forward-only; a later migration sets the row back to `1, 1` and
   restores the SIM-214 seed body; the one-tile move is not undone (harmless at 1 x 1).
+- More bundled pets (GAME-045, VIS-08, D218, OQ-256, `20261217140000_wardrobe_pets_more.sql`): no table, column or
+  constraint changes. `wardrobe_pets_seed` is replaced (`create or replace`, the GAME-037 body plus `butterfly`,
+  `snake`, `snowman` at sort 4..6, price 500, visible, not recolourable). Orgs already marked by GAME-037
+  (`pets_seeded_at` set) get the three rows from a per-key `insert ... select ... on conflict do nothing` over
+  `character_option_catalogs`; the unique index `wardrobe_items_org_builtin_key` makes it idempotent and it never
+  updates a row, so Admin renames, hides, prices and reorders stay. No second marker column (it would need another
+  clause in `seedIfMissing` for every future pet). Unmarked orgs are seeded by the GAME-037 org union. Previous image
+  (R2): calls the same function and lists pet rows by slot; without the art it draws nothing for these pets. Rollback
+  note: forward-only; a later migration may hide the three pets or restore the GAME-037 body; rows are never deleted.
 - Lobby expand (SIM-226, PRE-16, D216, OQ-290, `20261217120000_lobby_expand.sql`): `rooms.lobby boolean not null
   default false`; `presence.room_id` (nullable, backfilled from each row's seat's room) with FK `presence_room_fkey`
   `(org_id, room_id)` on delete cascade; unique `seats_org_id_room_key (org_id, id, room_id)` and the composite FK

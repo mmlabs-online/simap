@@ -1,5 +1,6 @@
 import "server-only";
 import type { Tier } from "@/lib/auth/tier";
+import { samePresence, type PresenceStamp } from "@/lib/presence/stamp";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { OwnPositionResponse, RoomPositionsResponse } from "@/lib/realtime/positions";
 import { decideSit } from "@/lib/realtime/sit-spots";
@@ -25,11 +26,6 @@ export type SetPositionResult = { ok: true; value: OwnPositionResponse } | Posit
 export type ListPositionsResult =
   | { ok: true; value: RoomPositionsResponse }
   | { ok: false; status: 404; code: "not_found" };
-
-type Active = { id: string; seatId: string; checkedInAt: string };
-
-const sameActive = (a: Active, b: Active) =>
-  a.id === b.id && a.seatId === b.seatId && a.checkedInAt === b.checkedInAt;
 
 type RoomStamp = { version: number; key: string };
 
@@ -91,7 +87,7 @@ async function activeInRoom(db: Db, scope: OrgScope, roomId: string, today: stri
   const { rows } = await orgQuery<{
     member_id: string;
     id: string;
-    seat_id: string;
+    seat_id: string | null;
     checked_in_at: string;
   }>(
     db,
@@ -99,11 +95,14 @@ async function activeInRoom(db: Db, scope: OrgScope, roomId: string, today: stri
     `select p.member_id, p.id, p.seat_id, ${CHECKED_IN_AT} as checked_in_at
      from ${PRESENCE_FROM}
        join members m on m.org_id = p.org_id and m.id = p.member_id
-     where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'`,
+     where p.org_id = $1 and p.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'`,
     [roomId, today],
   );
-  return new Map<string, Active>(
-    rows.map((r) => [r.member_id, { id: r.id, seatId: r.seat_id, checkedInAt: r.checked_in_at }]),
+  return new Map<string, PresenceStamp>(
+    rows.map((r) => [
+      r.member_id,
+      { id: r.id, roomId, seatId: r.seat_id, checkedInAt: r.checked_in_at },
+    ]),
   );
 }
 
@@ -138,13 +137,13 @@ export async function setOwnPosition(
   if (!memberId) return { ok: false, status: 409, code: "not_checked_in" };
   const { rows: act } = await orgQuery<{
     id: string;
-    seat_id: string;
+    seat_id: string | null;
     room_id: string;
     checked_in_at: string;
   }>(
     db,
     scope,
-    `select p.id, p.seat_id, s.room_id, ${CHECKED_IN_AT} as checked_in_at
+    `select p.id, p.seat_id, p.room_id, ${CHECKED_IN_AT} as checked_in_at
      from ${PRESENCE_FROM}
      where p.org_id = $1 and p.member_id = $2 and ${activeWhere("$3")}
      order by p.checked_in_at desc limit 1`,
@@ -157,7 +156,7 @@ export async function setOwnPosition(
   // Another member on the destination tile, seen before the awaits: read who is still checked in so that a holder who
   // left is not mistaken for a sitter. No holder (the usual case) costs no query. A holder written after this point is
   // newer than `readAt` and counts as active.
-  let fresh: Map<string, Active> | null = null;
+  let fresh: Map<string, PresenceStamp> | null = null;
   let readAt = 0;
   if (
     input.kind === "move" &&
@@ -202,7 +201,7 @@ export async function setOwnPosition(
       (e) => {
         if (fresh === null || e.updatedAt >= readAt) return false;
         const a = fresh.get(e.memberId);
-        return !a || !sameActive(a, e.presence);
+        return !a || !samePresence(a, e.presence);
       },
     );
     if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
@@ -216,7 +215,7 @@ export async function setOwnPosition(
     workDate: workDateUtc7(now),
     layoutVersion: g.version,
     gridKey: g.key,
-    presence: { id: a.id, seatId: a.seat_id, checkedInAt: a.checked_in_at },
+    presence: { id: a.id, roomId: a.room_id, seatId: a.seat_id, checkedInAt: a.checked_in_at },
     updatedAt: now.getTime(),
   });
   signalRoomLocal(scope.orgId, roomId, "positions");
@@ -255,7 +254,7 @@ export async function listRoomPositions(
   let live: PositionEntry[] = [];
   for (const e of entries) {
     const a = active.get(e.memberId);
-    if (a && sameActive(a, e.presence)) live.push(e);
+    if (a && samePresence(a, e.presence)) live.push(e);
     else deps.store.clear(scope.orgId, roomId, e.memberId);
   }
 

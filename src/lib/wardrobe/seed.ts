@@ -32,12 +32,15 @@ export const PET_NAMES: Record<(typeof PET_IDS)[number], string> = {
   cat_black: "Black cat",
   shiba: "Shiba",
   corgi: "Corgi",
+  butterfly: "Butterfly",
+  snake: "Snake",
+  snowman: "Snowman",
 };
 
 /** D208: starter pets cost 500 cookies by default. */
 export const PET_SEED_PRICE = 500;
 
-/** The starter pets `wardrobe_pets_seed` inserts per org (migration 20261216120000); a test keeps them equal. */
+/** The starter pets `wardrobe_pets_seed` inserts per org (migrations 20261216120000 and 20261217140000); a test keeps them equal. */
 export const SEED_PET_ITEMS: readonly (SeedWardrobeItem & { price: number })[] = PET_IDS.map(
   (id, sort) => ({
     builtinKey: id,

@@ -290,6 +290,15 @@ describe("listRoomPositions", () => {
     expect(deps.store.size()).toBe(0);
   });
 
+  it("an entry stamped with another room is dropped by the list", async () => {
+    await set("sub-a", { kind: "move", ...freeTile });
+    const e = deps.store.get(scope.orgId, ROOM, A)!;
+    deps.store.set(scope.orgId, ROOM, { ...e, presence: { ...e.presence, roomId: "room-0" } });
+    const r = await list();
+    expect(r.ok && r.value.positions).toEqual([]);
+    expect(deps.store.size()).toBe(0);
+  });
+
   it("a newer layout version keeps a still-valid entry and drops an invalid one", async () => {
     await set("sub-a", { kind: "move", ...freeTile });
     await set("sub-b", { kind: "move", ...sitTile });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeatView } from "@/lib/sprites/layout";
 import { seatPresenceMap } from "./seat-presence";
-import type { RoomPresenceMember } from "./types";
+import type { SeatedMember } from "./types";
 
 const view = (p: Partial<SeatView> = {}): SeatView => ({
   state: "occupied",
@@ -10,7 +10,7 @@ const view = (p: Partial<SeatView> = {}): SeatView => ({
   look: null,
   ...p,
 });
-const member = (memberId: string, seatId: string): RoomPresenceMember => ({
+const member = (memberId: string, seatId: string): SeatedMember => ({
   memberId,
   displayName: memberId,
   seatId,

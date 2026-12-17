@@ -8,7 +8,7 @@ import { drawText } from "./font.mjs";
 import { encodePng } from "./png.mjs";
 import { blit, create, fillRect, flipX, rgba, scaleNearest } from "./raster.mjs";
 
-/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-045 seeds the last three (D218). */
+/** Equals the lib PET_IDS in src/lib/sprites/wardrobe.ts (a test keeps them equal; D218). */
 export const PET_IDS = [
   "cat_orange",
   "cat_black",

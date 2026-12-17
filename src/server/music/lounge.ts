@@ -310,7 +310,7 @@ async function checkInLocked(
   const act = await orgQuery<{ room_id: string }>(
     c,
     scope,
-    `select s.room_id from ${PRESENCE_FROM}
+    `select p.room_id from ${PRESENCE_FROM}
      where p.org_id = $1 and p.member_id = $2 and ${activeWhere("$3")}
      order by p.checked_in_at desc limit 1`,
     [member.id, today],

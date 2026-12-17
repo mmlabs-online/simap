@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T08:15:10Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/514 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -61,3 +61,10 @@ Spec VIS-08 *Starter set* and *Buying*; D218 (Ming: built-in for every org, 500 
 - Next: Ming approves the plan, then implement on `claude/keen-ride-a9979z`.
 - Gotchas: rename the migration if another migration lands first; `scripts/schema-check.mjs` is a hotspot.
 - 2026-12-17 — claude — plan approved by Ming; IN_PROGRESS, implementing attempt 1.
+- 2026-12-17 — claude — REVIEW attempt 1: PASS (all checks green incl. migrate:smoke, schema:check, full test:db 1450). Security review: no 🔴/🟡.
+### 2026-12-17 — claude — DONE
+- Agent calls: 5 (database-optimizer×1 38k, planner×1 84k, implementer×1 67k, reviewer×1 63k, security-ai-generated-code-auditor×1 56k).
+- Done: PR https://github.com/mmlabs-online/simap/pull/514 opened (tier high). Claim cleared.
+- Next: Ming merges; before release take the DB backup; after release check Characters page and shop.
+- 2026-12-17 — claude — correction: PR #514 was NOT merged. The orchestrator reset `claude/keen-ride-a9979z` to `main` too early, which emptied and auto-closed #514; branch restored from the local reflog, rebased on main, PR reopened. State DONE.
+- 2026-12-17 — claude — MERGED: Ming merged PR #514 (verified on GitHub: merged=true, migration on main). CI was still running at merge time.

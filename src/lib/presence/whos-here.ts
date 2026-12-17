@@ -2,7 +2,7 @@ import type { SeatView } from "@/lib/sprites/layout";
 import { characterOfView } from "@/lib/character-look/resolve";
 import type { CharacterLook } from "@/lib/sprites/character";
 import type { PresenceStatus } from "./status";
-import type { PresenceSource, RoomPresenceMember } from "./types";
+import type { PresenceSource, SeatedMember } from "./types";
 
 export type WhosHereRow = {
   memberId: string;
@@ -38,7 +38,7 @@ export function whosHereRows({
   seatViews,
   placedCodes,
 }: {
-  members: readonly RoomPresenceMember[];
+  members: readonly SeatedMember[];
   seatViews: Readonly<Record<string, SeatView>>;
   placedCodes: ReadonlySet<string>;
 }): WhosHereRow[] {

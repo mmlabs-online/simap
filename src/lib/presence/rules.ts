@@ -1,4 +1,4 @@
-export type ActiveRef = { roomId: string; seatId: string };
+export type ActiveRef = { roomId: string; seatId: string | null };
 
 export type CheckInDecision = "same" | "refuse_other_room" | "refuse_no_seat" | "reopen" | "insert";
 
@@ -48,13 +48,19 @@ export function decideCheckOut(i: { active: ActiveRef | null }): "noop" | "check
   return i.active ? "check_out" : "noop";
 }
 
-/** PRE-05 / D82: mirrors the SQL active rule in `src/server/presence/sql.ts`. */
+/** PRE-05 / PRE-16 / D82: mirrors the SQL active rule (`activeWhere`) in `src/server/presence/sql.ts`. */
 export function isActive(i: {
   workDate: string;
   today: string;
   checkedOut: boolean;
+  seatId: string | null;
+  roomLobby: boolean;
   seatOccupantId: string | null;
   memberId: string;
 }): boolean {
-  return i.workDate === i.today && !i.checkedOut && i.seatOccupantId === i.memberId;
+  return (
+    i.workDate === i.today &&
+    !i.checkedOut &&
+    (i.seatId === null ? i.roomLobby : i.seatOccupantId === i.memberId)
+  );
 }

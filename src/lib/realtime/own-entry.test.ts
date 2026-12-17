@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 import { ownForeign, ownPosition, ownRemoteFor } from "./own-entry";
 
 const member = (memberId: string, seatId: string) =>
-  ({ memberId, seatId, displayName: memberId, seatCode: seatId }) as unknown as RoomPresenceMember;
+  ({ memberId, seatId, displayName: memberId, seatCode: seatId }) as unknown as SeatedMember;
 const members = [member("m1", "s1"), member("m2", "s2")];
 const positions = [
   { memberId: "m1", x: 3, y: 4, sit: false },
