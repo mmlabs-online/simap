@@ -14,6 +14,7 @@ import { syncErrorMessage, syncLabel } from "./member-sync-state";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { canGrantTo } from "../points/grant-form";
 import { moreCount, STATUS_FILTERS } from "./members-state";
+import { BulkGrantBar, type BulkControl } from "./BulkGrantBar";
 import { PendingInvitations } from "./PendingInvitations";
 import type { MemberSyncControl } from "./useMemberSync";
 import type { InvitationsState } from "./usePendingInvitations";
@@ -58,11 +59,14 @@ export type MembersViewProps = {
   onViewPoints?: (member: MemberDto) => void;
   /** Polite status line text (e.g. "Granted 20 points to Lan."). */
   notice?: string;
+  /** Admin with points on (PTS-15): row checkboxes, the selection bar and Select all. Null or absent hides them. */
+  bulk?: BulkControl | null;
 };
 
 /** The Members page body. Pure: data and handlers come from props. */
 export function MembersView(p: MembersViewProps) {
   const filtered = p.searching || p.statusFilter !== "active";
+  const boxes = p.bulk?.status === "ready" ? p.bulk : null;
 
   return (
     <div className="page-content flex flex-col gap-4">
@@ -93,6 +97,8 @@ export function MembersView(p: MembersViewProps) {
           ariaLabel={membersCopy.statusFilterLabel}
         />
       </div>
+
+      {p.bulk && <BulkGrantBar bulk={p.bulk} />}
 
       <p role="status" className="text-label text-text-secondary empty:sr-only">
         {p.notice ?? ""}
@@ -128,6 +134,22 @@ export function MembersView(p: MembersViewProps) {
           <table className="w-full min-w-224 border-collapse">
             <thead>
               <tr className="border-b border-divider">
+                {boxes && (
+                  <th scope="col" className={TABLE_HEAD}>
+                    <label className={CHECK_LABEL}>
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={boxes.header === "all"}
+                        ref={(el) => {
+                          if (el) el.indeterminate = boxes.header === "some";
+                        }}
+                        onChange={boxes.onToggleLoaded}
+                      />
+                      <span className="sr-only">{pointsCopy.bulk.selectLoaded}</span>
+                    </label>
+                  </th>
+                )}
                 <th className={TABLE_HEAD}>{membersCopy.columns.name}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.email}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.code}</th>
@@ -162,6 +184,46 @@ export function MembersView(p: MembersViewProps) {
   );
 }
 
+const CHECK_LABEL = "flex min-h-control min-w-11 cursor-pointer items-center justify-center";
+
+function SelectCell({ m, bulk }: { m: MemberDto; bulk: BulkControl }) {
+  const reasonId = `self-${m.id}`;
+  if (bulk.isSelf(m)) {
+    return (
+      <td className={TABLE_CELL}>
+        <label className={CHECK_LABEL}>
+          <input
+            type="checkbox"
+            className="size-5"
+            disabled
+            aria-label={pointsCopy.bulk.selectOne(m.displayName)}
+            aria-describedby={reasonId}
+          />
+        </label>
+        <span id={reasonId} className="sr-only">
+          {pointsCopy.bulk.selfReason}
+        </span>
+      </td>
+    );
+  }
+  if (!bulk.isSelectable(m)) return <td className={TABLE_CELL} />;
+  const ticked = bulk.isTicked(m);
+  return (
+    <td className={TABLE_CELL}>
+      <label className={CHECK_LABEL}>
+        <input
+          type="checkbox"
+          className="size-5"
+          aria-label={pointsCopy.bulk.selectOne(m.displayName)}
+          checked={ticked}
+          disabled={bulk.atCap && !ticked}
+          onChange={() => bulk.onToggle(m)}
+        />
+      </label>
+    </td>
+  );
+}
+
 function SyncControl({ sync }: { sync: MemberSyncControl }) {
   const error = syncErrorMessage(sync.state, sync.errorCode);
   return (
@@ -185,6 +247,7 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
   const deviceMore = m.deviceCount === null ? 0 : moreCount(m.deviceCount, m.devices.length);
   return (
     <tr className={`${TABLE_ROW} ${deactivated ? "bg-canvas" : ""}`}>
+      {p.bulk?.status === "ready" && <SelectCell m={m} bulk={p.bulk} />}
       <td className={`${TABLE_CELL} max-w-64 font-semibold`}>
         <span className="flex min-w-0 items-center gap-2">
           <Avatar name={m.displayName} src={p.photoUrl?.(m) ?? null} size={32} />
