@@ -90,7 +90,7 @@ export async function settleLocked(c: Db, scope: OrgScope): Promise<{ changed: b
     await orgQuery<SettingsRow>(
       c,
       scope,
-      `select enabled, coalesce(draw_interval_minutes, 240)::int as interval_minutes,
+      `select enabled, draw_interval_minutes as interval_minutes,
          schedule_anchor_at, ticket_price, starting_jackpot, carried_jackpot, two_digit_prize
        from lottery_settings where org_id = $1 for update`,
     )
