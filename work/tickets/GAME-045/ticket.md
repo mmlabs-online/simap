@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T07:40:45Z |
+| Claimed by | — |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -50,7 +50,13 @@ Spec VIS-08 *Starter set* and *Buying*; D218 (Ming: built-in for every org, 500 
 - Manual (Ming): the Characters page and the shop show the three new pets at 500 cookies.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-17 Ming: built-in pets for every org ("Pet có sẵn"), price 500 cookies (D218).
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D218).
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 2 (database-optimizer×1 38k, planner×1 84k).
+- Done: consult saved; plan READY (High path `db/migrations`, migration `20261217140000_wardrobe_pets_more.sql`, DM-1..DM-6 with defaults).
+- Next: Ming approves the plan, then implement on `claude/keen-ride-a9979z`.
+- Gotchas: rename the migration if another migration lands first; `scripts/schema-check.mjs` is a hotspot.
