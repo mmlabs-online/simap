@@ -42,10 +42,13 @@ export const sourceLabel = (source: PointsSource): string =>
   (pointsCopy.sources as Record<string, string | undefined>)[source] ??
   pointsCopy.history.otherSource;
 
-/** "From the system" for grants (D217, whoever granted); "From Lan" for missions; null for other sources and entries with no actor. */
-export function granterText(item: Pick<PointsHistoryItem, "source" | "actor">): string | null {
-  if (item.source === "grant") return pointsCopy.history.fromSystem;
-  if (item.source !== "mission" || item.actor === null) return null;
+/** Member view: "From the system" for grants (D217, whoever granted). Admin view keeps the real granter. "From Lan" for missions; null for other sources and entries with no actor. */
+export function granterText(
+  item: Pick<PointsHistoryItem, "source" | "actor">,
+  member = false,
+): string | null {
+  if (item.source === "grant" && member) return pointsCopy.history.fromSystem;
+  if ((item.source !== "mission" && item.source !== "grant") || item.actor === null) return null;
   return item.actor.displayName === null
     ? pointsCopy.history.fromAdmin
     : pointsCopy.history.fromPerson(item.actor.displayName);

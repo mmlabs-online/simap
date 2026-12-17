@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-17 |
 | Claimed by | claude@2026-12-17T06:37:26Z |
 | PR | — |
@@ -63,3 +63,4 @@ the granter's name; the real actor stays recorded for Admins, Managers and the a
   defaults accepted ("Tạo 3 ticket").
 
 ## Handoff
+- 2026-12-17 (orchestrator): review attempt 1 was PASS, but security-review.md 🟡 shows AC5 not met in the UI (shared `granterText` makes the Admin member-history dialog read "From the system"). Sent back as attempt 2 for that one fix.

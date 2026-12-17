@@ -43,7 +43,7 @@ describe("HistoryList", () => {
     expect(html).toContain("plus 20 cookies");
     expect(html).not.toContain("cookie.png");
     expect(html).toContain("Grant");
-    expect(html).toContain("From the system");
+    expect(html).toContain("From Lan");
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 
@@ -139,6 +139,14 @@ describe("HistoryList kudos row", () => {
 });
 
 describe("HistoryList variant", () => {
+  it("grant granter: Admin view shows the real granter, member view shows the system", () => {
+    const items = [item()];
+    expect(render({ items, variant: "admin" })).toContain("From Lan");
+    expect(render({ items, variant: "admin" })).not.toContain("From the system");
+    expect(render({ items, variant: "member" })).toContain("From the system");
+    expect(render({ items, variant: "member" })).not.toContain("From Lan");
+  });
+
   it("member variant shows a 1x icon per amount, inside the aria-hidden amount span; default (Admin) shows none", () => {
     const items = [item({ id: "a" }), item({ id: "b", amount: -15 })];
     const html = render({ items, variant: "member" });

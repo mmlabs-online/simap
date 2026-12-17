@@ -64,11 +64,18 @@ describe("labels", () => {
 
   it("granterText names the granter only for grants and missions (kudos use entryLabel)", () => {
     const lan = { displayName: "Lan" };
-    expect(granterText({ source: "grant", actor: lan })).toBe("From the system");
+    expect(granterText({ source: "grant", actor: lan }, true)).toBe("From the system");
+    expect(granterText({ source: "grant", actor: lan })).toBe("From Lan");
+    expect(granterText({ source: "grant", actor: { displayName: null } })).toBe(
+      "From an administrator",
+    );
+    expect(granterText({ source: "grant", actor: null })).toBeNull();
     expect(granterText({ source: "mission", actor: lan })).toBe("From Lan");
     expect(granterText({ source: "kudos", actor: lan })).toBeNull();
-    expect(granterText({ source: "grant", actor: { displayName: null } })).toBe("From the system");
-    expect(granterText({ source: "grant", actor: null })).toBe("From the system");
+    expect(granterText({ source: "grant", actor: { displayName: null } }, true)).toBe(
+      "From the system",
+    );
+    expect(granterText({ source: "grant", actor: null }, true)).toBe("From the system");
     expect(granterText({ source: "mission", actor: { displayName: null } })).toBe(
       "From an administrator",
     );

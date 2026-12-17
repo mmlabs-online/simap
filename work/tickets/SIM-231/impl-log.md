@@ -6,3 +6,9 @@
 - Out-of-plan files: src/ui/points/HistoryList.test.tsx (line 46 expected "From Lan", now "From the system"; direct consequence).
 - Follow-ups: none.
 - Scope self-check: no other changes.
+
+## Attempt 2 (REWORK, security-review AC5)
+- Files: src/ui/points/history-format.ts (`granterText(item, member = false)`: "From the system" for grants only when `member`; admin view keeps "From <name>" / "From an administrator" for grants with an actor), src/ui/points/HistoryList.tsx (passes `member`), history-format.test.ts, HistoryList.test.tsx (admin "From Lan", member "From the system"; line 46 expectation back to "From Lan" for the default admin render).
+- Checks: format:check, typecheck, check:layers, pnpm test all exit 0. test:db not run (no DATABASE_URL).
+- Out-of-plan files: none new. Follow-ups: none.
+- Scope self-check: only the listed issue.
