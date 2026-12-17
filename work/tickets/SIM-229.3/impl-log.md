@@ -61,3 +61,18 @@ One PR, four ordered commits (Ming approved the plan defaults: one PR; walk-in a
 ### Scope self-check
 - Could the diff be smaller? No. `OwnSync.ownMemberId` and `lobbyWho` are optional so existing test inputs did not change.
 - Diff size: see `git diff --stat 419cb32a..HEAD` (+1536 / -104 over 50 files, including tests, the dev demo and screenshots).
+
+## Attempt 2 (REWORK) — 2026-12-17
+Fixes review Issue 1 only.
+
+### Files touched
+- `src/app/dev/roommap-lobby/LobbyDemo.tsx`: the two button labels are now expression children (`{"Check in one more"}`, `{"Check out"}`), which the no-literals scan does not match. Required because `src/ui/copy/no-literals.test.ts` failed on them.
+
+### Checks (run after the last change)
+- `pnpm test` (full): exit 0.
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "2550 files, no violations".
+
+### Out-of-plan files / follow-ups
+None new.

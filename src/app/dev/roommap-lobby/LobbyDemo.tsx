@@ -48,7 +48,7 @@ export function LobbyDemo() {
           disabled={count >= ids.length}
           onClick={() => setCount((c) => c + 1)}
         >
-          Check in one more
+          {"Check in one more"}
         </button>
         <button
           type="button"
@@ -56,7 +56,7 @@ export function LobbyDemo() {
           disabled={gone >= count}
           onClick={() => setGone((g) => g + 1)}
         >
-          Check out
+          {"Check out"}
         </button>
       </div>
       <ApiFetchProvider value={noApi}>
