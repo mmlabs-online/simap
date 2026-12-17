@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T14:49:38Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/535 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -57,6 +57,11 @@ Waiting for Ming: plan approval (High tier) — approved 2026-12-17
 - 2026-12-17 Ming: "Duyệt plan GAME-048" — Plan approved (DM-1..DM-6 defaults).
 
 ## Handoff
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 this run (implementer×1 69k, reviewer×1 61k, security-ai-generated-code-auditor×1 46k); total 5 with consult and plan.
+- Done: migration 20261217180000_wardrobe_pets_boys.sql plus lib, tests, schema-check and docs; review PASS on attempt 1; security PASS; PR #535.
+- In progress / next: Ming merges; pre-release DB backup; manual shop check.
+- Gotchas: two out-of-plan DB tests had pet counts moved from 7 to 9; schema-check stage 13 also applies the lottery_interval migration.
 ### 2026-12-17 — claude — BLOCKED
 - Agent calls: 2 (database-optimizer×1 35k, planner×1 94k)
 - Done: consult saved; plan.md READY (migration 20261217180000_wardrobe_pets_boys.sql, per-key backfill, 9-pet seed function, schema-check stage 13, db tests re-run both pet migrations in order).
