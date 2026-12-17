@@ -145,3 +145,17 @@ describe("cleanRoomCode / cleanRoomName (LAY-08 phase 3)", () => {
     for (const v of ["", " ", null, 5]) expect(cleanRoomName(v)).toBe("");
   });
 });
+
+describe("lobby (PRE-16)", () => {
+  it("lobby: boolean accepted alone; non-boolean is field lobby", () => {
+    expect(validateRoomPatch({ lobby: true })).toEqual({ ok: true, value: { lobby: true } });
+    expect(validateRoomPatch({ name: "n", lobby: false })).toEqual({
+      ok: true,
+      value: { name: "n", lobby: false },
+    });
+    for (const lobby of ["true", 1, null]) {
+      expect(validateRoomPatch({ lobby })).toEqual({ ok: false, field: "lobby" });
+    }
+    expect(validateRoomCreate({ ...ok, lobby: true })).toEqual({ ok: false, field: "lobby" });
+  });
+});

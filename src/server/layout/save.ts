@@ -19,7 +19,7 @@ export type SaveRefusal =
   | {
       ok: false;
       status: 422;
-      code: LayoutRuleCode | "layout_too_many_seats" | "layout_item_hidden";
+      code: LayoutRuleCode | "layout_too_many_seats" | "layout_item_hidden" | "lobby_no_seats";
     };
 export type SaveResult = { ok: true; value: LayoutResponse } | SaveRefusal;
 
@@ -64,14 +64,19 @@ export async function saveRoomLayout(
   value: LayoutSaveValue,
 ): Promise<SaveResult> {
   const result = await inTx(pool, async (c) => {
-    const { rows: rooms } = await orgQuery<{ layout_version: number; code: string }>(
+    const { rows: rooms } = await orgQuery<{
+      layout_version: number;
+      code: string;
+      lobby: boolean;
+    }>(
       c,
       scope,
-      "select layout_version, code from rooms where org_id = $1 and id = $2 for update",
+      "select layout_version, code, lobby from rooms where org_id = $1 and id = $2 for update",
       [roomId],
     );
     if (!rooms[0]) throw refuse(404, "not_found");
     if (rooms[0].layout_version !== value.baseVersion) throw refuse(409, "layout_stale");
+    if (rooms[0].lobby && value.seats.length > 0) throw refuse(422, "lobby_no_seats");
 
     const { rows: locked } = await orgQuery<{ id: string }>(
       c,

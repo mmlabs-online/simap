@@ -40,7 +40,8 @@ export type Refusal = {
     | "no_linked_member"
     | "invalid_group"
     | "invalid_project"
-    | "layout_item_hidden";
+    | "layout_item_hidden"
+    | "lobby_no_seats";
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
@@ -245,11 +246,11 @@ async function lockRoom(
   scope: OrgScope,
   id: string,
   mode: "update" | "share",
-): Promise<{ id: string; code: string; disabled: boolean }> {
-  const { rows } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
+): Promise<{ id: string; code: string; disabled: boolean; lobby: boolean }> {
+  const { rows } = await orgQuery<{ id: string; code: string; disabled: boolean; lobby: boolean }>(
     c,
     scope,
-    `select id, code, disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for ${mode}`,
+    `select id, code, disabled_at is not null as disabled, lobby from rooms where org_id = $1 and id = $2 for ${mode}`,
     [id],
   );
   if (!rows[0]) throw new Abort(notFound);
@@ -371,6 +372,7 @@ export function addSeats(
 ): Promise<Result<SeatDto[]>> {
   return inTx(db, async (c) => {
     const room = await lockRoom(c, scope, roomId, "update");
+    if (room.lobby) throw refuse(422, "lobby_no_seats");
     if (seatSetId !== null) {
       // After the room lock; never `for update` (SIM-106 edits lock the set, a hide waits for this share).
       const { rows: sets } = await orgQuery<{ hidden: boolean }>(

@@ -51,6 +51,7 @@ const room = (id: string, code: string): RoomDto => ({
   occupiedCount: 0,
   disabled: false,
   musicLounge: false,
+  lobby: false,
 });
 const seat = (over: Partial<SeatDto>): SeatDto => ({
   id: "s1",

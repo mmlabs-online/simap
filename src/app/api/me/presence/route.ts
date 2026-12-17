@@ -30,7 +30,7 @@ export const PUT = withAuth(
     if (!v.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const r = await checkIn(pool, ctx.scope, ctx.sub, v.value.roomId);
+    const r = await checkIn(pool, ctx.scope, ctx.sub, v.value.roomId, new Date(), ctx.access);
     if (!r.ok) {
       if (r.code === "already_checked_in") {
         return Response.json({ error: { code: r.code, room: r.room } } satisfies ApiErrorBody, {

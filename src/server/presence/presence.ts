@@ -1,6 +1,7 @@
 import "server-only";
 import {
   decideCheckIn,
+  decideLobbyCheckIn,
   decideMove,
   decideProviderCheckIn,
   type ActiveRef,
@@ -15,6 +16,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { beforeCutoff } from "@/lib/points/auto";
 import { grantAuto } from "@/server/points/auto";
 import { notifyRoom } from "@/server/realtime/notify";
+import { lobbySpawn } from "./spawn";
 import { ACTIVE_COLUMNS, activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -31,7 +33,9 @@ export type Refusal = {
     | "seat_not_yours"
     | "no_linked_member"
     | "member_not_assignable"
-    | "room_disabled";
+    | "room_disabled"
+    | "lobby_no_space"
+    | "not_allowed";
   /** Code of the room the member is checked in to (409 `already_checked_in`). */
   room?: string;
 };
@@ -85,14 +89,37 @@ const ref = (r: ActiveRow | undefined): ActiveRef | null =>
  * re-send), waits for `deactivateMember`'s `for update`, and does not block the seat FK checks. Presence rows are
  * always locked last (rooms.ts lock order).
  */
-async function lockOwnMember(c: Query, scope: OrgScope, sub: string, requireActive: boolean) {
+async function lockOwnMember(
+  c: Query,
+  scope: OrgScope,
+  sub: string,
+  requireActive: boolean,
+  allowMissing?: false,
+): Promise<string>;
+async function lockOwnMember(
+  c: Query,
+  scope: OrgScope,
+  sub: string,
+  requireActive: boolean,
+  allowMissing: true,
+): Promise<string | null>;
+async function lockOwnMember(
+  c: Query,
+  scope: OrgScope,
+  sub: string,
+  requireActive: boolean,
+  allowMissing = false,
+) {
   const { rows } = await orgQuery<{ id: string; status: string }>(
     c,
     scope,
     "select id, status from members where org_id = $1 and sub = $2 for no key update",
     [sub],
   );
-  if (!rows[0]) throw new Abort(refusal(422, "no_linked_member"));
+  if (!rows[0]) {
+    if (allowMissing) return null;
+    throw new Abort(refusal(422, "no_linked_member"));
+  }
   if (requireActive && rows[0].status !== "active") {
     throw new Abort(refusal(422, "member_not_assignable"));
   }
@@ -144,7 +171,8 @@ async function writeCheckIn(
   i: {
     reopenId: string | null;
     memberId: string;
-    seatId: string;
+    roomId: string;
+    seatId: string | null;
     today: string;
     at: Date;
     source: "self" | "provider";
@@ -154,20 +182,20 @@ async function writeCheckIn(
     await orgQuery(
       c,
       scope,
-      `update presence set seat_id = $3, source = $5, checked_in_at = $4::timestamptz,
+      `update presence set room_id = $6, seat_id = $3, source = $5, checked_in_at = $4::timestamptz,
          checked_out_at = null, checked_out_by = null, status_key = null, updated_at = now()
        where org_id = $1 and id = $2`,
-      [i.reopenId, i.seatId, i.at.toISOString(), i.source],
+      [i.reopenId, i.seatId, i.at.toISOString(), i.source, i.roomId],
     );
     return i.reopenId;
   }
   const { rows } = await orgQuery<{ id: string }>(
     c,
     scope,
-    `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-     select o.org_id, $2::uuid, $3::uuid, $4::date, $5::timestamptz, $6::text
+    `insert into presence (org_id, member_id, room_id, seat_id, work_date, checked_in_at, source)
+     select o.org_id, $2::uuid, $7::uuid, $3::uuid, $4::date, $5::timestamptz, $6::text
      from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
-    [i.memberId, i.seatId, i.today, i.at.toISOString(), i.source],
+    [i.memberId, i.seatId, i.today, i.at.toISOString(), i.source, i.roomId],
   );
   return rows[0]!.id;
 }
@@ -179,20 +207,53 @@ export function checkIn(
   sub: string,
   roomId: string,
   now: Date = new Date(),
+  access: "member" | "super_admin" = "member",
 ): Promise<Result<MyPresenceDto>> {
   const today = workDateUtc7(now);
   return inTx(db, async (c) => {
-    const memberId = await lockOwnMember(c, scope, sub, true);
-    const active = await loadActive(c, scope, memberId, today);
-    const { rows: room } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
+    const memberId =
+      access === "super_admin" ? null : await lockOwnMember(c, scope, sub, true, true);
+    const { rows: room } = await orgQuery<{
+      id: string;
+      code: string;
+      disabled: boolean;
+      lobby: boolean;
+    }>(
       c,
       scope,
-      `select id, code, disabled_at is not null as disabled from rooms
+      `select id, code, disabled_at is not null as disabled, lobby from rooms
        where org_id = $1 and id = $2 for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
+    // PRE-16 / D86: no member row (the super-admin) cannot check in to a lobby; a seat room keeps `no_linked_member`.
+    if (memberId === null) {
+      throw new Abort(refusal(422, room[0].lobby ? "not_allowed" : "no_linked_member"));
+    }
     if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
+    const active = await loadActive(c, scope, memberId, today);
+    if (room[0].lobby) {
+      const today_ = await todayRow(c, scope, memberId, today);
+      const canStand = active ? true : (await lobbySpawn(c, scope, sub, roomId, memberId)) !== null;
+      const decision = decideLobbyCheckIn({
+        active: ref(active),
+        roomId,
+        todayRowExists: today_ !== undefined,
+        canStand,
+      });
+      if (decision === "same") return toDto(active!);
+      if (decision === "refuse_other_room") {
+        throw new Abort(refusal(409, "already_checked_in", active!.room_code));
+      }
+      if (decision === "refuse_no_space") throw new Abort(refusal(409, "lobby_no_space"));
+      return finishCheckIn(c, scope, sub, now, today, {
+        memberId,
+        roomId,
+        roomCode: room[0].code,
+        seat: null,
+        reopenId: decision === "reopen" ? today_!.id : null,
+      });
+    }
     const seat = await lowestSeat(c, scope, roomId, memberId);
     const today_ = await todayRow(c, scope, memberId, today);
     const decision = decideCheckIn({
@@ -206,33 +267,58 @@ export function checkIn(
       throw new Abort(refusal(409, "already_checked_in", active!.room_code));
     }
     if (decision === "refuse_no_seat") throw new Abort(refusal(422, "no_seat_in_room"));
-    const id = await writeCheckIn(c, scope, {
-      reopenId: decision === "reopen" ? today_!.id : null,
+    return finishCheckIn(c, scope, sub, now, today, {
       memberId,
-      seatId: seat!.id,
-      today,
-      at: now,
-      source: "self",
+      roomId,
+      roomCode: room[0].code,
+      seat: { id: seat!.id, code: seat!.code },
+      reopenId: decision === "reopen" ? today_!.id : null,
     });
-    await writeAudit(c, scope, {
-      actorSub: sub,
-      action: "presence.check_in",
-      entity: "presence",
-      entityId: id,
-      meta: { room: room[0].code, seat: seat!.code, reopened: decision === "reopen" },
-    });
-    await notifyRoom(c, scope, roomId, "presence");
-    if (decision === "insert") {
-      await grantAuto(c, scope, { memberId, source: "checkin", ref: today });
-      await grantAuto(c, scope, {
-        memberId,
-        source: "checkin_early",
-        ref: today,
-        when: (s) => beforeCutoff(now, s.checkinCutoffMinutes),
-      });
-    }
-    return toDto((await loadActive(c, scope, memberId, today))!);
   });
+}
+
+/** Writes a self check-in (seat or lobby), audits it, signals the room and grants the PTS-04 points on an insert. */
+async function finishCheckIn(
+  c: TxClient,
+  scope: OrgScope,
+  sub: string,
+  now: Date,
+  today: string,
+  i: {
+    memberId: string;
+    roomId: string;
+    roomCode: string;
+    seat: { id: string; code: string } | null;
+    reopenId: string | null;
+  },
+): Promise<MyPresenceDto> {
+  const id = await writeCheckIn(c, scope, {
+    reopenId: i.reopenId,
+    memberId: i.memberId,
+    roomId: i.roomId,
+    seatId: i.seat?.id ?? null,
+    today,
+    at: now,
+    source: "self",
+  });
+  await writeAudit(c, scope, {
+    actorSub: sub,
+    action: "presence.check_in",
+    entity: "presence",
+    entityId: id,
+    meta: { room: i.roomCode, seat: i.seat?.code ?? null, reopened: i.reopenId !== null },
+  });
+  await notifyRoom(c, scope, i.roomId, "presence");
+  if (i.reopenId === null) {
+    await grantAuto(c, scope, { memberId: i.memberId, source: "checkin", ref: today });
+    await grantAuto(c, scope, {
+      memberId: i.memberId,
+      source: "checkin_early",
+      ref: today,
+      when: (s) => beforeCutoff(now, s.checkinCutoffMinutes),
+    });
+  }
+  return toDto((await loadActive(c, scope, i.memberId, today))!);
 }
 
 export type ProviderOutcome =
@@ -301,6 +387,7 @@ export async function applyProviderCheckIn(
     const id = await writeCheckIn(c, scope, {
       reopenId: null,
       memberId,
+      roomId: room[0].id,
       seatId: seat!.id,
       today,
       at,

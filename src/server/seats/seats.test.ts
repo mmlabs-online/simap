@@ -75,7 +75,7 @@ const base =
     if (sql.startsWith("select id, status, group_id from members"))
       return [{ id: Y, status: "active", group_id: null }];
     if (sql.startsWith("select id from members")) return [{ id: X }];
-    if (sql.startsWith("select id, code, disabled_at is not null as disabled from rooms"))
+    if (sql.startsWith("select id, code, disabled_at is not null as disabled, lobby from rooms"))
       return [{ id: ROOM, code: "C302", disabled: false }];
     if (sql.startsWith("select id, code, occupant_id")) return [seatLock(seat)];
     if (sql.startsWith("update rooms set seat_counter")) return [{ seat_counter: 4, code: "C302" }];
@@ -120,7 +120,7 @@ describe("lock order", () => {
     const s = t.sqls();
     const order = [
       lockIdx(s, "select id, status, group_id from members"),
-      lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms"),
+      lockIdx(s, "select id, code, disabled_at is not null as disabled, lobby from rooms"),
       lockIdx(s, "select id, code, occupant_id"),
       lockIdx(s, "update devices"),
       lockIdx(s, "update seats"),
@@ -155,17 +155,17 @@ describe("lock order", () => {
       a
         .sqls()
         .find((s) =>
-          s.startsWith("select id, code, disabled_at is not null as disabled from rooms"),
+          s.startsWith("select id, code, disabled_at is not null as disabled, lobby from rooms"),
         ),
     ).toMatch(/for update$/);
     const d = fakeDb(base());
     await deleteSeat(d.db, scope, ACTOR, SEAT);
     const s = d.sqls();
     expect(
-      s[lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms")],
+      s[lockIdx(s, "select id, code, disabled_at is not null as disabled, lobby from rooms")],
     ).toMatch(/for update$/);
     expect(
-      lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms"),
+      lockIdx(s, "select id, code, disabled_at is not null as disabled, lobby from rooms"),
     ).toBeLessThan(lockIdx(s, "select id, code, occupant_id"));
   });
 });
@@ -216,7 +216,7 @@ describe("transaction behaviour", () => {
       t
         .sqls()
         .some((s) =>
-          s.startsWith("select id, code, disabled_at is not null as disabled from rooms"),
+          s.startsWith("select id, code, disabled_at is not null as disabled, lobby from rooms"),
         ),
     ).toBe(false);
   });
@@ -407,7 +407,7 @@ describe("occupant photo fields (SIM-046.2)", () => {
 
 describe("disabled room (ROO-03)", () => {
   const disabledRoom: Script = (sql, v) =>
-    sql.startsWith("select id, code, disabled_at is not null as disabled from rooms")
+    sql.startsWith("select id, code, disabled_at is not null as disabled, lobby from rooms")
       ? [{ id: ROOM, code: "C302", disabled: true }]
       : base({ occupant_id: X })(sql, v);
 
