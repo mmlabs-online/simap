@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P2 |
 | Size | L |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-17 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/503 |
@@ -115,6 +115,8 @@ asked for one ticket (2026-12-17), not a split, although the work is size L.
   stay on `workspace-action` for contrast; shared disabled style fixed in `Button`; swatch names from option data;
   in-card unlock as a new decision; en-US copy.
 - 2026-12-17 Ming: "Run SIM-225 now" — run without a plan-approval stop; the proposed defaults above apply.
+
+- 2026-12-17 Ming (UI review of screenshots): the option area under the sticky preview looks odd. Agreed fix: compact sticky preview (≤ ~240px: 4x figure + one compact Pose/Facing row; 1x figure and caption not sticky); colour groups (Skin, Hair color, Shirt, Pants) in 2 columns, card groups (Hair style, Top/outfit, Headwear, Face, Pet) each full width; card groups use an even grid (repeat(auto-fill, minmax(...))) instead of flex-wrap; scroll-margin so group headings are not hidden under the sticky preview; phone save bar status on one line. "sửa r cho tôi review UI".
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's Profile tab mockup brief.
