@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T10:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/526 |
 
 ## Goal
 Draw seatless lobby members on the room map: the sprite and realtime layer tracks characters by member instead of seat, and a lobby member walks in from the door and moves freely.
@@ -48,3 +48,8 @@ Part A after the split (Ming, 2026-12-17); door spawn, walk-in/out, lobby contro
 - Merge approved (2026-12-17, batch 2026-12-17-8).
 
 ## Handoff
+### 2026-12-17 — claude — DONE
+- Agent calls: 5, tokens ≈503k subagent totals (frontend-developer×1 55k, software-architect×1 75k, planner×1 170k, implementer×1 119k, reviewer×1 83k; model per agent file)
+- Done: Part A after the split — member-keyed motions/positions/emotes/bubbles/own entry; Online tab and find a colleague show "Lobby". Reviewer PASS attempt 1, all checks green (incl. build). PR #526.
+- In progress / next: SIM-229.3 (Part B: door spawn, walk-in/out, lobby controls, lobby look field), then SIM-229.2.
+- Gotchas: no screenshots possible (no dev page renders these components; check-in needs sign-in + DB) — PR says why; follow-up demo page. Review nits listed in review.md.
