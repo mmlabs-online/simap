@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | DONE |
+| State | MERGED |
 | Severity | S3 |
 | Priority | P3 |
 | Size | XS |
@@ -59,3 +59,6 @@ Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScen
 - 2026-12-17 — claude — claimed (batch 2026-12-17-2); fast lane (XS, Gate none): no consult, planner on sonnet.
 - 2026-12-17 — claude — plan READY (planner, sonnet): OFFICE_ATLAS_VERSION + officeSceneImageUrl(); tier low.
 2026-12-17 — claude — batch 2026-12-17-2, attempt 1: planner (sonnet) → implementer → reviewer PASS (no findings). Regression test fails on main, passes after. Checks: format, typecheck, layers 2479, tests 10214, build. Next: PR, CI, merge (Merge approved, batch 2026-12-17-2).
+
+### 2026-12-17 — batch 2026-12-17-2 — MERGED
+- PR [#504](https://github.com/mmlabs-online/simap/pull/504) squash-merged by the agent (medium; Merge approved (2026-12-17, batch 2026-12-17-2)).
