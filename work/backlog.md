@@ -439,6 +439,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | MERGED | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 1 | 2026-12-17 |
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
 | SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
+| SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | BACKLOG | P1 | S | db, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-227 | Presence reads the room from presence.room_id (PRE-16) | BACKLOG | P1 | M | db, architecture | SIM-226 | plan-approval | 0 | 2026-12-17 |
+| SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | BACKLOG | P1 | M | api, db, security | SIM-227 | plan-approval | 0 | 2026-12-17 |
+| SIM-229.1 | Lobby on the map: characters keyed by member, door spawn (PRE-16) | BACKLOG | P1 | M | ui, architecture | SIM-228 | plan-approval | 0 | 2026-12-17 |
+| SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | BACKLOG | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
+| SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | BACKLOG | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -455,3 +461,5 @@ GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they 
 GAME-036…GAME-043 are pets (spec VIS-08, D208): GAME-036 (tolerance) must be live in production before GAME-037 (M-G7); GAME-042/043 are phase 2.
 
 SIM-214…SIM-221 are SiLoteri, the lottery game paid in cookies (spec §6 GAM, D210).
+
+SIM-226…SIM-230 are the lobby (spec PRE-16, D216): expand migration, room_id reads, API, map and entry-point UI, then the contract migration one release after SIM-228.
