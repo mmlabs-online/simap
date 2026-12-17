@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | claude@2026-12-17T13:26:49Z |
+| PR | https://github.com/mmlabs-online/simap/pull/528 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -51,6 +51,8 @@ Spec VIS-08 *Art*; D223 (Ming: Coat boy pet); D222 as amended (32 x 48 human pet
 
 ## Notes / answers from Ming
 - 2026-12-17 Ming: "vẽ thêm 1 người boy nữa" (reference picture); name "Coat boy"; "Giống Chibi boy" (built-in, 500 cookies, same size and style); rest pose "Đứng như ảnh" (D223).
+- 2026-12-17 Ming: "vẽ luôn vào PR #528" — draw the Coat boy in the same PR as the Chibi boy (GAME-047), on the same branch; the GAME-047 dependency is met inside that branch.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).
+- 2026-12-17 — claude — PLANNING (claimed 2026-12-17T13:26:49Z); runs on the GAME-047 branch claude/practical-archimedes-h49oet into PR #528 at Ming's request.
