@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { IDLE_TICK_MS, idleFrameKey, idleTicking, walksDone } from "@/lib/sprites/idle";
+import {
+  IDLE_TICK_MS,
+  idleFrameKey,
+  idleTicking,
+  petFrameKey,
+  walksDone,
+} from "@/lib/sprites/idle";
+import { nextSince, petKey, type PetRest } from "@/lib/sprites/pet";
 import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
 import { layerPainters, type Occluder } from "@/lib/sprites/depth";
 import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
@@ -28,6 +35,8 @@ type Props = {
   onRemoteSettle: (skip?: boolean) => void;
   /** Present characters that type and blink (VIS-02). */
   idle: readonly IdleSeat[];
+  /** Resting pets of the present characters (GAME-040): decorative, drawn with the idle seats; asleep after 60 s. */
+  pets?: readonly PetRest[];
   /** Live `wave` emotes by seat id (SIM-090.2): the 1.2 s wave of a standing character. */
   waves?: ReadonlyMap<string, Wave>;
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
@@ -50,6 +59,7 @@ type Props = {
 };
 
 const NO_WAVES: ReadonlyMap<string, Wave> = new Map();
+const NO_PETS: readonly PetRest[] = [];
 
 const subscribeVisibility = (cb: () => void) => {
   document.addEventListener("visibilitychange", cb);
@@ -69,6 +79,7 @@ export function WalkLayer({
   remote,
   onRemoteSettle,
   idle,
+  pets = NO_PETS,
   waves = NO_WAVES,
   ambient,
   occluders,
@@ -91,6 +102,7 @@ export function WalkLayer({
     remote,
     onRemoteSettle,
     idle,
+    pets,
     waves,
     ambient,
     occluders,
@@ -112,6 +124,7 @@ export function WalkLayer({
     remote,
     onRemoteSettle,
     idle,
+    pets,
     waves,
     ambient,
     occluders,
@@ -126,10 +139,19 @@ export function WalkLayer({
   };
 
   const lastKey = useRef("");
+  /** When this browser first drew each owner seated (`petKey` -> ms): the sleep delay's start. Memory only (D78, OQ-254). */
+  const since = useRef<ReadonlyMap<string, number>>(new Map());
+  useLayoutEffect(() => {
+    since.current = nextSince(
+      since.current,
+      pets.map((p) => petKey(p.seatId, p.memberId)),
+      performance.now(),
+    );
+  }, [pets]);
 
   /** One key for everything that changes frame on a timer: idle seats, ambient items and waves. */
   const timerKey = (cur: typeof latest.current, now: number) =>
-    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}`;
+    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}|${petFrameKey(cur.pets, since.current, now)}`;
 
   const draw = () => {
     const canvas = ref.current;
@@ -163,6 +185,8 @@ export function WalkLayer({
       manifest: cur.atlas.manifest,
       now,
       waves: cur.waves,
+      pets: cur.pets,
+      since: since.current,
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,
@@ -197,7 +221,7 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, remote, idle, waves, ambient, bounds, zoom]);
+  }, [walks, own, remote, idle, pets, waves, ambient, bounds, zoom]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;
@@ -222,7 +246,8 @@ export function WalkLayer({
   const ticking =
     idleTicking({ seats: idle.length, hidden }) ||
     ambientTicking({ items: ambient.length, hidden }) ||
-    (waves.size > 0 && !hidden);
+    (waves.size > 0 && !hidden) ||
+    (pets.length > 0 && !hidden);
   useEffect(() => {
     if (!ticking) return;
     draw();

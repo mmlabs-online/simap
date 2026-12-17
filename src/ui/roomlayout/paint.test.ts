@@ -614,6 +614,32 @@ describe("paintWalkers ambient ops (GAME-009)", () => {
     expect([draws[0][6], draws[0][7]]).toEqual(dest(steam, bounds, 2).slice(0, 2));
   });
 
+  it("fills a pixel op at its whole-pixel screenRect with its tone (GAME-040 zzz)", () => {
+    const log: Call[] = [];
+    const rect = { x: 5, y: 6, w: 4, h: 1 };
+    paintWalkers(
+      fakeCanvas(log),
+      atlas(),
+      bounds,
+      2,
+      [
+        {
+          ops: [
+            { type: "pixel", tone: "paper", ...rect },
+            { type: "pixel", tone: "ink", ...rect },
+          ],
+          alpha: 1,
+        },
+      ],
+      () => fakeCanvas([]),
+    );
+    const d = dest(rect, bounds, 2);
+    const fills = log.filter((c) => c[0] === "fillRect" && c[1] === d[0] && c[2] === d[1]);
+    expect(fills).toHaveLength(2);
+    const styles = log.filter((c) => c[0] === "set fillStyle").map((c) => c[1]);
+    expect(styles).toEqual(["#eef1f5", "#202a3a"]);
+  });
+
   it("draws painters in order: an idle mask erases before ambient ops are drawn", () => {
     const log: Call[] = [];
     const mask: DrawOp[] = [{ type: "placeholder", layer: "furniture", x: 4, y: 4, w: 10, h: 6 }];

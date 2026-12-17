@@ -30,6 +30,7 @@ export function BusyRoomDemo() {
       presence,
       idle: true,
       ambient: true,
+      pets: true,
       depth: true,
     });
   }, [atlas, layout]);
@@ -147,6 +148,7 @@ export function BusyRoomDemo() {
             remote={[]}
             onRemoteSettle={() => {}}
             idle={list.idle ?? []}
+            pets={list.pets ?? []}
             ambient={list.ambient ?? []}
             occluders={list.occluders ?? []}
             top={list.top ?? []}

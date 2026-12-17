@@ -1,4 +1,5 @@
 import type { PulseOp } from "@/lib/sprites/ambient";
+import type { PixelOp } from "@/lib/sprites/pet";
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
 import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import type { SeatView } from "@/lib/sprites/layout";
@@ -197,6 +198,10 @@ export function paintExport(
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
+/** The "zzz" glyph's tones: the name tag's ink and paper, so it reads on light and dark floors. */
+const PIXEL_INK = "#202a3a";
+const PIXEL_PAPER = "#eef1f5";
+
 /** The "mine" seat outline: four non-overlapping edge rects at `OUTLINE_ALPHA`, so the see-through teal never doubles at the corners. */
 function drawOutline(ctx: CanvasRenderingContext2D, op: Rect, bounds: Rect, zoom: number): void {
   const d = screenRect(op, bounds, zoom);
@@ -294,7 +299,7 @@ export function paintWalkers(
   bounds: Rect,
   zoom: number,
   walkers: readonly {
-    ops: readonly (FrameOp | PulseOp)[];
+    ops: readonly (FrameOp | PulseOp | PixelOp)[];
     alpha: number;
     mask?: readonly DrawOp[];
   }[],
@@ -325,6 +330,10 @@ export function paintWalkers(
       if (op.type === "pulse") {
         const d = screenRect(op, bounds, zoom);
         ctx.fillStyle = PULSE_FILL;
+        ctx.fillRect(d.left, d.top, d.width, d.height);
+      } else if (op.type === "pixel") {
+        const d = screenRect(op, bounds, zoom);
+        ctx.fillStyle = op.tone === "ink" ? PIXEL_INK : PIXEL_PAPER;
         ctx.fillRect(d.left, d.top, d.width, d.height);
       } else drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
     }
