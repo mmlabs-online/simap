@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T23:43:25Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -78,5 +78,12 @@ lounges, and let members sit on it facing the seat side.
 ## Notes / answers from Ming
 - 2026-12-17: Ming asked for vertical versions of the current sofa ("vẽ thêm sofa dọc cho sofa hiện tại"); art landed on
   `main` as a solo commit, this ticket wires it into the map ("Create sofa ticket").
+- Waiting for Ming: plan approval (High tier)
 
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 default 49k, database-optimizer×1 default 44k, planner×1 default 125k)
+- Done: consults (both: make `sofa` directional with `sofa.e`/`sofa.w` frames, no migration, north refused); plan.md READY with decisions D-1–D-5.
+- In progress / next: Ming approves the plan (M-250), then IMPLEMENT.
+- Gotchas: no migration, so the `db` area is unused; registry.test.ts needs a named N exception for `sofa`; SIM-248.1 may touch the lobby demo files used for screenshots.
