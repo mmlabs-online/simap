@@ -81,3 +81,100 @@ None.
 - A DOM test environment (jsdom plus testing-library) would let component click and keyboard cases be unit-tested. It is a stack change for Ming to decide (impl-log follow-up already notes it).
 - A dev page that shows `RoomMap` with `presenceView`, pets and a `move` handle (and an `ApiFetchProvider` stub) would make browser checks of check-in map features repeatable. Today every reviewer builds a throwaway page.
 - After deleting a temp page under `src/app/dev/`, delete `.next/dev/types` too. Otherwise the next `pnpm typecheck` and `pnpm build` fail on the stale validator (seen in this review).
+
+## Attempt 2 — 2026-12-17
+Verdict: REWORK
+
+Scope reviewed: rework commit ccdafd7f (`src/lib/sprites/pet-hit.ts`, `src/ui/roomlayout/PetHearts.tsx`, `src/ui/roomlayout/RoomMap.tsx` and tests), on top of 2af7180b and GAME-041.1 (PR #506).
+
+### Checks (run by reviewer, after the browser run and cleanup)
+- `pnpm format:check`: exit 0, "All matched files use the correct format".
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "2488 files, no violations".
+- `pnpm test` (full): exit 0, "Test Files 983 passed | 1 skipped (984)", "Tests 10338 passed | 7 skipped (10345)".
+- `pnpm build`: exit 0.
+- These match the impl-log claims.
+
+### Attempt 1 blocker (static pets get no button): fixed
+- `staticPetTargets` (`pet-hit.ts:46`) builds the box from the same `petOps(manifest, rest, false)` that the static layer paints (`placement.ts:818`), with the shadow left out.
+- `RoomMap.tsx:678-682` picks the same set the static layer draws. The static layer draws a pet when the seat is `present` in `art.presence` (= `drawn`), idle is off and there is a rest (`placement.ts:814-818`). `RoomMap` uses `presenceView && !idleEnabled` and `drawn?.[seatId] === "present"` over `list.petRests`. So:
+  - There are no boxes for absent or away seats.
+  - There are none without `presenceView`, and `PetHearts` is not mounted then anyway (`RoomMap.tsx:782`).
+  - There are none when idle is on, because those pets come from `WalkLayer`.
+- No doubling: `mergePetBoxes` (`pet-hit.ts:59`) gives one box per seat key, and the live box wins. `PetHearts` renders one button per seat id, so a seat can never get two buttons. Off-seat own and remote pets are reported by `WalkLayer` under the owner's seat id. That seat is in `hidden` (`RoomMap.tsx:420`), so the static layer does not draw it there, and the box goes to the drawn pet. With idle off, `list.pets` is undefined and `restingPets` returns no seat pets. `WalkLayer`'s unmount `onPets([])` (`WalkLayer.tsx:159`) now clears only `live`.
+- Tests: `pet-hit.test.ts › staticPetTargets` (frame rect, missing frame) and `› mergePetBoxes` (survives `[]` and an own-only report; not doubled). Both are green.
+- Browser check with reduced motion: see below.
+
+### Browser check (reviewer)
+Setup:
+- Temporary page `src/app/dev/pettmp42` with `RoomMap`, `presenceView`, a `move` handle (own seat A2), 6 seated pets in all rotations, zoom 2, and an `ApiFetchProvider` stub.
+- `next dev` on 127.0.0.1, Playwright with headless Chromium at deviceScaleFactor 1.
+- Afterwards I deleted the page and `.next/dev/types` and stopped the server. `git status` is clean.
+
+**Reduced motion** (`emulateMedia({ reducedMotion: 'reduce' })`): **pass**.
+- All 6 pet buttons are `visible` at 32x32. Over each box, `elementFromPoint` returns that pet on 256 of 256 sampled points.
+- Clicking Lan's pet shows exactly 1 heart with 0 `.pet-heart` elements, and the status reads "Lan's pet is happy". It does not walk: 0 markers, `onAwayChange` not called, `onSelect` not called, 0 API calls. Everything is gone after 2 s.
+- Enter and Space on a focused pet each show 1 still heart.
+- Zoom 2 → 1: the boxes follow, 24x24 at `4,108` (was `16,224`), with 144 of 144 hit points.
+- Setting A3 away hides its button. Setting it back shows the button again.
+- A floor click beside a pet walks: a marker appears and `onAwayChange(true)` is called. After the walk, the own pet has 1 button at its new place (6 buttons in total, not doubled). Clicking it shows 1 heart and does not walk.
+
+**Motion on** (regression check):
+- At load, 6 buttons at 32x32 with 256 of 256 hit points.
+- A pet click shows 3 `.pet-heart` hearts and the status text, and does not walk. They are gone after 2 s.
+- Enter and Space work.
+- A floor click beside a pet walks.
+- Tab order: the region, then the 6 pet buttons, then the seats.
+- With a pet box forced over seat A1, `elementFromPoint` returns the seat button and the click calls `onSelect("A1")` with 0 hearts. The seat wins, in both motion modes.
+- The own pet button follows the walk.
+- 0 network requests on clicks.
+- **The zoom change fails.** See Issue 1.
+
+### Acceptance criteria
+- [ ] 1. Click, tap or keyboard on a pet shows hearts above it. This passes with reduced motion (above) and with motion on at the initial zoom. It FAILS with motion on after a zoom change: the buttons stay at the old place (Issue 1).
+- [x] 2. Reduced motion is respected and no data is stored (D78). Evidence:
+  - The browser run above: 1 still heart, no animation class.
+  - `pet-hit.test.ts › staticPetTargets` and `› mergePetBoxes`.
+  - Nothing in the rework diff fetches or stores data.
+  - 0 requests in the browser.
+- [ ] 3. Seat clicks and walking work as before. Seat-wins, a floor click next to a pet, and the keyboard all pass. With motion on, after a zoom change, a click on empty floor (where the stale pet button sits) shows hearts instead of walking (Issue 1).
+
+### Issues
+#### Issue 1 — 🔴 blocker — correctness regression introduced by ccdafd7f (AC1, AC3)
+- **Where**:
+  - `src/ui/roomlayout/PetHearts.tsx:28-37`: `applyPetBoxes` sets `store.boxes = boxes` for every seat, then skips the write when `prev.get(id)` equals the new box.
+  - Together with `PetHearts.tsx:108-111`: an inline `ref` callback, so React detaches it (`els.delete`) and re-attaches it on every render.
+- **Expected**: After a zoom change (or any re-render in which `WalkLayer` redraws in the same commit), each pet button moves to its pet's new box.
+- **Actual**: In the commit that changes the zoom, the following happens:
+  1. React detaches the `PetHearts` refs in the mutation phase.
+  2. `WalkLayer`'s layout effect (`WalkLayer.tsx:257`, which depends on `zoom`) runs `draw` and then `onPets`, which calls `applyPetBoxes` (`RoomMap.tsx:685`). At this point `store.els` is empty, because `PetHearts` comes later in the tree, so nothing is written. `store.boxes` still becomes the new boxes.
+  3. The refs re-attach.
+  4. `PetHearts`'s layout effect (`:81`) calls `applyPetBoxes` again. `prev` already equals the new boxes and `el.style.width` is non-empty, so every write is skipped.
+
+  The buttons stay at the old zoom's place for good. I watched for 15 s, and idle ticks produce the same boxes, so they are skipped too. Evidence:
+  - React fiber read of the store at zoom 1: `live`/`boxes` = `{left:4,top:108,width:24}`, but the button style is `16px/224px/32px`.
+  - With motion on at zoom 1, a click on the drawn pet A1 walks (marker, `onAwayChange(true)`), and a click on empty floor at the stale box shows 3 hearts.
+  - Attempt 1's unconditional write did not have this problem. The PetHearts layout effect repaired it.
+  - Reduced motion is not affected, because no `WalkLayer` draw happens in that commit.
+- **Fix instruction**:
+  - Base the skip on what the element actually shows, not on `prev`. For example, skip only when `el.style.left === \`${b.left}px\`` and the same holds for top, width and height. Alternatively, drop the skip, as in attempt 1.
+  - Optionally make the ref callback stable, but the skip must still be correct when an element is attached after `store.boxes` was updated.
+  - Add a case to `PetHearts.test.tsx` using its existing fake-element harness: call `applyPetBoxes` with `store.els` empty and `store.live` = box B, then add the element and call `applyPetBoxes` again. The element's style must equal B. Also: change `live` from A to B on the same element, and the style must update.
+  - Re-run the browser check with motion on: zoom 2 → 1, and the button style must match the box. Record it in impl-log.
+
+### Rules (CLAUDE.md)
+- R1: `pnpm check:layers` is green. `pet-hit.ts` imports lib only (`./pet`, `./types`).
+- R2, R3, R6, R7: not touched.
+- R4: the rework touches only the files named in the attempt 1 fix instruction, and `placement.ts` is untouched. The skip-unchanged change in `applyPetBoxes` came from an attempt 1 💭 nit, and it is the source of Issue 1.
+- R5: checks are green and the new pure logic has tests, but AC1 and AC3 fail in the browser (Issue 1).
+- D36 and D78: unchanged and fine.
+
+### Blockers from review agents
+None (no trigger paths changed).
+
+### Nits (do not block)
+- 💭 `RoomMap.tsx:678-682`: `statics` is written to a ref during render. That works here, but rendering is not meant to have side effects. A `useMemo` keyed on `list`, `drawn`, `idleEnabled`, `effective` and `atlas` (assigned in a layout effect before `PetHearts`'s) would avoid recomputing `petOps` on every render.
+- 💭 `PetHearts.tsx:108`: a stable ref callback per seat would avoid detaching and re-attaching on every render.
+
+### Follow-ups (out of scope)
+- These are carried over from attempt 1: a repeatable dev page with `RoomMap`, `presenceView`, pets, a `move` handle and an `ApiFetchProvider` stub, and a DOM test environment (Ming decides).
