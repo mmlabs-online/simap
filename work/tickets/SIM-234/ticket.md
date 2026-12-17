@@ -9,10 +9,10 @@
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T09:46:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | [#519](https://github.com/mmlabs-online/simap/pull/519) |
 
 ## Goal
 Give the database what the D219 rule needs (any-order matching and a fixed 2-digit prize) with one expand-only migration, so the previous image keeps working and old draws keep the exact rule.
@@ -55,3 +55,9 @@ Spec §4 LotterySettings, LotteryDraw, LotteryTicket; GAM-01, GAM-02, GAM-03 (D2
 - Done: consults saved (consult-database-optimizer.md, consult-software-architect.md); plan.md READY — one migration `20261217160000_lottery_any_order.sql`, `schema.db.test.ts` describe, `scripts/schema-check.mjs` stage; no app code.
 - In progress / next: Ming approves the plan (M-223) and answers Q1–Q5 (defaults proposed), then `/run SIM-234` implements.
 - Gotchas: the session's mandated branch is `claude/cool-sagan-8o7f6b` (not `ticket/SIM-234`); the board row on `main` was not updated from this session (push only to the session branch). A duplicate any-order ticket may report either unique key; SIM-235 maps both to `number_taken`. Release order: SIM-235 before or with SIM-236.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 this run (implementer×1 ~97k, reviewer×1 ~68k, security-ai-generated-code-auditor×1 ~69k; default models; subagent token totals as reported).
+- Done: migration `20261217160000_lottery_any_order.sql`, `schema.db.test.ts` (14 tests), `scripts/schema-check.mjs` (stage 11, stage-45 lists, section 47); review PASS attempt 1, security no blockers; PR #519.
+- In progress / next: Ming merges #519 (High tier); then SIM-235.
+- Gotchas: SIM-235 maps both 23505 key names to `number_taken`; SIM-236 writes 0/0 on exact settles, bigint totals, validates open values before INSERT, adds reconciliation tests. Board row on `main` not updated from this session (session branch only).
