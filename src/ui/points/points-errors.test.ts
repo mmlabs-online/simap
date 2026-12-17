@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { apiErrorMessage } from "../copy/api";
-import { grantErrorAction, reverseErrorAction } from "./points-errors";
+import { bulkGrantErrorAction, grantErrorAction, reverseErrorAction } from "./points-errors";
 
 describe("grantErrorAction", () => {
   it("grant_limit per_grant and weekly carry the cap and the remaining budget", () => {
@@ -54,5 +54,28 @@ describe("reverseErrorAction", () => {
       text: apiErrorMessage("invalid_reason"),
     });
     expect(reverseErrorAction({ code: "points_off" })).toEqual({ kind: "points-off" });
+  });
+});
+
+describe("bulkGrantErrorAction", () => {
+  it("maps the bulk refusals", () => {
+    expect(
+      bulkGrantErrorAction({ code: "grant_limit", limit: "per_grant", cap: 500, remaining: null }),
+    ).toEqual({ kind: "inline", text: "A single grant can be at most 500 cookies." });
+    expect(bulkGrantErrorAction({ code: "points_off" })).toEqual({ kind: "points-off" });
+    expect(bulkGrantErrorAction({ code: "bulk_empty" })).toEqual({
+      kind: "inline",
+      text: "Select at least one member.",
+    });
+    expect(bulkGrantErrorAction({ code: "bulk_too_many" })).toEqual({
+      kind: "inline",
+      text: "Select at most 1,000 members.",
+    });
+    for (const code of ["not_allowed", "invalid_reason", "unavailable", "not_found"]) {
+      expect(bulkGrantErrorAction({ code })).toEqual({
+        kind: "inline",
+        text: apiErrorMessage(code),
+      });
+    }
   });
 });

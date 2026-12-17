@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/510 |
 
 ## Goal
 An Admin can grant one amount with one reason to many members (selected ids or every active member) in one request,
@@ -69,3 +69,10 @@ with per-member skip reasons, so an org-wide gift is one action.
   OQ-291–OQ-293 defaults accepted ("Tạo 3 ticket").
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1, database-optimizer×1, planner×1, implementer×1, reviewer×1, security-ai-generated-code-auditor×1).
+- Done: Admin-only bulk grant POST + preview GET on /api/points/grants/bulk; set-based one-transaction writes; idempotent by requestId. PR #510 stacked on SIM-231 (#508).
+- In progress / next: SIM-233 stacked on this branch.
+- Gotchas: two security 🟡 (cap before replay; `all` re-send can include new members) left as follow-ups for Ming. `pnpm build` fails in a worktree with a symlinked node_modules; build verified from the main checkout.
+

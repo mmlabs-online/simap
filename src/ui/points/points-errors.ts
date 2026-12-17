@@ -45,6 +45,24 @@ export function grantErrorAction(r: Refusal): ErrorAction {
   }
 }
 
+/** What the bulk grant dialog does with a refused grant: nothing was written. */
+export function bulkGrantErrorAction(r: Refusal): ErrorAction {
+  switch (r.code) {
+    case "points_off":
+      return { kind: "points-off" };
+    case "grant_limit":
+      return r.limit === "per_grant" && typeof r.cap === "number"
+        ? { kind: "inline", text: pointsCopy.refusals.perGrant(r.cap) }
+        : { kind: "inline", text: apiErrorMessage(r.code) };
+    case "bulk_empty":
+      return { kind: "inline", text: pointsCopy.bulk.empty };
+    case "bulk_too_many":
+      return { kind: "inline", text: pointsCopy.bulk.tooMany };
+    default:
+      return { kind: "inline", text: apiErrorMessage(r.code) };
+  }
+}
+
 /** What the member points dialog does with a refused reversal. */
 export function reverseErrorAction(r: Refusal): ErrorAction {
   switch (r.code) {
