@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  KIOSK_BUBBLE_CHARS,
   blinkWindowMs,
   COUNT_MS,
   countUp,
@@ -15,6 +16,7 @@ import {
   ROLL_MS,
   ROLL_STOPS_MS,
   MOMENT_MS,
+  type KioskMoment,
 } from "./kiosk-view";
 import { countdownText } from "./led";
 
@@ -58,7 +60,6 @@ export const lotteryState = (over: Partial<LotteryStateDto> = {}): LotteryStateD
   enabled: true,
   pointsOn: true,
   settings: {
-    intervalHours: 4,
     intervalMinutes: 240,
     ticketPrice: 5,
     showWinnerNames: false,
@@ -163,7 +164,7 @@ describe("blinkWindowMs", () => {
 describe("moment at a 1-minute interval", () => {
   const one = (results: ResultDto[]) =>
     lotteryState({
-      settings: { ...lotteryState().settings, intervalMinutes: 1, intervalHours: 0 },
+      settings: { ...lotteryState().settings, intervalMinutes: 1 },
       results,
     });
   const r13 = result({ id: "r13", drawNo: 13, settledAt: "2026-12-15T09:01:01Z" });
@@ -339,5 +340,19 @@ describe("kioskViewKey / kioskTicking", () => {
     expect(kioskTicking({ ...o, reduced: true })).toBe(false);
     expect(kioskTicking({ ...o, closed: true })).toBe(false);
     expect(kioskTicking({ ...o, closed: true, moment: true })).toBe(true);
+  });
+});
+
+describe("any_order result moment (D219)", () => {
+  const any = result({ matchRule: "any_order", twoDigitPrize: 100, twoDigitTicketCount: 8 });
+  const mo: KioskMoment = { t0: 1_000_000, result: any };
+  it("reduced: the bubble is there at t0 with no rolling digits", () => {
+    expect(momentPhase(mo, mo.t0, true)).toBe("bubble");
+    expect(digitsAt(mo, mo.t0 + ROLL_MS)).toEqual(["4", "7", "2"]);
+  });
+  it("the digits stop one by one (x, then y, then z)", () => {
+    expect(ROLL_STOPS_MS[0]).toBeLessThan(ROLL_STOPS_MS[1]);
+    expect(ROLL_STOPS_MS[1]).toBeLessThan(ROLL_STOPS_MS[2]);
+    expect(KIOSK_BUBBLE_CHARS).toBe(64);
   });
 });

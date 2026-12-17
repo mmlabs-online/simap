@@ -11,11 +11,11 @@ export type SeatBubble = { text: string; image: boolean };
 /** One bubble per member id. */
 export type Bubbles = Readonly<Record<string, Bubble>>;
 
-/** The first 40 code points (after NFC, newlines collapsed, trimmed), then "…" when cut. */
-export function bubbleText(body: string): string {
+/** The first `max` (default 40) code points (after NFC, newlines collapsed, trimmed), then "…" when cut. */
+export function bubbleText(body: string, max: number = BUBBLE_CHARS): string {
   const flat = body.normalize("NFC").replace(/\s+/g, " ").trim();
   const chars = Array.from(flat);
-  return chars.length > BUBBLE_CHARS ? `${chars.slice(0, BUBBLE_CHARS).join("")}…` : flat;
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : flat;
 }
 
 /** Adds a bubble per author of a poll batch; the newest message of a member replaces the older bubble. */

@@ -1,4 +1,4 @@
-import { LOTTERY_INTERVALS, TWO_DIGIT_PRIZE_MAX } from "@/lib/lottery/types";
+import { TWO_DIGIT_PRIZE_MAX } from "@/lib/lottery/types";
 
 /** The Admin-editable SiLoteri settings (GAM-01). There is no ticket-cap setting (OQ-257). */
 export type LotterySettings = {
@@ -23,13 +23,13 @@ export const LOTTERY_SETTINGS_COLUMNS: Record<keyof LotterySettings, string> = {
 };
 
 /**
- * The `select` list for `LOTTERY_SETTINGS_COLUMNS`: the interval is `draw_interval_minutes`, else the old hours
- * column × 60 (GAM-02 *Migration*).
+ * The `select` list for `LOTTERY_SETTINGS_COLUMNS`: the interval is `draw_interval_minutes`, else 240 (the
+ * column is nullable until the contract migration, GAM-02 *Migration*).
  */
 export const LOTTERY_SETTINGS_SELECT = Object.entries(LOTTERY_SETTINGS_COLUMNS)
   .map(([key, col]) =>
     key === "intervalMinutes"
-      ? "coalesce(draw_interval_minutes, draw_interval_hours * 60)::int as interval_minutes"
+      ? "coalesce(draw_interval_minutes, 240)::int as interval_minutes"
       : col,
   )
   .join(", ");
@@ -56,12 +56,6 @@ export type LotterySettingsField =
   | "ticketPrice"
   | "startingJackpot"
   | "twoDigitPrize";
-
-/** The value to keep in the old `draw_interval_hours` column for a minute interval, or null when it is not an old allowed value. */
-export function legacyHoursFor(minutes: number): number | null {
-  const h = minutes / 60;
-  return (LOTTERY_INTERVALS as readonly number[]).includes(h) ? h : null;
-}
 
 type SettingsRow = Record<string, unknown> | undefined;
 

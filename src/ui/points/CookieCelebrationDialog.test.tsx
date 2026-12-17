@@ -45,6 +45,23 @@ describe("CookieCelebrationDialog", () => {
     expect(render({ more: 0 })).not.toContain("more");
   });
 
+  it("a lottery line with both parts renders its text; reducedMotion has no rain and no pop", () => {
+    const lines: CelebrationLine[] = [
+      {
+        kind: "lottery",
+        amount: 1534,
+        drawNo: 12,
+        parts: { jackpot: 1234, twoDigitCount: 3, twoDigitAmount: 300 },
+      },
+    ];
+    const text = "SiLoteri draw #12: jackpot +1,234, 2 digits × 3 tickets +300";
+    expect(render({ lines })).toContain(text);
+    const still = render({ lines, reducedMotion: true });
+    expect(still).toContain(text);
+    expect(still).not.toContain("cc-rain");
+    expect(still).not.toContain("cc-hero-pop");
+  });
+
   it("motion", () => {
     const moving = render();
     expect(moving.match(/class="cc-rain"/g)).toHaveLength(10);

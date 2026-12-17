@@ -23,7 +23,6 @@ export function ticketCapFor(rule: MatchRule): number {
 export const TWO_DIGIT_PRIZE_MAX = 10_000;
 /** A ticket's outcome on a settled draw; `won_2` is the 2-digit prize (`any_order` only). */
 export type TicketResult = "won" | "won_2" | "lost";
-export const LOTTERY_INTERVALS = [1, 2, 3, 4, 6, 8, 12, 24] as const;
 /** The `sprite_key` of the placed kiosk (LAY-07). */
 export const LOTTERY_KIOSK_KEY = "kiosk.lottery";
 /** Settled draws shown in the panel and in My Portal (OQ-278). */
@@ -108,8 +107,6 @@ export type LotteryStateDto = {
   enabled: boolean;
   pointsOn: boolean;
   settings: {
-    /** Dropped in SIM-247; only `intervalMinutes` is authoritative. */
-    intervalHours: number;
     intervalMinutes: number;
     ticketPrice: number;
     showWinnerNames: boolean;

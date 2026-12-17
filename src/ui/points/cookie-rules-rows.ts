@@ -30,7 +30,12 @@ export type CookieRules = {
 
 export type OpenMissions = { count: number; more: boolean };
 /** The live SiLoteri ticket price and draw interval, only while SiLoteri is on (OQ-276). */
-export type LotteryRule = { intervalMinutes: number; ticketPrice: number };
+export type LotteryRule = {
+  intervalMinutes: number;
+  ticketPrice: number;
+  /** The 2-digit prize in cookies; 0 or absent = none (D219). */
+  twoDigitPrize?: number;
+};
 export type PricedItem = { price: number | null; hidden: boolean };
 
 const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
@@ -149,7 +154,11 @@ export function buildCookieRules(
     costs.push({
       key: "lottery",
       label: c.lottery.label,
-      details: [c.lottery.interval(lottery.intervalMinutes), c.lottery.notEarned],
+      details: [
+        c.lottery.interval(lottery.intervalMinutes),
+        c.lottery.rule(lottery.twoDigitPrize ?? 0),
+        c.lottery.notEarned,
+      ],
       amount: price(lottery.ticketPrice),
     });
   }

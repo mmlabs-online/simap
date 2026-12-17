@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MyResultDto } from "@/lib/lottery/types";
-import { draw, lotteryState } from "./lottery-fixtures";
+import { draw, lotteryState, myResult } from "./lottery-fixtures";
 import { SiLoteriCardView } from "./SiLoteriCard";
 
 const NOW = Date.parse("2026-12-15T08:00:00Z");
@@ -65,17 +65,13 @@ describe("SiLoteriCardView", () => {
       ],
     };
     const html = render({ myResults: [row] });
-    const order = ["404: jackpot ticket", "014: 2 digits matched, prize", "125: no prize"].map(
-      (t) => html.indexOf(t),
-    );
+    const order = ["4 0 4, jackpot", "0 1 4, 2 digits", "1 2 5"].map((t) => html.indexOf(t));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain(">Jackpot<");
     expect(html).toContain(">2 digits<");
-    expect(html.match(/border-warning bg-warning-tint/g)).toHaveLength(1);
-    expect(html.match(/border-pixel-primary bg-success-tint/g)).toHaveLength(1);
-    // 404 fills 3 digits, 014 fills 0 and 4, 125 none.
-    expect(html.match(/bg-pixel-primary font-semibold text-on-action/g)).toHaveLength(5);
+    // 404 marks 3 digits, 014 marks 0 and 4, 125 none.
+    expect(html.match(/font-bold underline/g)).toHaveLength(5);
   });
 
   it("my results: 3 rows, Show all button with aria-expanded, won/lost text", () => {
@@ -93,5 +89,40 @@ describe("SiLoteriCardView", () => {
     expect(html).toContain("<h2");
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('class="sr-only"');
+  });
+});
+
+describe("SiLoteriCardView D219", () => {
+  it("card shows the same rule line; missing matchRule reads as exact", () => {
+    expect(render({ selling: draw({ matchRule: "any_order", twoDigitPrize: 100 }) })).toContain(
+      "Match all 3 digits in any order: share the jackpot. Match 2: +100 cookies.",
+    );
+    expect(render()).toContain("This draw: exact order");
+  });
+
+  it("my results: sorted badged tickets, matched digits marked, prize split line", () => {
+    const html = render({ myResults: [myResult()] });
+    expect(html).toContain("1 5 8, jackpot");
+    expect(html).toContain(">Jackpot<");
+    expect(html).toContain(">2 digits<");
+    expect(html).toContain('<span class="font-bold underline">1</span>');
+    expect(html).toContain("You won 1,234 cookies (jackpot 934 + 2 digits × 3 tickets 300)");
+    expect(html).not.toContain("Exact order");
+  });
+
+  it("an exact row is labelled and an older row without result falls back on won", () => {
+    const old = myResult({
+      matchRule: "exact",
+      number: "472",
+      prize: 450,
+      jackpotShare: undefined,
+      twoDigitCount: undefined,
+      twoDigitPrize: undefined,
+      myTickets: [{ number: "472", won: true }],
+    });
+    const html = render({ myResults: [old] });
+    expect(html).toContain("Exact order");
+    expect(html).toContain(">Jackpot<");
+    expect(html).toContain("You won 450 cookies");
   });
 });

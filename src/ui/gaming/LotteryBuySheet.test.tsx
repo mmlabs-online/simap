@@ -17,6 +17,8 @@ const buyState = (over: Partial<LotteryBuy> = {}): LotteryBuy => ({
   issues: [],
   block: "empty",
   remaining: 500,
+  cap: 500,
+  rule: "exact",
   price: 5,
   balance: 100,
   busy: false,
@@ -64,9 +66,7 @@ describe("LotteryBuySheetView", () => {
       const legend = new RegExp(
         `<legend id="${labelled.replace(/:/g, ":")}"[^>]*>([^<]+)</legend>`,
       );
-      expect(legend.exec(g)![1]).toBe(
-        [copy.sheet.digits.hundreds, copy.sheet.digits.tens, copy.sheet.digits.units][i],
-      );
+      expect(legend.exec(g)![1]).toBe(["1st digit", "2nd digit", "3rd digit"][i]);
       const radios = g.split("</fieldset>")[0]!.match(/<input[^>]*type="radio"[^>]*>/g)!;
       expect(radios).toHaveLength(10);
       const nm = new Set(radios.map((r) => /name="([^"]+)"/.exec(r)![1]));
@@ -95,11 +95,48 @@ describe("LotteryBuySheetView", () => {
 
   it("add refusal is a role=alert (duplicate, held)", () => {
     for (const r of ["duplicate", "held"] as const) {
-      const out = html({}, { addIssue: r });
+      const out = html({}, { addIssue: { reason: r } });
       expect(out).toContain(
         `<p role="alert" class="text-label text-danger">${copy.sheet.refused[r]}</p>`,
       );
     }
+  });
+
+  it("same-set refusal shows 'Same as 1 5 8' (slip and held) as role=alert", () => {
+    const onSlip = html(
+      {},
+      { rule: "any_order", addIssue: { reason: "same", as: "158", held: false } },
+    );
+    expect(onSlip).toContain('<p role="alert" class="text-label text-danger">Same as 1 5 8.</p>');
+    const held = html(
+      {},
+      { rule: "any_order", addIssue: { reason: "same", as: "158", held: true } },
+    );
+    expect(held).toContain("Same as 1 5 8, which you already hold.");
+  });
+
+  it("odds and rule lines: any_order shows both, exact shows the exact label and no odds", () => {
+    const anyState = lotteryState({
+      selling: { ...lotteryState().selling!, matchRule: "any_order", twoDigitPrize: 100 },
+    });
+    const any = html({ state: anyState }, { rule: "any_order", cap: 80 });
+    expect(any).toContain(copy.sheet.odds);
+    expect(any).toContain(
+      "Match all 3 digits in any order: share the jackpot. Match 2: +100 cookies.",
+    );
+    const exact = html();
+    expect(exact).not.toContain(copy.sheet.odds);
+    expect(exact).toContain("This draw: exact order");
+  });
+
+  it("cap reason names the draw's limit: 80 on any_order, 500 on exact", () => {
+    const slip = { slip: ["007"], issues: [null], block: "cap" as const, remaining: 0 };
+    expect(html({}, { ...slip, rule: "any_order", cap: 80 })).toContain(
+      "You can hold at most 80 tickets in this draw.",
+    );
+    expect(html({}, { ...slip, cap: 500 })).toContain(
+      "You can hold at most 500 tickets in this draw.",
+    );
   });
 
   it("slip: empty state; '007' and '042' chips with 'Remove ticket 007'; '2 tickets · 10 cookies'; balance", () => {

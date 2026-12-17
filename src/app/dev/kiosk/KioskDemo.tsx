@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ServerClock } from "@/lib/lottery/clock";
+import type { MatchRule } from "@/lib/lottery/types";
 import type { DrawList } from "@/lib/sprites/placement";
 import { KioskDisplay, type KioskDisplayData } from "@/ui/roomlayout/KioskDisplay";
 import { draw, lotteryState, result } from "@/ui/gaming/lottery-fixtures";
@@ -15,10 +16,17 @@ const LIST: DrawList = {
   kiosk: { x: 64, y: 96, w: 64, h: 32 },
 };
 
-type Props = { interval: number; left: number; moment: number | null; reduced: boolean };
+type Props = {
+  interval: number;
+  left: number;
+  moment: number | null;
+  reduced: boolean;
+  rule: MatchRule;
+  two: number;
+};
 
 /** The kiosk overlay on a plain backdrop: the server clock reads `BASE` (+ `moment` s) when the page mounts. */
-export function KioskDemo({ interval, left, moment, reduced }: Props) {
+export function KioskDemo({ interval, left, moment, reduced, rule, two }: Props) {
   const [clock, setClock] = useState<ServerClock | null>(null);
   useEffect(() => {
     setClock({ serverMs: BASE + (moment ?? 0) * 1000, atPerf: performance.now() });
@@ -31,9 +39,12 @@ export function KioskDemo({ interval, left, moment, reduced }: Props) {
     drawNo: 12,
     number: "472",
     settledAt: new Date(BASE).toISOString(),
+    matchRule: rule,
+    twoDigitPrize: rule === "any_order" ? 100 : 0,
+    twoDigitTicketCount: rule === "any_order" ? two : 0,
   });
   const state = lotteryState({
-    settings: { ...lotteryState().settings, intervalMinutes: interval, intervalHours: 0 },
+    settings: { ...lotteryState().settings, intervalMinutes: interval },
     selling: draw({ drawAt, jackpot: 1250 }),
     results: moment === null ? [] : [res],
   });

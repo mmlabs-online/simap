@@ -3556,6 +3556,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   `draw_interval_hours` and its check so the previous image keeps working. The new image reads minutes (falling back to
   hours × 60) and also writes hours when the new interval is one of the old allowed values, else leaves hours as it
   was. Contract (drop `draw_interval_hours`) only in a later ticket after the new image is live.
+  SIM-247 (app only) stops reading and writing hours and drops `intervalHours` from the public API; SIM-247.1 drops
+  the column after that image is live.
 - [ ] **Tests.** Unit tests (pure lib) for anchor slots (D222: 1 minute, 9 minutes, 10 minutes, 1 h 30 min, 24 h;
   rounding the anchor up to the minute; a long idle gap landing on an anchor slot; an interval change keeping the open
   draw's time; across UTC+7 midnight), the sales-close boundary (10 s under 10 minutes, 1 minute at 10 minutes and

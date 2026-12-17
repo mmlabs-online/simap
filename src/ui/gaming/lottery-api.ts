@@ -15,6 +15,8 @@ export type LotteryFailure = {
   next?: NextDrawDto;
   /** `ticket_cap`: tickets the caller can still buy in the draw. */
   remaining?: number;
+  /** `ticket_cap`: the draw's per-member limit (80 or 500). */
+  cap?: number;
 };
 export type LotteryResult<T> = { ok: true; value: T } | LotteryFailure;
 
@@ -30,8 +32,14 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
+/** An absent field is fine (older server); a present one must have its type. */
+const isRule = (v: unknown): boolean => v === undefined || v === "exact" || v === "any_order";
+const isOptNum = (v: unknown): boolean => v === undefined || isNum(v);
+
 const isDraw = (d: unknown): boolean =>
   isObj(d) &&
+  isRule(d.matchRule) &&
+  isOptNum(d.twoDigitPrize) &&
   isStr(d.id) &&
   isNum(d.drawNo) &&
   isStr(d.salesCloseAt) &&
@@ -45,6 +53,9 @@ const isDraw = (d: unknown): boolean =>
 
 const isResult = (r: unknown): boolean =>
   isObj(r) &&
+  isRule(r.matchRule) &&
+  isOptNum(r.twoDigitPrize) &&
+  isOptNum(r.twoDigitTicketCount) &&
   isStr(r.id) &&
   isNum(r.drawNo) &&
   isStr(r.drawAt) &&
@@ -115,6 +126,7 @@ async function errorOf(res: Response): Promise<LotteryFailure> {
     const out = fail(isStr(e.code) ? e.code : "internal", res.status);
     if (isNext(e.next)) out.next = e.next;
     if (isNum(e.remaining)) out.remaining = e.remaining;
+    if (isNum(e.cap)) out.cap = e.cap;
     return out;
   } catch {
     return fail("internal", res.status);

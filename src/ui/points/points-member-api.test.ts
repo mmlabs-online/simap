@@ -288,7 +288,7 @@ describe("lotteryRules", () => {
   const body = (o: Record<string, unknown> = {}) => ({
     enabled: true,
     pointsOn: true,
-    settings: { intervalHours: 4, intervalMinutes: 90, ticketPrice: 10, showWinnerNames: false },
+    settings: { intervalMinutes: 90, ticketPrice: 10, showWinnerNames: false },
     ...o,
   });
   it("reads GET /api/lottery: on only when enabled and points on", async () => {
@@ -303,22 +303,29 @@ describe("lotteryRules", () => {
       expect(await b.api.lotteryRules()).toMatchObject({ ok: true, value: { on: null } });
     }
   });
-  it("falls back to hours x 60 when the server sends no minutes", async () => {
+  it("readLotteryRule reads twoDigitPrize (absent or bad -> 0)", async () => {
+    const withPrize = (v: unknown) =>
+      fake(() =>
+        jsonRes(body({ settings: { intervalMinutes: 90, ticketPrice: 10, twoDigitPrize: v } })),
+      ).api.lotteryRules();
+    expect(await withPrize(100)).toMatchObject({ value: { on: { twoDigitPrize: 100 } } });
+    expect(await withPrize(0)).toMatchObject({ value: { on: { twoDigitPrize: 0 } } });
+    expect(await withPrize("100")).toMatchObject({ value: { on: { twoDigitPrize: 0 } } });
+    expect(await fake(() => jsonRes(body())).api.lotteryRules()).toMatchObject({
+      value: { on: { twoDigitPrize: 0 } },
+    });
+  });
+  it("a body with only intervalHours (no intervalMinutes) is not ok", async () => {
     const a = fake(() =>
       jsonRes(body({ settings: { intervalHours: 6, ticketPrice: 10, showWinnerNames: false } })),
     );
-    expect(await a.api.lotteryRules()).toMatchObject({
-      ok: true,
-      value: { on: { intervalMinutes: 360, ticketPrice: 10 } },
-    });
+    expect((await a.api.lotteryRules()).ok).toBe(false);
   });
   it("bad body or an error is not ok", async () => {
     expect(
       (
         await fake(() =>
-          jsonRes(
-            body({ settings: { intervalHours: 1.5, intervalMinutes: 1.5, ticketPrice: 10 } }),
-          ),
+          jsonRes(body({ settings: { intervalMinutes: 1.5, ticketPrice: 10 } })),
         ).api.lotteryRules()
       ).ok,
     ).toBe(false);

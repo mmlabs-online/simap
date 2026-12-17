@@ -28,6 +28,7 @@ describe("cookie celebration copy", () => {
       c.mission(20),
       c.lottery(12, 1234),
       c.lottery(null, 5),
+      c.lottery(12, 300, { jackpot: 0, twoDigitCount: 3, twoDigitAmount: 300 }),
       c.auto("Profile complete", 10),
       c.more(1),
       c.seeHistory,
@@ -35,5 +36,18 @@ describe("cookie celebration copy", () => {
       c.close,
     ].join(" ");
     expect(all.toLowerCase()).not.toContain("point");
+  });
+});
+
+describe("cookie celebration lottery line (D219)", () => {
+  const lot = c.lottery;
+  it("names the 2-digit tickets; without parts it keeps 'won +N'", () => {
+    expect(lot(12, 1234)).toBe("SiLoteri draw #12 won +1,234");
+    expect(lot(12, 300, { jackpot: 0, twoDigitCount: 3, twoDigitAmount: 300 })).toBe(
+      "SiLoteri draw #12: 2 digits × 3 tickets +300",
+    );
+    expect(lot(12, 1534, { jackpot: 1234, twoDigitCount: 1, twoDigitAmount: 300 })).toBe(
+      "SiLoteri draw #12: jackpot +1,234, 2 digits × 1 ticket +300",
+    );
   });
 });

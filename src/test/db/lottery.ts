@@ -17,14 +17,13 @@ export async function enablePoints(db: Q, orgId: string, on: boolean): Promise<v
 
 export type LotterySettingsOpts = {
   enabled?: boolean;
-  intervalHours?: number;
   ticketPrice?: number;
   startingJackpot?: number;
   showWinnerNames?: boolean;
   carried?: number;
   /** SIM-236: sent only when set, so the column default (100) applies otherwise. */
   twoDigitPrize?: number;
-  /** SIM-244: sent only when set; otherwise the column stays NULL (a legacy hours-only row). */
+  /** Draw interval in minutes; default 240. The old hours column is never written (SIM-247). */
   intervalMinutes?: number;
   /** SIM-244: sent only when set; otherwise the column stays NULL (no anchor yet). */
   anchorAt?: Date;
@@ -37,20 +36,19 @@ export async function lotterySettings(
 ): Promise<void> {
   const extra: [string, unknown][] = [];
   if (o.twoDigitPrize !== undefined) extra.push(["two_digit_prize", o.twoDigitPrize]);
-  if (o.intervalMinutes !== undefined) extra.push(["draw_interval_minutes", o.intervalMinutes]);
   if (o.anchorAt !== undefined) extra.push(["schedule_anchor_at", o.anchorAt]);
   await db.query(
-    `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
+    `insert into lottery_settings (org_id, enabled, draw_interval_minutes, ticket_price, starting_jackpot,
        show_winner_names, carried_jackpot${extra.map(([c]) => `, ${c}`).join("")})
      values ($1, $2, $3, $4, $5, $6, $7${extra.map((_, i) => `, $${i + 8}`).join("")})
      on conflict (org_id) do update set enabled = excluded.enabled,
-       draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
+       draw_interval_minutes = excluded.draw_interval_minutes, ticket_price = excluded.ticket_price,
        starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
        carried_jackpot = excluded.carried_jackpot${extra.map(([c]) => `, ${c} = excluded.${c}`).join("")}`,
     [
       orgId,
       o.enabled ?? true,
-      o.intervalHours ?? 4,
+      o.intervalMinutes ?? 240,
       o.ticketPrice ?? 10,
       o.startingJackpot ?? 1000,
       o.showWinnerNames ?? true,

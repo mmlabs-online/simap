@@ -73,6 +73,11 @@ export const cookieRulesCopy = {
     lottery: {
       label: "Buy SiLoteri tickets at the kiosk",
       interval: (m: number) => `A draw ${intervalWording(m)}`,
+      /** PTS-13 (D219): the 2-digit part only while its prize is above 0. */
+      rule: (twoDigitPrize: number) =>
+        twoDigitPrize > 0
+          ? `Match all 3 digits in any order to share the jackpot; match exactly 2 to win ${twoDigitPrize.toLocaleString("en-US")} cookies.`
+          : "Match all 3 digits in any order to share the jackpot.",
       notEarned: "Prizes are not earnings.",
     },
     shop: {

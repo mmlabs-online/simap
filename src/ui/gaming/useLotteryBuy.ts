@@ -16,8 +16,14 @@ import {
   type Digit,
   type DraftIssue,
   type Pick,
+  type SlipRefusal,
 } from "@/lib/lottery/picker";
-import type { NextDrawDto, UnsettledDrawDto } from "@/lib/lottery/types";
+import {
+  ticketCapFor,
+  type MatchRule,
+  type NextDrawDto,
+  type UnsettledDrawDto,
+} from "@/lib/lottery/types";
 import { lotteryCopy } from "../copy/lottery";
 import { balanceFromResult } from "../points/own-balance-state";
 import type { PointsMemberApi } from "../points/points-member-api";
@@ -32,12 +38,16 @@ export type LotteryBuy = {
   /** The tickets of this purchase. */
   slip: string[];
   /** Why the last Add was refused; null otherwise. */
-  addIssue: "held" | "duplicate" | null;
+  addIssue: SlipRefusal | null;
   /** The numbers just bought (success view); null while picking. */
   bought: string[] | null;
   issues: (DraftIssue | null)[];
   block: BuyBlock | null;
   remaining: number;
+  /** The per-member ticket limit of the target draw (80 `any_order`, 500 `exact`). */
+  cap: number;
+  /** The match rule of the target draw. */
+  rule: MatchRule;
   price: number;
   balance: number | null;
   busy: boolean;
@@ -60,14 +70,13 @@ export function useLotteryBuy(o: {
   lotteryApi: LotteryApi;
   pointsApi: PointsMemberApi;
   selling: UnsettledDrawDto;
-  maxTickets: number;
   phase: DrawPhase;
   refresh: () => void;
 }): LotteryBuy {
   const { lotteryApi, pointsApi, selling, refresh } = o;
   const [pick, setPick] = useState<Pick>(EMPTY_PICK);
   const [slip, setSlip] = useState<string[]>([]);
-  const [addIssue, setAddIssue] = useState<"held" | "duplicate" | null>(null);
+  const [addIssue, setAddIssue] = useState<SlipRefusal | null>(null);
   const [bought, setBought] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<BuyMessage | null>(null);
@@ -92,12 +101,15 @@ export function useLotteryBuy(o: {
   useEffect(() => setOverride(null), [selling.id]);
 
   const held = override ? [] : selling.myTickets;
-  const remaining = override ? o.maxTickets : selling.myRemaining;
+  // After `draw_closed` the next draw is `any_order` (every draw opened since D219); the refetch replaces the guess.
+  const rule: MatchRule = override ? "any_order" : (selling.matchRule ?? "exact");
+  const cap = ticketCapFor(rule);
+  const remaining = override ? cap : selling.myRemaining;
   const price = override ? override.ticketPrice : selling.ticketPrice;
   const targetId = override ? override.id : selling.id;
   const phase: DrawPhase = override ? "selling" : o.phase;
-  const issues = draftIssues(slip, held);
-  const block = buyBlock({ rows: slip, held, remaining, price, balance, phase });
+  const issues = draftIssues(slip, held, rule);
+  const block = buyBlock({ rows: slip, held, remaining, price, balance, phase, rule });
 
   const submit = () => {
     if (busy || block !== null) return;
@@ -131,6 +143,8 @@ export function useLotteryBuy(o: {
     issues,
     block,
     remaining,
+    cap,
+    rule,
     price,
     balance,
     busy,
@@ -142,7 +156,7 @@ export function useLotteryBuy(o: {
       setPick((p) => setDigitOf(p, pos, d));
     },
     random: () => {
-      const n = randomFree([...held, ...slip], randomUint16);
+      const n = randomFree([...held, ...slip], randomUint16, rule);
       setBought(null);
       if (n === null) {
         setMessage({ kind: "error", text: lotteryCopy.buy.randomNone });
@@ -155,10 +169,10 @@ export function useLotteryBuy(o: {
     add: () => {
       const n = pickNumber(pick);
       if (n === null) return;
-      const r = addToSlip(slip, n, held);
+      const r = addToSlip(slip, n, held, rule);
       setMessage(null);
       if (!r.ok) {
-        setAddIssue(r.reason);
+        setAddIssue(r);
         return;
       }
       setAddIssue(null);

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
 import { NEGATIVE_SOURCES } from "@/lib/points/sources";
+import { buyTicket, insertDraw, lotterySettings } from "@/test/db/lottery";
+import { settleDue } from "@/server/lottery/settle";
 import {
   listGrantedBy,
   listMemberHistory,
@@ -243,10 +246,73 @@ describe("points history lottery rows (db)", () => {
     });
     const own = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 5, before: null });
     expect(own.ok && own.value.items.map((i) => [i.source, i.lottery])).toEqual([
-      ["lottery_prize", { drawNo: 12, number: null }],
+      ["lottery_prize", { drawNo: 12, number: null, jackpotShare: 0, twoDigitCount: 0 }],
       ["lottery_ticket", { drawNo: 12, number: "472" }],
     ]);
     const admin = await listMemberHistory(pool, s.scope, s.memberId, { limit: 5, before: null });
     expect(admin.ok && admin.value.items.map((i) => i.lottery)).toEqual([null, null]);
+  });
+
+  it("own history: an any_order prize row carries jackpotShare and twoDigitCount from the member's own tickets only", async () => {
+    const a = await setup();
+    const b = await addMember(pool, a.orgId);
+    const bSub: string = (await pool.query("select sub from members where id = $1", [b])).rows[0]
+      .sub;
+    await lotterySettings(pool, a.orgId, { enabled: true });
+    const buy = (orgId: string, m: string, drawId: string, n: number) =>
+      buyTicket(pool, orgId, m, drawId, canonicalNumber(n), 10, canonicalDigits(n));
+    const d = await insertDraw(pool, a.orgId, {
+      drawNo: 12,
+      drawInMs: -600_000,
+      number: 158,
+      seedAdded: 90,
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+    });
+    // Member A: 1 jackpot, 2 two-digit, 1 lost. Member B: 2 two-digit.
+    for (const n of [158, 159, 501, 999]) await buy(a.orgId, a.memberId, d.id, n);
+    for (const n of [258, 358]) await buy(a.orgId, b, d.id, n);
+    // Another org with its own settled draw must not leak in.
+    const other = await setup();
+    await lotterySettings(pool, other.orgId, { enabled: true });
+    const od = await insertDraw(pool, other.orgId, {
+      drawNo: 12,
+      drawInMs: -600_000,
+      number: 158,
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+    });
+    await buy(other.orgId, other.memberId, od.id, 159);
+    await settleDue(pool, a.scope);
+    await settleDue(pool, other.scope);
+
+    const own = await listOwnHistory(pool, a.scope, a.sub, "member", { limit: 20, before: null });
+    expect(own.ok).toBe(true);
+    const items = own.ok ? own.value.items : [];
+    const prize = items.find((i) => i.source === "lottery_prize")!;
+    expect(prize.lottery).toMatchObject({ drawNo: 12, number: null, twoDigitCount: 2 });
+    // The ledger amount is the jackpot share plus the 2-digit part (2 tickets x 100).
+    expect(prize.lottery?.jackpotShare).toBeGreaterThan(0);
+    expect(prize.lottery?.jackpotShare).toBe(prize.amount - 200);
+    for (const t of items.filter((i) => i.source === "lottery_ticket")) {
+      expect(t.lottery).not.toHaveProperty("twoDigitCount");
+      expect(t.lottery).not.toHaveProperty("jackpotShare");
+    }
+    const ownB = await listOwnHistory(pool, a.scope, bSub, "member", { limit: 20, before: null });
+    const prizeB = ownB.ok ? ownB.value.items.find((i) => i.source === "lottery_prize") : null;
+    expect(prizeB?.lottery).toMatchObject({ jackpotShare: 0, twoDigitCount: 2 });
+    const admin = await listMemberHistory(pool, a.scope, a.memberId, { limit: 20, before: null });
+    expect(admin.ok && admin.value.items.every((i) => i.lottery === null)).toBe(true);
+  });
+
+  it("own history: an exact prize row has twoDigitCount 0", async () => {
+    const s = await setup();
+    await lotterySettings(pool, s.orgId, { enabled: true });
+    const d = await insertDraw(pool, s.orgId, { drawNo: 3, drawInMs: -600_000, number: 472 });
+    await buyTicket(pool, s.orgId, s.memberId, d.id, 472);
+    await settleDue(pool, s.scope);
+    const own = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 20, before: null });
+    const prize = own.ok ? own.value.items.find((i) => i.source === "lottery_prize") : null;
+    expect(prize?.lottery).toMatchObject({ drawNo: 3, twoDigitCount: 0 });
   });
 });

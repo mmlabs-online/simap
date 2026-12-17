@@ -3,11 +3,14 @@
 import type { ReactNode } from "react";
 import { drawTimeLabel, formatCountdown } from "@/lib/lottery/clock";
 import type { DrawPhase, TicketGroup } from "@/lib/lottery/panel";
-import type { UnsettledDrawDto } from "@/lib/lottery/types";
+import { matchedDigitMask } from "@/lib/lottery/match";
+import { sortByOutcome, ticketOutcome } from "@/lib/lottery/ticket-outcome";
+import type { MatchRule, MyResultDto, UnsettledDrawDto } from "@/lib/lottery/types";
 import { cookies } from "../copy/cookies";
 import { lotteryCopy } from "../copy/lottery";
 import { Icon } from "../Icon";
 import { BALL_CHIP } from "./BallPicker";
+import { RuleLine } from "./LotteryParts";
 
 const copy = lotteryCopy;
 
@@ -37,6 +40,7 @@ export function PanelHero({
       <p className="text-title font-semibold text-text-primary">
         {draw.jackpotPending ? copy.jackpotPending(draw.drawNo - 1) : cookies(draw.jackpot)}
       </p>
+      <RuleLine draw={draw} />
       {phase && (
         <>
           <p className="sr-only">{copy.drawSr(draw.drawNo, time)}</p>
@@ -94,5 +98,48 @@ export function InfoRow({ children }: { children: ReactNode }) {
       <Icon name="info" size={20} />
       <span className="min-w-0">{children}</span>
     </p>
+  );
+}
+
+/**
+ * My tickets of a settled draw (GAM-05 "marks, once settled"): jackpot tickets first, then 2-digit tickets, then the
+ * rest, each with a text badge and its matched digits in bold and underlined (never colour alone).
+ */
+export function SettledTicketBalls({
+  tickets,
+  drawn,
+  rule,
+}: {
+  tickets: MyResultDto["myTickets"];
+  drawn: string;
+  rule: MatchRule;
+}) {
+  return (
+    <ul aria-label={copy.myTickets} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {sortByOutcome(tickets).map((t) => {
+        const outcome = ticketOutcome(t);
+        const mask = matchedDigitMask(t.number, drawn, rule);
+        return (
+          <li
+            key={t.number}
+            aria-label={copy.ticketSr(t.number, outcome)}
+            className="flex items-center gap-1"
+          >
+            <span aria-hidden="true" className={`${BALL_CHIP} gap-px`}>
+              {t.number.split("").map((d, i) => (
+                <span key={i} className={mask[i] ? "font-bold underline" : "font-normal"}>
+                  {d}
+                </span>
+              ))}
+            </span>
+            {outcome !== "lost" && (
+              <span aria-hidden="true" className="text-caption font-semibold text-text-primary">
+                {outcome === "won" ? copy.badge.jackpot : copy.badge.twoDigits}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
