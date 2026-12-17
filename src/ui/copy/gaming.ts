@@ -48,8 +48,8 @@ export const gamingCopy = {
   twoDigit: {
     label: "2-digit prize",
     hint: "Cookies paid for each ticket that matches exactly 2 of the 3 drawn digits, from 0 to 10,000.",
-    average: (n: string): string =>
-      `On average about ${n} cookies per ticket go back to players as 2-digit prizes.`,
+    average: (n: string, price: number): string =>
+      `On average about ${n} cookies per ticket go back to players as 2-digit prizes (price ${price}).`,
     jackpotExtra: "The jackpot is extra.",
     none: "No 2-digit prize. Only the jackpot pays.",
   },

@@ -148,6 +148,9 @@ export function SiLoteriSection({ form, onChange, onSave }: SiLoteriSectionProps
                   <span>
                     {gamingCopy.twoDigit.average(
                       expectedCookiesPerTicket(Number(d.twoDigitPrize.trim())),
+                      all.ticketPrice
+                        ? form.saved.settings.ticketPrice
+                        : Number(d.ticketPrice.trim()),
                     )}
                   </span>
                   <span>{gamingCopy.twoDigit.jackpotExtra}</span>

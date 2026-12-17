@@ -45,3 +45,28 @@ src/lib/lottery/kiosk-view.test.ts, src/lib/lottery/panel.test.ts: fixtures need
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Attempt 2 (REWORK) — 2026-12-17
+Fixed only review Issue 1 (payout hint must include "(price P)", spec GAM-01 / OQ-299).
+
+### Files touched
+- src/ui/copy/gaming.ts — `twoDigit.average(n, price)` now ends "(price P)." (required by Issue 1)
+- src/ui/gaming/SiLoteriSection.tsx — passes the draft ticket price when valid, else the saved one (required by Issue 1)
+- src/ui/gaming/GamingSettingsView.test.tsx — asserts "(price 10)" by default, "(price 25)" after a valid edit, saved price kept when the draft price is invalid
+- work/tickets/SIM-237/screenshots/gaming-prize-{default,edited}.png — re-taken (default: 12.4, price 10; edited: 200 + price 25 -> 24.9, price 25); gaming-prize-error.png unchanged (hint not shown)
+
+### Checks
+- format:check: exit 0
+- typecheck + check:layers: exit 0; "check-layers: 2543 files, no violations"
+- test: Test Files 1003 passed | 1 skipped; Tests 10568 passed | 7 skipped
+- build: exit 0
+Dev server I started was stopped.
+
+### Out-of-plan files
+None new.
+
+### Follow-ups
+- Review nits not done (not listed as issues): dangling `aria-describedby` when hint hidden; `lottery-api.ts` reader default for `twoDigitPrize` (SIM-238).
+
+### Scope self-check
+Only the hint copy, its call site, its test and two screenshots changed.

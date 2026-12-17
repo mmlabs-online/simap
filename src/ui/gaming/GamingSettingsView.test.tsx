@@ -131,11 +131,14 @@ describe("GamingSettingsView", () => {
     const base = initialForm(view());
     const html = unescape(ready(base));
     expect(html).toContain(`>${gamingCopy.twoDigit.label}<`);
-    expect(html).toContain(gamingCopy.twoDigit.average("12.4"));
+    expect(html).toContain(gamingCopy.twoDigit.average("12.4", 10));
     expect(html).toContain(gamingCopy.twoDigit.jackpotExtra);
     expect(unescape(ready(setField(base, "twoDigitPrize", "200")))).toContain(
-      gamingCopy.twoDigit.average("24.9"),
+      gamingCopy.twoDigit.average("24.9", 10),
     );
+    expect(html).toContain("(price 10)");
+    expect(unescape(ready(setField(base, "ticketPrice", "25")))).toContain("(price 25)");
+    expect(unescape(ready(setField(base, "ticketPrice", "abc")))).toContain("(price 10)");
     const zero = unescape(ready(setField(base, "twoDigitPrize", "0")));
     expect(zero).toContain(gamingCopy.twoDigit.none);
     expect(zero).not.toContain("On average");
