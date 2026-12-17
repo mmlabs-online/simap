@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCheckIn, validateMove, validateStatus } from "./presence";
+import { validateCheckIn, validateMove, validateMoveRoom, validateStatus } from "./presence";
 
 const id = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
 
@@ -22,6 +22,17 @@ describe("presence validators", () => {
       field: "checkedInAt",
     });
     expect(validateMove({ seatId: id, x: 1 }).ok).toBe(false);
+  });
+});
+
+describe("validateMoveRoom", () => {
+  it("accepts one uuid roomId and refuses everything else", () => {
+    expect(validateMoveRoom({ roomId: id })).toEqual({ ok: true, value: { roomId: id } });
+    expect(validateMoveRoom({ roomId: id, x: 1 }).ok).toBe(false);
+    expect(validateMoveRoom({}).ok).toBe(false);
+    expect(validateMoveRoom({ roomId: "x" }).ok).toBe(false);
+    expect(validateMoveRoom([id]).ok).toBe(false);
+    expect(validateMoveRoom(null).ok).toBe(false);
   });
 });
 

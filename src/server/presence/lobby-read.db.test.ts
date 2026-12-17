@@ -21,6 +21,7 @@ import { disableRoom, getDisableImpact } from "@/server/rooms/disable";
 import { deleteRoom } from "@/server/rooms/rooms";
 import { getMyPresence, setPresenceStatus } from "./presence";
 import { listRoomPresence } from "./read";
+import { lobbySpawn } from "./spawn";
 
 // SIM-227: presence reads the room from presence.room_id; a seatless row in a lobby is active (PRE-16).
 let pool: pg.Pool;
@@ -240,7 +241,7 @@ describe("presence reads (db): lobby rows", () => {
     });
   });
 
-  it("L9 lounge gate does not refuse a seatless lobby member; kiosk reach needs a stored position", async () => {
+  it("L9 lounge gate does not refuse a seatless lobby member", async () => {
     const w = await world();
     await seatless(w.orgId, w.y, w.lobby);
     await pool.query("update rooms set music_lounge = true where id = $1", [w.lobby]);
@@ -259,29 +260,39 @@ describe("presence reads (db): lobby rows", () => {
     );
     // The check-in gate passed: the missing track is the refusal.
     expect(r).toMatchObject({ ok: false, status: 404, code: "not_found" });
+  });
+
+  it("K1 kiosk reach for a lobby member with no stored position uses the spawn tile", async () => {
+    const w = await world();
+    await seatless(w.orgId, w.y, w.lobby);
     const c = await pool.connect();
     try {
-      const kiosk = {
-        roomId: w.lobby,
-        roomCode: "L1",
-        roomName: "Room L1",
-        tileX: 1,
-        tileY: 1,
-        w: 1,
-        h: 1,
-        roomDisabled: false,
-      };
-      const reach = await checkKioskReach(
-        c as never,
-        w.scope,
-        w.ySub,
-        "user",
-        w.y,
-        kiosk,
-        NOW,
-        positionDeps(),
-      );
-      expect(reach).toMatchObject({ ok: false, status: 422, code: "too_far" });
+      const spawn = (await lobbySpawn(c as never, w.scope, w.ySub, w.lobby, w.y))!;
+      expect(spawn).not.toBeNull();
+      const reach = (tileX: number, tileY: number) =>
+        checkKioskReach(
+          c as never,
+          w.scope,
+          w.ySub,
+          "user",
+          w.y,
+          {
+            roomId: w.lobby,
+            roomCode: "L1",
+            roomName: "Room L1",
+            tileX,
+            tileY,
+            w: 1,
+            h: 1,
+            roomDisabled: false,
+          },
+          NOW,
+          positionDeps(),
+        );
+      expect(await reach(spawn.x, spawn.y)).toEqual({ ok: true });
+      // A kiosk 3 or more tiles away (either side along x; the default lobby is wider than 3).
+      const farX = spawn.x >= 3 ? spawn.x - 3 : spawn.x + 3;
+      expect(await reach(farX, spawn.y)).toMatchObject({ ok: false, status: 422, code: "too_far" });
     } finally {
       c.release();
     }
