@@ -265,4 +265,4 @@ Never write a secret value here: name the secret and where Ming puts it.
 - [x] M-207 (2026-12-16) Approve plan for SIM-213: work/tickets/SIM-213/plan.md (weekly cookie limits; 6 decisions with defaults; DB migration). → 2026-12-16 Ming: approved (defaults).
 - [x] M-221 (2026-12-16) Approve plan for GAME-037: work/tickets/GAME-037/plan.md — approved 2026-12-16 (DM-1: allow `_`; DM-2..DM-6 defaults).
 - [ ] M-222 (2026-12-16) GAME-037 release: take the pre-release DB backup; the release must apply the migration before the new image serves (new `seedIfMissing` reads `pets_seeded_at`); release notes: pets visible and buyable but not equippable until GAME-039 (DM-4).
-- [ ] M-223 (2026-12-17) Approve plan for SIM-234: work/tickets/SIM-234/plan.md (SiLoteri any-order schema migration, High). Questions Q1–Q5 in the plan (default: accept each).
+- [x] M-223 (2026-12-17, Ming: "Duyệt plan SIM-234") Approve plan for SIM-234: work/tickets/SIM-234/plan.md (SiLoteri any-order schema migration, High). Questions Q1–Q5 in the plan (default: accept each).

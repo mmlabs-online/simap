@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T09:46:39Z |
 | PR | — |
 
 ## Goal
@@ -45,7 +45,7 @@ Spec §4 LotterySettings, LotteryDraw, LotteryTicket; GAM-01, GAM-02, GAM-03 (D2
 - DB: migration applies on seeded data; defaults; unique digit set; guard transitions; previous-image settle refused on `any_order`.
 
 ## Notes / answers from Ming
-- Waiting for Ming: plan approval (High tier) — M-223.
+- 2026-12-17 Plan approved (Ming: "Duyệt plan SIM-234"): Q1–Q5 with their defaults (rollback stall accepted; null or 0 on exact draws, read as 0; digits_matched null on exact tickets; previous-image buys into any_order refused at the DB; spec digit_set column and unique key kept). M-223 ticked.
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
 ## Handoff
