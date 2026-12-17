@@ -391,6 +391,12 @@ describe("RoomChat avatar without a seat (D100)", () => {
     expect(html).toMatch(/data-slot="no-seat"[^>]*class="flex-none opacity-50"/);
     expect(html).toContain(`<span class="sr-only">${chatCopy.noSeatHere}</span>`);
   });
+  it("keeps the avatar plain in a lobby, where nobody has a seat", () => {
+    const html = render({ lobby: true, messages: [msg("1", { author: author(false) })] });
+    expect(html).not.toContain('data-slot="no-seat"');
+    expect(html).not.toContain("opacity-50");
+    expect(html).not.toContain(chatCopy.noSeatHere);
+  });
   it("keeps the avatar plain with a seat or when the flag is missing", () => {
     for (const a of [author(true), author()]) {
       const html = render({ messages: [msg("1", { author: a })] });
