@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | db, api |
@@ -11,7 +11,7 @@
 | Needs Ming | SIM-243 to SIM-245 deployed and live (no image that reads draw_interval_hours still runs) |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T00:00Z |
 | PR | — |
 
 ## Goal
@@ -41,7 +41,7 @@ Spec GAM-02 *Migration*; OQ-322. Decision D222. R2.
 
 - 2026-12-17 Ming: "Đã deploy, chạy SIM-247" — SIM-243 to SIM-245 (and the rest of main up to #538) are deployed; the Needs Ming condition is met.
 
-- Waiting for Ming: plan approval (High tier) — M-248.
+- 2026-12-17 Ming: "Duyệt plan SIM-247" — plan approved with the defaults for questions 1–5 (two releases; NULL-minutes check before deploying step 1; form field `intervalHours` kept; reload kiosk tabs once; column default 240). Step 2 becomes SIM-247.1 (created after step 1 is live).
 
 ## Handoff
 
