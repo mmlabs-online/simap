@@ -37,3 +37,28 @@
 - Performance: the subquery filters on `(org_id, draw_id, member_id)`, but the index is on `(org_id, draw_id, number)`. Fine at 51 rows or fewer; add an index if draws grow large.
 - The `l.ref::uuid` cast was already there before this PR. If a `lottery_prize` row ever has a `ref` that isn't a UUID, the member's own history page fails. Guard the cast later.
 - Long jackpot winner names can push the 2-digit count out of the 60-character kiosk bubble. This is not a leak.
+
+## Attempt 2
+
+**Verdict: no 🔴 and no 🟡; notes only.** I had only read-only tools, so I reviewed the working tree after merge d9336bce. I ran no diff, checks or tests.
+
+### Findings
+- 🟢 **The dev page still returns notFound outside development** (`src/app/dev/siloteri/page.tsx:21-43`).
+  - All three demos load through a dynamic `import()`, and only when `NODE_ENV === "development"`.
+  - Query parameters are narrowed before use.
+  - `page.test.tsx:22-38` covers production, test and development. It stubs only `./SiLoteriDemo`; see Follow-ups.
+- 🟢 **No `@/server` imports** in `src/app/dev/siloteri/*`.
+- 🟢 **`SettledTicketBalls` shows only the caller's own tickets** (`LotteryPanelParts.tsx:108-145`): their digits and text badges. It renders no names, hash, salt or commitment.
+- 🟢 **`matchedDigitMask` is pure display logic** (`match.ts:54-67`). It works from the number already drawn and does no I/O.
+- 🟢 **2-digit winners are still not named (OQ-300).**
+  - Only `LotteryParts.tsx:112-114` renders names, and those come from `r.winners`, which holds jackpot winners only.
+  - The 2-digit result is shown as a count.
+  - The regression test `LotteryPanel.test.tsx:161` still exists.
+- 🟢 **D213 still holds.** `salt` and `commitment` appear only in DTO validation and in fixtures, and `LotteryPanel.test.tsx:90` still checks that the salt is not shown.
+- 🟢 **`src/server/points/history.ts` reads the same as in attempt 1, and the scoping is still correct.** This is based on a content match; I had no diff.
+
+### Follow-ups
+- Mock `./SiLoteriCardDemo` and `./LotteryBuyDemo` in `page.test.tsx` as well, and check that neither loads in production.
+- Still open from attempt 1:
+  - an index on `(org_id, draw_id, member_id)`;
+  - a guard on the `l.ref::uuid` cast.

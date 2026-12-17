@@ -53,3 +53,56 @@ Not run yet. `src/server/points/history.ts` matches the review trigger `src/serv
 
 ### Follow-ups (out of scope)
 - `SiLoteriSection.tsx` `aria-describedby` points at a hint that is not always rendered; stale "500 per member" comment in `buy-plan.ts` l.12 (both already in impl-log).
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+Reviewed merge commit d9336bce (HEAD 879ff896 only moves `ticket.md` to REVIEW) on branch `claude/cool-sagan-8o7f6b`, diff
+`origin/main...HEAD`. origin/main is c549adca.
+
+### Issue 1 (attempt 1): fixed
+- Merges cleanly: `git merge-base --is-ancestor origin/main HEAD` is true (origin/main is in the branch), and `git merge-tree --write-tree HEAD origin/main` exits 0 with no conflicts.
+- One mask helper: only `matchedDigitMask` (`src/lib/lottery/match.ts:54`) is left. `matchedMask` and its test are gone, and `ticket-outcome.ts` no longer imports `digitsOf`. `SettledTicketBalls` calls `matchedDigitMask(t.number, drawn, rule)` (`src/ui/gaming/LotteryPanelParts.tsx:121`). Behaviour matches the old helper: on exact, all digits are marked when the ticket equals the number drawn (the same as "won"); any_order uses multiset overlap, covered by `match.test.ts` › "matchedDigitMask".
+- One settled-ticket component: `ResultTickets`, `outcomeOf`, `OUTCOME_ORDER` and `CHIP` are gone from `src/`. The card (`SiLoteriCard.tsx:71`) and the panel (`LotteryPanel.tsx:92`) both use `SettledTicketBalls`. Main's `WinningNumber` balls stay.
+- One set of badge copy: `card.ticketTag`, `card.ticketOutcome` and `card.myResultTickets` appear nowhere in `src/`. `badge.*` / `ticketSr` are kept, plus main's `card.winningLabel`.
+- One `/dev/siloteri` page (`src/app/dev/siloteri/page.tsx`): `?view=card` with no `rule` goes to main's `SiLoteriCardDemo`, `?n=` / `?held=` with no `view` go to `LotteryBuyDemo`, and every other URL goes to `SiLoteriDemo`. `page.test.tsx` is unchanged and passes.
+- Tests: main's card test is rewritten for the merged component (order, Jackpot and 2 digits tags, 5 marked digits) and still covers #537's intent. Main's "3 rows" assertion is kept, now counted by `Winning number 007`. Main's slip-chip test in `LotteryBuySheet.test.tsx` is kept and passes. impl-log Attempt 2 › Deviations records all of this.
+- Attempt 1 nit fixed: with `rule=exact` the demo shows only won / lost tickets, and `panel-exact.png` no longer shows a "2 digits" badge.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: "All matched files use the correct format." exit 0
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: "check-layers: 2567 files, no violations", exit 0
+- `pnpm test`: Test Files 1011 passed | 1 skipped; Tests 10811 passed | 7 skipped. exit 0
+- `pnpm build`: exit 0
+- `pnpm test:db src/server/lottery src/app/api/lottery src/server/points src/server/notifications` (local Postgres): Test Files 19 passed; Tests 434 passed. exit 0
+- These match impl-log.md Attempt 2.
+
+### Acceptance criteria
+Unchanged from attempt 1 and all still met; the same tests pass on the merged code. 3a (badges on the card) now has evidence from the merged code: `SiLoteriCard.test.tsx` › "my results: winning tickets first, matched digits filled, Jackpot / 2 digits tags, sr outcome text", `LotteryPanelParts.test.tsx` › "SettledTicketBalls", and the retaken `card-badges.png` / `card-390.png`.
+
+### Screenshots (retaken, checked)
+- `card-390.png` / `card-badges.png`: main's "Winning number" balls; tickets sorted Jackpot, then 2 digits, then lost; matched digits underlined; the prize split line; no horizontal overflow at 390 px.
+- `panel-results.png`: just-settled group with the badges; result row shows "3 tickets matched 2 digits · 100 cookies each".
+- `panel-exact.png`: "This draw: exact order", "Exact order" on the result rows, only a Jackpot badge.
+- `buy-sheet-same-as-390.png`: main's slip-chip balls together with this ticket's "Same as 1 5 8." refusal and rule line.
+
+### Scope
+Every changed file is in the plan or is listed under Out-of-plan files. `LotteryBuyDemo.tsx` (from main) only gets `cap: 500, rule: "exact"` to fit the extended `LotteryBuy` type, which is justified. No High path is changed in `origin/main...HEAD`.
+
+### Rules (CLAUDE.md)
+No violations. R1: `check:layers` is clean. R4: the merge only resolves conflicts and merges the duplicate pieces. R5: checks are green and the merged logic has tests. D36: copy stays in `src/ui/copy/lottery.ts`.
+
+### Blockers from review agents
+`security-review.md`: no 🔴 and no 🟡 for the merge (section on d9336bce). That file has an uncommitted change in the working tree; the orchestrator should commit it with this review.
+
+### Nits (do not block)
+- `SiLoteriCard.tsx` `WinningNumber`: the drawn digits are flat circles (`size-7`), while the ticket balls next to them use the raised pill style, so the card mixes two ball styles. This comes from #537 and is cosmetic.
+- `src/app/dev/siloteri/page.tsx`: `?view=card` with no `rule` gives the older #537 demo, but `?view=card&rule=…` gives the D219 demo. The header comment documents this; it is a little surprising, but dev-only.
+- Attempt 1 nits that are still open: the `RuleLine` lag after `draw_closed`, the UTF-16 count in `kiosk.result`, the `::int` overflow in `history.ts`, and the 0-winner kiosk shot.
+
+### Follow-ups (out of scope)
+- Same as attempt 1: `SiLoteriSection.tsx` `aria-describedby`, and the stale "500 per member" comment in `buy-plan.ts`.
+
+### Ming verification after merge (for the PR body)
+- Buy reordered sets on a live `any_order` draw. Watch a draw with a 2-digit win at the kiosk (bubble count, notification, My Portal badges). Afterwards, check that the history prize row and the celebration show both parts. If an `exact` draw is open at deploy, the panel, Buy sheet and card read "This draw: exact order" and the limit text says 500.
