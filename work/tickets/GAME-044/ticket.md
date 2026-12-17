@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -62,3 +62,4 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 - Next: Ming reviews `contact-pets.png` (D138, AC3) and answers in the ticket before merge; a redraw request goes back as a rework on this branch. Then GAME-045.
 - Gotchas: any other atlas repack before merge forces re-running the fixture and the pack (and bumps `OFFICE_ATLAS_VERSION`).
 - 2026-12-17 — claude — Ming approved the contact sheet ("Duyệt hình"); AC3 met. PR #511 ready for Ming to merge.
+- 2026-12-17 — claude — MERGED: Ming merged PR #511.
