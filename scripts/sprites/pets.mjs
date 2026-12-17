@@ -660,28 +660,28 @@ function stamp(cv, rows, x, y) {
   );
 }
 
-// Head, 24 x 20. R hair rim, H hair, J hair highlight, L skin, T blush, E eye, Y iris, I eye highlight, M mouth.
+// Head, 20 x 20. R hair rim, H hair, J hair highlight, L skin, T blush, E eye, Y iris, I eye highlight, M mouth.
 const CB_HEAD_S = [
-  "..........RR............",
-  ".........RHHR...........",
-  "......RRRRRHHRRRRR......",
-  "....RRHHHHJJHHHHHHRR....",
-  "..RRHHHJHHHHHHHHJHHHRR..",
-  ".RHHHHHHHHJJHHHHHHHHHHR.",
-  "RHHHHHHHHHHHHHJHHHHHHHHR",
-  "RHHHJHHHHHHHHHHHHHHHHJHR",
-  "RHHHHHHHHHHHHHHHHHHHHHHR",
-  "RHHHHHHHHHJHHHHHHHHHHHHR",
-  "RHH" + "H" + "LEEEL" + "LHHHHL" + "LEEEL" + "H" + "HHR",
-  "RHH" + "H" + "EIIEE" + "LLHHLL" + "EIIEE" + "H" + "HHR",
-  "RHH" + "L" + "EIEEE" + "LLLLLL" + "EIEEE" + "L" + "HHR",
-  "RHH" + "L" + "EEYYE" + "LLLLLL" + "EEYYE" + "L" + "HHR",
-  "RHH" + "L" + "EYYYE" + "LLLLLL" + "EYYYE" + "L" + "HHR",
-  "RHH" + "L" + "LEEEL" + "LLLLLL" + "LEEEL" + "L" + "HHR",
-  "RRR" + "L" + "LTTTL" + "LOOOOL" + "LTTTL" + "L" + "RRR",
-  "..OO" + "LTTTL" + "LOMMOL" + "LTTTL" + "OO..",
-  "....OO" + "LLLLLOOLLLLL" + "OO....",
-  "......OOOOOOOOOOOO......",
+  "........RR..........",
+  ".......RHHR.........",
+  "......RRRHHRRR......",
+  "....RRHHJJHHHHRR....",
+  "..RRHJHHHHHHHHJHRR..",
+  ".RHHHHHHJJHHHHHHHHR.",
+  "RHHHHHHHHHHHJHHHHHHR",
+  "RHJHHHHHHHHHHHHHHJHR",
+  "RHHHHHHHHHHHHHHHHHHR",
+  "RHHHHHHHJHHHHHHHHHHR",
+  "RHLEEELLHHHHLLEEELHR",
+  "RHEIIEELLHHLLEIIEEHR",
+  "RLEIEEELLLLLLEIEEELR",
+  "RLEEYYELLLLLLEEYYELR",
+  "RLEYYYELLLLLLEYYYELR",
+  "RLLEEELLLLLLLLEEELLR",
+  "RLLTTTLLOOOOLLTTTLLR",
+  "OOLTTTLLOMMOLLTTTLOO",
+  "..OOLLLLLOOLLLLLOO..",
+  "....OOOOOOOOOOOO....",
 ];
 
 // Back of the head: all hair.
@@ -689,60 +689,60 @@ const CB_HEAD_N = [
   ...CB_HEAD_S.slice(0, 10),
   ...Array.from(
     { length: 7 },
-    (_, i) => "R" + (i === 2 ? "HHHHJHHHHHHHHHHHHHHHJH" : "H".repeat(22)) + "R",
+    (_, i) => "R" + (i === 2 ? "HHHHJHHHHHHHHHHHHH" : "H".repeat(18)) + "R",
   ),
-  ".R" + "H".repeat(20) + "R.",
-  "..R" + "H".repeat(18) + "R..",
-  "...R" + "R".repeat(16) + "R...",
+  ".R" + "H".repeat(16) + "R.",
+  "..R" + "H".repeat(14) + "R..",
+  "...R" + "R".repeat(12) + "R...",
 ];
 
 // Side view, facing right: hair at the back, one big eye, blush, a small open mouth at the face edge.
 const CB_HEAD_E = [
   ...CB_HEAD_S.slice(0, 8),
-  "R" + "H".repeat(21) + "R.",
-  "R" + "H".repeat(20) + "R..",
-  "R" + "H".repeat(12) + "LEEEL" + "LLL" + "O..",
-  "R" + "H".repeat(12) + "EIIEE" + "LLL" + "O..",
-  "R" + "H".repeat(12) + "EIEEE" + "LLL" + "O..",
-  "R" + "H".repeat(12) + "EEYYE" + "LLL" + "O..",
-  "R" + "H".repeat(12) + "EYYYE" + "LLL" + "O..",
-  "R" + "H".repeat(12) + "LEEEL" + "LLL" + "O..",
-  ".R" + "H".repeat(10) + "LLTTTLLLL" + "O..",
-  ".." + "R".repeat(10) + "LLLLLLLOM" + "O..",
-  "..........." + "O" + "L".repeat(8) + "O...",
-  "............" + "O".repeat(8) + "....",
+  "R" + "H".repeat(17) + "R.",
+  "R" + "H".repeat(16) + "R..",
+  "R" + "H".repeat(8) + "LEEEL" + "LLL" + "O..",
+  "R" + "H".repeat(8) + "EIIEE" + "LLL" + "O..",
+  "R" + "H".repeat(8) + "EIEEE" + "LLL" + "O..",
+  "R" + "H".repeat(8) + "EEYYE" + "LLL" + "O..",
+  "R" + "H".repeat(8) + "EYYYE" + "LLL" + "O..",
+  "R" + "H".repeat(8) + "LEEEL" + "LLL" + "O..",
+  ".R" + "H".repeat(6) + "LLTTTLLLL" + "O..",
+  ".." + "R".repeat(6) + "LLLLLLLOM" + "O..",
+  ".......O" + "L".repeat(8) + "O...",
+  "........" + "O".repeat(8) + "....",
 ];
 
-// Torso, 12 x 10: white jacket, round blue badge on the left chest, front zip, pocket flaps, hem. Arms are stamped on top.
+// Torso, 10 x 10: white jacket, round blue badge on the left chest, front zip, pocket flaps, hem. Arms are stamped on top.
 const CB_TORSO_S = [
-  "OSSWWWWWWSSO",
-  "OWWWWWSWWWWO",
-  "OWWUWWSWWWWO",
-  "OWUUUWSWWWWO",
-  "OWWUWWSWWWWO",
-  "OWWWWWSWWWWO",
-  "OWSSSWSWSSWO",
-  "OWWWWWSWWWWO",
-  "OSSSSSSSSSSO",
-  "OOOOOOOOOOOO",
-];
-const CB_TORSO_N = [
-  "OSSSSSSSSSSO",
-  ...Array.from({ length: 7 }, () => "OWWWWWWWWWWO"),
-  "OSSSSSSSSSSO",
-  "OOOOOOOOOOOO",
-];
-const CB_TORSO_E = [
-  "OOOOOOOOOO",
-  "OWWWWWWWSO",
-  "OWWWWWWWSO",
-  "OWWWWWWWSO",
-  "OWWWWWWWSO",
-  "OWWWWWWWSO",
-  "OWSSSSWWSO",
-  "OWWWWWWWSO",
+  "OSSWWWWSSO",
+  "OWWWWSWWWO",
+  "OWWUWSWWWO",
+  "OWUUUSWWWO",
+  "OWWUWSWWWO",
+  "OWWWWSWWWO",
+  "OWSSWSWSSO",
+  "OWWWWSWWWO",
   "OSSSSSSSSO",
   "OOOOOOOOOO",
+];
+const CB_TORSO_N = [
+  "OSSSSSSSSO",
+  ...Array.from({ length: 7 }, () => "OWWWWWWWWO"),
+  "OSSSSSSSSO",
+  "OOOOOOOOOO",
+];
+const CB_TORSO_E = [
+  "OOOOOOOO",
+  "OWWWWWSO",
+  "OWWWWWSO",
+  "OWWWWWSO",
+  "OWWWWWSO",
+  "OWWWWWSO",
+  "OWSSSWSO",
+  "OWWWWWSO",
+  "OSSSSSSO",
+  "OOOOOOOO",
 ];
 
 // Arms hanging at the side (3 wide, left arm; the right arm is its mirror): black sleeve, hand, outline.
@@ -763,21 +763,21 @@ const CB_WAVE = [
   "....OOOOO",
 ];
 
-// Legs, 6 wide per leg: trouser rows (rim R outside, K, O inside), then a white shoe and its outline.
+// Legs, 5 wide per leg: trouser rows (rim R outside, K, O inside), then a white shoe and its outline.
 const legUnit = (n, left) => {
-  const row = left ? "RKKKKO" : "OKKKKR";
-  return [...Array(n).fill(row), "OWWWWO", "OOOOOO"];
+  const row = left ? "RKKKO" : "OKKKR";
+  return [...Array(n).fill(row), "OWWWO", "OOOOO"];
 };
 const legUnitE = (n, back) => {
-  const row = back ? "RHHHHO" : "RKKKKO";
-  return [...Array(n).fill(row), "OWWWWO", "OOOOOO"];
+  const row = back ? "RHHHO" : "RKKKO";
+  return [...Array(n).fill(row), "OWWWO", "OOOOO"];
 };
 // e view legs per walk frame: [back x, front x, back lifted, front lifted] on the 32-wide cell.
 const CB_E_LEGS = [
-  [12, 14, 0, 0],
-  [11, 15, 1, 0],
-  [13, 13, 0, 0],
-  [15, 11, 0, 1],
+  [13, 14, 0, 0],
+  [12, 16, 1, 0],
+  [14, 14, 0, 0],
+  [16, 12, 0, 1],
 ];
 // s/n view: [left lifted, right lifted] and the arm swing [left dy, right dy].
 const CB_S_LEGS = [
@@ -803,63 +803,63 @@ function chibiStand(anim, dir, frame) {
   const walk = anim === "walk";
   const f = walk ? frame : 0;
   if (dir === "e") {
-    stamp(cv, ["RRKKKKKKRR"], 11, ty + 10);
+    stamp(cv, ["RRKKKKRR"], 12, ty + 10);
     const [bx, fx, bl, fl] = CB_E_LEGS[f];
     stamp(cv, legUnitE(nl - bl, true), bx, ty + 11);
     stamp(cv, legUnitE(nl - fl, false), fx, ty + 11);
-    stamp(cv, CB_TORSO_E, 11, ty);
-    if (walk) stamp(cv, CB_ARM_E, 13 + [0, 2, 0, -2][f], ty + 1);
-    stamp(cv, CB_HEAD_E, 4, top);
+    stamp(cv, CB_TORSO_E, 12, ty);
+    if (walk) stamp(cv, CB_ARM_E, 14 + [0, 2, 0, -2][f], ty + 1);
+    stamp(cv, CB_HEAD_E, 6, top);
   } else {
-    stamp(cv, ["RKKKKKKKKKKR"], 10, ty + 10);
+    stamp(cv, ["RKKKKKKKKR"], 11, ty + 10);
     const [ll, rl] = CB_S_LEGS[f];
-    stamp(cv, legUnit(nl - ll, true), 10, ty + 11);
+    stamp(cv, legUnit(nl - ll, true), 11, ty + 11);
     stamp(cv, legUnit(nl - rl, false), 16, ty + 11);
-    stamp(cv, dir === "s" ? CB_TORSO_S : CB_TORSO_N, 10, ty);
+    stamp(cv, dir === "s" ? CB_TORSO_S : CB_TORSO_N, 11, ty);
     if (walk) {
       const [dl, dr] = CB_S_SWING[f];
-      stamp(cv, CB_ARM, 7, ty + 1 + dl);
-      stamp(cv, mirror(CB_ARM), 22, ty + 1 + dr);
+      stamp(cv, CB_ARM, 8, ty + 1 + dl);
+      stamp(cv, mirror(CB_ARM), 21, ty + 1 + dr);
     }
-    stamp(cv, dir === "s" ? CB_HEAD_S : CB_HEAD_N, 4, top);
+    stamp(cv, dir === "s" ? CB_HEAD_S : CB_HEAD_N, 6, top);
   }
   if (anim === "sit") {
-    stamp(cv, CB_WAVE, 1, ty - 7);
-    stamp(cv, mirror(CB_WAVE), 22, ty - 7);
+    stamp(cv, CB_WAVE, 3, ty - 7);
+    stamp(cv, mirror(CB_WAVE), 20, ty - 7);
   }
   return cv.map((r) => r.join(""));
 }
 
-// Sleep, 30 x 13 in the 32 x 16 cell: lying on his side, legs to the left, head on the right, closed eyes.
+// Sleep, 26 x 13 in the 32 x 16 cell: lying on his side, legs to the left, head on the right, closed eyes.
 const CB_SLEEP_HEAD = [
-  "....RRRRRRRR....",
-  "..RRHHHHJHHHRR..",
-  ".RHHHJHHHHHHHHR.",
-  "RHHHHHHHHHHJHHHR",
-  "RHHHHHHHHHHHHHHR",
-  "RHHHHHHHHHHHHHHR",
-  "RHHHLLLLLLLLHHHR",
-  "RHLOOOLLLLOOOLHR",
-  "RHLTTLLLLLLTTLHR",
-  "RRHLLLLLLLLLLHRR",
-  "..OLLLOMMOLLLO..",
-  "...OLLLLLLLLO...",
-  "....OOOOOOOO....",
+  "...RRRRRRRR...",
+  ".RRHHHHJHHHRR.",
+  "RHHHJHHHHHHHHR",
+  "RHHHHHHHHHJHHR",
+  "RHHHHHHHHHHHHR",
+  "RHHHHHHHHHHHHR",
+  "RHHLLLLLLLLHHR",
+  "RLOOOLLLLOOOLR",
+  "RLTTLLLLLLTTLR",
+  "RRLLLLLLLLLLRR",
+  ".OLLLOMMOLLLO.",
+  "..OLLLLLLLLO..",
+  "...OOOOOOOO...",
 ];
 const CB_SLEEP_BODY = [
-  ".......OOOOOOOOOO",
-  ".......OSSWWWWWWW",
-  "..RRRRRROWWWWWWWW",
-  ".RKKKKKKOWWWWWWWW",
-  "OWKKKKKKOWWUWWWWW",
-  "OWKKKKKKOWUUUWWWW",
-  "OWKKKKKKOWWUWWWWW",
-  ".OOOOOOOOWWWWWWWW",
-  ".......OOOOOOOOOO",
+  ".......OOOOOOOO",
+  ".......OSSWWWWW",
+  "..RRRRRROWWWWWW",
+  ".RKKKKKKOWWWWWW",
+  "OWKKKKKKOWWUWWW",
+  "OWKKKKKKOWUUUWW",
+  "OWKKKKKKOWWUWWW",
+  ".OOOOOOOOWWWWWW",
+  ".......OOOOOOOO",
 ];
 function chibiSleep() {
   const cv = Array.from({ length: 13 }, () => Array(32).fill("."));
-  stamp(cv, CB_SLEEP_BODY, 1, 4);
+  stamp(cv, CB_SLEEP_BODY, 3, 4);
   stamp(cv, CB_SLEEP_HEAD, 15, 0);
   return cv.map((r) => r.join(""));
 }

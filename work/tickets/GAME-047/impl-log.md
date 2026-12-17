@@ -98,3 +98,30 @@ Boys beside sofas (waving), next to a character, at desks (head over the desk oc
 
 ### Scope self-check
 - No renderer, seed, migration or lib `PET_IDS` change. The diff is dominated by grid data, PNGs and the atlas.
+
+## Attempt 3 — 2026-12-17 (Ming: character a little narrower)
+
+### Change
+- Chibi boy about 4 px narrower in every frame; cells 32 x 48 / 32 x 16, height (38 / 13), proportions, outlines and centring kept. Only the Chibi boy grids in `scripts/sprites/pets.mjs` changed (head 24 -> 20 wide by dropping 2 hair columns per side, torso 12 -> 10, legs 6 -> 5 per leg, side torso 10 -> 8, wave arms moved 2 px inward, sleep head 16 -> 14 and body 17 -> 15). Eyes, blush and mouth unchanged, so the face stays readable. `PET_BANDS` and the tests needed no change (the 7 other pets' export PNGs are untouched: `git status` lists only `pet.chibi_boy.*`).
+
+### Widths (bbox, px)
+| Frame | Before | After |
+|---|---|---|
+| standing / walking (s, e, n) | 24 | 20 |
+| wave (`sit`) | 30 | 26 |
+| sleep | 30 | 26 |
+
+All stay centred (x 6..25 standing, 3..28 wave and sleep).
+
+### Commands
+- `pnpm sprites:pets`, `pnpm sprites:pack --keep-atlas` (552 frames), `OFFICE_ATLAS_VERSION` -> `fdde4444d3eb`; `SCENE_PROPS` x/y unchanged (the repack did not move them). Golden snapshot unchanged (keys only).
+- `contact-pets.png`, `screenshots/chibi-map.png` redone with the temporary, reverted `roommap-busy` demo edit and `next dev -p 3124` (server stopped, `git status src/app` empty). `screenshots/chibi-preview.png` is now a static pose strip (character body, stand, walk E, back, wave, sleep) from the committed atlas, because the old look-preview dev page no longer exists.
+
+### Checks
+- format:check exit 0; typecheck exit 0; check:layers "2539 files, no violations"; test: 1002 files passed, 10600 tests passed, 7 skipped; build: exit 0.
+
+### Out-of-plan files
+- `src/ui/announcements/officeScene.ts`: `OFFICE_ATLAS_VERSION` only (its test requires it to equal the atlas version).
+
+### Scope self-check
+- Only Chibi boy grids, their exports, the atlas, the version constant and review artefacts changed.
