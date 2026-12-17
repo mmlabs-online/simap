@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -44,6 +44,7 @@ Spec VIS-08 *On the maps*; VIS-05 performance bar; D78; OQ-253 (rest tile), OQ-2
 - Manual: room with several pets, light and dark, reduced motion.
 
 ## Notes / answers from Ming
+- 2026-12-17 Ming: "Giữ luật cũ" — keep OQ-253 as written (a rest tile is any walkable free tile, even if desk art covers it). Review attempt 1 blocker accepted as known behaviour; follow-up: revise OQ-253 for desk-covered tiles and hide the zzz of a fully hidden pet.
 - Plan approved (2026-12-17, batch 2026-12-16-7). Ming: "duyệt hết, theo mặc định"; Decisions 1–6 take their defaults.
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
@@ -52,3 +53,4 @@ Spec VIS-08 *On the maps*; VIS-05 performance bar; D78; OQ-253 (rest tile), OQ-2
 - 2026-12-16 — claude — PLANNING; consult (ux-architect, frontend-developer) and plan READY in batch 2026-12-16-7 (predicted tier medium).
 - 2026-12-17 — claude — IN_PROGRESS; plan approved in the batch round (defaults). Implementing on `claude/keen-ride-a9979z`, rebased on main (SIM-223 merged).
 - 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 pets at south-facing desk seats hidden by desk art; floating zzz). Checks green; AC4 measured (no regression). Waiting on Ming: read OQ-253 "not a desk" as "not covered by desk art"?
+- 2026-12-17 — claude — Ming kept OQ-253 as written; no code change. Re-review requested on that basis.
