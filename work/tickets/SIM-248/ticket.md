@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T16:46Z |
 | PR | — |
 
 ## Goal
@@ -44,5 +44,7 @@ docs/spec-v1.md PRE-16 *On the map* (a lobby works "as in any room"); pets (GAME
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
+
+- Merge approved (2026-12-17, batch 2026-12-17-12): "chạy SIM-248 ngay bây giờ auto merged" — no approval stop; plan defaults taken.
 
 ## Handoff

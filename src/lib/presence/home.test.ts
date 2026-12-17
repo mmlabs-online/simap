@@ -75,7 +75,7 @@ describe("lobbyWho", () => {
     hairStyles: [],
     items: [],
   };
-  it("H4 a valid character is kept; a missing or invalid one leaves the seed look; never a pet", () => {
+  it("H4 a valid character is kept; a missing or invalid one leaves the seed look; no pet without one", () => {
     const character = derivedCharacter("m1", opts);
     expect(lobbyWho(member({ character }))).toEqual({ seed: "m1", look: null, character });
     expect(lobbyWho(member())).toEqual({ seed: "m1", look: null });
@@ -84,6 +84,19 @@ describe("lobbyWho", () => {
       look: null,
     });
     expect("pet" in lobbyWho(member({ character }))).toBe(false);
+  });
+  it("H6 a valid pet is kept; an absent or malformed one is dropped", () => {
+    expect(lobbyWho(member({ pet: "pet.cat_orange" }))).toEqual({
+      seed: "m1",
+      look: null,
+      pet: "pet.cat_orange",
+    });
+    const up = "pet.u-3f2b8c1e-1111-4222-8333-444455556666-3";
+    expect(lobbyWho(member({ pet: up })).pet).toBe(up);
+    expect("pet" in lobbyWho(member())).toBe(false);
+    for (const bad of ["cat", "pet.", "pet.Cat", "item.cat", 42, null])
+      expect("pet" in lobbyWho(member({ pet: bad as never }))).toBe(false);
+    expect(lobbyRoster([member({ pet: "pet.shiba" })])[0]!.who.pet).toBe("pet.shiba");
   });
 });
 
