@@ -133,3 +133,101 @@ None. No review trigger path is changed.
     sofa, back to the seat, check-out; and another member's pet following their character, with two accounts in two
     browsers.
   - Reduced motion on a real device: no walking pet, and the pet appears at its rest tile with its owner.
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+Re-review of rework commit 41b0d47e on `claude/keen-ride-a9979z`. Attempt 1 was reviewed at 6f342c6d. Ming's approved
+Decisions still apply: Q2 (the owner holds the end pose during the bridge only when no next step is queued) and Decision 10
+(a re-route during the bridge may shift the pet by at most half a tile).
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0 (2602 files).
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 2480 files, no violations".
+- `pnpm test` — exit 0, "Test Files 979 passed | 1 skipped (980)", "Tests 10280 passed | 7 skipped (10287)". This matches
+  impl-log Rework 1.
+- `pnpm build` — exit 0.
+- Scope: `git diff --stat 6f342c6d..HEAD` touches `move.ts`, `move.test.ts`, `RoomMap.tsx`, `WalkLayer.tsx`, `ownMove.ts`,
+  `ownMove.test.ts`, `remoteMove.ts`, `useWalks.ts` and impl-log. All eight code files were already in the ticket's diff
+  and plan. Each change belongs to Issue 1 or Issue 2. No `.snap` files, no High paths and no other files are touched.
+
+### Acceptance criteria
+AC1–AC4 are unchanged from attempt 1 and stay met; the evidence there still holds and the whole suite is green. The rework
+items:
+- [x] Issue 1, the held-key chain is no longer slowed by the pet.
+  - Code: `move.ts:272-287`. When a held key queues a step on a walk that is not a walk-out and ends standing, `settle`
+    ends the walk at `t0 + duration - petTailMs`. It chains at `max(ownEnd, now - STEP_MS)`, with
+    `petFrom = petTileAt(m, at)`. `WalkLayer.tsx:226` calls `onOwnSettle` during `petTail` when a key is held.
+  - Tests: `move.test.ts:693` (owner-end start, Q2 hold without a held key, and `petFrom`), `:715` (identical t0 values
+    from a seat and from a sofa) and `:749` (continuity).
+  - Reviewer repro (scratch, not committed; `/tmp/claude-0/s/925399088221/scratchpad/rt/chain2.test.ts`). It simulates
+    the WalkLayer loop frame by frame: settle when the walk is `done`, or during `petTail` with a held key.
+  - Chain start times, with a pet and without:
+    - Seat, `e`: `[1000, 1507, 1864, 2221]` both ways.
+    - Seat, `w`: the same both ways.
+    - Sofa, `n`: `[1000, 1507, 1864]` both ways.
+    - 50 ms and 200 ms frames: the same both ways.
+    - In attempt 1 the second step started at 1864 with a pet, against 1507 without one.
+  - Worst per-frame jumps at 60 fps:
+    - The owner moves 0.081 tile per frame, the same with and without a pet.
+    - The pet moves at most 0.081 tile (seat) and 0.054 tile (sofa). That is never more than the owner moves, so the pet
+      does not jump at the hand-over.
+  - Why the hand-over is seamless:
+    - At `ownEnd`, `petPos` is exactly `segs`, so `petTileAt` gives `path[len-2]`.
+    - The old bridge (`path[len-2]` → `path[len-1]`) and the new walk's first pet segment (`petFrom` → new `path[0]`,
+      which is the same tile) cover the same tiles at the same `segMs`.
+    - Below a 357 ms frame gap `at` is `ownEnd`, so the positions match exactly.
+    - Only a frame gap of 178 ms or more can round to the next bridge node, and that shift is at most half a tile. This is
+      covered by Decision 10.
+- [x] Issue 1 edge cases.
+  - Key released during the bridge:
+    - `release` clears `held`, so `chains` is false. The settle at `WalkLayer.tsx:226` no longer runs, and `settle` waits
+      for the full `t0 + duration` (Q2 hold).
+    - Repro, release at 1457 (before the owner's end): one walk only, ending standing at (5,2).
+    - Repro, release at 1607: one chained step, then a stop.
+  - Chain refused before `t0 + duration`:
+    - `move.ts:287` returns the same `m`, and `ownMove.ts:290` (`next === motion`) makes that a no-op. The per-frame call
+      during `petTail` therefore cannot loop or re-render.
+    - Repro: a sofa step `s` to (6,4) with a 357 ms bridge and a blocked next step. `settle` at `ownEnd + 20` returns the
+      same object; `settle` at the end returns rest stand (6,4) with `walk: null`.
+  - Walk-out: `chains` requires `w.mode !== "out"`, so `ownEnd` is `end` and the walk-out still returns null only at
+    `t0 + duration`. If the `WalkLayer` call ever fires on one, it gets `m` back, which is a no-op.
+- [x] Issue 2, current-render rests.
+  - Code:
+    - `RoomMap.tsx:262-263`: a ref plus a stable `useCallback` getter.
+    - `RoomMap.tsx:485`: the ref is assigned in render right after `list` is built.
+    - Readers: `useWalks.ts` (layout effect), `ownMove.ts` and `remoteMove.ts` (`restsOf`).
+  - It cannot loop: the getter has empty deps and is never an effect dependency that changes. Reading a ref sets no state.
+    The value-keyed `petRests` state and its effect are unchanged from attempt 1, which was already shown not to loop.
+  - Test: `ownMove.test.ts:488`. The synced `petRests` has only seat `a`; the getter returns rests that include `b`, and
+    the move to `b` gets `petTo` equal to `fresh.b`. Without the getter, `rests[b]` would be missing and `petTo` undefined,
+    so the test proves the same-commit case.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `check:layers` is clean and the UI files import only lib. R4: the change stays within the rework
+scope. R5: checks are green and the new logic has tests. R2, R3, R6 and R7 are not touched.
+
+### Blockers from review agents
+None. No review trigger path is changed.
+
+### Nits (do not block)
+- `RoomMap.tsx:485` assigns the ref during render. If React discards a concurrent render, the ref can briefly hold that
+  render's rests. The next committed render overwrites it, and the result is at worst the attempt-1 staleness.
+- `move.test.ts:715` chains 3 steps; attempt 1 asked for 4. The continuity test at `:749` adds the 0.5-tile allowance to
+  the whole sequence, not only to the hand-over, so it is looser than its name says. The reviewer repro measured the real
+  per-frame jump (at most the owner's own per-frame movement), so neither gap hides a defect.
+- There is no explicit "never more than 1 tile behind" assertion across the chain. In the repro, the pet's worst
+  per-frame movement never exceeds the owner's.
+
+### Follow-ups (out of scope)
+- Carry over from attempt 1: GAME-041.1 must keep the chain-timing tests (`move.test.ts:715`). impl-log already corrects
+  the earlier claim.
+- Ming verification after merge, from the plan:
+  - A visual pass on the real check-in map in light and dark themes: own walk-in, free moves, arrow-key steps (hold a key
+    from the seat and from a sofa), back to the seat and check-out.
+  - A second account's pet following its character.
+  - Reduced motion on a real device.
