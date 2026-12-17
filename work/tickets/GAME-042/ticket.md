@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | GAME-041 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-17T04:45:29Z |
 | PR | — |
@@ -50,3 +50,4 @@ Spec VIS-08 phase 2; D208 (Ming: "ok" for phase 2).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; fast lane (Size S, Gate none): no consult, planner only.
 - 2026-12-17 — claude — plan READY (medium); approved in batch round. Waits for GAME-041.1 to be built first, then rebases on it.
 - 2026-12-17 — claude — IN_PROGRESS; rebased on GAME-041.1 (PR #506, not merged yet), so this PR carries its commits until #506 merges.
+- 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 with reduced motion or failed idle animation, seated pets are drawn on the static canvas and get no button, so they cannot be clicked). Browser check with motion on: all behaviours OK (pet click no walk, floor click walks, seats win, keyboard). Full test suite green. Rework 1 dispatched.
