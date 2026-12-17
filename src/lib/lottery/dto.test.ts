@@ -66,5 +66,11 @@ describe("dto", () => {
       toUnsettledDraw(row, { myTickets: [], jackpotPending: true, superAdmin: true }).myRemaining,
     ).toBe(0);
     expect(toUnsettledDraw(row, { myTickets: [], jackpotPending: true }).jackpotPending).toBe(true);
+    expect(
+      toUnsettledDraw(row, { myTickets: n(3), jackpotPending: false, cap: 80 }).myRemaining,
+    ).toBe(77);
+    expect(
+      toUnsettledDraw(row, { myTickets: n(81), jackpotPending: false, cap: 80 }).myRemaining,
+    ).toBe(0);
   });
 });

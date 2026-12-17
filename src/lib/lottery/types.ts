@@ -6,6 +6,15 @@ export const JACKPOT_CEILING = 99_999_999;
 export const LOTTERY_SALES_CLOSE_MS = 60_000;
 /** Tickets one member may hold per draw (OQ-257); enforced by the buy engine. */
 export const LOTTERY_MAX_TICKETS_PER_MEMBER = 500;
+/** Tickets one member may hold per `any_order` draw (D219, GAM-03). */
+export const LOTTERY_MAX_TICKETS_ANY_ORDER = 80;
+
+/** How a ticket matches the drawn number (`lottery_draws.match_rule`, D219). */
+export type MatchRule = "exact" | "any_order";
+
+export function ticketCapFor(rule: MatchRule): number {
+  return rule === "any_order" ? LOTTERY_MAX_TICKETS_ANY_ORDER : LOTTERY_MAX_TICKETS_PER_MEMBER;
+}
 export const LOTTERY_INTERVALS = [1, 2, 3, 4, 6, 8, 12, 24] as const;
 /** The `sprite_key` of the placed kiosk (LAY-07). */
 export const LOTTERY_KIOSK_KEY = "kiosk.lottery";

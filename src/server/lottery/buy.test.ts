@@ -11,6 +11,9 @@ describe("conflictKind", () => {
     expect(conflictKind(e("23505", "lottery_tickets_org_draw_member_number_key"))).toBe(
       "number_taken",
     );
+    expect(conflictKind(e("23505", "lottery_tickets_org_draw_member_digit_set_key"))).toBe(
+      "number_taken",
+    );
     expect(conflictKind(e("23505", "other_key"))).toBeNull();
     expect(conflictKind(e("23503", "lottery_tickets_org_draw_member_number_key"))).toBeNull();
     expect(conflictKind(null)).toBeNull();
