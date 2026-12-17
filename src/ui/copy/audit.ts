@@ -28,6 +28,7 @@ export const auditCopy = {
     "room.create": "Created a room",
     "room.update": "Updated a room",
     "room.music_lounge": "Changed a room's music lounge setting",
+    "room.lobby": "Changed a room's lobby setting",
     "room.delete": "Deleted a room",
     "room.disable": "Disabled a room",
     "room.enable": "Enabled a room",

@@ -10,6 +10,8 @@ export type RoomDto = {
   disabled: boolean;
   /** True while the room is a music lounge (PRE-15): members checked in share one queue. */
   musicLounge: boolean;
+  /** True while the room is a lobby (PRE-16): members check in without a seat; no seats allowed. */
+  lobby: boolean;
 };
 
 export type DeleteImpact = {

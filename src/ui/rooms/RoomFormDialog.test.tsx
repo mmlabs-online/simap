@@ -17,6 +17,7 @@ const room: RoomDto = {
   occupiedCount: 0,
   disabled: false,
   musicLounge: true,
+  lobby: false,
 };
 
 const render = (r: RoomDto | null) =>

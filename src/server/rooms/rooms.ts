@@ -20,7 +20,7 @@ export type Db = TxPool & Query;
 export type Refusal = {
   ok: false;
   status: 404 | 409;
-  code: "not_found" | "room_code_taken" | "room_not_empty";
+  code: "not_found" | "room_code_taken" | "room_not_empty" | "room_has_seats";
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
@@ -53,6 +53,7 @@ type RoomRow = {
   occupied_count: number;
   disabled: boolean;
   music_lounge: boolean;
+  lobby: boolean;
 };
 
 const toDto = (r: RoomRow): RoomDto => ({
@@ -65,9 +66,10 @@ const toDto = (r: RoomRow): RoomDto => ({
   occupiedCount: r.occupied_count,
   disabled: r.disabled,
   musicLounge: r.music_lounge,
+  lobby: r.lobby,
 });
 
-const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor, r.disabled_at is not null as disabled, r.music_lounge,
+const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor, r.disabled_at is not null as disabled, r.music_lounge, r.lobby,
     count(s.id)::int as seat_count, count(s.occupant_id)::int as occupied_count
   from rooms r left join seats s on s.org_id = r.org_id and s.room_id = r.id
   where r.org_id = $1`;
@@ -142,11 +144,16 @@ async function lockRoom(
   c: Query,
   scope: OrgScope,
   id: string,
-): Promise<{ id: string; code: string; music_lounge: boolean }> {
-  const { rows } = await orgQuery<{ id: string; code: string; music_lounge: boolean }>(
+): Promise<{ id: string; code: string; music_lounge: boolean; lobby: boolean }> {
+  const { rows } = await orgQuery<{
+    id: string;
+    code: string;
+    music_lounge: boolean;
+    lobby: boolean;
+  }>(
     c,
     scope,
-    "select id, code, music_lounge from rooms where org_id = $1 and id = $2 for update",
+    "select id, code, music_lounge, lobby from rooms where org_id = $1 and id = $2 for update",
     [id],
   );
   if (!rows[0]) throw new Abort(notFound);
@@ -168,11 +175,29 @@ export async function updateRoom(
     const fields = COLUMNS.filter((k) => patch[k] !== undefined);
     const flagChanged =
       patch.musicLounge !== undefined && patch.musicLounge !== current.music_lounge;
+    const lobbyChanged = patch.lobby !== undefined && patch.lobby !== current.lobby;
+    if (lobbyChanged) {
+      if (patch.lobby) {
+        const { rows: has } = await orgQuery<{ found: boolean }>(
+          c,
+          scope,
+          "select exists(select 1 from seats where org_id = $1 and room_id = $2) as found",
+          [id],
+        );
+        if (has[0]!.found) throw new Abort({ ok: false, status: 409, code: "room_has_seats" });
+      } else {
+        await endPresenceForRoom(c, scope, actorSub, id, "lobby_unmarked");
+      }
+    }
     const sets = fields.map((k, i) => `${k} = $${i + 3}`);
     const values: unknown[] = fields.map((k) => patch[k]);
     if (flagChanged) {
       sets.push(`music_lounge = $${values.length + 3}`);
       values.push(patch.musicLounge);
+    }
+    if (lobbyChanged) {
+      sets.push(`lobby = $${values.length + 3}`);
+      values.push(patch.lobby);
     }
     if (sets.length > 0) {
       await orgQuery(
@@ -221,6 +246,15 @@ export async function updateRoom(
         meta: { from: current.music_lounge, to: patch.musicLounge },
       });
       markTo = patch.musicLounge;
+    }
+    if (lobbyChanged) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "room.lobby",
+        entity: "room",
+        entityId: id,
+        meta: { from: current.lobby, to: patch.lobby },
+      });
     }
     return loadRoom(c, scope, id);
   });
