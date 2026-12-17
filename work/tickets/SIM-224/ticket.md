@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, art |
@@ -43,6 +43,7 @@ Spec LAY-07 (*SiLoteri kiosk*, footprint), GAM-04 (*Living kiosk*), GAM-03 (*Whe
 - Manual (Ming): kiosk on a map at default zoom, both lines readable; walk up from either side.
 
 ## Notes / answers from Ming
+- 2026-12-17 Plan approved (2026-12-17, batch 2026-12-17-1): "Duyệt theo mặc định" — Q1 LED formats (3:41:12 / 41:12, commas to 999,999 then 1.2M, "---" pending; fix spec example), Q2 last-column kiosk moved one tile left, Q3 overlap accepted, Q4 off-with-pending shows the jackpot to be paid. High tier: Ming merges.
 - 2026-12-17 "Máy đứng, màn to"; "Cả hai cùng lúc, 2 dòng"; "Tự mở rộng sang phải" (D214).
 
 ## Handoff
