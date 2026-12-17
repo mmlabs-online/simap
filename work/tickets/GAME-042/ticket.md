@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-17T03:30:49Z |
+| Claimed by | claude@2026-12-17T04:45:29Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -49,3 +49,4 @@ Spec VIS-08 phase 2; D208 (Ming: "ok" for phase 2).
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; fast lane (Size S, Gate none): no consult, planner only.
 - 2026-12-17 — claude — plan READY (medium); approved in batch round. Waits for GAME-041.1 to be built first, then rebases on it.
+- 2026-12-17 — claude — IN_PROGRESS; rebased on GAME-041.1 (PR #506, not merged yet), so this PR carries its commits until #506 merges.
