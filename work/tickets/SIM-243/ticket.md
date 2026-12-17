@@ -11,8 +11,8 @@
 | Needs Ming | M-245 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T13:21:54Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/529 |
 
 ## Goal
 The database can hold a draw interval from 1 minute to 24 hours and the moment draw times are counted from, while the previous image keeps working.
@@ -49,3 +49,9 @@ Spec §4 LotterySettings; GAM-02 *Migration*; OQ-322. Decision D222. R2.
 - Done: consult (consult-database-optimizer.md), plan.md Status READY: one expand migration (two nullable columns, named minutes check, backfill), schema-check stage 12 + section 48, schema.db.test.ts block.
 - In progress / next: Ming approves the plan (M-245) and questions 1–5 (defaults proposed), then `/run SIM-243` implements.
 - Gotchas: schema-check's exact lottery_settings constraint-name list must gain the new name. The planner's rebase warning about SIM-234..236 is stale (they are merged; only the board on main lags).
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 5 (database-optimizer×1 opus 30k; planner×1 opus 58k; implementer×1 opus 47k; reviewer×1 opus 42k; security-ai-generated-code-auditor×1 opus 38k)
+- Done: expand migration (minutes + anchor, named check, backfill), schema-check stage 12 + section 48, DB tests. Review attempt 1 PASS, security no blockers. PR https://github.com/mmlabs-online/simap/pull/529 (also carries the D222 spec/tickets commit, which missed #527).
+- In progress / next: Ming merges #529; then SIM-244.
+- Gotchas: minutes stays NULL on rows the old image inserts during rollout; SIM-247 must backfill before NOT NULL.
