@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T03:30:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/506 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Split from GAME-041 at planning (Ming, 2026-12-17, batch 2026-12-17-2: "Duyệt theo mặc định", question 1).
 
