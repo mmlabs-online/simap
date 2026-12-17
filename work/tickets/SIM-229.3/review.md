@@ -108,3 +108,38 @@ Verdict: REWORK
 - From impl-log: a find pick that switches to another lobby before its catalog items load centres nothing (the focus
   is one-shot per `n`).
 - From impl-log: the emote wave pose is not drawn for lobby characters; the emote shows only in the follow tag.
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+### Changes since attempt 1
+- `git diff --stat 71d97fb7 HEAD`: `src/app/dev/roommap-lobby/LobbyDemo.tsx` (2 lines), plus work files
+  (`impl-log.md`, `security-review.md`, `ticket.md`). Rework commit `8ab92bdb` changes only the two button labels to
+  expression children (`{"Check in one more"}` at `:51`, `{"Check out"}` at `:59`). That is option 1 of Issue 1's fix
+  instruction. No server, lib or ui code changed since attempt 1.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0. "All matched files use the correct format." (2673 files).
+- `pnpm typecheck && pnpm check:layers`: exit 0. "check-layers: 2550 files, no violations".
+- `pnpm test` (full): exit 0. "Test Files 1006 passed | 1 skipped (1007); Tests 10632 passed | 7 skipped (10639)".
+  `src/ui/copy/no-literals.test.ts` is green.
+- `pnpm build`: exit 0. "Check in one more" does not appear in `.next/static` or `.next/server`.
+- `pnpm test:db`: not re-run. The server diff is unchanged since attempt 1, when `lobby-read.db.test.ts` (14 passed) and
+  `src/server/presence` + `src/app/api/rooms` (94 passed) were green. CI runs the full suite.
+- impl-log Attempt 2 matches the reviewer's run (all checks exit 0).
+
+### Acceptance criteria
+- AC1–AC6: evidence as in attempt 1 (no code change since).
+- [x] AC7 R1, R6 and checks: all checks green (above). R1 and R6 hold, as in attempt 1.
+
+### Issues
+None.
+
+### Blockers from review agents
+- `security-review.md` (attempt 1): PASS, no blockers.
+
+### Nits (do not block)
+- Same as attempt 1: the lobby name tag clips at the left map edge, and the dev indicator shows in the screenshots.
+
+### Follow-ups (out of scope)
+- Same as attempt 1.
