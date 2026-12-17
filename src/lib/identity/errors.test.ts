@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkError, REMOVE_MEMBER_ERROR_CODES, toAuthError } from "./errors";
+import { INVITE_ERROR_CODES, networkError, REMOVE_MEMBER_ERROR_CODES, toAuthError } from "./errors";
 
 const body = (code: unknown, details?: unknown) => ({ error: { code, message: "x", details } });
 const h = (retry?: string) => new Headers(retry === undefined ? {} : { "Retry-After": retry });
@@ -34,6 +34,13 @@ describe("toAuthError", () => {
     expect(toAuthError(403, h(), body("__proto__"), REMOVE_MEMBER_ERROR_CODES).code).toBe(
       "unknown",
     );
+  });
+
+  it("origin_not_allowed is accepted with INVITE_ERROR_CODES and unknown without", () => {
+    expect(toAuthError(403, h(), body("origin_not_allowed"), INVITE_ERROR_CODES).code).toBe(
+      "origin_not_allowed",
+    );
+    expect(toAuthError(403, h(), body("origin_not_allowed")).code).toBe("unknown");
   });
 
   it("non-JSON, empty and 500 bodies are unknown", () => {

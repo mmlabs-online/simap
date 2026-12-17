@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Tier } from "@/lib/auth/tier";
 import { inviteRoleOptions } from "@/lib/invitations/roles";
 import { invitationsCopy } from "../copy/invitations";
@@ -18,6 +19,8 @@ export type InviteDialogProps = {
   error: string | null;
   field?: "email" | "role";
   notice: InviteNotice | null;
+  /** One address / many addresses switch, shown above the fields to callers who may bulk invite. */
+  modeSwitch?: ReactNode;
   onEmail: (v: string) => void;
   onRole: (v: string) => void;
   onClose: () => void;
@@ -44,6 +47,7 @@ export function InviteDialog(p: InviteDialogProps) {
         p.onSubmit();
       }}
     >
+      {p.modeSwitch}
       {p.notice?.kind === "sent" && (
         <div role="status" className="text-label font-semibold text-text-primary px-1">
           {p.notice.text}

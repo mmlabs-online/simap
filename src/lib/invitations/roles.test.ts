@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canInviteRole, inviteRoleOptions } from "./roles";
+import { canBulkInvite, canInviteRole, inviteRoleOptions } from "./roles";
 
 describe("inviteRoleOptions", () => {
   it("offers nothing to a user, user to a manager, user and manager to an admin", () => {
@@ -30,5 +30,13 @@ describe("canInviteRole", () => {
     ["admin", 42, false],
   ] as const)("%s + %s -> %s", (tier, role, want) => {
     expect(canInviteRole(tier, role)).toBe(want);
+  });
+});
+
+describe("canBulkInvite", () => {
+  it("is true for admin and manager, false for user", () => {
+    expect(canBulkInvite("admin")).toBe(true);
+    expect(canBulkInvite("manager")).toBe(true);
+    expect(canBulkInvite("user")).toBe(false);
   });
 });

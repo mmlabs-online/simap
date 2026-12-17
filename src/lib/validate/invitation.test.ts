@@ -30,6 +30,18 @@ describe("validateInvitationRecord", () => {
       value: { ...good, email: "a@x.vn", expiresAt: "2026-11-29T00:00:00.000Z" },
     });
   });
+  it("batch: a canonical UUID is returned; absent leaves no batch key", () => {
+    const B = "44444444-4444-4444-8444-444444444444";
+    expect(bad({ batch: B })).toMatchObject({ ok: true, value: { batch: B } });
+    const plain = validateInvitationRecord(good, NOW);
+    expect(plain.ok && "batch" in plain.value).toBe(false);
+  });
+  it("batch: uppercase, non-UUID, number, null and empty are refused", () => {
+    for (const batch of ["44444444-4444-4444-8444-44444444444A", "nope", 7, null, ""]) {
+      expect(bad({ batch })).toEqual({ ok: false, field: "batch" });
+    }
+    expect(bad({ other: 1 })).toEqual({ ok: false, field: "other" });
+  });
   it("converts an offset to UTC", () => {
     const r = bad({ expiresAt: "2026-11-29T07:00:00+07:00" });
     expect(r).toMatchObject({ ok: true, value: { expiresAt: "2026-11-29T00:00:00.000Z" } });

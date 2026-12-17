@@ -1,0 +1,66 @@
+/** English strings of the bulk invite dialog (D36). Identity error messages come from `authErrorMessage`. */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const invitationsBulkCopy = {
+  modeLegend: "How many people",
+  modeOne: "One address",
+  modeMany: "Many addresses",
+  title: "Invite many people",
+  subtitle: "We email each address a link to join this organization. Everyone joins as a User.",
+  textLabel: "Email addresses",
+  hint: "Separate addresses with commas, semicolons, spaces or new lines. Name <a@b.c> works too. At most 200 per batch.",
+  tooMany: "Too many addresses. Use at most 200 unique addresses and try again.",
+  review: "Review addresses",
+  back: "Back to addresses",
+  close: "Close",
+  done: "Done",
+  sending: "Sending...",
+  send: (n: number) => `Send ${plural(n, "invitation", "invitations")}`,
+  nothingToSend: "There is nothing to send. Edit the list and review again.",
+  loadingKnown: "Checking current members and pending invitations...",
+  knownRetry: "Try again",
+  previewCaption: "Addresses and what will happen to each",
+  resultsCaption: "Result for each address",
+  columns: { address: "Address", status: "Status", detail: "Details" },
+  previewStatus: {
+    will: "Will invite",
+    invalid: "Invalid address",
+    duplicate: "Duplicate",
+    member: "Already a member",
+    invited: "Already invited",
+  },
+  summary: (c: { will: number; skipped: number }) =>
+    `${c.will} will be invited, ${c.skipped} will be skipped.`,
+  rowStatus: {
+    queued: "Waiting",
+    sending: "Sending...",
+    waiting: "Waiting for Identity...",
+    sent: "Sent",
+    sentNotRecorded: "Sent, not recorded",
+    skipped: "Skipped",
+    refused: "Refused",
+    rateLimited: "Rate limited",
+    notSent: "Not sent",
+  },
+  skipReason: {
+    invalid: "Not a valid email address.",
+    duplicate: "Listed more than once.",
+    member: "Already a member of this organization.",
+    invited: "Already has a pending invitation.",
+  },
+  expires: (date: string) => `Expires ${date}`,
+  sentNotRecordedHint: "The invitation was sent but may not appear in the pending list.",
+  progress: (p: { done: number; total: number; sent: number; failed: number }) =>
+    `${p.done} of ${p.total} processed: ${p.sent} sent, ${p.failed} not sent.`,
+  waitingNotice: (seconds: number) =>
+    `Waiting for Identity... resuming in about ${plural(seconds, "second", "seconds")}.`,
+  stop: "Stop",
+  stopped: "The rest were not sent.",
+  retryFailed: "Retry failed",
+  copyFailed: "Copy failed addresses",
+  copied: "Copied.",
+  copyError: "Could not copy. Select the addresses and copy them yourself.",
+  finished: (p: { sent: number; failed: number }) =>
+    `Finished: ${p.sent} sent, ${p.failed} not sent.`,
+  keepOpen: "Keep this window open until the batch finishes.",
+} as const;

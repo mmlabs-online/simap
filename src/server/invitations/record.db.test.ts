@@ -56,6 +56,24 @@ describe("recordInvitation (db)", () => {
     expect(new Date(rows[0].expires_at).toISOString()).toBe(v2.expiresAt);
   });
 
+  it("stores the batch id in the audit meta; a repeat call keeps one pending row and adds an audit row", async () => {
+    const a = newOrg();
+    const batch = randomUUID();
+    const v = value({ email: "batch@x.vn", batch });
+    await recordInvitation(pool, a.scope, randomUUID(), v);
+    await recordInvitation(pool, a.scope, randomUUID(), v);
+    const rows = (await pool.query("select * from invitations where org_id = $1", [a.orgId])).rows;
+    expect(rows).toHaveLength(1);
+    const audit = (
+      await pool.query(
+        "select meta from audit_log where org_id = $1 and action = 'invitation.create'",
+        [a.orgId],
+      )
+    ).rows;
+    expect(audit).toHaveLength(2);
+    expect(audit[0].meta).toEqual({ role: "simap:user", batch });
+  });
+
   it("an accepted row for the same address does not conflict", async () => {
     const a = newOrg();
     await pool.query(

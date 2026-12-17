@@ -14,6 +14,8 @@ const MIGRATED = [
   "ui/members/ReactivateMemberDialog.tsx",
   "ui/invitations/InvitePeople.tsx",
   "ui/invitations/InviteDialog.tsx",
+  "ui/invitations/BulkInviteDialog.tsx",
+  "ui/invitations/InviteModeSwitch.tsx",
   "ui/groups/GroupsView.tsx",
   "ui/groups/ListSection.tsx",
   "ui/groups/DeleteDialog.tsx",

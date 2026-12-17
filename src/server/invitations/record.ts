@@ -44,7 +44,7 @@ export async function recordInvitation(
       action: "invitation.create",
       entity: "invitation",
       entityId: row.id,
-      meta: { role: v.role },
+      meta: v.batch === undefined ? { role: v.role } : { role: v.role, batch: v.batch },
     });
     return {
       id: row.id,
