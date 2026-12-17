@@ -2580,7 +2580,8 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
   price and Unlock action (PTS-09), and owned pets under "Owned". The preview shows the pet beside the character in
   `s`, `e` and `n` (`walk`, `sit`, `sleep`). The Characters page Items section lists pets in their own slot group with
   a preview (no recolour). Pets are not in management screens (D52); Online cards and chat avatars: OQ-255.
-- [ ] **Not uploadable in phase 1.** The VIS-07 upload refuses slot `pet` (422, as any slot without a template).
+- [ ] **Not uploadable in phase 1.** The VIS-07 upload refuses slot `pet` (422, as any slot without a template) until
+  phase 2 (GAME-043).
 - [ ] Unit tests cover the follow-one-tile-behind maths, the resting-tile rule (free tile order, overlap fallback,
   deterministic for every viewer), the sleep timer, reduced motion and the look validation of `pet` (another org's
   item, wrong slot, locked priced pet, hidden but worn).
@@ -2590,7 +2591,10 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
   display-only, local or shared (to decide when ticketed); keyboard reach and reduced motion as PRE-11.
 - [ ] **Admin-uploaded pets.** A VIS-07-style template for slot `pet` (the phase 1 frame set and cell), with the VIS-07
   checks (PNG only, exact size, required cells, 64 KB, licence confirmation, Drive storage), no index colours (pets are
-  never recolourable).
+  never recolourable). Template (GAME-043): 16 px cells in a 4 × 4 grid on a 32 px pitch, a 128 × 128 px sheet (rows:
+  `walk` `s`, `e`, `n` frames 0–3, then `sit.s`, `sit.e`, `sit.n`, `sleep`), feet guide at the bottom centre, all 16
+  cells required, no `w` column. A pet sheet with index colours is refused with 422 `index_colours_not_allowed`
+  (naming the cells). The starter pets cannot have their sheet replaced.
 
 ### PTS — Points, shown as Cookies (tích điểm)
 

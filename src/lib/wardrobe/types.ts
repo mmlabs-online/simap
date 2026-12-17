@@ -12,12 +12,13 @@ export const WARDROBE_SLOTS = [
   "pet",
 ] as const satisfies readonly WardrobeSlot[];
 
-/** The slots an upload can fill (VIS-07); pets are fixed items (VIS-08). */
+/** The slots an upload can fill (VIS-07; pets VIS-08 phase 2): every slot. */
 export const UPLOAD_SLOTS = [
   "top",
   "outfit",
   "headwear",
   "face",
+  "pet",
 ] as const satisfies readonly UploadSlot[];
 
 export function isUploadSlot(slot: WardrobeSlot): slot is UploadSlot {

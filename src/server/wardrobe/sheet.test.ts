@@ -122,6 +122,19 @@ describe("checkSheetBytes", () => {
   });
 });
 
+describe("checkSheetBytes pet", () => {
+  it("is ok for a pet sheet, image_bad_size for a top-sized one, index_colours_not_allowed with cells", () => {
+    expect(checkSheetBytes(filledSheet("pet"), "pet", false)).toEqual({ ok: true });
+    expect(checkSheetBytes(filledSheet("top"), "pet", false)).toMatchObject({
+      status: 422,
+      code: "image_bad_size",
+    });
+    const r = checkSheetBytes(filledSheet("pet", { index: true }), "pet", false);
+    expect(r).toMatchObject({ ok: false, status: 422, code: "index_colours_not_allowed" });
+    expect((r as { cells: string[] }).cells).toHaveLength(16);
+  });
+});
+
 describe("createWardrobeItem", () => {
   it("runs count, upload, then tx(count, insert, audit) and never deletes on success", async () => {
     const h = harness();
@@ -350,6 +363,18 @@ describe("replaceWardrobeSheet", () => {
     expect(await run(h)).toMatchObject({ status: 422, code: "no_index_colours" });
     expect(await run(rh({ cur: { ...CUR, recolourable: true } }), indexed)).toMatchObject({
       ok: true,
+    });
+  });
+
+  it("replace checks a pet against the pet template", async () => {
+    const petCur = { ...CUR, slot: "pet" };
+    expect(await run(rh({ cur: petCur }), filledSheet("pet"))).toMatchObject({ ok: true });
+    const h = rh({ cur: petCur });
+    expect(await run(h, filledSheet("top"))).toMatchObject({ status: 422, code: "image_bad_size" });
+    expect(h.calls).toEqual(["select"]);
+    expect(await run(rh({ cur: petCur }), filledSheet("pet", { index: true }))).toMatchObject({
+      status: 422,
+      code: "index_colours_not_allowed",
     });
   });
 

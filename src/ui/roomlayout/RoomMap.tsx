@@ -220,7 +220,11 @@ export function RoomMap({
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
-    () => uploadedRefsOf(Object.values(seatViews).map((v) => v.character)),
+    () =>
+      uploadedRefsOf(
+        Object.values(seatViews).map((v) => v.character),
+        Object.values(seatViews).map((v) => v.pet),
+      ),
     [seatViews],
   );
   const atlas = useWornSheets(office, refs);

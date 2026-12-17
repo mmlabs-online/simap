@@ -4,8 +4,8 @@ import type { HairMode } from "./character";
 
 export type WardrobeSlot = "top" | "outfit" | "headwear" | "face" | "pet";
 
-/** A slot a member-facing upload can fill in phase 1: every slot except the fixed pets (VIS-08). */
-export type UploadSlot = Exclude<WardrobeSlot, "pet">;
+/** A slot an upload can fill: every slot (VIS-07; pets VIS-08 phase 2). */
+export type UploadSlot = WardrobeSlot;
 
 export type BundledItem = {
   /** Permanent slug; also the key segment (`avatar.top.<id>`, `avatar.headwear.<id>`, `avatar.face.<id>`). */

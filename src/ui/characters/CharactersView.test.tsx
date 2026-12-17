@@ -333,7 +333,7 @@ describe("CharactersView", () => {
     it("each slot header has Upload item; disabled at 100 rows with the cap note; disabled while busy", () => {
       const html = render();
       const uploads = [...html.matchAll(/<button[^>]*aria-label="Upload an item to [^"]*"[^>]*>/g)];
-      expect(uploads.length).toBe(4);
+      expect(uploads.length).toBe(5);
       for (const u of uploads) expect(off(u[0])).toBe(false);
       expect(html).not.toContain(charactersCopy.upload.capNote(100));
       const full = Array.from({ length: 100 }, (_, i) => item("top", i));
@@ -343,7 +343,7 @@ describe("CharactersView", () => {
       expect(off(button(render({ busy: "x" }), "Upload an item to face"))).toBe(true);
     });
 
-    it("Pet group lists pets with Price, Rename, Hide, Move, the price pill and no Upload button", () => {
+    it("Pet group lists pets with Price, Rename, Hide, Move, the price pill and an Upload button", () => {
       const pets = [item("pet", 0, { price: 500 }), item("pet", 1, { price: 500 })];
       const html = render({ items: itemsProps({ data: wardrobeItems({ pet: pets }) }) });
       expect(html).toContain(">Pets</h3>");
@@ -352,8 +352,17 @@ describe("CharactersView", () => {
       expect(off(button(html, "Rename Pet 1"))).toBe(false);
       expect(off(button(html, "Hide Pet 1"))).toBe(false);
       expect(off(button(html, "Move Pet 1 down"))).toBe(false);
-      expect(html).not.toContain("Upload an item to pet");
+      expect(html).toContain("Upload an item to pet");
       expect(html).toContain("Upload an item to face");
+    });
+
+    it("an uploaded pet row has Replace sheet; a starter pet does not", () => {
+      const data = wardrobeItems({
+        pet: [item("pet", 0), item("pet", 1, { builtinKey: null, imageVersion: 1 })],
+      });
+      const html = render({ items: itemsProps({ data }) });
+      expect(count(html, /aria-label="Replace the sheet of /g)).toBe(1);
+      expect(button(html, "Replace the sheet of Pet 2")).not.toBe("");
     });
 
     it("Replace sheet shows on uploaded rows only and is disabled while busy", () => {

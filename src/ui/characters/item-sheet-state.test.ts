@@ -19,6 +19,17 @@ describe("item-sheet-state", () => {
     });
   });
 
+  it("sheetTarget for an uploaded pet gives slot pet; a pet with no sheet gives null", () => {
+    const none = new Map<string, number>();
+    const pet = item("pet", 0, { builtinKey: null, imageVersion: 1 });
+    expect(sheetTarget(pet, new Map([[pet.id, 1]]))).toEqual({
+      id: pet.id,
+      version: 1,
+      slot: "pet",
+    });
+    expect(sheetTarget(item("pet", 0, { builtinKey: null }), none)).toBeNull();
+  });
+
   it("bumpGeneration does not mutate", () => {
     const m = new Map([["a", 1]]);
     const next = bumpGeneration(m, "a");

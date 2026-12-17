@@ -20,6 +20,8 @@ import {
   previewOpsOfPose,
   WORN_DIRS,
   WORN_POSES,
+  PET_GRID_POSES,
+  petSheetGrid,
   wornGrid,
 } from "./pixel-look-preview";
 import { viewPose } from "@/lib/sprites/character";
@@ -392,5 +394,42 @@ describe("pet preview", () => {
       [1, 2],
       [22, 14],
     ]);
+  });
+});
+
+describe("petSheetGrid", () => {
+  const P = "pet.u-x-0";
+  const all = Object.fromEntries(
+    [0, 1, 2, 3]
+      .flatMap((n) => ["s", "e", "n"].map((d) => `${P}.walk.${d}.${n}`))
+      .concat(
+        ["s", "e", "n"].map((d) => `${P}.sit.${d}`),
+        [`${P}.sleep`],
+      )
+      .map((k) => [k, frame(16, 16, [8, 16])]),
+  );
+
+  it("3 rows x 6 columns, sleep only in row s, one shared size", () => {
+    const g = petSheetGrid(manifest(all), P)!;
+    expect(g.cells).toHaveLength(3 * PET_GRID_POSES.length);
+    expect([g.width, g.height]).toEqual([16, 16]);
+    const sleep = g.cells.filter((c) => c.pose === "sleep");
+    expect(sleep.map((c) => c.box !== null)).toEqual([true, false, false]);
+    expect(
+      g.cells.filter((c) => c.box).every((c) => c.box!.width === 16 && c.box!.height === 16),
+    ).toBe(true);
+    expect(g.cells[0].box!.ops[0].key).toBe(`${P}.walk.s.0`);
+  });
+
+  it("a smaller frame is bottom-aligned in the shared box; a missing frame is null; no frames gives null", () => {
+    const g = petSheetGrid(
+      manifest({ [`${P}.sit.e`]: frame(10, 12, [5, 12]), [`${P}.sleep`]: frame(16, 8, [8, 8]) }),
+      P,
+    )!;
+    expect([g.width, g.height]).toEqual([16, 12]);
+    const sit = g.cells.find((c) => c.dir === "e" && c.pose === "sit")!.box!;
+    expect(sit.ops[0]).toMatchObject({ x: 3, y: 0, w: 10, h: 12 });
+    expect(g.cells.find((c) => c.dir === "e" && c.pose === "walk0")!.box).toBeNull();
+    expect(petSheetGrid(manifest({}), P)).toBeNull();
   });
 });

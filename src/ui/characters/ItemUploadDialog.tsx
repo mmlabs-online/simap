@@ -74,7 +74,11 @@ export function ItemUploadDialog({
         onSubmit();
       }}
     >
-      {!create && <p className="text-caption text-text-secondary">{copy.keepsNote}</p>}
+      {!create && (
+        <p className="text-caption text-text-secondary">
+          {slot === "pet" ? copy.keepsNotePet : copy.keepsNote}
+        </p>
+      )}
 
       <div className="flex flex-col gap-1">
         <a
@@ -85,7 +89,9 @@ export function ItemUploadDialog({
           {copy.template}
         </a>
         <p className="text-caption text-text-secondary">
-          {copy.templateHint(tpl.width, tpl.height)}
+          {slot === "pet"
+            ? copy.templateHintPet(tpl.width, tpl.height)
+            : copy.templateHint(tpl.width, tpl.height)}
         </p>
       </div>
 
@@ -147,8 +153,15 @@ export function ItemUploadDialog({
 
       {file.kind === "ready" && worn && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-label font-semibold text-text-primary">{copy.worn.heading}</h3>
-          <WornGrid state={worn.state} atlas={worn.atlas} grid={worn.grid} />
+          <h3 className="text-label font-semibold text-text-primary">
+            {slot === "pet" ? copy.pet.heading : copy.worn.heading}
+          </h3>
+          <WornGrid
+            state={worn.state}
+            atlas={worn.atlas}
+            grid={worn.grid}
+            pet={slot === "pet" ? worn.pet : undefined}
+          />
           {worn.hairDefaulted && (
             <p className="text-caption text-text-secondary">{copy.worn.hairHint}</p>
           )}

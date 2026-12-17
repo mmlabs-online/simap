@@ -5,12 +5,7 @@ import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { parsePng } from "@/lib/validate/png";
 import { validateWardrobeSheet } from "@/lib/validate/wardrobe-sheet";
 import type { WardrobeCreateValue } from "@/lib/validate/wardrobe-upload";
-import {
-  isUploadSlot,
-  WARDROBE_LIMITS,
-  type UploadSlot,
-  type WardrobeItemDto,
-} from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS, type UploadSlot, type WardrobeItemDto } from "@/lib/wardrobe/types";
 import { writeAudit } from "@/server/audit/write";
 import { Abort, inTx, refuse, type Db as TxDb } from "@/server/character-options/edit";
 import {
@@ -30,7 +25,8 @@ export type SheetRefusal = {
   ok: false;
   status: 404 | 409 | 422 | 502 | 503;
   code: ApiErrorCode;
-  /** Labels of the offending template cells (`missing_frame`, `background_not_transparent`). */
+  /** Labels of the offending template cells (`missing_frame`, `background_not_transparent`,
+   * `index_colours_not_allowed`). */
   cells?: string[];
 };
 export type Db = TxDb & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -234,7 +230,6 @@ export async function replaceWardrobeSheet(
   const cur = (await selectReplaceCur(db, scope, id)).rows[0];
   if (!cur) return IMAGE_NOT_FOUND;
   if (cur.builtin_key !== null) return { ok: false, status: 422, code: "not_allowed" };
-  if (!isUploadSlot(cur.slot)) return { ok: false, status: 422, code: "not_allowed" };
   const old = cur.image_drive_file_id;
   if (!old) return IMAGE_NOT_FOUND;
   const check = checkSheetBytes(bytes, cur.slot, cur.recolourable);

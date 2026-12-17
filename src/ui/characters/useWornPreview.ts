@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterLook } from "@/lib/sprites/character";
-import { DRAFT_SHEET_ID, uploadedItemKey } from "@/lib/sprites/wardrobe";
+import { DRAFT_SHEET_ID, itemKeyPrefix, uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { sheetLayer, withSheets } from "../roomlayout/frame-source";
 import { loadImage, type Atlas } from "../roomlayout/loadAtlas";
-import { wornGrid } from "../portal/pixel-look-preview";
+import { petSheetGrid, wornGrid, type PetSheetGrid } from "../portal/pixel-look-preview";
 import { lookWithItem } from "./characters-state";
 import { draftPreview, type UploadForm } from "./wardrobe-upload";
 
@@ -15,6 +15,8 @@ export type WornPreview = {
   /** The office atlas with the draft sheet merged in; null until the draft image has loaded. */
   atlas: Atlas | null;
   grid: ReturnType<typeof wornGrid>;
+  /** A pet draft: the frames of its own sheet instead of the sample character grid. */
+  pet: PetSheetGrid | null;
   /** Headwear with no hair mode chosen yet is shown with full hair. */
   hairDefaulted: boolean;
 };
@@ -57,12 +59,23 @@ export function useWornPreview(
     );
     return withSheets(atlas, [layer]);
   }, [draft, atlas, image]);
+  const isPet = draft?.item.slot === "pet";
   const grid = useMemo(
     () =>
-      merged && sample && draft
+      merged && sample && draft && !isPet
         ? wornGrid(merged.manifest, lookWithItem(sample, draft.item))
         : null,
-    [merged, sample, draft],
+    [merged, sample, draft, isPet],
+  );
+  const pet = useMemo(
+    () =>
+      merged && isPet
+        ? petSheetGrid(
+            merged.manifest,
+            itemKeyPrefix({ id: uploadedItemKey(DRAFT_SHEET_ID, 0), slot: "pet" }),
+          )
+        : null,
+    [merged, isPet],
   );
 
   const hairDefaulted = draft?.hairDefaulted ?? false;
@@ -70,12 +83,13 @@ export function useWornPreview(
     state,
     atlas: null,
     grid: null,
+    pet: null,
     hairDefaulted,
   });
   if (!form || form.file.kind !== "ready") return none("none");
   if (!draft) return none("unchecked");
-  if (atlasFailed || (atlas && !sample)) return none("unavailable");
+  if (atlasFailed || (atlas && !sample && !isPet)) return none("unavailable");
   if (!atlas || image === undefined) return none("loading");
-  if (!merged || image === null || !grid) return none("failed");
-  return { state: "ready", atlas: merged, grid, hairDefaulted };
+  if (!merged || image === null || !(isPet ? pet : grid)) return none("failed");
+  return { state: "ready", atlas: merged, grid, pet, hairDefaulted };
 }

@@ -58,6 +58,7 @@ const get = (h: Record<string, string> = {}) =>
   new Request(`http://x/api/wardrobe-items/${ID}/sheet`, {
     headers: { authorization: "Bearer t", ...h },
   });
+const PET = { query: "slot=pet&name=Cat&licence=confirmed" };
 const png = (...a: Parameters<typeof filledSheet>) => new Uint8Array(filledSheet(...a));
 const codeOf = async (r: Response) => [r.status, (await r.json()).error.code];
 const notCalled = () => {
@@ -102,7 +103,17 @@ describe("POST /api/wardrobe-items", () => {
         "invalid_request",
       ],
       [post(png("top"), { query: "slot=cape&name=x&licence=confirmed" }), 422, "invalid_option"],
-      [post(png("top"), { query: "slot=pet&name=x&licence=confirmed" }), 422, "invalid_option"],
+      [
+        post(png("pet"), { query: "slot=pet&name=x&recolourable=true&licence=confirmed" }),
+        422,
+        "invalid_option",
+      ],
+      [
+        post(png("pet"), { query: "slot=pet&name=x&hairMode=full&licence=confirmed" }),
+        422,
+        "invalid_option",
+      ],
+      [post(png("pet"), { query: "slot=pet&name=x" }), 422, "licence_not_confirmed"],
       [post(png("top"), { query: "slot=top&name=x" }), 422, "licence_not_confirmed"],
       [post(png("top"), { type: "image/jpeg" }), 422, "image_not_png"],
       [post(png("top"), { type: null }), 422, "image_not_png"],
@@ -118,11 +129,35 @@ describe("POST /api/wardrobe-items", () => {
         422,
         "no_index_colours",
       ],
+      [post(png("top"), { query: "slot=pet&name=x&licence=confirmed" }), 422, "image_bad_size"],
+      [post(png("pet", { skip: ["sleep"] }), PET), 422, "missing_frame"],
+      [post(png("pet", { fill: ["walk.e.1"] }), PET), 422, "background_not_transparent"],
+      [post(png("pet", { index: true }), PET), 422, "index_colours_not_allowed"],
+      [post(new Uint8Array(65537), PET), 422, "image_too_large"],
     ];
     for (const [req, status, code] of table) {
       expect(await codeOf(await root.POST(req, noParams))).toEqual([status, code]);
     }
     notCalled();
+  });
+
+  it("index_colours_not_allowed carries the cells of a pet sheet", async () => {
+    fakeAuth(["simap:admin"]);
+    const r = await root.POST(post(png("pet", { index: true }), PET), noParams);
+    expect(r.status).toBe(422);
+    const body = await r.json();
+    expect(body.error.code).toBe("index_colours_not_allowed");
+    expect(body.error.cells).toHaveLength(16);
+    notCalled();
+  });
+
+  it("slot=pet with a valid pet sheet reaches createWardrobeItem with slot pet", async () => {
+    fakeAuth(["simap:admin"]);
+    svc.createWardrobeItem.mockResolvedValue({ ok: true, value: { id: ID, slot: "pet" } });
+    const r = await root.POST(post(png("pet"), PET), noParams);
+    expect(r.status).toBe(201);
+    const [, , , , v] = svc.createWardrobeItem.mock.calls[0]!;
+    expect(v).toEqual({ slot: "pet", name: "Cat", recolourable: false, hairMode: null });
   });
 
   it("a missing licence does not read the body", async () => {

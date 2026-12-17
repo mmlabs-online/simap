@@ -6,7 +6,7 @@ import { ROOT } from "./pack.mjs";
 import { writeWardrobeTemplates } from "./template.mjs";
 import { wardrobeTemplate } from "../../src/lib/sprites/wardrobe-template";
 
-const SLOTS = ["top", "outfit", "headwear", "face"] as const;
+const SLOTS = ["top", "outfit", "headwear", "face", "pet"] as const;
 
 describe("committed wardrobe templates", () => {
   it("equal a fresh render", () => {

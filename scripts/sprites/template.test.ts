@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { rgba } from "./raster.mjs";
+import { drawText } from "./font.mjs";
+import { create, rgba } from "./raster.mjs";
 import {
   CELL,
   FEET,
@@ -14,8 +15,10 @@ import {
   PY,
   REQUIRED,
   GUIDE,
+  TEXT,
   renderTemplate,
   required,
+  templateKind,
   templateKinds,
   writeTemplates,
   writeWardrobeTemplates,
@@ -142,10 +145,48 @@ describe("template", () => {
     expect(px(img, x - 2, y + FEET[1])).toEqual(g);
   });
 
-  it("writeWardrobeTemplates writes png and json for the four wardrobe slots only", () => {
+  it("pet template: cells inside the image, no overlap, labels within the 32 px pitch, cells transparent, required ring, feet guide at [8,15]", () => {
+    const k = templateKind("pet")!;
+    const { img, sidecar } = renderTemplate("pet");
+    expect([img.w, img.h]).toEqual([128, 128]);
+    expect(sidecar).toMatchObject({ kind: "pet", cell: 16, feet: [8, 15] });
+    const seen = new Set<number>();
+    for (const c of k.cells) {
+      const [x, y, w, h] = c.rect;
+      expect(x + w).toBeLessThanOrEqual(img.w);
+      expect(y + h).toBeLessThanOrEqual(img.h);
+      for (let yy = y; yy < y + h; yy++)
+        for (let xx = x; xx < x + w; xx++) {
+          expect(seen.has(yy * img.w + xx)).toBe(false);
+          seen.add(yy * img.w + xx);
+          expect(px(img, xx, yy)[3]).toBe(0);
+        }
+      expect(px(img, x - 1, y + 4)).toEqual(rgba(REQUIRED));
+      expect(px(img, x + 8, y + 17)).toEqual(rgba(GUIDE));
+      expect(px(img, x + 8, y + 18)).toEqual(rgba(GUIDE));
+      expect(px(img, x - 3, y + 15)).toEqual(rgba(GUIDE));
+      // The label is drawn from the left edge of its own 32 px column: every lit pixel of it
+      // stays inside that column and the image.
+      const col = x - 8;
+      const alone = create(img.w, img.h);
+      drawText(alone, col, y - 11, c.label, TEXT);
+      let lit = 0;
+      for (let yy = 0; yy < alone.h; yy++)
+        for (let xx = 0; xx < alone.w; xx++)
+          if (px(alone, xx, yy)[3] !== 0) {
+            lit++;
+            expect(xx, c.label).toBeGreaterThanOrEqual(col);
+            expect(xx, c.label).toBeLessThan(col + 32);
+            expect(px(img, xx, yy), c.label).toEqual(px(alone, xx, yy));
+          }
+      expect(lit, c.label).toBeGreaterThan(0);
+    }
+  });
+
+  it("writeWardrobeTemplates writes png and json for the five wardrobe slots", () => {
     const dir = tmp();
     const out = writeWardrobeTemplates({ outDir: dir });
-    expect(out.map((w) => w.kind)).toEqual(["top", "outfit", "headwear", "face"]);
+    expect(out.map((w) => w.kind)).toEqual(["top", "outfit", "headwear", "face", "pet"]);
     expect(readdirSync(dir).sort()).toEqual([
       "face.json",
       "face.png",
@@ -153,6 +194,8 @@ describe("template", () => {
       "headwear.png",
       "outfit.json",
       "outfit.png",
+      "pet.json",
+      "pet.png",
       "top.json",
       "top.png",
     ]);

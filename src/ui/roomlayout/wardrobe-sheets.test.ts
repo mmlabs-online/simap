@@ -7,7 +7,7 @@ const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
-function pixelsOf(slot: "top" | "face", opaque = true): SheetPixels {
+function pixelsOf(slot: "top" | "face" | "pet", opaque = true): SheetPixels {
   const t = wardrobeTemplate(slot);
   const data = new Uint8ClampedArray(t.width * t.height * 4);
   if (opaque) {
@@ -41,7 +41,11 @@ function setup(over: { decodePixels?: (b: Blob) => Promise<SheetPixels | null> }
   });
   return { sheets, loads, log };
 }
-const e = (id: string, version = 0, slot: "top" | "face" = "face") => ({ id, version, slot });
+const e = (id: string, version = 0, slot: "top" | "face" | "pet" = "face") => ({
+  id,
+  version,
+  slot,
+});
 const blob = () => new Blob(["x"]);
 
 describe("wardrobe-sheets", () => {
@@ -172,6 +176,21 @@ describe("wardrobe-sheets", () => {
     loads[0].resolve(blob());
     await flush();
     expect(sheets.get("a", 0)).toBe("failed");
+  });
+
+  it("a pet entry is checked against the pet template size", async () => {
+    const ok = setup({ decodePixels: async () => pixelsOf("pet") });
+    ok.sheets.want([e("a", 0, "pet")]);
+    await flush();
+    ok.loads[0].resolve(blob());
+    await flush();
+    expect(ok.sheets.get("a", 0)).toMatchObject({ present: expect.anything() });
+    const bad = setup({ decodePixels: async () => pixelsOf("top") });
+    bad.sheets.want([e("b", 0, "pet")]);
+    await flush();
+    bad.loads[0].resolve(blob());
+    await flush();
+    expect(bad.sheets.get("b", 0)).toBe("failed");
   });
 
   it("image and present publish together: get is loading until both are set; one onChange per key", async () => {

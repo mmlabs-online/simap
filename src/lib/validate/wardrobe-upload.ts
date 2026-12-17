@@ -49,7 +49,7 @@ export function validateWardrobeCreateQuery(params: URLSearchParams): WardrobeCr
   };
 }
 
-/** True when `w` x `h` is the template size of any slot: a header check that needs no slot. */
+/** True when `w` x `h` is the template size of any slot (pets included): a header check that needs no slot. */
 export const isWardrobeTemplateSize = (w: number, h: number): boolean =>
   UPLOAD_SLOTS.some((s) => {
     const t = wardrobeTemplate(s);

@@ -242,3 +242,60 @@ export function besidePet(character: Boxed, pet: Boxed | null, gap = 2): Boxed {
     ops: [...at(character, 0), ...at(pet, character.width + gap)],
   };
 }
+
+/** The dialog pet grid (GAME-043): rows are the facings, columns the walk frames, then sit and sleep. */
+export const PET_GRID_DIRS = ["s", "e", "n"] as const;
+export const PET_GRID_POSES = [
+  { id: "walk0", suffix: (d: string) => `walk.${d}.0` },
+  { id: "walk1", suffix: (d: string) => `walk.${d}.1` },
+  { id: "walk2", suffix: (d: string) => `walk.${d}.2` },
+  { id: "walk3", suffix: (d: string) => `walk.${d}.3` },
+  { id: "sit", suffix: (d: string) => `sit.${d}` },
+  { id: "sleep", suffix: (d: string) => (d === "s" ? "sleep" : null) },
+] as const;
+export type PetGridCell = { dir: (typeof PET_GRID_DIRS)[number]; pose: string; box: Boxed | null };
+export type PetSheetGrid = { width: number; height: number; cells: PetGridCell[] };
+
+/**
+ * The frames of an uploaded pet sheet, row by row (`PET_GRID_DIRS` x `PET_GRID_POSES`). Sleep has one frame and shows only
+ * in the first row. Every box has the one shared size, frames bottom-aligned. Null when no frame exists in the manifest.
+ */
+export function petSheetGrid(manifest: SpriteManifest, prefix: string): PetSheetGrid | null {
+  const found = PET_GRID_DIRS.flatMap((dir) =>
+    PET_GRID_POSES.map((p) => {
+      const suffix = p.suffix(dir);
+      const key = suffix === null ? null : `${prefix}.${suffix}`;
+      return { dir, pose: p.id, key, frame: key ? manifest.frames[key] : undefined };
+    }),
+  );
+  const present = found.filter((f) => f.frame);
+  if (present.length === 0) return null;
+  const width = Math.max(...present.map((f) => f.frame!.w));
+  const height = Math.max(...present.map((f) => f.frame!.h));
+  return {
+    width,
+    height,
+    cells: found.map(({ dir, pose, key, frame }) => ({
+      dir,
+      pose,
+      box:
+        key && frame
+          ? {
+              width,
+              height,
+              ops: [
+                {
+                  key,
+                  slot: "pet",
+                  tint: null,
+                  x: (width - frame.w) >> 1,
+                  y: height - frame.h,
+                  w: frame.w,
+                  h: frame.h,
+                },
+              ],
+            }
+          : null,
+    })),
+  };
+}

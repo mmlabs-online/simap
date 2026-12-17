@@ -35,6 +35,25 @@ describe("uploadedRefsOf", () => {
     ]);
   });
 
+  it("adds uploaded pet keys with slot pet; builtin and malformed pet keys add none; dedupes with looks", () => {
+    const refs = uploadedRefsOf(
+      [look({ face: uploadedItemKey(B, 1) })],
+      [
+        `pet.${uploadedItemKey(A, 2)}`,
+        `pet.${uploadedItemKey(A, 2)}`,
+        "pet.cat_orange",
+        "pet.u-nope-1",
+        "avatar.x",
+        null,
+        undefined,
+      ],
+    );
+    expect(refs).toEqual([
+      { id: A, version: 2, slot: "pet" },
+      { id: B, version: 1, slot: "face" },
+    ]);
+  });
+
   it("dedupes across looks; builtin, null and undefined are ignored; sorted", () => {
     const l = look({ face: uploadedItemKey(B, 1), top: { item: "casual", colour: "#t" } });
     const refs = uploadedRefsOf([l, null, undefined, look({ face: uploadedItemKey(B, 1) })]);

@@ -58,7 +58,12 @@ export type SheetVerdict =
   | { ok: true; unchecked: boolean }
   | {
       ok: false;
-      code: "image_bad_size" | "missing_frame" | "background_not_transparent" | "no_index_colours";
+      code:
+        | "image_bad_size"
+        | "missing_frame"
+        | "background_not_transparent"
+        | "no_index_colours"
+        | "index_colours_not_allowed";
       cells?: string[];
       px?: Px;
     };
@@ -119,12 +124,12 @@ export const createForm = (slot: UploadSlot): UploadForm => ({
   file: { kind: "none" },
 });
 
-/** An item in a slot an upload can fill (never a pet). */
+/** An item in a slot an upload can fill. */
 export type UploadItem = WardrobeItemDto & { slot: UploadSlot };
 
 /** Replace takes the slot and the recolourable flag from the stored item (D-J). */
 export const replaceForm = (item: WardrobeItemDto): UploadForm => ({
-  // Replace is offered only for uploaded items; a pet is builtin and never has the button (VIS-08).
+  // Replace is offered only for uploaded items; a builtin item (a starter pet included) never has the button.
   ...createForm(item.slot as UploadSlot),
   mode: "replace",
   itemId: item.id,
@@ -241,7 +246,11 @@ export function uploadErrorMessage(
       return e.badSize(t.width, t.height, px ? `${px.width} × ${px.height}` : undefined);
     }
     case "missing_frame":
-      return e.missingFrame(cellList(extra.cells));
+      return slot === "pet"
+        ? e.missingFramePet(cellList(extra.cells))
+        : e.missingFrame(cellList(extra.cells));
+    case "index_colours_not_allowed":
+      return e.indexNotAllowed(cellList(extra.cells));
     case "background_not_transparent":
       return e.background(cellList(extra.cells));
     case "no_index_colours":

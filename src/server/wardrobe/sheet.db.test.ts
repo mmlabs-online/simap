@@ -5,6 +5,8 @@ import { WARDROBE_LIMITS, type UploadSlot } from "@/lib/wardrobe/types";
 import type { OrgDrive } from "@/server/drive/drive";
 import { filledSheet } from "@/test/wardrobe-sheet-fixtures";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { unlockItem } from "@/server/points/unlock";
+import { updateWardrobeItem } from "./edit";
 import { createWardrobeItem, getWardrobeSheet, replaceWardrobeSheet } from "./sheet";
 import { listWardrobeItems } from "./wardrobe";
 
@@ -319,5 +321,137 @@ describe("replace wardrobe sheet (db)", () => {
       bytes: png.byteLength,
       licenceConfirmed: true,
     });
+  });
+});
+
+describe("uploaded pets (db)", () => {
+  const petPng = new Uint8Array(filledSheet("pet"));
+  const PV = { slot: "pet", name: "Mèo cam", recolourable: false, hairMode: null } as const;
+  const create = async (
+    org: Awaited<ReturnType<typeof seeded>>,
+    d = fakeDrive(),
+    name = PV.name,
+  ) => {
+    const r = await createWardrobeItem(pool, d.getDrive, org.scope, SUB, { ...PV, name }, petPng);
+    if (!r.ok) throw new Error(`create failed: ${r.code}`);
+    return { r: r.value, d };
+  };
+  const row = async (id: string) =>
+    (
+      await pool.query(
+        "select slot, builtin_key, hair_mode, recolourable, image_version as v, image_drive_file_id as f, sort from wardrobe_items where id = $1",
+        [id],
+      )
+    ).rows[0];
+
+  it("create pet: version 1, builtin_key null, hair_mode null, not recolourable, sort after the starter pets", async () => {
+    const org = await seeded();
+    const { r } = await create(org);
+    expect(r).toMatchObject({ slot: "pet", name: "Mèo cam", builtinKey: null, imageVersion: 1 });
+    expect(await row(r.id)).toMatchObject({
+      slot: "pet",
+      builtin_key: null,
+      hair_mode: null,
+      recolourable: false,
+      v: 1,
+    });
+    const max = (
+      await pool.query(
+        "select max(sort)::int as m from wardrobe_items where org_id = $1 and slot = 'pet' and id <> $2",
+        [org.orgId, r.id],
+      )
+    ).rows[0].m;
+    expect((await row(r.id)).sort).toBeGreaterThan(max);
+  });
+
+  it("create pet writes one wardrobe_item.create audit row with slot pet and licenceConfirmed", async () => {
+    const org = await seeded();
+    const { r } = await create(org);
+    const rows = (
+      await pool.query(
+        "select entity_id, meta from audit_log where org_id = $1 and action = 'wardrobe_item.create'",
+        [org.orgId],
+      )
+    ).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].entity_id).toBe(r.id);
+    expect(rows[0].meta).toMatchObject({ slot: "pet", licenceConfirmed: true, version: 1 });
+  });
+
+  it("the pet cap counts the starter pets", async () => {
+    const org = await seeded();
+    const starters = await count(org.orgId, "pet");
+    expect(starters).toBeGreaterThan(0);
+    await fill(org.orgId, "pet", WARDROBE_LIMITS.perSlot - starters);
+    const d = fakeDrive();
+    const r = await createWardrobeItem(pool, d.getDrive, org.scope, SUB, PV, petPng);
+    expect(r).toMatchObject({ ok: false, status: 409, code: "option_limit" });
+    expect(d.calls).toEqual([]);
+  });
+
+  it("replace pet bumps the version, deletes the old file and audits wardrobe_item.sheet_replace with slot pet", async () => {
+    const org = await seeded();
+    const { r, d } = await create(org);
+    const res = await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, r.id, petPng);
+    expect(res).toMatchObject({ ok: true, value: { id: r.id, slot: "pet", imageVersion: 2 } });
+    expect(await row(r.id)).toMatchObject({ v: 2, f: "file_2_abcdefghij" });
+    expect(d.calls.slice(1)).toEqual(["upload:file_2_abcdefghij", "delete:file_1_abcdefghij"]);
+    const au = (
+      await pool.query(
+        "select meta from audit_log where org_id = $1 and action = 'wardrobe_item.sheet_replace'",
+        [org.orgId],
+      )
+    ).rows;
+    expect(au).toHaveLength(1);
+    expect(au[0].meta).toMatchObject({ slot: "pet", version: 2, licenceConfirmed: true });
+  });
+
+  it("replace of another org's uploaded pet is 404 with no Drive call; replace of a builtin pet stays 422 not_allowed", async () => {
+    const { r } = await create(await seeded());
+    const other = await seeded();
+    const d = fakeDrive();
+    expect(await replaceWardrobeSheet(pool, d.getDrive, other.scope, SUB, r.id, petPng)).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+    const builtin = (
+      await pool.query(
+        "select id from wardrobe_items where org_id = $1 and slot = 'pet' and builtin_key is not null limit 1",
+        [other.orgId],
+      )
+    ).rows[0].id;
+    expect(
+      await replaceWardrobeSheet(pool, d.getDrive, other.scope, SUB, builtin, petPng),
+    ).toMatchObject({ ok: false, status: 422, code: "not_allowed" });
+    expect(d.calls).toEqual([]);
+  });
+
+  it("an uploaded pet is priced, hidden and shown through updateWardrobeItem, listed in slot pet, and a member unlocks it (points on)", async () => {
+    const org = await seeded();
+    const { r } = await create(org);
+    const upd = (p: Parameters<typeof updateWardrobeItem>[4]) =>
+      updateWardrobeItem(pool, org.scope, SUB, r.id, p);
+    expect(await upd({ price: 300 })).toMatchObject({ ok: true, value: { price: 300 } });
+    expect(await upd({ hidden: true })).toMatchObject({ ok: true, value: { hidden: true } });
+    expect(await upd({ hidden: false })).toMatchObject({ ok: true, value: { hidden: false } });
+    const list = await listWardrobeItems(pool, org.scope);
+    expect(list.items.pet.find((i) => i.id === r.id)).toMatchObject({ slot: "pet", price: 300 });
+
+    await pool.query("insert into points_settings (org_id, enabled) values ($1, true)", [
+      org.orgId,
+    ]);
+    const mid = (await pool.query("select id, sub from members where org_id = $1", [org.orgId]))
+      .rows[0];
+    await pool.query(
+      `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor)
+       values ($1, $2, 400, 'grant', $3, 'seed', 'system')`,
+      [org.orgId, mid.id, randomUUID()],
+    );
+    const u = await unlockItem(pool, org.scope, { sub: mid.sub, access: "member" }, r.id, {
+      requestId: randomUUID(),
+      expectedPrice: 300,
+    });
+    expect(u).toMatchObject({ ok: true, status: 201 });
   });
 });

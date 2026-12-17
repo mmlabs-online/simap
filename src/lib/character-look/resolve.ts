@@ -143,12 +143,18 @@ export function isPetDrawKey(v: unknown): v is string {
   return typeof v === "string" && /^pet\.[a-z0-9][a-z0-9_-]{0,63}$/.test(v);
 }
 
-/** The pet frame prefix a stored look draws (`pet.<builtinKey>`), else null. Hidden rows are drawn: they are worn. */
+/**
+ * The pet frame prefix a stored look draws: `pet.<builtinKey>`, or `pet.u-<id>-<version>` for an uploaded pet (VIS-08
+ * phase 2), else null. Hidden rows are drawn: they are worn.
+ */
 export function petOfStored(v2: unknown, opts: LookOptions): string | null {
   const id = parseStoredLookV2(v2)?.pet;
   if (!id) return null;
   const row = opts.items.find((i) => i.id === id && i.slot === "pet");
-  return row?.builtinKey ? itemKeyPrefix({ id: row.builtinKey, slot: "pet" }) : null;
+  const key =
+    row?.builtinKey ??
+    (row && row.imageVersion !== null ? uploadedItemKey(row.id, row.imageVersion) : null);
+  return key ? itemKeyPrefix({ id: key, slot: "pet" }) : null;
 }
 
 /** Wire check of a `CharacterLook` from the layout answer; null for any defect. */
