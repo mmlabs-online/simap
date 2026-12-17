@@ -323,7 +323,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-043 | Admin-uploaded pets | MERGED | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
 | GAME-044 | Draw the Butterfly, Snake and Snowman pets | MERGED | P2 | M | ui | — | none | 0 | 2026-12-17 |
 | GAME-045 | Seed the Butterfly, Snake and Snowman pets for every org | MERGED | P2 | M | db, security | GAME-044 | plan-approval | 0 | 2026-12-17 |
-| GAME-046 | Make the Butterfly pet fly in circles above its owner's head | DONE | P2 | M | ui, ux | GAME-044, GAME-045 | none | 0 | 2026-12-17 |
+| GAME-046 | Make the Butterfly pet fly in circles above its owner's head | MERGED | P2 | M | ui, ux | GAME-044, GAME-045 | none | 0 | 2026-12-17 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
@@ -446,7 +446,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-227 | Presence reads the room from presence.room_id (PRE-16) | MERGED | P1 | M | db, architecture | SIM-226 | plan-approval | 1 | 2026-12-17 |
 | SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | MERGED | P1 | M | api, db, security | SIM-227 | plan-approval | 1 | 2026-12-17 |
 | SIM-228.2 | Lobby API part 2: move room, provider lobby fallback, kiosk spawn fallback (PRE-16) | MERGED | P1 | M | api, db, security | SIM-228 | plan-approval | 1 | 2026-12-17 |
-| SIM-229.1 | Lobby on the map: characters keyed by member, door spawn (PRE-16) | BACKLOG | P1 | M | ui, architecture | SIM-228.2 | plan-approval | 0 | 2026-12-17 |
+| SIM-229.1 | Lobby on the map: characters keyed by member, Online and find a colleague (PRE-16) | IN_PROGRESS | P1 | M | ui, architecture | SIM-228.2 | plan-approval | 0 | 2026-12-17 |
+| SIM-229.3 | Lobby on the map: door spawn, walk-in/out, lobby controls (PRE-16) | BACKLOG | P1 | M | ui, architecture | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | BACKLOG | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | BACKLOG | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |

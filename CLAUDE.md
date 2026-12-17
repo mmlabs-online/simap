@@ -88,3 +88,4 @@ Kit-managed files (`.claude/commands/`, `.claude/agents/`, `work/templates/`, `.
 - Code, comments, docs and commits in English; reports to Ming in Vietnamese.
 - Commits: `<ID>: <imperative summary>` for tickets, `solo: …` for `/solo`, otherwise conventional style.
 - UI copy: English, in `src/ui/copy/<feature>.ts` (D36).
+- UI PRs (tickets with area `ui` or `ux`, or changes under `src/ui/**` / `src/app/**` pages): the PR body shows screenshots of the changed screen (a GIF for motion), committed under `work/tickets/<ID>/screenshots/` and linked with `?raw=true` blob URLs. Without a sign-in or database, use a dev demo page (e.g. `/dev/roommap-busy`, `next dev`) and Playwright; if no screenshot is possible, the PR says why (Ming, 2026-12-17).
