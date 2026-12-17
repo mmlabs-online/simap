@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, ui |
@@ -43,3 +43,4 @@ Spec GAM-01 (D219); OQ-296, OQ-299; R6. Decision D219.
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
 ## Handoff
+- 2026-12-17 claude: /run SIM-237. Fast lane (S, Gate none). Attempt 1 REWORK (hint missing "(price P)", GAM-01/OQ-299); attempt 2 PASS. Checks green: format, typecheck, layers, test (10568), build, test:db lottery (169). Security: no blockers. State DONE; PR next.

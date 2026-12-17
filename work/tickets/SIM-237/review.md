@@ -36,3 +36,36 @@ None (to be filled by the orchestrator if `security-review.md` reports any; `src
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check && pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 2543 files, no violations".
+- `pnpm test` — exit 0; Test Files 1003 passed | 1 skipped; Tests 10568 passed | 7 skipped. Matches impl-log.
+- `pnpm build` — exit 0.
+- `pnpm test:db src/server/lottery src/app/api/lottery` (local Postgres) — exit 0; Test Files 5 passed; Tests 169 passed.
+
+### Attempt-1 issue
+- Issue 1 (hint wording) — fixed. `src/ui/copy/gaming.ts:51-52` `average(n, price)` renders "On average about N cookies per ticket go back to players as 2-digit prizes (price P)." followed by the existing "The jackpot is extra." span, matching GAM-01 / OQ-299. `src/ui/gaming/SiLoteriSection.tsx:149-153` passes the draft ticket price when valid, else the saved price. `GamingSettingsView.test.tsx` asserts "(price 10)" by default, "(price 25)" after a valid edit, and "(price 10)" when the draft price is "abc"; green. Screenshots `gaming-prize-default.png` (12.4, price 10) and `gaming-prize-edited.png` (200 + price 25 → 24.9, price 25) re-taken and checked.
+
+### Acceptance criteria
+- [x] Admin saves 0, 100, 10,000; 10,001, -1, 1.5 → 422 `invalid_settings` naming the field — unchanged from attempt 1, tests green.
+- [x] Audited old/new; applies from the next draw — unchanged, `admin-settings.db.test.ts` green.
+- [x] Hint shows 12.4 for 100 with the ticket price and updates as values change — evidence above.
+- [x] Org-scoped (R6); non-Admin 403 from the auth wrapper — unchanged, tests green.
+- [x] Public lottery settings include the prize — unchanged, `state.db.test.ts` green.
+
+Scope: the rework touched only `src/ui/copy/gaming.ts`, `src/ui/gaming/SiLoteriSection.tsx`, `GamingSettingsView.test.tsx`, two screenshots and impl-log; all in the plan. No High path.
+
+### Rules (CLAUDE.md)
+No violations. D36 copy stays in `src/ui/copy/gaming.ts`; R1 layers green.
+
+### Blockers from review agents
+None. `security-review.md` reports no 🔴 or 🟡 findings.
+
+### Nits (do not block)
+- Still open from attempt 1: dangling `aria-describedby` on the prize field when the hint is hidden (`SiLoteriSection.tsx:138`); `lottery-api.ts:72` types a possibly-missing `twoDigitPrize` as `number` (SIM-238 should default it).
+
+### Follow-ups (out of scope)
+- None.

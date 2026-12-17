@@ -46,3 +46,23 @@
 
 ### Follow-ups (out of scope)
 - When SIM-238 starts reading `settings.twoDigitPrize`, check how it handles `undefined` (see note 2).
+
+## Attempt 2
+
+I found no security problems in the attempt 2 rework of SIM-237. I checked it by reading the code only; I did not run anything.
+
+**Findings**
+
+- 🟢 **No XSS through the copy text.** /home/user/simap/src/ui/copy/gaming.ts:51-52: `twoDigit.average(n, price)` builds an ordinary string from a template literal. /home/user/simap/src/ui/gaming/SiLoteriSection.tsx:149-153 puts that string inside a `<span>` as a normal text child, so React escapes it when rendering. SiLoteriSection.tsx has no `dangerouslySetInnerHTML`, no `innerHTML` and no `eval`. Its only `href`s are the existing `Link`s to fixed path constants at lines 91 and 277.
+- 🟢 **The inputs are safe.** `n` comes from `expectedCookiesPerTicket(Number(...))`, so it is a formatted number. `price` is a `number`: either the saved setting `form.saved.settings.ticketPrice` or `Number(d.ticketPrice.trim())` from the admin's own form. Neither can carry HTML or script. If the field is invalid, the saved price is used instead.
+- 🟢 **No data exposure.** The hint only shows the org's ticket price, which the admin is already editing on the same form. The rework makes no new API calls, adds no server imports (R1 holds; the impl-log reports `check:layers` clean), and contains no secrets or env reads.
+- 🟢 **No new attack surface.** The test file and the two re-taken screenshots (work/tickets/SIM-237/screenshots/gaming-prize-{default,edited}.png) don't add anything that could be exploited. I did not open the PNGs; the impl-log says they show the gaming prize form.
+
+There are no 🔴 or 🟡 findings, and the result from security-review.md (attempt 1) still stands.
+
+**Follow-ups:** none on security. The non-security nit in the impl-log (an `aria-describedby` left pointing at nothing when the hint is hidden) is still open.
+
+Files reviewed:
+- /home/user/simap/src/ui/copy/gaming.ts
+- /home/user/simap/src/ui/gaming/SiLoteriSection.tsx
+- /home/user/simap/work/tickets/SIM-237/impl-log.md
