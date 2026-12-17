@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyArrival,
   BUBBLE_MS,
+  bubbleMembers,
   bubbleSeats,
   bubbleText,
   liveBubbles,
@@ -65,6 +66,17 @@ describe("liveBubbles", () => {
     expect(liveBubbles(b, BUBBLE_MS)).toEqual({});
     expect(nextExpiry(b)).toBe(BUBBLE_MS);
     expect(nextExpiry({})).toBeNull();
+  });
+});
+
+describe("bubbleMembers", () => {
+  it("keyed by member id; a seatless member keeps their bubble; expired dropped; not in drawn dropped", () => {
+    const b = applyArrival({}, [msg("a", "hi"), msg("lobby", "yo"), msg("gone", "no")], 0);
+    expect(bubbleMembers(b, new Set(["a", "lobby"]), 100)).toEqual({
+      a: { text: "hi", image: false },
+      lobby: { text: "yo", image: false },
+    });
+    expect(bubbleMembers(b, new Set(["a"]), BUBBLE_MS)).toEqual({});
   });
 });
 

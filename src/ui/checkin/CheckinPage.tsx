@@ -11,7 +11,7 @@ import { openTagSeats } from "@/lib/presence/open-tags";
 import { isSeated } from "@/lib/presence/types";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
-import { ownRemoteFor } from "@/lib/realtime/own-entry";
+import { ownMemberIdOf, ownRemoteFor } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsByMember } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -416,18 +416,19 @@ function CheckinPageInner() {
     // A new hold asks for a fresh presence answer once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holding]);
+  const ownMemberId = ownMemberIdOf({
+    chatMemberId: chatPanel.view.ownMemberId,
+    seatId: my?.seatId ?? null,
+    seatViews: mapView?.seatViews,
+  });
   const remoteNow =
     members && positions.snapshot
-      ? positionsByMember(
-          hold.positions,
-          members,
-          (my?.seatId ? mapView?.seatViews[my.seatId]?.avatarSeed : null) ?? null,
-        )
+      ? positionsByMember(hold.positions, members, ownMemberId)
       : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
     steer,
-    seatId: my?.seatId ?? null,
+    memberId: ownMemberId,
     members,
     positions: hold.positions,
     mapReady: mapView !== null && mapView !== undefined,
