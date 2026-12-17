@@ -72,6 +72,8 @@ import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
+import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
+import { petHitBox, type PetTarget } from "@/lib/sprites/pet-hit";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
@@ -431,6 +433,7 @@ export function RoomMap({
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden, vacant), [presence, hidden, vacant]);
   const followStore = useRef(newFollowStore());
+  const petStore = useRef(newPetStore());
 
   const [idleFailed, setIdleFailed] = useState(false);
   const idleEnabled = idleOn({
@@ -659,6 +662,16 @@ export function RoomMap({
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
   };
+  // GAME-042: the clickable pets' boxes go straight to their buttons, like the follow tags.
+  const onPets = (targets: readonly PetTarget[]) => {
+    const area = canvasSize(list.bounds, effective);
+    applyPetBoxes(
+      petStore.current,
+      new Map(
+        targets.map((t) => [t.seatId, petHitBox(t.rect, list.bounds, effective, area)] as const),
+      ),
+    );
+  };
   const ownShown =
     ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
   const scroll = (
@@ -712,6 +725,7 @@ export function RoomMap({
               zoom={effective}
               onDone={finish}
               onFollow={onFollow}
+              onPets={presenceView ? onPets : undefined}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
             />
@@ -751,6 +765,15 @@ export function RoomMap({
               zoom={effective}
               reduced={reduced}
               data={presenceView.kiosk.display}
+            />
+          )}
+          {presenceView && (
+            <PetHearts
+              seats={Object.entries(seatViews).flatMap(([id, v]) =>
+                v.pet ? [{ id, name: v.name ?? roomlayoutCopy.presence.unnamed }] : [],
+              )}
+              store={petStore.current}
+              reduced={reduced}
             />
           )}
           <SeatOverlay

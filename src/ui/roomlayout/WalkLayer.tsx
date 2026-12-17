@@ -11,6 +11,7 @@ import {
 import { nextSince, petKey, type PetRest } from "@/lib/sprites/pet";
 import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
 import { layerPainters, type Occluder } from "@/lib/sprites/depth";
+import { petTargets, type PetTarget } from "@/lib/sprites/pet-hit";
 import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
 import { motionFrame, type Motion } from "@/lib/sprites/move";
@@ -57,6 +58,8 @@ type Props = {
   onDone: () => void;
   /** Called on every draw with where each own and remote character is, for the tags and bubbles that follow them. */
   onFollow?: (followers: readonly Follower[]) => void;
+  /** Called on every draw with the pets just drawn (GAME-042), for the buttons that make them clickable; empty when the layer cannot paint. */
+  onPets?: (targets: readonly PetTarget[]) => void;
   /** Called when the layer cannot paint the idle characters. */
   onIdleFail: () => void;
   /** Called when the layer cannot paint the ambient frames. */
@@ -96,6 +99,7 @@ export function WalkLayer({
   zoom,
   onDone,
   onFollow,
+  onPets,
   onIdleFail,
   onAmbientFail,
 }: Props) {
@@ -121,6 +125,7 @@ export function WalkLayer({
     zoom,
     onDone,
     onFollow,
+    onPets,
     onIdleFail,
     onAmbientFail,
   });
@@ -145,9 +150,13 @@ export function WalkLayer({
     zoom,
     onDone,
     onFollow,
+    onPets,
     onIdleFail,
     onAmbientFail,
   };
+
+  // A layer that goes away takes its pets with it.
+  useEffect(() => () => latest.current.onPets?.([]), []);
 
   const lastKey = useRef("");
   /** When this browser first drew each owner seated (`petKey` -> ms): the sleep delay's start. Memory only (D78, OQ-254). */
@@ -211,6 +220,7 @@ export function WalkLayer({
       top: cur.top,
       images: cur.images,
     });
+    cur.onPets?.(ok ? petTargets(painters, cur.own?.seatId) : []);
     if (!ok) {
       if (cur.idle.length > 0) cur.onIdleFail();
       if (cur.ambient.length > 0) cur.onAmbientFail();

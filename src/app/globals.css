@@ -222,6 +222,23 @@ h3 {
   }
 }
 
+/* Pet hearts (GAME-042): three hearts rise about 14 px and fade over 1.5 s; with reduced motion one still heart. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pet-heart-rise {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+  .pet-heart {
+    animation: pet-heart-rise 1500ms ease-out both;
+  }
+}
+
 /* Click-move destination marker (RoomMap): rings spread and fade on the floor; still with reduced motion. */
 .move-marker-ring,
 .move-marker-dot {
