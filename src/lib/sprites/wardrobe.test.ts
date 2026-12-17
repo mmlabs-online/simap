@@ -70,7 +70,15 @@ describe("bundled wardrobe items (GAME-016)", () => {
     expect(itemKeys({ id: "x", slot: "outfit" })).toHaveLength(32);
     expect(itemKeys({ id: "x", slot: "headwear" })).toHaveLength(3);
     expect(itemKeys({ id: "x", slot: "face" })).toHaveLength(4);
-    expect(PET_IDS).toEqual(["cat_orange", "cat_black", "shiba", "corgi"]);
+    expect(PET_IDS).toEqual([
+      "cat_orange",
+      "cat_black",
+      "shiba",
+      "corgi",
+      "butterfly",
+      "snake",
+      "snowman",
+    ]);
   });
 });
 
