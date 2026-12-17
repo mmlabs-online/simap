@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, ux, security |
 | Gate | none |
 | Depends on | GAME-038, GAME-039 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-17T01:23:31Z |
 | PR | — |
@@ -50,3 +50,4 @@ Spec VIS-08 phase 2; VIS-07; D208.
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-16 — claude — PLANNING; consult (api-platform-engineer, frontend-developer) and plan READY (predicted tier medium).
 - 2026-12-17 — claude — IN_PROGRESS; plan approved in batch round. Branch rebased on GAME-040 (PR #500, not merged yet); this PR will contain GAME-040's commits until #500 merges.
+- 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 pet template labels overflow the 32 px pitch and are clipped in the last column; test does not check label bounds). Checks green incl. test:db; security audit clean (no 🔴/🟡). Rework 1 dispatched.
