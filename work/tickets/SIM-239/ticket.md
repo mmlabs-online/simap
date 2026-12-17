@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | |
+| Claimed by | claude@2026-12-17T09:44:41Z |
 | PR | — |
 
 ## Goal
@@ -50,6 +50,7 @@ Spec AUT-07 (D220); OQ-305 to OQ-309 (accepted 2026-12-17); AUT-03 (invitation f
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-17, Ming: "Duyệt mặc định 1 PR"): decisions 1-8 as defaults, one PR.
 - 2026-12-17 Ming: "làm theo cả 3 hướng"; "Duyệt mặc định" (OQ-305 to OQ-320, D220).
 
 ## Handoff
