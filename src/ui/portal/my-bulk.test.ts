@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceDto } from "@/lib/devices/types";
+import type { SeatDto } from "@/lib/seats/types";
 import { devicesCopy } from "../copy/devices";
 import { portalCopy } from "../copy/portal";
 import { snapshotOf } from "../devices/bulk-result";
 import {
   afterBulk,
+  autoBulkRole,
   keepRows,
   ownerIdOf,
   toBulkPlaceBody,
@@ -78,18 +80,32 @@ describe("bodies", () => {
     expect(toBulkTransferBody("", null).kind).toBe("invalid");
     expect(toBulkTransferBody(" hi ", UUID)).toEqual({ kind: "ok", toMemberId: UUID, note: "hi" });
   });
-  it("toBulkPlaceBody: none -> invalid; inventory -> no role; seat -> role", () => {
-    expect(toBulkPlaceBody(undefined, "secondary")).toEqual({
+  it("toBulkPlaceBody: none -> invalid; inventory -> no role; seat -> automatic role", () => {
+    const free = { id: "s", devices: [] } as unknown as SeatDto;
+    expect(toBulkPlaceBody(undefined, [free], ["a"])).toEqual({
       kind: "invalid",
       message: portalCopy.devices.bulk.pickTarget,
     });
-    expect(toBulkPlaceBody(null, "primary")).toEqual({ kind: "ok", seatId: null });
-    expect(toBulkPlaceBody("s", "secondary")).toEqual({
+    expect(toBulkPlaceBody(null, [free], ["a"])).toEqual({ kind: "ok", seatId: null });
+    expect(toBulkPlaceBody("s", [free], ["a"])).toEqual({
+      kind: "ok",
+      seatId: "s",
+      role: "primary",
+    });
+    expect(toBulkPlaceBody("s", [free], ["a", "b"])).toEqual({
       kind: "ok",
       seatId: "s",
       role: "secondary",
     });
-    expect(toBulkPlaceBody("s", "primary")).toEqual({ kind: "ok", seatId: "s", role: "primary" });
+  });
+  it("autoBulkRole: one device on a seat without a primary is primary; else secondary or its own role", () => {
+    const seatWith = (devices: { id: string; role: string }[]) =>
+      ({ id: "s", devices }) as unknown as SeatDto;
+    expect(autoBulkRole(seatWith([]), ["a"])).toBe("primary");
+    expect(autoBulkRole(seatWith([]), ["a", "b"])).toBe("secondary");
+    expect(autoBulkRole(seatWith([{ id: "x", role: "primary" }]), ["a"])).toBe("secondary");
+    expect(autoBulkRole(seatWith([{ id: "a", role: "secondary" }]), ["a"])).toBe("secondary");
+    expect(autoBulkRole(seatWith([{ id: "a", role: "primary" }]), ["a"])).toBe("primary");
   });
 });
 
