@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | claude@2026-12-17T11:28:52Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/527 |
 
 ## Goal
 The Admin sets the 2-digit prize in Configurations → Gaming and sees roughly how many cookies the game pays back per ticket.
@@ -44,3 +44,4 @@ Spec GAM-01 (D219); OQ-296, OQ-299; R6. Decision D219.
 
 ## Handoff
 - 2026-12-17 claude: /run SIM-237. Fast lane (S, Gate none). Attempt 1 REWORK (hint missing "(price P)", GAM-01/OQ-299); attempt 2 PASS. Checks green: format, typecheck, layers, test (10568), build, test:db lottery (169). Security: no blockers. State DONE; PR next.
+- 2026-12-17 claude: PR opened: https://github.com/mmlabs-online/simap/pull/527. Waiting for Ming to merge.
