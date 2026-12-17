@@ -435,6 +435,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
 | SIM-223 | SiLoteri Buy button on top of the kiosk and a Vietlott-style Buy sheet (GAM-04, GAM-05) | MERGED | P2 | M | ui, ux | SIM-219, SIM-220.2, BUG-035 | none | 1 | 2026-12-16 |
 | SIM-223.1 | Tidy the SiLoteri kiosk info panel layout (GAM-05) | MERGED | P2 | S | ui, ux | SIM-223 | none | 1 | 2026-12-16 |
+| SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | BACKLOG | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

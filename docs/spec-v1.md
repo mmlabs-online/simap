@@ -764,7 +764,7 @@ Creating new item kinds is Phase 3 below (D151).
   Removing it from a room's layout stops that room's jukebox playback; its playlist is kept with the room.
 - [ ] **SiLoteri kiosk** (GAM-04, D210; Ming 2026-12-16: "1 máy chung cho cả org"). `kiosk.lottery` is a new library
   key seeded as a fixture row per org (like `jukebox`, not an Admin-created kind): shown in palette, group "games",
-  1 × 1 footprint (art may overhang up to 32 px upward), blocking, not directional, not sittable, fixed size (not
+  **2 × 1 footprint like the whiteboard** (D214; art 64 × 48, may overhang up to 32 px upward), blocking, not directional, not sittable, fixed size (not
   resizable, so the code-drawn LED stays legible). At most **one per org**, not per room: a layout save that would
   leave two placed kiosks anywhere in the org is refused (422 `kiosk_limit`), checked in the save transaction and
   backed by a DB uniqueness rule (OQ-270). To move it to another room the Admin removes it from the first room
@@ -3205,7 +3205,7 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 **GAM-03 Buying tickets at the kiosk** (D210 decisions 1, 4, 9)
 - [ ] **Where.** A member buys only at the kiosk: they need an active check-in in the kiosk's room (PRE-03) and their
   own character within **2 tiles** of the kiosk (OQ-275), measured from their PRE-09 position, else their checked-in
-  seat spot, to the kiosk's tile, as the server sees it (in-memory positions, PRE-09). The Buy button shows only then;
+  seat spot, to the nearest of the kiosk's tiles (D214), as the server sees it (in-memory positions, PRE-09). The Buy button shows only then;
   the server checks again on every buy. Refusals in order: no placed kiosk or kiosk room disabled 409 `no_kiosk`; no
   active check-in 409 `not_checked_in`; another room 422 `not_checked_in_here`; too far 422 `too_far`.
 - [ ] **What.** One request buys 1 to 500 tickets for the open draw: a list of three-digit numbers (000–999), each typed
@@ -3231,8 +3231,10 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 **GAM-04 SiLoteri kiosk on the map** (D210 decision 8; presentation accepted as the shape)
 - [ ] **Fixture.** `kiosk.lottery`, one per org (LAY-07 *SiLoteri kiosk*, 422 `kiosk_limit`). Art drawn by Claude to
   the sprite style guide and reviewed by Ming (D138); a square placeholder until it exists.
-- [ ] **Living kiosk.** On the check-in view and room maps a code-drawn LED on the kiosk shows the jackpot (compact,
-  e.g. "1.2K") and the time to the draw, alternating; its lights blink faster in the last 5 minutes (VIS-05 furniture
+- [ ] **Living kiosk.** The kiosk is a standing machine as wide as the whiteboard (2 × 1, D214; Ming: "nó phải to như
+  Whiteboard để hiển thị số tiền jackpot và count down") whose head is mostly one large LED screen. On the check-in
+  view and room maps the code-drawn LED shows the jackpot and the time to the draw **at the same time on two lines**
+  (jackpot above, e.g. "1,250", countdown below, e.g. "03:41:12"; D214, replacing the alternating compact LED); its lights blink faster in the last 5 minutes (VIS-05 furniture
   state, at most 8 fps, stopped while the tab is hidden). Reduced motion: static LED and lights. SiLoteri off: while a
   draw with tickets is still pending the LED keeps its countdown and the panel says "No new tickets. Draw #12 still
   settles at 16:00"; after it the LED is dark and the panel says "SiLoteri is closed".
@@ -4597,6 +4599,7 @@ New questions get the next free number (OQ-280).
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | SiLoteri kiosk as big as the whiteboard (D214, Ming: "nó phải to như Whiteboard để hiển thị số tiền jackpot và count down"): a 2 × 1 standing machine with a large LED showing jackpot and countdown together on two lines; placed kiosks widen to the right. LAY-07 and GAM-04 amended. Ticket SIM-224. |
 | 2026-12-16 | SiLoteri kiosk panel drops the "Just for fun" line (D213, Ming: "bỏ 2 dòng text này"), and no SHA-256 hash, salt or "how to check" is shown anywhere in the UI (Ming: "ẩn tất cả SHA hash khỏi UI k để user thấy"); the disclaimer stays on the My Portal card; the API is unchanged. GAM-05 amended. Ticket SIM-223.1. |
 | 2026-12-16 | SiLoteri buying moved to the map (D212, Ming after seeing the panel: "UI mua số quá xấu"): a **Buy** button on top of the kiosk for the near member only opens a Vietlott Max 3D-style Buy sheet (three rows of 0–9 balls, Random, ticket slip); the kiosk panel stays for everyone without a Buy area. GAM-04 (*Buy button*, *Buying pose*) and GAM-05 (*Buy sheet*) amended. Ticket SIM-223. |
 | 2026-12-16 | SiLoteri batch approval (D210 amended): sales close **1 minute** before the draw (OQ-261); no Admin ticket cap and no limit per draw, a fixed **500 tickets per member per draw** (OQ-257); one selling draw with up to two unsettled draws (GAM-02); OQ-267, OQ-270, OQ-272, OQ-273 and OQ-277 accepted with their defaults (the cap removed from OQ-268 and OQ-277). §4 LotterySettings, LotteryDraw, LotteryTicket rows, GAM-01, GAM-02, GAM-03, GAM-05, GAM-07 amended. |
