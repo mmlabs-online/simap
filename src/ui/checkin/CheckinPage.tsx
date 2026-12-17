@@ -886,6 +886,7 @@ function CheckinPageInner() {
                     return r ? photoUrl(r) : null;
                   }}
                   atlas={atlas}
+                  lobby={lobbies.some((l) => l.roomId === roomId)}
                   now={new Date()}
                   hint={<ChatPushHint />}
                   composer={

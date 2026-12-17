@@ -76,8 +76,10 @@ function MessageRow({
   revealed,
   onReveal,
   images,
+  lobby,
 }: {
   images?: ChatImages;
+  lobby: boolean;
   message: ChatMessageDto;
   own: boolean;
   viewerId: string | null;
@@ -106,8 +108,9 @@ function MessageRow({
     >
       {first ? (
         <div className="flex w-11 shrink-0 flex-col items-center gap-1">
-          {author.hasSeat === false ? (
+          {author.hasSeat === false && !lobby ? (
             // Authors without a seat in this room post too; their avatar is dimmed, with a text cue (D100).
+            // A lobby has no seats, so nobody is dimmed there.
             <span data-slot="no-seat" title={chatCopy.noSeatHere} className="flex-none opacity-50">
               <ChatAvatar
                 photoUrl={photoUrl?.(author) ?? null}
@@ -228,6 +231,7 @@ export function RoomChat({
   images,
   onRetry,
   onLoadOlder,
+  lobby = false,
 }: {
   status: "loading" | "ready" | "error";
   messages: readonly ChatMessageDto[];
@@ -255,6 +259,8 @@ export function RoomChat({
   images?: ChatImages;
   onRetry: () => void;
   onLoadOlder: () => void;
+  /** The room is a lobby (no seats): avatars are never dimmed for "no seat here". */
+  lobby?: boolean;
 }) {
   const [revealedId, setRevealedId] = useState<string | null>(null);
   if (status === "loading") {
@@ -333,6 +339,7 @@ export function RoomChat({
                   actions={actions}
                   thank={thank}
                   images={images}
+                  lobby={lobby}
                   revealed={revealedId === m.id}
                   onReveal={(id) => setRevealedId((cur) => toggleReveal(cur, id))}
                 />
