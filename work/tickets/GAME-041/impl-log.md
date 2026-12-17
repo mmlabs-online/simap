@@ -70,3 +70,36 @@ None (every changed file is in the plan's list; `pet-follow.ts` and `pet-follow.
 ### Scope self-check
 - Could the diff be smaller? No: each non-test change is required by a plan row; the tests are the plan's list.
 - Diff size: src +1671 / -75 (non-test +523 / -71).
+
+## Rework 1 — 2026-12-17
+
+Fixes review attempt 1, Issue 1 and Issue 2 only.
+
+### Files touched
+- `src/lib/sprites/move.ts` (Issue 1): `settle` treats a walk with a held key (rest `stand`, not a walk-out) as finished at the owner's end `t0 + duration - petTailMs`. The chained step starts there (`max(ownEnd, now - STEP_MS)`) and its pet starts from `petTileAt(m, at, ...)` of the walk being left, passed as the new optional `Ctx.petFrom` that `build` uses instead of the rest tile. Without a held key, or when the chain is refused before `t0 + duration`, the walk is returned unchanged (Q2 end hold kept). Decision 10 allows up to a half-tile shift if the chain lands mid-bridge.
+- `src/ui/roomlayout/WalkLayer.tsx` (Issue 1): calls `onOwnSettle` during the `petTail` phase when the own motion has a held key (`walkProgress(...).phase`), and keeps the loop running.
+- `src/ui/roomlayout/RoomMap.tsx`, `useWalks.ts`, `ownMove.ts`, `remoteMove.ts` (Issue 2): `petRestsRef` is assigned right after `list` is computed; a stable `getPetRests` getter goes to `useWalks`, `useOwnSync` and `useRemoteSync`. The planners read `getPetRests?.() ?? petRests` when they plan (presence paths, sync reconcile). The value-keyed `petRests` state stays for the sync dependencies.
+- Tests: `src/lib/sprites/move.test.ts`, `src/ui/roomlayout/ownMove.test.ts`.
+
+### Tests added or changed
+- `move.test.ts`: the old "chained step starts at t0 + duration" test now asserts the owner-end start, the Q2 hold without a held key, and `petFrom === petTileAt(...)`.
+- `move.test.ts`: "the chained step t0 values are identical with and without a pet, from a seat / from a sofa".
+- `move.test.ts`: "the pet position is continuous across the early chain (<= 16 ms bound; half-tile allowance only for the bridge hand-over)" (uses the file's `maxJump` 16 ms bound plus the 0.5 tile Decision 10 allowance).
+- `ownMove.test.ts`: "a move planned in the same commit as the seat-view change gets the new seat's petTo (getPetRests)".
+
+### Checks
+- `pnpm format:check` exit 0, "All matched files use the correct format."
+- `pnpm typecheck` exit 0.
+- `pnpm check:layers` exit 0, "2480 files, no violations".
+- `pnpm test` exit 0, "Tests 10280 passed | 7 skipped (10287)".
+- `pnpm build` exit 0.
+- Placement and layout goldens unchanged (no `.snap` file touched).
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+- The earlier follow-up that said GAME-041.1 replaces the seat-exit overlap bridge is superseded: the held-key chain now ignores the bridge; GAME-041.1 should keep the chain-timing tests.
+
+### Scope self-check
+- Only Issue 1 and Issue 2 changed; nits left alone.

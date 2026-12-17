@@ -30,6 +30,13 @@ export type RemoteSync = {
   busy: number;
   /** The pets' rest tiles (`DrawList.petRests`): remote walks carry the pet along (GAME-041). */
   petRests?: PetRests;
+  /** The rest tiles of the render being committed (a ref read when a walk is planned); wins over `petRests`. */
+  getPetRests?: () => PetRests | undefined;
+};
+
+const restsOf = (s: Pick<RemoteSync, "petRests" | "getPetRests"> | null | undefined) => {
+  const rests = s?.getPetRests?.() ?? s?.petRests;
+  return rests ? { pets: { rests } } : {};
 };
 
 type Motions = ReadonlyMap<string, Motion>;
@@ -60,7 +67,7 @@ export function createRemoteMoves(o: { now: () => number }) {
           now: o.now(),
           reduced: s.reduced,
           transition: s.transition,
-          ...(s.petRests ? { pets: { rests: s.petRests } } : {}),
+          ...restsOf(s),
         }
       : null;
 
@@ -101,7 +108,7 @@ export function createRemoteMoves(o: { now: () => number }) {
             reduced: i.reduced,
             transition: i.transition,
             busy: i.busy,
-            ...(i.petRests ? { pets: { rests: i.petRests } } : {}),
+            ...restsOf(i),
           },
         ),
       );
@@ -118,7 +125,7 @@ export function createRemoteMoves(o: { now: () => number }) {
         presenceRemote(motions, intents, {
           ...p,
           now: o.now(),
-          ...(s?.petRests ? { pets: { rests: s.petRests } } : {}),
+          ...restsOf(s),
         }),
       );
     },

@@ -1,7 +1,15 @@
 "use client";
 
 import type { SeatBubble } from "@/lib/chat/bubbles";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { focusMapSeat } from "./focus-map-seat";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { PresenceStatus } from "@/lib/presence/status";
@@ -249,6 +257,10 @@ export function RoomMap({
   // GAME-041: the pets' rest tiles from the draw list (built below, after the walks), held by value so a presence-driven
   // rebuild that moves no pet changes nothing. The walks and the own and remote movers read it as of their last sync.
   const [petRests, setPetRests] = useState<PetRests | undefined>(undefined);
+  // The planners read the rest tiles of the current render through this ref (assigned once the draw list is built), so a
+  // seat reassignment and its presence change that arrive in one commit use the new seat's pet rest, not the last sync's.
+  const petRestsRef = useRef<PetRests | undefined>(undefined);
+  const getPetRests = useCallback(() => petRestsRef.current, []);
   const own = useOwnMove(
     (away) => presenceView?.move?.onAwayChange(away),
     (w) => presenceView?.move?.onDestination?.(w),
@@ -278,6 +290,7 @@ export function RoomMap({
     transition,
     own: own.store,
     petRests,
+    getPetRests,
     ownWalking: ownMotion?.walk != null,
     remote: remote.store,
     remoteWalking: remoteWalking(remote.motions),
@@ -298,6 +311,7 @@ export function RoomMap({
     transition,
     codes,
     petRests,
+    getPetRests,
   });
   // GAME-035: another tab's move of the own character; keyed by value, so a read with the same answer does nothing.
   const ownRemoteKey = JSON.stringify([move?.ownRemote ?? null, move?.ownRemoteInstant ?? false]);
@@ -317,6 +331,7 @@ export function RoomMap({
     transition,
     busy: walks.length,
     petRests,
+    getPetRests,
   });
   const handle = move?.handle;
   // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
@@ -467,6 +482,7 @@ export function RoomMap({
       catalogImages?.version,
     ],
   );
+  petRestsRef.current = list?.petRests;
   const petRestKey = JSON.stringify(list?.petRests ?? null);
   useLayoutEffect(() => {
     setPetRests(list?.petRests);

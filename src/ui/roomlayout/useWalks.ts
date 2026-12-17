@@ -32,6 +32,8 @@ type Input = {
   own: OwnMove;
   /** The pets' rest tiles (`DrawList.petRests`): a presence walk carries the pet along (GAME-041). */
   petRests?: PetRests;
+  /** The rest tiles of the render being committed (a ref); read when a presence walk is planned, wins over `petRests`. */
+  getPetRests?: () => PetRests | undefined;
   ownWalking: boolean;
   /** Other members' characters (GAME-032): Esc ends their walks too. */
   remote: {
@@ -60,6 +62,7 @@ export function useWalks({
   transition,
   own,
   petRests,
+  getPetRests,
   ownWalking,
   remote,
   remoteWalking,
@@ -84,7 +87,11 @@ export function useWalks({
     }
     if (others.length > 0) {
       setState((s) =>
-        startWalks(s, others, grid, performance.now(), { reduced, transition, rests: petRests }),
+        startWalks(s, others, grid, performance.now(), {
+          reduced,
+          transition,
+          rests: getPetRests?.() ?? petRests,
+        }),
       );
     }
     // A walk starts only from a change of the answer; the grid, views and motion setting are read as of that change.

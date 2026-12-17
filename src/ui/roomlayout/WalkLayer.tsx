@@ -14,7 +14,7 @@ import { layerPainters, type Occluder } from "@/lib/sprites/depth";
 import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
 import { motionFrame, type Motion } from "@/lib/sprites/move";
-import { walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
+import { walkFrame, walkProgress, type ActiveWalk } from "@/lib/sprites/walk";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { waveFrameKey, type Wave } from "@/lib/sprites/wave";
 import type { Follower } from "@/lib/sprites/follow";
@@ -221,7 +221,11 @@ export function WalkLayer({
     if (cur.own?.walk && mine) {
       cur.onOwnFrame(mine.x, mine.y);
       if (mine.done) cur.onOwnSettle();
-      else again = true;
+      else {
+        // A held key chains at the owner's end, while the pet is still on its bridge (GAME-041).
+        if (cur.own.held && walkProgress(cur.own.walk, now).phase === "petTail") cur.onOwnSettle();
+        again = true;
+      }
     }
     if (theirs.length > 0) {
       if (theirs.some((f) => f.done)) cur.onRemoteSettle();

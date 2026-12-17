@@ -44,6 +44,8 @@ export type Ctx = {
   transition: boolean;
   /** The rest tiles of the seats' pets (`DrawList.petRests`): walks carry the pet along (GAME-041). */
   pets?: { rests: PetRests };
+  /** A chained step starts its pet from here (the pet is mid-bridge of the walk it follows), not from a rest tile. */
+  petFrom?: PetTile | null;
 };
 
 export const atSeat = (seatId: string, who: Who): Motion => ({
@@ -154,7 +156,7 @@ function build(
   const rests = c.pets?.rests;
   return stampPet(
     walk,
-    petTileAt(m, c.now, c.grid, rests),
+    c.petFrom !== undefined ? c.petFrom : petTileAt(m, c.now, c.grid, rests),
     v.mode === "out" ? null : petRestTile({ ...dest, who: m.who }, c.grid, rests),
   );
 }
@@ -262,18 +264,27 @@ export const moveTo = (m: Motion, intent: MoveIntent, c: Ctx): Result => go(m, i
 export const release = (m: Motion): Motion =>
   m.held === null && m.latched === null ? m : { ...m, held: null, latched: null };
 
-/** A finished walk ends: a walk-out leaves (null), a held key chains the next step at the end time (no gap). */
+/**
+ * A finished walk ends: a walk-out leaves (null), a held key chains the next step at the owner's end time (no gap, and
+ * not after the pet's bridge, GAME-041); the pet carries on from where the bridge has it. Without a held key the owner
+ * holds the end pose until the bridge is done.
+ */
 export function settle(m: Motion, c: Ctx): Motion | null {
   const w = m.walk;
-  if (!w || c.now < w.t0 + w.duration) return m;
+  if (!w) return m;
+  const end = w.t0 + w.duration;
+  const chains = w.mode !== "out" && m.held !== null && m.rest.kind === "stand";
+  const ownEnd = chains ? end - (w.petTailMs ?? 0) : end;
+  if (c.now < ownEnd) return m;
   if (w.mode === "out") return null;
   const done: Motion = { ...m, walk: null };
   if (m.held && done.rest.kind === "stand") {
-    const at = Math.max(w.t0 + w.duration, c.now - STEP_MS);
-    const r = go(done, { kind: "step", dir: m.held }, { ...c, now: at }, true);
+    const at = Math.max(ownEnd, c.now - STEP_MS);
+    const pet = petTileAt(m, at, c.grid, c.pets?.rests);
+    const r = go(done, { kind: "step", dir: m.held }, { ...c, now: at, petFrom: pet }, true);
     if (r.outcome.ok) return r.motion;
   }
-  return done;
+  return c.now < end ? m : done;
 }
 
 /** Esc and reduced motion: every walk ends now; the rest already holds the destination. */

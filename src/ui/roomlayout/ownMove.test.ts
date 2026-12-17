@@ -485,6 +485,30 @@ describe("own pets (GAME-041)", () => {
     expect(s.motion()!.walk!.petTo).toEqual({ x: 3, y: 2, dx: 0 });
   });
 
+  it("a move planned in the same commit as the seat-view change gets the new seat's petTo (getPetRests)", () => {
+    const s = setup({ views: { a: { ...view("m1"), pet }, b: view(null) }, petRests });
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.store.skip();
+    // The commit's render: the member sits at b, so the current rests have b's pet; the synced value is the old one.
+    const fresh = seatPetRests(
+      [{ seatId: "b", memberId: "m1", prefix: pet, x: 1, y: 4, dir: "s" }],
+      grid,
+    );
+    s.store.sync(
+      s.input({
+        ownSeatId: "b",
+        views: { a: view("m1"), b: { ...view("m1"), pet } },
+        petRests,
+        getPetRests: () => fresh,
+      }),
+    );
+    const move = { kind: "move" as const, from: "a", to: "b", who: { ...who, pet } };
+    s.store.presence([move], { grid, reduced: false, transition: true });
+    const w = s.motion()!.walk!;
+    expect(w.petTo).toBeDefined();
+    expect(w.petTo).toMatchObject({ x: fresh.b.tileX, y: fresh.b.tileY, dx: fresh.b.dx });
+  });
+
   it("without petRests the walk carries no petTo", () => {
     const s = setup({ views: { a: { ...view("m1"), pet }, b: view(null) } });
     s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });

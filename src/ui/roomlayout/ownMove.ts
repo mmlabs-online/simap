@@ -32,6 +32,11 @@ export type OwnSnap = {
   saidN: number;
 };
 
+const restsOf = (s: Pick<OwnSync, "petRests" | "getPetRests"> | null | undefined) => {
+  const rests = s?.getPetRests?.() ?? s?.petRests;
+  return rests ? { pets: { rests } } : {};
+};
+
 export type OwnSync = {
   roomId: string;
   ownSeatId: string | null;
@@ -44,6 +49,8 @@ export type OwnSync = {
   codes: Readonly<Record<string, string>>;
   /** The pets' rest tiles (`DrawList.petRests`): own walks carry the pet along (GAME-041). */
   petRests?: PetRests;
+  /** The rest tiles of the render being committed (a ref read when a walk is planned); wins over `petRests`. */
+  getPetRests?: () => PetRests | undefined;
 };
 
 type PresenceCtx = { grid: WalkGrid; reduced: boolean; transition: boolean };
@@ -163,7 +170,7 @@ export function createOwnMove(o: {
           now: o.now(),
           reduced: s.reduced,
           transition: s.transition,
-          ...(s.petRests ? { pets: { rests: s.petRests } } : {}),
+          ...restsOf(s),
         }
       : null;
 
@@ -259,7 +266,7 @@ export function createOwnMove(o: {
           ...p,
           takenSitSpots: s?.takenSitSpots,
           now: o.now(),
-          ...(s?.petRests ? { pets: { rests: s.petRests } } : {}),
+          ...restsOf(s),
         });
         said = null;
         announce = false;
