@@ -456,6 +456,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-236 | SiLoteri any-order settlement and 2-digit prize; new draws open as any-order (GAM-02, GAM-06) | BACKLOG | P2 | M | api, architecture, security | SIM-234, SIM-235 | none | 0 | 2026-12-17 |
 | SIM-237 | Gaming settings: SiLoteri 2-digit prize with payout hint (GAM-01) | BACKLOG | P2 | S | api, ui | SIM-234 | none | 0 | 2026-12-17 |
 | SIM-238 | SiLoteri UI for any-order matching and the 2-digit prize (GAM-04–06) | BACKLOG | P2 | M | ui, ux | SIM-236, SIM-237 | none | 0 | 2026-12-17 |
+| SIM-239 | Bulk email invite on the Members page | BACKLOG | P1 | M | ui, api, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-240 | Join links admin: create, list, revoke and see who joined | BACKLOG | P1 | M | ui, api, security | M-223 | plan-approval | 0 | 2026-12-17 |
+| SIM-241 | /join page: join an org with a link or a code | BACKLOG | P1 | M | ui, ux, security | SIM-240, M-223 | plan-approval | 0 | 2026-12-17 |
+| SIM-242 | Verified email domains and auto-join as User | BACKLOG | P2 | M | ui, api, security | SIM-240, M-223 | none | 0 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

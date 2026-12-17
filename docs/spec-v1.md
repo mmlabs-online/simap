@@ -5053,52 +5053,52 @@ Joining without one-by-one invites (AUT-07 to AUT-09, D220; opened 2026-12-17). 
 OQ-309 block the AUT-07 ticket; OQ-310 to OQ-320 shape the org-admin-api request
 (`docs/requests/org-admin-api-org-join.md`) and should be answered before Ming sends it.
 
-- **OQ-305 Bulk invite role (AUT-07).** Default: `simap:user` only; Managers and Admins are still invited one by one.
+- **OQ-305 Bulk invite role (AUT-07).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: `simap:user` only; Managers and Admins are still invited one by one.
   Alternative: the single form's picker (any role up to the inviter's own). *Blocks: the bulk invite ticket.*
-- **OQ-306 Who bulk-invites (AUT-07).** Default: the same callers as the single form, Admin and Manager (both hold
+- **OQ-306 Who bulk-invites (AUT-07).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: the same callers as the single form, Admin and Manager (both hold
   `simap:org:invite`). Alternative: Admin only. *Blocks: the bulk invite ticket.*
-- **OQ-307 Batch size and pacing (AUT-07).** Default: at most 200 addresses per batch; one call at a time with at least
+- **OQ-307 Batch size and pacing (AUT-07).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: at most 200 addresses per batch; one call at a time with at least
   500 ms between calls (a full batch takes about 2 minutes); a 429 pauses the batch for `Retry-After`, up to 3 retries
   per row. Identity's invitation rate limit is not documented; the request asks for it, and the pacing is tuned once
   known. Alternative: 50 per batch, or a server-side queue (not possible today: the invite call needs the inviter's
   Identity cookie). *Blocks: the bulk invite ticket.*
-- **OQ-308 Existing members and pending invitations (AUT-07).** Default: rows matching an existing member (active or
+- **OQ-308 Existing members and pending invitations (AUT-07).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: rows matching an existing member (active or
   deactivated) or a pending simap invitation are skipped and shown as such; the single form still re-sends one.
   Alternative: re-send to pending invitations too (Identity replaces the old one and emails again).
   *Blocks: the bulk invite ticket.*
-- **OQ-309 Bulk invite audit (AUT-07).** Default: one `invitation.create` row per sent invitation with meta
+- **OQ-309 Bulk invite audit (AUT-07).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: one `invitation.create` row per sent invitation with meta
   `{role, batch}` (a random batch id from the browser); no batch summary row. Alternative: also one `invitation.batch`
   row with the counts. *Blocks: the bulk invite ticket.*
-- **OQ-310 Who creates join links (AUT-08).** Default: Admin only. Alternative: Managers too (still `simap:user`
+- **OQ-310 Who creates join links (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: Admin only. Alternative: Managers too (still `simap:user`
   only), which widens who can leak a link. *Shapes the request.*
-- **OQ-311 Link and code form (AUT-08).** Default: one join link object carries both a long link token (at least 128
+- **OQ-311 Link and code form (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: one join link object carries both a long link token (at least 128
   bits, in the URL fragment) and a 10-character code (Crockford base32, about 50 bits, shown `XXXXX-XXXXX`).
   Alternative: separate link and code objects, or a link only. *Shapes the request.*
-- **OQ-312 Join link limits (AUT-08).** Default: expiry required, default 7 days, at most 90; maximum uses required,
+- **OQ-312 Join link limits (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: expiry required, default 7 days, at most 90; maximum uses required,
   default 50, 1 to 1,000; optional allowed email domains (up to 10); at most 20 active join links per org.
   Alternative: allow "never expires" and unlimited uses. *Shapes the request.*
-- **OQ-313 Showing a link again (AUT-08).** Default: Admins can view and copy an active link and code again from the
+- **OQ-313 Showing a link again (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: Admins can view and copy an active link and code again from the
   list (it is meant to be shared). Alternative: shown once at creation, like credentials (Identity keeps only a hash);
   a lost link is revoked and replaced. *Shapes the request.*
-- **OQ-314 Approval and notice for link joins (AUT-08).** Default: no approval step and no notification; a join is
+- **OQ-314 Approval and notice for link joins (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: no approval step and no notification; a join is
   immediate, and the per-link joined list is the record. Alternative: joins wait as pending until an Admin approves
   (an Identity feature), and/or Admins get an NTF-01 notice per join. *Shapes the request.*
-- **OQ-315 Wrong codes and messages (AUT-08).** Default: Identity answers unknown, expired, revoked and used up with one
+- **OQ-315 Wrong codes and messages (AUT-08).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: Identity answers unknown, expired, revoked and used up with one
   generic refusal, and rate-limits preview and redeem to 10 failed attempts per 15 minutes per account and per IP
   (then 429 with `Retry-After`); a domain mismatch on a valid link names the accepted domains. Alternative: separate
   messages for expired and used up. *Shapes the request.*
-- **OQ-316 Existing accounts and domains (AUT-09).** Default: an existing account in a newly verified domain also joins,
+- **OQ-316 Existing accounts and domains (AUT-09).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: an existing account in a newly verified domain also joins,
   at its next simap sign-in, with no click. Alternative: only accounts created after the domain is verified, or an
   explicit "Join <org>" button in the picker. *Shapes the request.*
-- **OQ-317 Removed accounts (AUT-08, AUT-09).** Default: an account removed from the org (MEM-01, USR-30) is never
+- **OQ-317 Removed accounts (AUT-08, AUT-09).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: an account removed from the org (MEM-01, USR-30) is never
   re-added by its domain, but may come back by a valid join link (an explicit act) or an invitation. Alternative: a
   removed account is also refused by join links of that org. *Shapes the request.*
-- **OQ-318 Domain verification (AUT-09).** Default: DNS TXT record only, verified and re-checked by Identity; public
+- **OQ-318 Domain verification (AUT-09).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: DNS TXT record only, verified and re-checked by Identity; public
   webmail and disposable domains refused; exact domain, no subdomains; one owner org per (domain, simap).
   Alternative: staff verify domains by hand in the admin portal. *Shapes the request.*
-- **OQ-319 Who manages domains (AUT-09).** Default: an Admin in simap (Members → Join links → Email domains).
+- **OQ-319 Who manages domains (AUT-09).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: an Admin in simap (Members → Join links → Email domains).
   Alternative: only Super Admin in the admin portal. *Shapes the request.*
-- **OQ-320 How a member joined (AUT-08, AUT-09, SYS-03).** Default: Identity's members read (USR-29) gains
+- **OQ-320 How a member joined (AUT-08, AUT-09, SYS-03).** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: Identity's members read (USR-29) gains
   `joined_via` (invitation, join link with id, email domain, staff); simap shows it on the Members page and in the
   `member.create` / `member.sync` audit meta. simap's own audit records link and domain changes made from simap.
   Alternative: simap shows only the per-link joined list and nothing per member. *Shapes the request.*
@@ -5111,6 +5111,7 @@ New questions get the next free number (OQ-321).
 |---|---|
 | 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
 | 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |
+| 2026-12-17 | Join-an-org open questions closed (D220, Ming: "Duyệt mặc định"): OQ-305 to OQ-320 accepted with their defaults. Tickets SIM-239 (AUT-07), SIM-240 and SIM-241 (AUT-08), SIM-242 (AUT-09); the org-admin-api request waits for Ming to send it (M-223). |
 | 2026-12-17 | Ming's idea (join an org without one-by-one invites, D220: "làm sao để có link mời …", then "làm theo cả 3 hướng"): new AUT-07 **bulk email invite** (simap only, now: paste up to 200 addresses, role `simap:user`, one Identity invitation per row sent from the browser at a paced rate, per-row results, retry failed), AUT-08 **org join link and join code** (Admin; expiry, max uses, optional email domains, revoke, who-joined list; `/join` page) and AUT-09 **auto-join by verified email domain** (DNS-verified, `simap:user`); AUT-08 and AUT-09 wait for an org-admin-api feature, request drafted in `docs/requests/org-admin-api-org-join.md`. §2 (no self-signup line, invitation bullet, User row), AUT-03, AUT-06, MEM-01 and SYS-03 amended. OQ-305 to OQ-320 opened with PM defaults. |
 | 2026-12-17 | Ming's idea (bulk cookie gift, "Hệ thống đã tặng"; D217): new PTS-15 Bulk grant (Admin only, incl. D86): on the Members page tick members (≤ 1,000) or Select all active members of the org; one amount within the Admin per-grant cap and one reason; the granting Admin, inactive and unknown members are skipped with a reason, the rest are granted (DEV-14 pattern); per recipient one `grant` ledger row, audit row and NTF-01 in one transaction, idempotent by request id. Every manual grant (single and bulk, Admin and Manager) now reads to its recipient as "The system gave you N cookies" with the reason and "From the system" in the history; audit, Admin and Manager views keep the real actor; Manager cap and weekly budget unchanged (D209). PTS intro and phases, PTS-03, PTS-05, PTS-14, NTF-01 points bullet, MEM-01 and §10 (seasonal gifts moved out) amended. OQ-291 to OQ-295 opened with PM defaults. |
 | 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
