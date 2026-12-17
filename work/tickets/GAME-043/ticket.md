@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, ux, security |
@@ -52,3 +52,4 @@ Spec VIS-08 phase 2; VIS-07; D208.
 - 2026-12-17 — claude — IN_PROGRESS; plan approved in batch round. Branch rebased on GAME-040 (PR #500, not merged yet); this PR will contain GAME-040's commits until #500 merges.
 - 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 pet template labels overflow the 32 px pitch and are clipped in the last column; test does not check label bounds). Checks green incl. test:db; security audit clean (no 🔴/🟡). Rework 1 dispatched.
 - 2026-12-17 — claude — REVIEW attempt 2: PASS (label fix verified; checks green). DONE; PR opened. Tier medium. Agent calls: consult 2, planner 1, implementer 2, reviewer 2, security auditor 1. Follow-ups: pet walk frames not drawn on maps until GAME-041; template labels touch (1 px gap, same as glyph gap); worn-sheet ref dedupe key could include the slot; index colours checked only at alpha 255 (as planned).
+- 2026-12-17 — claude — MERGED (Ming merged #501).
