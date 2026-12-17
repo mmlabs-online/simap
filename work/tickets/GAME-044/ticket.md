@@ -49,6 +49,7 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 - Manual (Ming): contact sheet review, on light and dark backgrounds.
 
 ## Notes / answers from Ming
+- 2026-12-17 Ming (D138 review of `work/tickets/GAME-044/contact-pets.png`, PR #511): "Duyệt hình" — contact sheet approved as drawn (attempt 1); plan Decisions 1–5 keep their defaults.
 - 2026-12-17 Ming: "tôi muốn tạo pet là con bươm bớm, con rắn, con người tuyết như ảnh"; chose built-in pets for every org at 500 cookies (D218).
 
 ## Handoff
@@ -60,3 +61,4 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 - Done: PR #511 opened (tier medium). Claim cleared.
 - Next: Ming reviews `contact-pets.png` (D138, AC3) and answers in the ticket before merge; a redraw request goes back as a rework on this branch. Then GAME-045.
 - Gotchas: any other atlas repack before merge forces re-running the fixture and the pack (and bumps `OFFICE_ATLAS_VERSION`).
+- 2026-12-17 — claude — Ming approved the contact sheet ("Duyệt hình"); AC3 met. PR #511 ready for Ming to merge.
