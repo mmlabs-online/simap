@@ -33,7 +33,7 @@ export const GET = withAuth(
   { tier: "admin" },
 );
 
-/** GAM-01: saves the five settings (audited), then settles so an enable opens a draw at once. */
+/** GAM-01: saves the six settings (audited), then settles so an enable opens a draw at once. */
 export const PUT = withAuth(
   async (req, ctx) => {
     const json = await readJson(req);
@@ -46,13 +46,7 @@ export const PUT = withAuth(
     }
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const saved = await saveLotterySettings(
-      pool,
-      ctx.scope,
-      ctx.sub,
-      v.value,
-      v.value.intervalHours * 60,
-    );
+    const saved = await saveLotterySettings(pool, ctx.scope, ctx.sub, v.value);
     if (!saved.ok) return apiError(409, saved.code);
     await settleQuietly(pool, ctx.scope);
     return Response.json(await readLotteryAdmin(pool, ctx.scope), { headers: NO_STORE });

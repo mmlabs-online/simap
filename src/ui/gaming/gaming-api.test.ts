@@ -67,7 +67,7 @@ describe("gaming-api put", () => {
     expect(Object.keys(sent).sort()).toEqual(
       [
         "enabled",
-        "intervalHours",
+        "intervalMinutes",
         "showWinnerNames",
         "startingJackpot",
         "ticketPrice",
@@ -85,6 +85,13 @@ describe("gaming-api put", () => {
       jsonRes({ error: { code: "invalid_settings", field: "ticketCap" } }, 422),
     ).api.put(LOTTERY_SETTINGS_DEFAULTS);
     expect(r2).toEqual({ ok: false, code: "invalid_settings" });
+  });
+
+  it("422 drawInterval is passed through", async () => {
+    const r = await fake(() =>
+      jsonRes({ error: { code: "invalid_settings", field: "drawInterval" } }, 422),
+    ).api.put(LOTTERY_SETTINGS_DEFAULTS);
+    expect(r).toEqual({ ok: false, code: "invalid_settings", field: "drawInterval" });
   });
 
   it("the prize field maps from a 422", async () => {

@@ -1,7 +1,7 @@
+import { isValidIntervalMinutes } from "@/lib/lottery/interval";
 import {
   LOTTERY_RANGES,
   LOTTERY_SETTINGS_COLUMNS,
-  isLotteryInterval,
   type LotterySettings,
   type LotterySettingsField,
 } from "@/lib/lottery/settings";
@@ -26,20 +26,21 @@ export function validateLotterySettingsPut(input: unknown): LotterySettingsResul
   if (own.length !== KEYS.length || !KEYS.every((k) => Object.hasOwn(o, k))) {
     return { ok: false, kind: "body" };
   }
-  const { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames, twoDigitPrize } =
+  const { enabled, intervalMinutes, ticketPrice, startingJackpot, showWinnerNames, twoDigitPrize } =
     o;
   if (
     typeof enabled !== "boolean" ||
     typeof showWinnerNames !== "boolean" ||
-    typeof intervalHours !== "number" ||
+    typeof intervalMinutes !== "number" ||
     typeof ticketPrice !== "number" ||
     typeof startingJackpot !== "number" ||
     typeof twoDigitPrize !== "number"
   ) {
     return { ok: false, kind: "body" };
   }
-  if (!isLotteryInterval(intervalHours))
-    return { ok: false, kind: "field", field: "intervalHours" };
+  if (!isValidIntervalMinutes(intervalMinutes)) {
+    return { ok: false, kind: "field", field: "drawInterval" };
+  }
   if (!inRange(ticketPrice, LOTTERY_RANGES.ticketPrice)) {
     return { ok: false, kind: "field", field: "ticketPrice" };
   }
@@ -51,6 +52,13 @@ export function validateLotterySettingsPut(input: unknown): LotterySettingsResul
   }
   return {
     ok: true,
-    value: { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames, twoDigitPrize },
+    value: {
+      enabled,
+      intervalMinutes,
+      ticketPrice,
+      startingJackpot,
+      showWinnerNames,
+      twoDigitPrize,
+    },
   };
 }

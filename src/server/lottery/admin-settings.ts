@@ -2,9 +2,9 @@ import "server-only";
 import { drawJackpot } from "@/lib/lottery/jackpot";
 import { anchorOnSave } from "@/lib/lottery/schedule";
 import {
-  effectiveIntervalMinutes,
   legacyHoursFor,
   LOTTERY_SETTINGS_COLUMNS,
+  LOTTERY_SETTINGS_SELECT,
   lotterySettingsFromRow,
   type LotteryAdminView,
   type LotterySettings,
@@ -21,7 +21,6 @@ import { lockLottery } from "./settle";
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
 const KEYS = Object.keys(LOTTERY_SETTINGS_COLUMNS) as (keyof LotterySettings)[];
-const COLS = KEYS.map((k) => LOTTERY_SETTINGS_COLUMNS[k]).join(", ");
 
 /**
  * GAM-01 Admin view: the settings, whether cookies are on, the earliest unsettled draw (a ticket count only) and the
@@ -29,7 +28,13 @@ const COLS = KEYS.map((k) => LOTTERY_SETTINGS_COLUMNS[k]).join(", ");
  */
 export async function readLotteryAdmin(db: Db, scope: OrgScope): Promise<LotteryAdminView> {
   const settings = lotterySettingsFromRow(
-    (await orgQuery(db, scope, `select ${COLS} from lottery_settings where org_id = $1`)).rows[0],
+    (
+      await orgQuery(
+        db,
+        scope,
+        `select ${LOTTERY_SETTINGS_SELECT} from lottery_settings where org_id = $1`,
+      )
+    ).rows[0],
   );
   const pointsOn = (await readPointsSettings(db, scope)).enabled;
   const d = (
@@ -70,7 +75,7 @@ export async function readLotteryAdmin(db: Db, scope: OrgScope): Promise<Lottery
 
 /**
  * Saves the six settings and writes one audit row with each changed field's old and new value (SYS-03, OQ-279), in
- * one transaction. `intervalMinutes` is the draw interval (the route passes hours × 60 until SIM-245); it is written
+ * one transaction. `intervalMinutes` is the draw interval; it is written
  * to `draw_interval_minutes`, and to the old hours column only when it is an old allowed value (GAM-02 *Migration*).
  * Turning SiLoteri on, or changing the interval while it is on, also sets the schedule anchor (GAM-02 *Schedule*).
  * Takes the lottery lock first (the engine's order) and never writes `carried_jackpot`. Turning
@@ -82,7 +87,6 @@ export async function saveLotterySettings(
   scope: OrgScope,
   actorSub: string,
   put: LotterySettings,
-  intervalMinutes: number,
 ): Promise<{ ok: true } | { ok: false; code: "points_off" }> {
   return withTx(pool, async (c) => {
     await lockLottery(c, scope, "wait");
@@ -92,24 +96,15 @@ export async function saveLotterySettings(
         await orgQuery(
           c,
           scope,
-          `select ${COLS} from lottery_settings where org_id = $1 for update`,
+          `select ${LOTTERY_SETTINGS_SELECT} from lottery_settings where org_id = $1 for update`,
         )
       ).rows[0],
     );
     if (put.enabled && !old.enabled && !pointsOn)
       return { ok: false as const, code: "points_off" as const };
-    const oldMinutes = (
-      await orgQuery<{ minutes: number | null }>(
-        c,
-        scope,
-        "select coalesce(draw_interval_minutes, draw_interval_hours * 60)::int as minutes from lottery_settings where org_id = $1",
-      )
-    ).rows[0]?.minutes;
     const changed: Record<string, { old: unknown; new: unknown }> = {};
     for (const k of KEYS) if (old[k] !== put[k]) changed[k] = { old: old[k], new: put[k] };
-    const before = oldMinutes ?? effectiveIntervalMinutes(null, old.intervalHours);
-    const intervalChanged = before !== intervalMinutes;
-    if (intervalChanged) changed.intervalMinutes = { old: before, new: intervalMinutes };
+    const intervalChanged = old.intervalMinutes !== put.intervalMinutes;
     if (Object.keys(changed).length === 0) return { ok: true as const };
     const enabling = put.enabled && !old.enabled;
     let anchor: Date | null = null;
@@ -140,13 +135,13 @@ export async function saveLotterySettings(
          updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
       [
         put.enabled,
-        legacyHoursFor(intervalMinutes),
+        legacyHoursFor(put.intervalMinutes),
         put.ticketPrice,
         put.startingJackpot,
         put.showWinnerNames,
         put.twoDigitPrize,
         actorSub,
-        intervalMinutes,
+        put.intervalMinutes,
         anchor,
       ],
     );

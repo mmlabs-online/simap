@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/532 |
 
 ## Goal
 The Admin sets the draw interval as hours and minutes (1 minute to 24 hours), and players see it in plain words.
@@ -44,3 +44,9 @@ Spec GAM-01, PTS-13; OQ-325, OQ-326. Decision D222.
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 4 (planner×1 sonnet 91k; implementer×1 opus 94k; reviewer×1 opus 73k; security-ai-generated-code-auditor×1 opus 45k)
+- Done: Admin API in minutes (1–1440), hours + minutes fields with the sales-close hint, public intervalMinutes, OQ-325 wording on Cookie rules, screenshots. Review attempt 1 PASS; security no blockers. PR https://github.com/mmlabs-online/simap/pull/532.
+- In progress / next: Ming merges #532; then SIM-246 (kiosk/panel at short intervals). SIM-247 (contract) only after SIM-243..245 are live.
+- Gotchas: the Admin API no longer accepts intervalHours (a stale Gaming tab gets 400 until reload).

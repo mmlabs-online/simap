@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveIntervalMinutes, legacyHoursFor } from "./settings";
-
-describe("effectiveIntervalMinutes", () => {
-  it("minutes win, else hours × 60", () => {
-    expect(effectiveIntervalMinutes(90, 4)).toBe(90);
-    expect(effectiveIntervalMinutes(null, 4)).toBe(240);
-  });
-});
+import { legacyHoursFor } from "./settings";
 
 describe("legacyHoursFor", () => {
   it("is the hours value only for an old allowed interval", () => {
