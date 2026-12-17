@@ -131,26 +131,89 @@ export function initialSelection(
   return seatRooms[0]?.code ?? null;
 }
 
+export type WelcomeRoom = {
+  roomId: string;
+  code: string;
+  name: string;
+  /** Null for a lobby (no seat, PRE-16). */
+  seatCode: string | null;
+};
+
+/** The welcome card rows (PRE-02): the member's seat rooms first, then every open lobby by code. */
+export function welcomeRooms(
+  seatRooms: readonly PopupSeatRoom[],
+  lobbies: readonly { roomId: string; code: string; name: string }[],
+): WelcomeRoom[] {
+  const lobbyRows = lobbies
+    .map((l) => ({ roomId: l.roomId, code: l.code, name: l.name, seatCode: null }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  return [
+    ...seatRooms.map((r) => ({
+      roomId: r.roomId,
+      code: r.code,
+      name: r.name,
+      seatCode: r.seatCode,
+    })),
+    ...lobbyRows,
+  ];
+}
+
 export type ButtonAction =
   | { kind: "hidden" }
   | { kind: "retry" }
   | { kind: "checkout" }
-  | { kind: "checkin"; roomId: string };
+  | { kind: "checkin"; roomId: string }
+  | { kind: "move"; roomId: string; name: string };
 
-/** The floating button (PRE-01): never offers a check-in against unknown presence or in a room without the member's seat. */
+type NamedRoom = { roomId: string; code: string; name: string };
+
+/**
+ * The floating button (PRE-01, PRE-16): a check-in in a room where the member has a seat and in every open lobby; a
+ * move into a lobby, or from a lobby into a seat room; otherwise a check-out. Never a check-in against unknown presence.
+ */
 export function buttonAction(input: {
   presence: Load;
-  seatCount: number;
   active: MyPresenceDto | null;
-  seatRooms: readonly { roomId: string; code: string }[];
+  /** Rooms where the member holds a seat. */
+  seatRooms: readonly NamedRoom[];
+  /** Open lobbies. */
+  lobbies: readonly NamedRoom[];
   shownCode: string | null;
 }): ButtonAction {
   if (input.presence === "loading") return { kind: "hidden" };
-  if (input.seatCount === 0) return { kind: "hidden" };
-  if (input.presence === "error") return { kind: "retry" };
-  if (input.active !== null) return { kind: "checkout" };
-  const shown = input.seatRooms.find((r) => r.code === input.shownCode);
-  return shown ? { kind: "checkin", roomId: shown.roomId } : { kind: "hidden" };
+  const shownSeat = input.seatRooms.find((r) => r.code === input.shownCode);
+  const shownLobby = input.lobbies.find((r) => r.code === input.shownCode);
+  if (input.presence === "error") {
+    return shownSeat || shownLobby ? { kind: "retry" } : { kind: "hidden" };
+  }
+  if (input.active === null) {
+    const target = shownLobby ?? shownSeat;
+    return target ? { kind: "checkin", roomId: target.roomId } : { kind: "hidden" };
+  }
+  if (input.active.roomCode === input.shownCode) return { kind: "checkout" };
+  const target = shownLobby ?? (input.active.seatId === null ? shownSeat : undefined);
+  return target ? { kind: "move", roomId: target.roomId, name: target.name } : { kind: "checkout" };
+}
+
+/** What the flow does with a move answer (PRE-16 *Move room*). 409 means already in that room, so nothing is wrong. */
+export function moveRoomOutcome(result: { ok: true } | { ok: false; code: string }): {
+  apply: boolean;
+  refreshPresence: boolean;
+  reloadSeats: boolean;
+  errorCode: string | null;
+} {
+  if (result.ok) {
+    return { apply: true, refreshPresence: false, reloadSeats: false, errorCode: null };
+  }
+  if (result.code === "already_checked_in") {
+    return { apply: false, refreshPresence: true, reloadSeats: false, errorCode: null };
+  }
+  return {
+    apply: false,
+    refreshPresence: result.code === "not_checked_in",
+    reloadSeats: result.code === "no_seat_in_room",
+    errorCode: result.code,
+  };
 }
 
 /** What the flow does with a check-in answer. 409 means the member is checked in, so the popup closes. */

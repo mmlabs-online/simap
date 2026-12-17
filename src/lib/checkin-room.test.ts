@@ -5,11 +5,22 @@ const input = (p: Partial<CheckinInputs>): CheckinInputs => ({
   activeCheckinRoom: null,
   recentCheckins: [],
   seatRoomCodes: [],
+  defaultLobbyCode: null,
   ...p,
 });
 const room = (code: string): FirstRoom => ({ kind: "room", code });
 
 describe("firstRoom", () => {
+  it("CR1: no seat, a default lobby gives that lobby", () => {
+    expect(firstRoom(input({ defaultLobbyCode: "L1" }))).toEqual(room("L1"));
+  });
+  it("CR2: no seat and no lobby gives noSeat", () => {
+    expect(firstRoom(input({}))).toEqual({ kind: "noSeat" });
+  });
+  it("CR3: a seat room or an active check-in wins over the lobby", () => {
+    expect(firstRoom(input({ seatRoomCodes: ["B"], defaultLobbyCode: "L1" }))).toEqual(room("B"));
+    expect(firstRoom(input({ activeCheckinRoom: "C", defaultLobbyCode: "L1" }))).toEqual(room("C"));
+  });
   it("active check-in room wins over recent and seats", () => {
     expect(
       firstRoom(

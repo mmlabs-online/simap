@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
+import { checkedInToday, firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
 import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleMembers, bubbleSeats } from "@/lib/chat/bubbles";
@@ -35,7 +35,7 @@ import { atLeast } from "@/lib/auth/tier";
 import { jukeboxRect } from "@/lib/music/falloff";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomDto } from "@/lib/rooms/types";
-import { offeredRooms } from "@/lib/rooms/visibility";
+import { defaultLobby, offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
 import { placedArtEntries, seatArtBySeat } from "@/lib/sprites/item-art";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
@@ -153,11 +153,15 @@ function CheckinPageInner() {
   const presenceApi = useMemo(() => createPresenceApi(apiFetch), [apiFetch]);
   const myPresence = useMyPresence(presenceApi);
   // Wait for presence to settle so the first room is not picked and then changed; on an error the inputs are empty.
+  // A member with no seat falls back to the default lobby, so it also waits for the room list (PRE-01, PRE-16).
   const first: FirstRoom | null =
-    mySeats.status === "ready" && myPresence.status !== "loading"
+    mySeats.status === "ready" &&
+    myPresence.status !== "loading" &&
+    (mySeats.seats.length > 0 || rooms.status !== "loading")
       ? firstRoom({
           ...firstRoomInputs(myPresence.data),
           seatRoomCodes: mySeats.seats.map((s) => s.roomCode),
+          defaultLobbyCode: defaultLobby(offered)?.code ?? null,
         })
       : null;
   const shown = shownRoom({
@@ -691,6 +695,7 @@ function CheckinPageInner() {
   const flow = useCheckinFlow({
     mySeats,
     rooms: goodRooms,
+    lobbies,
     myPresence,
     presenceApi,
     shownCode,
@@ -722,6 +727,8 @@ function CheckinPageInner() {
       seats: mySeats.status,
       seatCount: mySeats.seats.length,
       rooms: rooms.status,
+      presence: myPresence.status,
+      today: checkedInToday(myPresence.data ?? null),
       browsing,
       shownIsRoom: shown.kind === "room",
     })

@@ -31,6 +31,8 @@ type Seats = {
 export function useCheckinFlow(input: {
   mySeats: Seats;
   rooms: readonly RoomDto[];
+  /** Open lobbies (PRE-16). */
+  lobbies: readonly { roomId: string; roomCode: string; name: string }[];
   myPresence: ReturnType<typeof useMyPresence>;
   presenceApi: PresenceApi;
   shownCode: string | null;
@@ -91,9 +93,9 @@ export function useCheckinFlow(input: {
 
   const action = buttonAction({
     presence: myPresence.status,
-    seatCount,
     active,
-    seatRooms: mySeats.seats.map((s) => ({ roomId: s.roomId, code: s.roomCode })),
+    seatRooms: seatRooms.map((r) => ({ roomId: r.roomId, code: r.code, name: r.name })),
+    lobbies: input.lobbies.map((l) => ({ roomId: l.roomId, code: l.roomCode, name: l.name })),
     shownCode,
   });
 
