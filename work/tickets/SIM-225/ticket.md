@@ -114,6 +114,7 @@ asked for one ticket (2026-12-17), not a split, although the work is size L.
 - Defaults proposed by Claude, to confirm at PLAN: keep the three Configurations variants (D147); filled buttons
   stay on `workspace-action` for contrast; shared disabled style fixed in `Button`; swatch names from option data;
   in-card unlock as a new decision; en-US copy.
+- 2026-12-17 Ming: "Run SIM-225 now" — run without a plan-approval stop; the proposed defaults above apply.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's Profile tab mockup brief.
