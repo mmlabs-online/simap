@@ -37,11 +37,18 @@ export function formatCountdown(ms: number): string | null {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
 }
 
-/** A screen-reader cue fires once when the countdown crosses 5 minutes and 1 minute; never on the first reading. */
-export function countdownCue(prevMs: number | null, ms: number): "5min" | "1min" | null {
+/**
+ * A screen-reader cue fires once when the countdown crosses 5 minutes (interval over 10 minutes) and 1 minute
+ * (interval of 10 minutes or more); never on the first reading.
+ */
+export function countdownCue(
+  prevMs: number | null,
+  ms: number,
+  intervalMinutes: number,
+): "5min" | "1min" | null {
   if (prevMs === null) return null;
-  if (prevMs > 60_000 && ms <= 60_000) return "1min";
-  if (prevMs > 300_000 && ms <= 300_000) return "5min";
+  if (intervalMinutes >= 10 && prevMs > 60_000 && ms <= 60_000) return "1min";
+  if (intervalMinutes > 10 && prevMs > 300_000 && ms <= 300_000) return "5min";
   return null;
 }
 
