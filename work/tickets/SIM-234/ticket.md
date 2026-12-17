@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T09:13:38Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -45,6 +45,13 @@ Spec §4 LotterySettings, LotteryDraw, LotteryTicket; GAM-01, GAM-02, GAM-03 (D2
 - DB: migration applies on seeded data; defaults; unique digit set; guard transitions; previous-image settle refused on `any_order`.
 
 ## Notes / answers from Ming
+- Waiting for Ming: plan approval (High tier) — M-223.
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (database-optimizer×1 default model ~50k, software-architect×1 default model ~83k, planner×1 default model ~101k; subagent token totals as reported).
+- Done: consults saved (consult-database-optimizer.md, consult-software-architect.md); plan.md READY — one migration `20261217160000_lottery_any_order.sql`, `schema.db.test.ts` describe, `scripts/schema-check.mjs` stage; no app code.
+- In progress / next: Ming approves the plan (M-223) and answers Q1–Q5 (defaults proposed), then `/run SIM-234` implements.
+- Gotchas: the session's mandated branch is `claude/cool-sagan-8o7f6b` (not `ticket/SIM-234`); the board row on `main` was not updated from this session (push only to the session branch). A duplicate any-order ticket may report either unique key; SIM-235 maps both to `number_taken`. Release order: SIM-235 before or with SIM-236.
