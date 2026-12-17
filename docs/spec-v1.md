@@ -3249,7 +3249,7 @@ member.
 **Status: shaped with Ming, 2026-12-16 (D210); details OQ-257 to OQ-279 opened with PM defaults; OQ-258, OQ-263,
 OQ-271 and OQ-274 answered the same day (D210, amended), plus a jackpot ceiling of 99,999,999; at batch approval OQ-257
 and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the rest stay open. Rule change 2026-12-17
-(D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults.** A new feature area
+(D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định").** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
 
@@ -4906,13 +4906,13 @@ Ming on 2026-12-17 ("Accept all defaults"). All lobby questions are closed.
 (any order, fixed Admin-set 2-digit prize paid by the system, multiset matching, one ticket per digit set, from the
 next draws); these are the details left open.
 
-- **OQ-296 2-digit prize range.** Default: a whole number 0–10,000 (0 = no 2-digit prize; tickets with 2 matches are
+- **OQ-296 2-digit prize range.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: a whole number 0–10,000 (0 = no 2-digit prize; tickets with 2 matches are
   then `lost` and the rule line drops the 2-digit part); out of range 422 `invalid_settings`. The bound keeps every
   prize row inside the 32-bit ledger `integer` (GAM-02). Trade-off: about 12.4% of tickets win it, so above about
   8 × the ticket price the game pays back more than it takes even before the jackpot (at the defaults 10 / 100 about
   12.4 per 10-cookie ticket, which Ming accepted). Alternative: cap the prize at 8 × the ticket price, or warn above
   it without a cap. *Blocks: the settings ticket.*
-- **OQ-297 Ledger shape for the 2-digit prize.** Default (architect): **one combined `lottery_prize` row per member
+- **OQ-297 Ledger shape for the 2-digit prize.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default (architect): **one combined `lottery_prize` row per member
   per draw**, amount = jackpot share + the draw's 2-digit prize × that member's 2-digit tickets, ref = draw id as
   today. No ledger migration, no new source to add to the earned and ranking exclusions, unique (org, member, source,
   ref) holds, one history line and one celebration per draw; the split is rebuilt for labels from the ticket rows
@@ -4921,35 +4921,35 @@ next draws); these are the details left open.
   history line and a self-describing row, but an expand migration on the ledger source and one more source every
   earned-total exclusion must list. Rejected shapes: one row per ticket (dozens of rows per draw for a big buyer);
   `lottery_prize` per 2-digit ticket with ref = draw id (collides). *Blocks: the engine ticket.*
-- **OQ-298 The draw open at deploy.** Default: the match rule is fixed when a draw opens (like the price, OQ-268);
+- **OQ-298 The draw open at deploy.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: the match rule is fixed when a draw opens (like the price, OQ-268);
   existing rows get `exact`. Every draw opened before the deploy stays `exact`, including the one selling at deploy
   even if it has no tickets yet; tickets bought into it after the deploy follow the old rule, and the panel, Buy
   sheet and My Portal label it "This draw: exact order". The first draw opened after the deploy is `any_order`. With a
   4-hour interval the old rule lasts at most one more draw. Alternative: at deploy, switch a selling draw with no
   tickets to `any_order` (the migration then edits a live draw row). *Blocks: the schema and engine tickets.*
-- **OQ-299 Payout hint on the Gaming page.** Default: under the 2-digit prize field the page shows "On average about
+- **OQ-299 Payout hint on the Gaming page.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: under the 2-digit prize field the page shows "On average about
   N cookies per ticket go back to players as 2-digit prizes (price P). The jackpot is extra." (N = 0.12447 × prize,
   one decimal), so the Admin sees the minting Ming was told about. Alternative: no hint. *Blocks: the settings
   ticket.*
-- **OQ-300 2-digit winners in public results.** Default: never named and no map effect, even with "show winner
+- **OQ-300 2-digit winners in public results.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: never named and no map effect, even with "show winner
   names" on; the kiosk bubble and the panel results show only a count ("8 tickets matched 2 digits"). At about 12%
   of tickets a named list would be close to a player list (GAM-07). Alternative: name them like jackpot winners when
   names are shown. *Blocks: the panel and results tickets.*
-- **OQ-301 Random pick.** Default: **Random** draws each of the three digits on its own (uniform 0–9, as the draw
+- **OQ-301 Random pick.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** Default: **Random** draws each of the three digits on its own (uniform 0–9, as the draw
   does) and retries when the digit set is already held or on the slip, so pairs and triples come up as often as in
   the draw. Alternative: uniform over the 220 digit sets (more triples, which win least often). *Blocks: the Buy
   sheet ticket.*
-- **OQ-302 Per-member limit on `any_order` draws.** (Architect.) Under any order there are only 220 digit sets
+- **OQ-302 Per-member limit on `any_order` draws.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Under any order there are only 220 digit sets
   (C(12,3)); with the 500 limit (OQ-257) one member could buy all 220 for 2,200 cookies, win the jackpot every draw
   for sure and also collect 9 to 27 2-digit prizes. Default: at most **80** tickets per member per `any_order` draw
   (about 48% of the sets, close to today's 500 of 1,000), a fixed constant like the 500; 500 stays for `exact` draws.
-  Ming's OQ-257 answer ("Tối đa 500 vé trên mỗi người") was given for 1,000 numbers, so this needs his confirmation.
+  Ming's OQ-257 answer ("Tối đa 500 vé trên mỗi người") was given for 1,000 numbers; he confirmed 80 on 2026-12-17.
   Alternative: keep 500 (a sure jackpot can be bought), or an Admin setting. *Blocks: the buy ticket.*
-- **OQ-303 Stored and shown order.** (Architect.) Default: on `any_order` draws a ticket is stored canonically sorted
+- **OQ-303 Stored and shown order.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Default: on `any_order` draws a ticket is stored canonically sorted
   ascending and shown that way (581 bought shows as 1 5 8 everywhere), which matches "the same ticket" (D219 decision
   17) and makes the unique index trivial. Alternative: keep and show the digits as entered, with the sorted digit set
   only for uniqueness. *Blocks: the schema and Buy sheet tickets.*
-- **OQ-304 Odds copy.** (Architect.) Odds differ by digit set: three different digits win the jackpot 6 in 1,000
+- **OQ-304 Odds copy.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Odds differ by digit set: three different digits win the jackpot 6 in 1,000
   (2 digits 14.4%), a pair 3 in 1,000 (7.6%), three of a kind 1 in 1,000 (2.7%). Default: the Buy sheet shows one
   line with the three jackpot odds (GAM-05); the Cookie rules page links nothing more. Alternative: no odds in the UI,
   or the 2-digit odds too. *Blocks: the Buy sheet ticket.*
@@ -4960,6 +4960,7 @@ New questions get the next free number (OQ-305).
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
 | 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |
 | 2026-12-17 | Ming's idea (bulk cookie gift, "Hệ thống đã tặng"; D217): new PTS-15 Bulk grant (Admin only, incl. D86): on the Members page tick members (≤ 1,000) or Select all active members of the org; one amount within the Admin per-grant cap and one reason; the granting Admin, inactive and unknown members are skipped with a reason, the rest are granted (DEV-14 pattern); per recipient one `grant` ledger row, audit row and NTF-01 in one transaction, idempotent by request id. Every manual grant (single and bulk, Admin and Manager) now reads to its recipient as "The system gave you N cookies" with the reason and "From the system" in the history; audit, Admin and Manager views keep the real actor; Manager cap and weekly budget unchanged (D209). PTS intro and phases, PTS-03, PTS-05, PTS-14, NTF-01 points bullet, MEM-01 and §10 (seasonal gifts moved out) amended. OQ-291 to OQ-295 opened with PM defaults. |
 | 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
