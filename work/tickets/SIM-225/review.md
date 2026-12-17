@@ -126,3 +126,31 @@ None.
 
 ### Follow-ups (out of scope)
 - None new. Attempt 1 follow-ups (AvatarMenu onBlur, Admin copy en-US sweep, seed colour names) stand.
+
+## Attempt 3 — 2026-12-17
+Verdict: PASS
+
+Scope: commit 498413fa only (fix for Attempt 2 Issue 1). The later commit acf11bca changes only the ticket.md state line.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — "All matched files use the correct format.", exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 2485 files, no violations"
+- `pnpm test` — "Test Files 982 passed | 1 skipped (983)", "Tests 10253 passed | 7 skipped (10260)", exit 0. The first run in a sequence of back-to-back checks exited 1 (log not captured); an immediate re-run was fully green. Treated as a transient, not reproducible; implementer's 10253 matches.
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI only; no server, SQL or migration change.
+
+### Issue 1 verification (Attempt 2)
+- [x] Error status wraps: `FormFooterBar.tsx:53` is now `className={isError ? "min-w-0 break-words" : "truncate"}`. Saved/other tones keep `truncate` (one-line phone status unchanged). Detail span still `hidden sm:inline`. `role="alert"` unchanged.
+- [x] Test: `FormFooterBar.test.tsx` › "error status wraps instead of truncating" (asserts `break-words`, no `truncate`); existing saved-status test still asserts `class="truncate"`.
+
+### Scope
+Diff of 498413fa touches only `FormFooterBar.tsx`, `FormFooterBar.test.tsx` and `impl-log.md`. Nothing else changed. No High path.
+
+### Rules (CLAUDE.md)
+No violations. R1 clean, R4 inside scope, R5 green with new test.
+
+### Ming verification after merge
+Unchanged from earlier attempts (visual check on phone width of the save bar with a long error).
+
+### Nits (do not block)
+Same as Attempt 2.

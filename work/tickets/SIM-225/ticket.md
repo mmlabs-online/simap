@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | L |
 | Areas | ui, ux, architecture |
@@ -127,3 +127,9 @@ asked for one ticket (2026-12-17), not a split, although the work is size L.
 - Done: consult, plan (READY, no High path), implement attempt 1, review PASS, security review with no 🔴 or 🟡. Rebased onto origin/main, where tests passed again (10250). Opened PR https://github.com/mmlabs-online/simap/pull/503.
 - In progress / next: Ming's manual pass and decisions (listed in the PR); the AvatarMenu onBlur should-fix is a follow-up.
 - Gotchas: worked on the session branch `claude/vibrant-babbage-isu35h`, not `ticket/SIM-225`. The board row on `main` was not updated, because this session may push only its own branch. The `work/backlog.md` change on the branch was reverted to main's copy, so the PR leaves the board alone.
+
+### 2026-12-17 — claude — DONE (attempt 3)
+- Agent calls since the PR: 5, about 188k subagent tokens in total (implementer×3, 59k + 29k + 26k; reviewer×2, 47k + 27k sonnet).
+- Done: Ming's UI review rework (attempt 2): compact sticky stage, colour groups in 2 columns, full-width card groups with equal cards, scroll margin, one-line phone save status, pose segments no longer overflow. Ming chose "Keep as shown" for the preview height. Attempt 2 review gave REWORK (error status truncated on phone); fixed in attempt 3, review PASS. The full pnpm test passes (10253).
+- Next: Ming reviews and merges PR #503. The board row on main still says attempts 1; updating it to attempts 3 needs Ming's OK to push main.
+- Gotchas: the reviewer saw one transient pnpm test failure (its log was not captured); the re-run and the orchestrator's run were green.
