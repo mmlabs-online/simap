@@ -63,3 +63,8 @@ Commits (all on `claude/vibrant-babbage-isu35h`, not pushed): 194f2b1 tokens + d
 ### Checks
 - format:check ok; typecheck + check:layers exit 0; `pnpm test`: all passing after updating the legend-order test (final run of `src/ui`: 415 files, 3938 tests passed; full run before that fix had 1 failure, the legend order, now fixed); build exit 0.
 - Not done: manual browser measurement of the sticky height (the 15rem scroll margin is an estimate of the stage height).
+
+### Follow-up: keep pose segments from overflowing
+- `LookStage.tsx`: stage inner block is an `@container`; figure + controls sit in a row only from `@2xl` (42rem), otherwise the controls stack under the figure at full width.
+- `PoseControls.tsx`: segments are `shrink-0 whitespace-nowrap px-3` (no `flex-1`), group `flex-wrap gap-2`; legend sits left of the row from `@2xl`, above it below. No arbitrary values.
+- Checks: format:check ok; typecheck + check:layers exit 0; full `pnpm test` 10252 passed, 7 skipped; `pnpm build` exit 0. No test changes needed. Not verified in a browser.

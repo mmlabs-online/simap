@@ -49,7 +49,7 @@ export function LookStage({
     <>
       <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card tight:static">
         <div
-          className="relative flex flex-col gap-1 p-2"
+          className="@container relative flex flex-col gap-1 p-2"
           style={{
             backgroundImage: "radial-gradient(circle, var(--color-divider) 1px, transparent 1px)",
             backgroundSize: "12px 12px",
@@ -61,10 +61,13 @@ export function LookStage({
           {atlasFailed ? (
             <p className="text-caption text-text-secondary">{copy.previewUnavailable}</p>
           ) : (
-            <div className="flex flex-wrap items-center gap-3" aria-busy={atlas ? undefined : true}>
+            <div
+              className="flex flex-col items-center gap-2 @2xl:flex-row @2xl:gap-3"
+              aria-busy={atlas ? undefined : true}
+            >
               <div className="flex shrink-0 justify-center sm:hidden">{preview(2)}</div>
               <div className="hidden shrink-0 justify-center sm:flex">{preview(4)}</div>
-              <div className="min-w-0 flex-1">
+              <div className="w-full min-w-0 @2xl:flex-1">
                 <PoseControls pose={pose} onChange={onPoseChange} />
               </div>
             </div>

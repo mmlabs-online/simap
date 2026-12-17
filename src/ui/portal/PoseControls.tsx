@@ -5,7 +5,7 @@ import { PREVIEW_DIRS, PREVIEW_POSES, type PoseCell } from "./pixel-look-preview
 const copy = portalCopy.profile.character;
 
 const SEGMENT =
-  "relative flex min-h-control min-w-control flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-surface px-2 text-label text-text-primary has-[:checked]:border-2 has-[:checked]:border-workspace-primary has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus";
+  "relative flex min-h-control min-w-control shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md border border-border bg-surface px-3 text-label text-text-primary has-[:checked]:border-2 has-[:checked]:border-workspace-primary has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus";
 
 /** One segmented control: a fieldset of sr-only radios in labels; the checked one shows a border and a check mark. */
 function Segmented<T extends string>({
@@ -22,12 +22,15 @@ function Segmented<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <fieldset className="flex min-w-0 items-center gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-1 @2xl:flex-row @2xl:items-center @2xl:gap-2">
       <legend className="sr-only">{legend}</legend>
-      <span aria-hidden className="w-14 shrink-0 text-caption font-semibold text-text-secondary">
+      <span
+        aria-hidden
+        className="shrink-0 text-caption @2xl:w-14 font-semibold text-text-secondary"
+      >
         {legend}
       </span>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex min-w-0 flex-wrap gap-2">
         {options.map((o) => (
           <label key={o.id} className={SEGMENT}>
             <input
