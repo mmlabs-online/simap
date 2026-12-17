@@ -441,7 +441,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | MERGED | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 1 | 2026-12-17 |
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
 | SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
-| SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | DONE | P1 | S | db, security | — | plan-approval | 1 | 2026-12-17 |
+| SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | MERGED | P1 | S | db, security | — | plan-approval | 1 | 2026-12-17 |
 | SIM-227 | Presence reads the room from presence.room_id (PRE-16) | BACKLOG | P1 | M | db, architecture | SIM-226 | plan-approval | 0 | 2026-12-17 |
 | SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | BACKLOG | P1 | M | api, db, security | SIM-227 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.1 | Lobby on the map: characters keyed by member, door spawn (PRE-16) | BACKLOG | P1 | M | ui, architecture | SIM-228 | plan-approval | 0 | 2026-12-17 |
