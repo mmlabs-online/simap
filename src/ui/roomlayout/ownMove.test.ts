@@ -509,6 +509,23 @@ describe("own pets (GAME-041)", () => {
     expect(w.petTo).toMatchObject({ x: fresh.b.tileX, y: fresh.b.tileY, dx: fresh.b.dx });
   });
 
+  it("getPetOwners reaches the ctx: a goto whose behind tile is another owner's pet tile stamps the next candidate as petTo", () => {
+    const views = { a: { ...view("m1"), pet }, b: view(null) };
+    const alone = setup({ views, petRests });
+    alone.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    const first = alone.motion()!.walk!.petTo!;
+    // A lower-id owner standing north of that tile facing n has it as its own behind tile.
+    const rival = {
+      who: { seed: "a0", look: null, pet },
+      rest: { kind: "stand" as const, tile: { x: first.x, y: first.y - 1 }, dir: "n" as const },
+    };
+    const s = setup({ views, petRests, getPetOwners: () => [rival] });
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    const second = s.motion()!.walk!.petTo!;
+    expect(second).not.toEqual(first);
+    expect(second.dx).toBe(0);
+  });
+
   it("without petRests the walk carries no petTo", () => {
     const s = setup({ views: { a: { ...view("m1"), pet }, b: view(null) } });
     s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });

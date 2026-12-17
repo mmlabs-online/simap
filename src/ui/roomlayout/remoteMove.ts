@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import type { Motion } from "@/lib/sprites/move";
-import type { PetRests } from "@/lib/sprites/pet-follow";
+import type { PetOwner, PetRests } from "@/lib/sprites/pet-follow";
 import {
   presenceRemote,
   reconcile,
@@ -32,11 +32,16 @@ export type RemoteSync = {
   petRests?: PetRests;
   /** The rest tiles of the render being committed (a ref read when a walk is planned); wins over `petRests`. */
   getPetRests?: () => PetRests | undefined;
+  /** The owners with a pet that rest off their seat, as of the render being committed: the off-seat allocator's input (GAME-041.1). */
+  getPetOwners?: () => readonly PetOwner[] | undefined;
 };
 
-const restsOf = (s: Pick<RemoteSync, "petRests" | "getPetRests"> | null | undefined) => {
+const restsOf = (
+  s: Pick<RemoteSync, "petRests" | "getPetRests" | "getPetOwners"> | null | undefined,
+) => {
   const rests = s?.getPetRests?.() ?? s?.petRests;
-  return rests ? { pets: { rests } } : {};
+  const owners = s?.getPetOwners?.();
+  return rests || owners ? { pets: { rests: rests ?? {}, owners } } : {};
 };
 
 type Motions = ReadonlyMap<string, Motion>;

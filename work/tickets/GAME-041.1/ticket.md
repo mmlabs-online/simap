@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/506 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Split from GAME-041 at planning (Ming, 2026-12-17, batch 2026-12-17-2: "Duyệt theo mặc định", question 1).
 
@@ -44,6 +44,10 @@ Spec VIS-08 *Resting*; OQ-253, OQ-254; GAME-041 plan (Decisions 7 and follow-ups
 - Manual: sit on a sofa with a pet, wait 60 s; stand in the room.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-17-3). Ming: "Duyệt theo mặc định"; Decisions 1–7 take their defaults.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; split from GAME-041 at planning (batch 2026-12-17-2).
+- 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; consults reused from GAME-041 (frontend-developer, software-architect: R-f/R-g/R-h) plus planner.
+- 2026-12-17 — claude — plan READY (medium); approved in batch round. IN_PROGRESS.
+- 2026-12-17 — claude — REVIEW attempt 1: PASS. DONE; PR opened. Tier medium. Agent calls: planner 1, implementer 1, reviewer 1 (consults reused from GAME-041). Needs Ming at merge: accept 33.3 ms p50 at 2x as the headless software-render baseline, or check 2x in a GPU browser. Follow-ups: WalkLayer loop restart on `walks` change; remote standing facing not synced (two browsers can disagree on a standing pet's tile); demo setTimeout not cleared; `sleepers` memo closure; OQ-253 art follow-up; hide zzz of hidden pet.

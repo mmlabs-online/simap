@@ -40,6 +40,8 @@ type Props = {
   pets?: readonly PetRest[];
   /** The room's walk grid: a standing owner's pet rests on the tile behind them (GAME-041). */
   petGrid?: WalkGrid | null;
+  /** The allocated rest of every off-seat owner's pet by owner seed (GAME-041.1). */
+  offSeat?: Readonly<Record<string, PetRest>>;
   /** Live `wave` emotes by seat id (SIM-090.2): the 1.2 s wave of a standing character. */
   waves?: ReadonlyMap<string, Wave>;
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
@@ -84,6 +86,7 @@ export function WalkLayer({
   idle,
   pets = NO_PETS,
   petGrid,
+  offSeat,
   waves = NO_WAVES,
   ambient,
   occluders,
@@ -108,6 +111,7 @@ export function WalkLayer({
     idle,
     pets,
     petGrid,
+    offSeat,
     waves,
     ambient,
     occluders,
@@ -131,6 +135,7 @@ export function WalkLayer({
     idle,
     pets,
     petGrid,
+    offSeat,
     waves,
     ambient,
     occluders,
@@ -200,6 +205,7 @@ export function WalkLayer({
       pets: cur.pets,
       since: since.current,
       petGrid: cur.petGrid ?? undefined,
+      offSeat: cur.offSeat,
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,
@@ -238,7 +244,7 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, remote, idle, pets, petGrid, waves, ambient, bounds, zoom]);
+  }, [walks, own, remote, idle, pets, petGrid, offSeat, waves, ambient, bounds, zoom]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;

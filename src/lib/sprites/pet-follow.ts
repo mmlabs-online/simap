@@ -1,7 +1,6 @@
 import { walkDir } from "./avatar";
 import type { Motion } from "./move";
-import { OVERLAP_DX, type PetPose, type PetRest } from "./pet";
-import type { Direction } from "./types";
+import { restTiles, sideTiles, type PetPose, type PetRest } from "./pet";
 import { petBridge, petNode, seatRestTile, walkProgress, type ActiveWalk } from "./walk";
 import type { Tile, WalkGrid } from "./walk-path";
 
@@ -14,41 +13,104 @@ export type PetRests = Readonly<Record<string, PetRest>>;
 /** A pet's drawn state at one instant (GAME-041): tile units (fractional while walking), pixel offset, pose and opacity. */
 export type PetFrame = { x: number; y: number; dx: number; pose: PetPose; alpha: number };
 
-const BEHIND: Record<Direction, Tile> = {
-  s: { x: 0, y: -1 },
-  n: { x: 0, y: 1 },
-  e: { x: -1, y: 0 },
-  w: { x: 1, y: 0 },
-};
+/** What the allocator needs of an owner: who (seed, pet) and where the character ends up (a destination, never walk state). */
+export type PetOwner = Pick<Motion, "who" | "rest">;
+
+type FreeGrid = Pick<WalkGrid, "w" | "h" | "free">;
 
 /**
- * Where a pet rests when its owner stands or sits still (VIS-08): at the seat its seat rest (null when unknown); standing
- * the tile behind the owner, or the owner's tile with the 8 px offset when that tile is blocked or outside the room; on a
- * sit spot the spot tile with the offset (GAME-041.1 replaces the last two with the OQ-253 order). Null without a pet.
+ * OQ-253 phase 2 (GAME-041.1): the rest of every pet whose owner is off its seat (standing, or on a sofa or public chair
+ * spot), by owner seed. The seat rests in `rests` are placed first and never shift: their tiles are reserved. Owners are
+ * placed in member (seed) order, so every browser agrees. A standing owner's pet tries behind, then left, then right; a
+ * sit spot uses the literal OQ-253 order (left, right, behind); with none free it overlaps the owner's tile (8 px).
+ */
+export function offSeatRests(
+  owners: readonly PetOwner[],
+  grid: FreeGrid,
+  rests: PetRests | undefined,
+): Record<string, PetRest> {
+  const placed = owners.flatMap((o) =>
+    o.who.pet && o.rest.kind !== "seat" ? [{ who: o.who, pet: o.who.pet, rest: o.rest }] : [],
+  );
+  if (placed.length === 0) return {};
+  const reserved = new Set<string>();
+  for (const r of Object.values(rests ?? {})) if (r.dx === 0) reserved.add(`${r.tileX},${r.tileY}`);
+  const stood = new Set(placed.filter((o) => o.rest.kind === "stand").map((o) => o.who.seed));
+  const anchors = placed.map((o) => ({
+    seatId: o.who.seed,
+    memberId: o.who.seed,
+    prefix: o.pet,
+    x: o.rest.tile.x,
+    y: o.rest.tile.y,
+    dir: o.rest.dir,
+  }));
+  const tiles = restTiles(anchors, (x, y) => grid.free[y * grid.w + x] === 1, grid, {
+    reserved,
+    order: (a) => {
+      const s = sideTiles(a.dir);
+      return stood.has(a.seatId) ? [s[2], s[0], s[1]] : s;
+    },
+  });
+  const out: Record<string, PetRest> = {};
+  for (const a of anchors) {
+    const t = tiles[a.seatId];
+    const spot = `${stood.has(a.seatId) ? "stand" : "spot"}:${a.x},${a.y}`;
+    out[a.seatId] = { ...a, seatId: spot, tileX: t.tile.x, tileY: t.tile.y, dx: t.dx };
+  }
+  return out;
+}
+
+/** The rests of pets whose owner sits still on a sofa or public chair spot: only these fall asleep (OQ-254). */
+export function offSeatSleepers(
+  motions: readonly Motion[],
+  offSeat: Readonly<Record<string, PetRest>>,
+): PetRest[] {
+  return motions.flatMap((m) => {
+    const r = m.rest.kind === "sit" && m.walk === null ? offSeat[m.who.seed] : undefined;
+    return r ? [r] : [];
+  });
+}
+
+/** The shared empty list: idle off (reduced motion) and rooms without resting pets keep one stable `pets` input. */
+export const NO_PET_RESTS: readonly PetRest[] = [];
+
+/** Seat pets then sleepers; `NO_PET_RESTS` when idle is off (`seatPets` undefined, no sleepers) or both are empty. */
+export function restingPets(
+  seatPets: readonly PetRest[] | undefined,
+  sleepers: readonly PetRest[],
+): readonly PetRest[] {
+  if (!seatPets || (seatPets.length === 0 && sleepers.length === 0)) return NO_PET_RESTS;
+  return sleepers.length === 0 ? seatPets : [...seatPets, ...sleepers];
+}
+
+/**
+ * Where a pet rests when its owner stands or sits still (VIS-08): at the seat its seat rest (null when unknown); off the
+ * seat the `offSeatRests` tile, given the other `owners` (the motions placed before it and after it in member order).
+ * Null without a pet.
  */
 export function petRestTile(
   m: Motion,
-  grid: Pick<WalkGrid, "w" | "h" | "free">,
+  grid: FreeGrid,
   rests: PetRests | undefined,
+  owners?: readonly PetOwner[],
 ): PetTile | null {
   if (!m.who.pet) return null;
-  const r = m.rest;
-  if (r.kind === "seat") return seatRestTile(rests, m.seatId);
-  const overlap = { x: r.tile.x, y: r.tile.y, dx: OVERLAP_DX[r.dir] };
-  if (r.kind === "sit") return overlap;
-  const x = r.tile.x + BEHIND[r.dir].x;
-  const y = r.tile.y + BEHIND[r.dir].y;
-  const inRoom = x >= 0 && y >= 0 && x < grid.w && y < grid.h;
-  return inRoom && grid.free[y * grid.w + x] === 1 ? { x, y, dx: 0 } : overlap;
+  if (m.rest.kind === "seat") return seatRestTile(rests, m.seatId);
+  const others = (owners ?? []).filter((o) => o.who.seed !== m.who.seed);
+  const r = offSeatRests([...others, m], grid, rests)[m.who.seed];
+  return r ? { x: r.tileX, y: r.tileY, dx: r.dx } : null;
 }
 
-/** The pet of a standing or sitting owner as a static `sit` frame facing the owner's way; null at the seat or without a pet. */
-export function petRestFrame(m: Motion, grid: Pick<WalkGrid, "w" | "h" | "free">): PetFrame | null {
-  if (m.rest.kind === "seat") return null;
-  const t = petRestTile(m, grid, undefined);
-  return t
-    ? { x: t.x, y: t.y, dx: t.dx ?? 0, pose: { anim: "sit", dir: m.rest.dir, frame: 0 }, alpha: 1 }
-    : null;
+/** The pet of a standing or sitting owner as a static `sit` frame facing the owner's way, on its allocated rest. */
+export function petRestFrame(m: Motion, rest: PetRest | undefined): PetFrame | null {
+  if (m.rest.kind === "seat" || !rest) return null;
+  return {
+    x: rest.tileX,
+    y: rest.tileY,
+    dx: rest.dx,
+    pose: { anim: "sit", dir: m.rest.dir, frame: 0 },
+    alpha: 1,
+  };
 }
 
 /**
@@ -58,8 +120,9 @@ export function petRestFrame(m: Motion, grid: Pick<WalkGrid, "w" | "h" | "free">
 export function petTileAt(
   m: Motion,
   now: number,
-  grid: Pick<WalkGrid, "w" | "h" | "free">,
+  grid: FreeGrid,
   rests: PetRests | undefined,
+  owners?: readonly PetOwner[],
 ): PetTile | null {
   if (!m.who.pet) return null;
   const w = m.walk;
@@ -71,7 +134,7 @@ export function petTileAt(
     if (pr.phase === "tail") return petNode(w, segs);
     if (pr.phase === "petTail") return petNode(w, Math.round(pr.petPos));
   }
-  return petRestTile(m, grid, rests);
+  return petRestTile(m, grid, rests, owners);
 }
 
 /**

@@ -77,6 +77,12 @@ export function restTiles(
   anchors: readonly RestAnchor[],
   isFree: (x: number, y: number) => boolean,
   size: { w: number; h: number },
+  opts?: {
+    /** Tiles (`"x,y"`) no pet may take, skipped like a taken one (GAME-041.1: seat pets' tiles). */
+    reserved?: ReadonlySet<string>;
+    /** Replaces `sideTiles(a.dir)` per anchor (GAME-041.1: a standing owner's pet tries behind first). */
+    order?: (a: RestAnchor) => readonly { dx: number; dy: number }[];
+  },
 ): Record<string, RestTile> {
   const taken = new Set(anchors.map((a) => `${a.x},${a.y}`));
   const out: Record<string, RestTile> = {};
@@ -87,11 +93,11 @@ export function restTiles(
   );
   for (const a of ordered) {
     let found: { x: number; y: number } | null = null;
-    for (const c of sideTiles(a.dir)) {
+    for (const c of opts?.order ? opts.order(a) : sideTiles(a.dir)) {
       const x = a.x + c.dx;
       const y = a.y + c.dy;
       if (x < 0 || y < 0 || x >= size.w || y >= size.h) continue;
-      if (!isFree(x, y) || taken.has(`${x},${y}`)) continue;
+      if (!isFree(x, y) || taken.has(`${x},${y}`) || opts?.reserved?.has(`${x},${y}`)) continue;
       found = { x, y };
       break;
     }

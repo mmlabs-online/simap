@@ -6,6 +6,7 @@ import { registrySpecs } from "@/lib/sprites/item-spec";
 import { atSeat, type Motion } from "@/lib/sprites/move";
 import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
+import { offSeatRests, offSeatSleepers, restingPets } from "@/lib/sprites/pet-follow";
 import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
 import { paintRoom } from "@/ui/roomlayout/paint";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
@@ -54,6 +55,7 @@ export function BusyRoomDemo() {
           const found = findPath(grid, [a], pick());
           if (found && found.length >= 6 && found.length <= 16) path = found;
         }
+        const stay = start ?? pick();
         const who = { seed: `walker-${n}`, look: null, pet: `pet.${PET_IDS[n % PET_IDS.length]}` };
         return {
           id: who.seed,
@@ -61,7 +63,8 @@ export function BusyRoomDemo() {
           kind: "walk",
           mode: "move",
           who,
-          path: path ?? [pick()],
+          // No route found: stay put on a two-node walk (a one-node path has no direction and throws in `walkDir`).
+          path: path ?? [stay, stay],
           t0: performance.now(),
           // The same length for all, so the eight stay in motion together.
           duration: STEP_MS * STEPS,
@@ -85,6 +88,30 @@ export function BusyRoomDemo() {
     const m = atSeat("own", { seed: "own", look: null, pet: `pet.${PET_IDS[0]}` });
     return { ...m, rest: { kind: "stand", tile, dir: "s" } };
   }, [spots]);
+
+  // Three sofa sitters with pets (GAME-041.1): the off-seat allocator and the sleeping pets are part of the measurement.
+  const sitters = useMemo<Motion[]>(
+    () =>
+      Object.values(grid.sitSpots)
+        .slice(0, 3)
+        .map((spot, n) => ({
+          ...atSeat(`sofa-${n}`, {
+            seed: `sofa-${n}`,
+            look: null,
+            pet: `pet.${PET_IDS[(n + 1) % PET_IDS.length]}`,
+          }),
+          rest: { kind: "sit", tile: { x: spot.x, y: spot.y }, dir: spot.dir },
+        })),
+    [grid],
+  );
+  const offSeat = useMemo(
+    () => offSeatRests(own ? [own, ...sitters] : sitters, grid, list?.petRests),
+    [own, sitters, grid, list],
+  );
+  const pets = useMemo(
+    () => restingPets(list?.pets, offSeatSleepers(sitters, offSeat)),
+    [list, sitters, offSeat],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -146,17 +173,25 @@ export function BusyRoomDemo() {
             own={own}
             onOwnSettle={() => {}}
             onOwnFrame={() => {}}
-            remote={[]}
+            remote={sitters}
             onRemoteSettle={() => {}}
             idle={list.idle ?? []}
-            pets={list.pets ?? []}
+            pets={pets}
+            offSeat={offSeat}
             petGrid={grid}
             ambient={list.ambient ?? []}
             occluders={list.occluders ?? []}
             top={list.top ?? []}
             bounds={list.bounds}
             zoom={zoom}
-            onDone={() => setWalks((w) => plan(w.map((x) => x.path[x.path.length - 1] ?? null)))}
+            onDone={() => {
+              // An empty commit first (the delay lets React flush it), so the layer's frame loop, keyed on "walking", restarts.
+              const ends = walks.map((x) => x.path[x.path.length - 1] ?? null);
+              setWalks([]);
+              setTimeout(() => {
+                setWalks(plan(ends));
+              }, 50);
+            }}
             onIdleFail={() => {}}
             onAmbientFail={() => {}}
           />

@@ -32,7 +32,7 @@ import { followScroll } from "@/lib/sprites/camera-follow";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { listenerRestTile } from "@/lib/music/falloff";
-import { seatLook } from "@/lib/sprites/move";
+import { seatLook, type Motion } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
@@ -40,7 +40,13 @@ import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
-import type { PetRests } from "@/lib/sprites/pet-follow";
+import {
+  offSeatRests,
+  offSeatSleepers,
+  restingPets,
+  type PetOwner,
+  type PetRests,
+} from "@/lib/sprites/pet-follow";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import {
@@ -276,6 +282,29 @@ export function RoomMap({
   }, [ownMotion, grid, move?.ownSeatId]);
   const remote = useRemoteMoves();
   const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
+  // GAME-041.1: every own and remote character with a pet that rests off its seat takes part in the off-seat allocation.
+  const restOwners = [ownMotion, ...remoteList].filter(
+    (m): m is Motion => m != null && !!m.who.pet && m.rest.kind !== "seat",
+  );
+  const petOwnersRef = useRef<readonly PetOwner[]>(restOwners);
+  petOwnersRef.current = restOwners;
+  const getPetOwners = useCallback(() => petOwnersRef.current, []);
+  const ownersKey = JSON.stringify(restOwners.map((m) => [m.who.seed, m.who.pet, m.rest]));
+  const offSeat = useMemo(
+    () => (grid ? offSeatRests(restOwners, grid, petRests) : undefined),
+    // Keyed by value: a new motion object with the same destinations allocates nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownersKey, grid, petRests],
+  );
+  const sleepKey = JSON.stringify(
+    restOwners.filter((m) => m.rest.kind === "sit" && m.walk === null).map((m) => m.who.seed),
+  );
+  const sleepers = useMemo(
+    () => (offSeat ? offSeatSleepers(restOwners, offSeat) : []),
+    // The sleepers change only with the allocation or the set of owners sitting still.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [offSeat, sleepKey],
+  );
   const {
     walks,
     hidden: walkHidden,
@@ -312,6 +341,7 @@ export function RoomMap({
     codes,
     petRests,
     getPetRests,
+    getPetOwners,
   });
   // GAME-035: another tab's move of the own character; keyed by value, so a read with the same answer does nothing.
   const ownRemoteKey = JSON.stringify([move?.ownRemote ?? null, move?.ownRemoteInstant ?? false]);
@@ -332,6 +362,7 @@ export function RoomMap({
     busy: walks.length,
     petRests,
     getPetRests,
+    getPetOwners,
   });
   const handle = move?.handle;
   // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
@@ -489,6 +520,7 @@ export function RoomMap({
     // Keyed by value: the same rest tiles from another draw list set nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petRestKey]);
+  const pets = useMemo(() => restingPets(list?.pets, sleepers), [list?.pets, sleepers]);
   const idle = list?.idle ?? [];
   const ambient = list?.ambient ?? [];
 
@@ -668,8 +700,9 @@ export function RoomMap({
               remote={remoteList}
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
-              pets={list.pets ?? []}
+              pets={pets}
               petGrid={grid}
+              offSeat={offSeat}
               waves={waves}
               ambient={ambient}
               occluders={list.occluders ?? []}

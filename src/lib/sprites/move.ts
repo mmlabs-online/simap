@@ -1,7 +1,7 @@
 import { walkDir } from "./avatar";
 import { restPose, type Pose } from "./character";
 import type { MoveIntent, MoveOutcome } from "./move-input";
-import { petRestTile, petTileAt, type PetRests, type PetTile } from "./pet-follow";
+import { petRestTile, petTileAt, type PetOwner, type PetRests, type PetTile } from "./pet-follow";
 import type { Direction } from "./types";
 import {
   FADE_MS,
@@ -43,7 +43,7 @@ export type Ctx = {
   reduced: boolean;
   transition: boolean;
   /** The rest tiles of the seats' pets (`DrawList.petRests`): walks carry the pet along (GAME-041). */
-  pets?: { rests: PetRests };
+  pets?: { rests: PetRests; owners?: readonly PetOwner[] };
   /** A chained step starts its pet from here (the pet is mid-bridge of the walk it follows), not from a rest tile. */
   petFrom?: PetTile | null;
 };
@@ -156,8 +156,8 @@ function build(
   const rests = c.pets?.rests;
   return stampPet(
     walk,
-    c.petFrom !== undefined ? c.petFrom : petTileAt(m, c.now, c.grid, rests),
-    v.mode === "out" ? null : petRestTile({ ...dest, who: m.who }, c.grid, rests),
+    c.petFrom !== undefined ? c.petFrom : petTileAt(m, c.now, c.grid, rests, c.pets?.owners),
+    v.mode === "out" ? null : petRestTile({ ...dest, who: m.who }, c.grid, rests, c.pets?.owners),
   );
 }
 
@@ -280,7 +280,7 @@ export function settle(m: Motion, c: Ctx): Motion | null {
   const done: Motion = { ...m, walk: null };
   if (m.held && done.rest.kind === "stand") {
     const at = Math.max(ownEnd, c.now - STEP_MS);
-    const pet = petTileAt(m, at, c.grid, c.pets?.rests);
+    const pet = petTileAt(m, at, c.grid, c.pets?.rests, c.pets?.owners);
     const r = go(done, { kind: "step", dir: m.held }, { ...c, now: at, petFrom: pet }, true);
     if (r.outcome.ok) return r.motion;
   }
@@ -398,7 +398,12 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
       ...m,
       rest: { kind: "seat" },
       walk: {
-        ...fadeOut(m, o.start, o.pose ?? standing, petTileAt(m, c.now, c.grid, c.pets?.rests)),
+        ...fadeOut(
+          m,
+          o.start,
+          o.pose ?? standing,
+          petTileAt(m, c.now, c.grid, c.pets?.rests, c.pets?.owners),
+        ),
         t0: c.now,
       },
     };

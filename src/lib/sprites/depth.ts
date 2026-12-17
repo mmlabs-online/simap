@@ -2,7 +2,7 @@ import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
 import { motionFrame, type Motion } from "./move";
-import { petFrame, petRestFrame, type PetFrame } from "./pet-follow";
+import { offSeatRests, petFrame, petRestFrame, type PetFrame } from "./pet-follow";
 import {
   isAsleep,
   petOps,
@@ -183,6 +183,8 @@ export function layerPainters(o: {
   since?: ReadonlyMap<string, number>;
   /** The walk grid of the room: a standing owner's pet needs it for the tile behind (GAME-041). */
   petGrid?: WalkGrid;
+  /** The allocated rest of every off-seat owner's pet by owner seed (GAME-041.1); a rest also in `pets` is drawn by `petPainters`. */
+  offSeat?: Readonly<Record<string, PetRest>>;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const all: DepthPainter[] = [
@@ -204,11 +206,17 @@ export function layerPainters(o: {
     rest: Motion | null,
   ) => {
     if (!who.pet) return;
-    const frame = walk
-      ? petFrame(walk, o.now)
-      : rest && o.petGrid
-        ? petRestFrame(rest, o.petGrid)
-        : null;
+    let frame: PetFrame | null = null;
+    if (walk) frame = petFrame(walk, o.now);
+    else if (rest) {
+      const r = o.offSeat
+        ? o.offSeat[who.seed]
+        : o.petGrid
+          ? offSeatRests([rest], o.petGrid, undefined)[who.seed]
+          : undefined;
+      if (r && o.pets?.some((p) => p.seatId === r.seatId && p.memberId === r.memberId)) return;
+      frame = petRestFrame(rest, r);
+    }
     if (frame) all.push(...followPetPainter(manifest, id, who.pet, frame, occluders));
   };
   for (const w of o.walkers) follow(w.id, w.who, w.walk, null);
