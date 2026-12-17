@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T02:13:24Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -48,3 +48,4 @@ Spec VIS-08 *On the maps*; PRE-07 walk-in/out; PRE-09 free movement; D78.
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+- 2026-12-17 — claude — PLANNING in batch 2026-12-17-2; consult (frontend-developer, software-architect).
