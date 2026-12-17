@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | db, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/509 |
 
 ## Goal
 Add the schema the lobby needs (PRE-16, D216) with an expand-only migration, so the next images can store seatless check-ins while the current image keeps working unchanged.
@@ -53,6 +53,12 @@ docs/spec-v1.md §4 Room and Presence rows, PRE-16 *Data*; D216; OQ-290 (sync tr
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-17, batch 2026-12-17-4). Ming: "Approve with defaults": 23514 for a cross-org/unknown seat; add `presence_seat_room_check`; a mismatched explicit room is rejected by the composite FK.
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 5, tokens ≈ 250k total (database-optimizer×1 31k, planner×1 74k, implementer×1 61k, reviewer×1 53k, security-ai-generated-code-auditor×1 30k; subagent totals as reported)
+- Done: expand migration `20261217120000_lobby_expand.sql`, schema-check stage 9 + 14a, 11 DB tests; reviewer PASS, security PASS (3 🟢). PR #509 (tier high).
+- In progress / next: Ming merges PR #509 and checks the deploy; then SIM-227 (next batch).
+- Gotchas: local Postgres needed a temporary login role (dropped); SIM-227/228 must always set `room_id` for seatless rows (no constraint until SIM-230).

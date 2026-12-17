@@ -397,12 +397,58 @@ try {
     ),
   };
 
+  // Stage 9 (SIM-226): before the lobby expand. Presence rows in two rooms and two orgs, written with the old
+  // shape (no room_id column yet); the migration must backfill room_id from each row's seat.
+  const LOBBY_EXPAND_VERSION = "20261217120000";
+  const stage9Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < LOBBY_EXPAND_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage9Lines.push(...(await run(stageDir)));
+  const lobbyOrgs = [randomUUID(), randomUUID()];
+  /** @type {{ presenceId: string, seatId: string, roomId: string }[]} */
+  const lobbyBefore = [];
+  for (const [i, org] of lobbyOrgs.entries()) {
+    const memberId = (
+      await c.query(
+        `insert into members (org_id, sub, email, display_name) values ($1, $2, 'lobby@simap.example', 'Lobby') returning id`,
+        [org, randomUUID()],
+      )
+    ).rows[0].id;
+    const nRooms = i === 0 ? 2 : 1;
+    for (let r = 1; r <= nRooms; r++) {
+      const roomId = (
+        await c.query(`insert into rooms (org_id, code, name) values ($1, $2, $2) returning id`, [
+          org,
+          `LB${r}`,
+        ])
+      ).rows[0].id;
+      const seatId = (
+        await c.query(
+          `insert into seats (org_id, room_id, seq, code) values ($1, $2, 1, $3) returning id`,
+          [org, roomId, `LB${r}-1`],
+        )
+      ).rows[0].id;
+      const presenceId = (
+        await c.query(
+          `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
+           values ($1, $2, $3, $4::date, '2026-12-01T03:00:00Z', 'self') returning id`,
+          [org, memberId, seatId, `2026-12-0${r}`],
+        )
+      ).rows[0].id;
+      lobbyBefore.push({ presenceId, seatId, roomId });
+    }
+  }
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
     ...stage6Lines,
     ...stage7Lines,
     ...stage8Lines,
+    ...stage9Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -420,6 +466,24 @@ try {
     ["character_options", "wardrobe_items", "members_pixel_look_copy"].every((n) =>
       laterOnly.some((l) => l.includes(n)),
     ),
+  );
+  check(
+    "1 later run applies lobby_expand",
+    laterOnly.some((l) => l.includes("lobby_expand")),
+  );
+  check(
+    "1 stage 9: presence rows before lobby_expand get room_id from their seat",
+    lobbyBefore.length === 3 &&
+      (
+        await Promise.all(
+          lobbyBefore.map(async (b) => {
+            const r = await rows(`select room_id, seat_id from presence where id = $1`, [
+              b.presenceId,
+            ]);
+            return r.length === 1 && r[0].room_id === b.roomId && r[0].seat_id === b.seatId;
+          }),
+        )
+      ).every(Boolean),
   );
   check(
     "1 later run applies lottery_schema",
@@ -1665,8 +1729,8 @@ try {
     refused(await tx(pIns(A.org, b14.members[0].id, seatA)), "23503", "presence_member_fkey"),
   );
   check(
-    "14 cross-org seat refused (23503 presence_seat_fkey)",
-    refused(await tx(pIns(A.org, m1.id, b14.uid("6", 11))), "23503", "presence_seat_fkey"),
+    "14 cross-org seat refused (23514 presence_seat_room_check)",
+    refused(await tx(pIns(A.org, m1.id, b14.uid("6", 11))), "23514", "presence_seat_room_check"),
   );
   check(
     "14 seat delete cascades presence",
@@ -1678,6 +1742,65 @@ try {
       ).rows[0].n;
       if (n !== 0) throw new Error("presence survived the seat delete");
     }, false)) === null,
+  );
+
+  // 14a lobby expand (SIM-226)
+  const lobbyCol = await rows(`
+    select table_name, column_name, is_nullable, data_type, column_default from information_schema.columns
+    where table_schema = 'public' and (table_name, column_name) in (('rooms', 'lobby'), ('presence', 'room_id'), ('presence', 'seat_id'))`);
+  const lobbyColOf = (/** @type {string} */ t, /** @type {string} */ n) =>
+    lobbyCol.find((r) => r.table_name === t && r.column_name === n);
+  check(
+    "14 rooms.lobby is boolean not null default false; existing rooms read false",
+    lobbyColOf("rooms", "lobby")?.data_type === "boolean" &&
+      lobbyColOf("rooms", "lobby")?.is_nullable === "NO" &&
+      lobbyColOf("rooms", "lobby")?.column_default === "false" &&
+      (await rows(`select 1 from rooms where lobby is distinct from false limit 1`)).length === 0,
+  );
+  check(
+    "14 presence.room_id exists and is nullable; presence.seat_id is nullable",
+    lobbyColOf("presence", "room_id")?.data_type === "uuid" &&
+      lobbyColOf("presence", "room_id")?.is_nullable === "YES" &&
+      lobbyColOf("presence", "seat_id")?.is_nullable === "YES",
+  );
+  const lobbyCons = await rows(`
+    select conrelid::regclass::text as tbl, conname, confdeltype from pg_constraint
+    where conname in ('seats_org_id_room_key', 'presence_room_fkey', 'presence_seat_room_fkey',
+                      'presence_seat_room_check', 'presence_seat_fkey')`);
+  const consOf = (/** @type {string} */ n) => lobbyCons.find((r) => r.conname === n);
+  check(
+    "14 constraints present: seats_org_id_room_key, presence_room_fkey, presence_seat_room_fkey (on delete cascade), presence_seat_room_check; presence_seat_fkey gone",
+    consOf("seats_org_id_room_key")?.tbl === "seats" &&
+      consOf("presence_room_fkey")?.confdeltype === "c" &&
+      consOf("presence_seat_room_fkey")?.confdeltype === "c" &&
+      consOf("presence_seat_room_check")?.tbl === "presence" &&
+      consOf("presence_seat_fkey") === undefined,
+  );
+  const trg = await rows(`
+    select pg_get_triggerdef(oid) as def from pg_trigger
+    where tgrelid = 'presence'::regclass and tgname = 'presence_fill_room_trg' and not tgisinternal`);
+  check(
+    "14 trigger presence_fill_room_trg is a before insert or update of seat_id row trigger",
+    trg.length === 1 &&
+      /BEFORE INSERT OR UPDATE OF seat_id ON .*presence FOR EACH ROW/.test(trg[0].def),
+  );
+  const lobbyIdx = await rows(`
+    select indexname, indexdef from pg_indexes
+    where tablename = 'presence' and indexname in ('presence_org_room_date_idx', 'presence_org_seat_date_idx')`);
+  check(
+    "14 index presence_org_room_date_idx on (org_id, room_id, work_date); presence_org_seat_date_idx kept",
+    lobbyIdx.length === 2 &&
+      lobbyIdx
+        .find((r) => r.indexname === "presence_org_room_date_idx")
+        ?.indexdef.includes("(org_id, room_id, work_date)") === true,
+  );
+  check(
+    "14 no presence row with a seat has a room_id other than its seat's room",
+    (
+      await rows(`
+        select 1 from presence p left join seats s on s.org_id = p.org_id and s.id = p.seat_id
+        where p.seat_id is not null and p.room_id is distinct from s.room_id limit 1`)
+    ).length === 0,
   );
 
   // 14b presence status (SIM-089)

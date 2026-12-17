@@ -1,0 +1,157 @@
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { checkIn, checkOut, moveSeat } from "./presence";
+
+// SIM-226: the lobby expand schema (rooms.lobby, presence.room_id, composite FK, fill trigger).
+let pool: pg.Pool;
+const NOW = new Date("2026-11-26T03:00:00.000Z");
+
+const one = async (sql: string, values: unknown[]) => (await pool.query(sql, values)).rows[0];
+const count = async (sql: string, values: unknown[]) =>
+  (await one(`select count(*)::int as n from ${sql}`, values)).n as number;
+
+/** Org with rooms R1 and R2 (a seat in each) and a member without a seat. */
+async function world() {
+  const o = newOrg();
+  const r1 = await addRoom(pool, o.orgId, "R1", { seatCounter: 1 });
+  const r2 = await addRoom(pool, o.orgId, "R2", { seatCounter: 1 });
+  const member = await addMember(pool, o.orgId);
+  const s1 = await addSeat(pool, o.orgId, r1, "R1", 1, { occupantId: member });
+  const s2 = await addSeat(pool, o.orgId, r2, "R2", 1, { occupantId: member });
+  const sub = (await one("select sub from members where id = $1", [member])).sub as string;
+  return { ...o, r1, r2, member, s1, s2, sub };
+}
+type W = Awaited<ReturnType<typeof world>>;
+
+/** Inserts a presence row; `room` undefined leaves room_id out of the statement (the old code path). */
+const insertPresence = (w: W, seat: string | null, room?: string | null, member = w.member) =>
+  pool.query(
+    room === undefined
+      ? `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
+         values ($1, $2, $3, '2026-11-26', now(), 'self') returning id, room_id`
+      : `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+         values ($1, $2, $3, $4, '2026-11-26', now(), 'self') returning id, room_id`,
+    room === undefined ? [w.orgId, member, seat] : [w.orgId, member, seat, room],
+  );
+const roomOf = async (id: string) =>
+  (await one("select room_id from presence where id = $1", [id])).room_id as string | null;
+const failure = async (p: Promise<unknown>) =>
+  p.then(
+    () => null,
+    (e: { code?: string; constraint?: string }) => ({ code: e.code, constraint: e.constraint }),
+  );
+
+beforeAll(async () => {
+  pool = testPool();
+  await assertTestDb(pool);
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+describe("presence schema (db): lobby expand", () => {
+  it("insert without room_id gets the seat's room", async () => {
+    const w = await world();
+    const { rows } = await insertPresence(w, w.s1);
+    expect(rows[0].room_id).toBe(w.r1);
+  });
+
+  it("update of seat_id only moves room_id to the new seat's room (R1 -> R2), and back", async () => {
+    const w = await world();
+    const { id } = (await insertPresence(w, w.s1)).rows[0];
+    await pool.query("update presence set seat_id = $1 where id = $2", [w.s2, id]);
+    expect(await roomOf(id)).toBe(w.r2);
+    await pool.query("update presence set seat_id = $1 where id = $2", [w.s1, id]);
+    expect(await roomOf(id)).toBe(w.r1);
+  });
+
+  it("checkIn, reopen in another room and moveSeat (current server code) write room_id", async () => {
+    const w = await world();
+    const first = await checkIn(pool, w.scope, w.sub, w.r1, NOW);
+    expect(first).toMatchObject({ ok: true });
+    const row = () =>
+      one("select room_id, seat_id from presence where member_id = $1", [w.member]) as Promise<{
+        room_id: string;
+        seat_id: string;
+      }>;
+    expect((await row()).room_id).toBe(w.r1);
+    const later = new Date(NOW.getTime() + 60_000);
+    expect(await checkOut(pool, w.scope, w.sub, new Date(NOW.getTime() + 1000))).toMatchObject({
+      ok: true,
+    });
+    expect((await checkIn(pool, w.scope, w.sub, w.r2, later)).ok).toBe(true);
+    expect(await row()).toMatchObject({ room_id: w.r2, seat_id: w.s2 });
+    const s2b = await addSeat(pool, w.orgId, w.r2, "R2", 2, { occupantId: w.member });
+    expect((await moveSeat(pool, w.scope, w.sub, s2b, later)).ok).toBe(true);
+    expect(await row()).toMatchObject({ room_id: w.r2, seat_id: s2b });
+  });
+
+  it("insert with a mismatched room_id -> 23503 presence_seat_room_fkey", async () => {
+    const w = await world();
+    expect(await failure(insertPresence(w, w.s1, w.r2))).toEqual({
+      code: "23503",
+      constraint: "presence_seat_room_fkey",
+    });
+  });
+
+  it("update of seat_id and room_id to a mismatched pair -> 23503 presence_seat_room_fkey", async () => {
+    const w = await world();
+    const { id } = (await insertPresence(w, w.s1)).rows[0];
+    const r3 = await addRoom(pool, w.orgId, "R3");
+    expect(
+      await failure(
+        pool.query("update presence set seat_id = $1, room_id = $2 where id = $3", [w.s2, r3, id]),
+      ),
+    ).toEqual({ code: "23503", constraint: "presence_seat_room_fkey" });
+  });
+
+  it("insert with a seat of another org -> 23514 presence_seat_room_check; with another org's room and no seat -> 23503 presence_room_fkey", async () => {
+    const w = await world();
+    const other = await world();
+    expect(await failure(insertPresence(w, other.s1))).toEqual({
+      code: "23514",
+      constraint: "presence_seat_room_check",
+    });
+    expect(await failure(insertPresence(w, null, other.r1))).toEqual({
+      code: "23503",
+      constraint: "presence_room_fkey",
+    });
+  });
+
+  it("deleting a seat cascades its presence rows", async () => {
+    const w = await world();
+    await insertPresence(w, w.s1);
+    await pool.query("delete from seats where id = $1", [w.s1]);
+    expect(await count("presence where org_id = $1", [w.orgId])).toBe(0);
+  });
+
+  it("deleting a seatless room cascades its seatless presence rows", async () => {
+    const w = await world();
+    const lobby = await addRoom(pool, w.orgId, "LOBBY");
+    await insertPresence(w, null, lobby);
+    expect(await count("presence where room_id = $1", [lobby])).toBe(1);
+    await pool.query("delete from rooms where id = $1", [lobby]);
+    expect(await count("presence where org_id = $1", [w.orgId])).toBe(0);
+  });
+
+  it("seatless row with a valid room_id inserts; the trigger leaves it unchanged", async () => {
+    const w = await world();
+    const { rows } = await insertPresence(w, null, w.r1);
+    expect(rows[0].room_id).toBe(w.r1);
+    expect(await one("select seat_id from presence where id = $1", [rows[0].id])).toEqual({
+      seat_id: null,
+    });
+  });
+
+  it("seatless row with a null room_id is accepted until SIM-230 (pinned)", async () => {
+    const w = await world();
+    const { rows } = await insertPresence(w, null, null);
+    expect(rows[0].room_id).toBeNull();
+  });
+
+  it("a new room reads lobby = false", async () => {
+    const w = await world();
+    expect((await one("select lobby from rooms where id = $1", [w.r1])).lobby).toBe(false);
+  });
+});
