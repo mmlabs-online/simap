@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S3 |
 | Priority | P3 |
 | Size | XS |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T02:28:50Z |
 | PR | — |
 
 ## Report
@@ -55,3 +55,4 @@ Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScen
 ## Notes / answers from Ming
 
 ## Handoff
+- 2026-12-17 — claude — claimed (batch 2026-12-17-2); fast lane (XS, Gate none): no consult, planner on sonnet.
