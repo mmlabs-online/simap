@@ -37,7 +37,7 @@ describe("variant keys are not placeable (GAME-009)", () => {
 describe("pet keys are not placeable (GAME-038)", () => {
   it("pet keys are not in paletteEntries, LIBRARY_ITEMS, DEVICE_SPRITE_FAMILIES, spriteAllowedFor", () => {
     const pets = FRAME_KEYS.filter((k) => k.startsWith("pet."));
-    expect(pets).toHaveLength(113);
+    expect(pets).toHaveLength(145);
     const palette = new Set(paletteEntries().map((e) => e.sprite));
     const library = new Set(LIBRARY_ITEMS.map((i) => i.builtinKey));
     for (const k of pets) {
