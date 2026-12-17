@@ -67,7 +67,7 @@ describe("readLotteryState (db)", () => {
     expect((await read(o, m)).settings.twoDigitPrize).toBe(250);
   });
 
-  it("settings has intervalMinutes and no intervalHours; a minutes row gives its minutes; a row with NULL minutes gives 240", async () => {
+  it("settings has intervalMinutes and no intervalHours; a minutes row gives its minutes; a row inserted without minutes gives 240", async () => {
     const o = newOrg();
     const m = await addMember(pool, o.orgId);
     const s = (await read(o, m)).settings;

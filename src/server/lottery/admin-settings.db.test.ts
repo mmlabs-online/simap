@@ -187,7 +187,7 @@ describe("saveLotterySettings (db)", () => {
     }
   });
 
-  it("read returns intervalMinutes: a minutes row gives its minutes; a NULL-minutes row gives 240", async () => {
+  it("read returns intervalMinutes: a row inserted without minutes reads the column default 240; a 90 row reads 90", async () => {
     const o = await setup();
     await pool.query("insert into lottery_settings (org_id, enabled) values ($1, false)", [
       o.orgId,
@@ -509,17 +509,6 @@ describe("schedule anchor (db)", () => {
     );
   });
 
-  it("saves write minutes only: hours keeps its value after saves of 90 and 360", async () => {
-    const o = await setup();
-    await save(o, { intervalMinutes: 90 });
-    expect((await row(o.orgId)).draw_interval_hours).toBe(4);
-    await save(o, { intervalMinutes: 360 });
-    expect(await row(o.orgId)).toMatchObject({
-      draw_interval_hours: 4,
-      draw_interval_minutes: 360,
-    });
-  });
-
   it("a row at 240 min re-saved as 360 writes minutes 360 and audits intervalMinutes", async () => {
     const o = await setup();
     await lotterySettings(pool, o.orgId, { intervalMinutes: 240 });
@@ -537,23 +526,5 @@ describe("schedule anchor (db)", () => {
     await save(o, { intervalMinutes: 240 });
     expect(await row(o.orgId)).toEqual(before);
     expect(await audits(o.orgId)).toHaveLength(1);
-  });
-
-  it("the previous image's upsert still works on a row written by the new image", async () => {
-    const o = await setup();
-    await save(o, { intervalMinutes: 90 });
-    await pool.query(
-      `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
-         show_winner_names, two_digit_prize, updated_by, updated_at)
-       select o.org_id, $2, $3, $4, $5, $6, $7, $8::uuid, now()
-       from (select $1::uuid as org_id) o where o.org_id = $1::uuid
-       on conflict (org_id) do update set enabled = excluded.enabled,
-         draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
-         starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
-         two_digit_prize = excluded.two_digit_prize,
-         updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-      [o.orgId, true, 2, 20, 1000, true, 100, ACTOR],
-    );
-    expect(await row(o.orgId)).toMatchObject({ draw_interval_hours: 2, ticket_price: 20 });
   });
 });

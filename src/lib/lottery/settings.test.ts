@@ -6,10 +6,9 @@ import {
 } from "./settings";
 
 describe("LOTTERY_SETTINGS_SELECT", () => {
-  it("reads draw_interval_minutes with a 240 fallback and never names draw_interval_hours", () => {
-    expect(LOTTERY_SETTINGS_SELECT).toContain(
-      "coalesce(draw_interval_minutes, 240)::int as interval_minutes",
-    );
+  it("reads draw_interval_minutes directly (no coalesce) and never names draw_interval_hours", () => {
+    expect(LOTTERY_SETTINGS_SELECT).toContain("draw_interval_minutes as interval_minutes");
+    expect(LOTTERY_SETTINGS_SELECT).not.toContain("coalesce");
     expect(LOTTERY_SETTINGS_SELECT).not.toContain("draw_interval_hours");
   });
 });
