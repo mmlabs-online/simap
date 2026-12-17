@@ -126,4 +126,24 @@ describe("GamingSettingsView", () => {
     expect(f).toContain(gamingCopy.noAccess);
     expect(f).not.toContain("<form");
   });
+
+  it("2-digit prize: field, hint 12.4 for 100, 24.9 for 200, none for 0, no figure when invalid", () => {
+    const base = initialForm(view());
+    const html = unescape(ready(base));
+    expect(html).toContain(`>${gamingCopy.twoDigit.label}<`);
+    expect(html).toContain(gamingCopy.twoDigit.average("12.4", 10));
+    expect(html).toContain(gamingCopy.twoDigit.jackpotExtra);
+    expect(unescape(ready(setField(base, "twoDigitPrize", "200")))).toContain(
+      gamingCopy.twoDigit.average("24.9", 10),
+    );
+    expect(html).toContain("(price 10)");
+    expect(unescape(ready(setField(base, "ticketPrice", "25")))).toContain("(price 25)");
+    expect(unescape(ready(setField(base, "ticketPrice", "abc")))).toContain("(price 10)");
+    const zero = unescape(ready(setField(base, "twoDigitPrize", "0")));
+    expect(zero).toContain(gamingCopy.twoDigit.none);
+    expect(zero).not.toContain("On average");
+    const bad = unescape(ready(setField(base, "twoDigitPrize", "10001")));
+    expect(bad).not.toContain("On average");
+    expect(bad).toContain(gamingCopy.errors.twoDigitPrize);
+  });
 });

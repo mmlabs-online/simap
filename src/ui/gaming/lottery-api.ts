@@ -69,6 +69,7 @@ export function readState(body: unknown): LotteryStateDto | undefined {
     isObj(s) &&
     isNum(s.ticketPrice) &&
     isBool(s.showWinnerNames) &&
+    (s.twoDigitPrize === undefined || isNum(s.twoDigitPrize)) &&
     isNum(b.maxTicketsPerMember) &&
     (b.kiosk === null ||
       (isObj(b.kiosk) &&

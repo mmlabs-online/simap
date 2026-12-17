@@ -20,6 +20,7 @@ const BODY = {
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
+  twoDigitPrize: 100,
 };
 
 const fakeAuth = (orgRoles: string[]) => {
@@ -103,6 +104,17 @@ describe("/api/lottery/settings", () => {
     const r = await PUT(req("PUT", { ...BODY, ticketPrice: 1001 }), ctx);
     expect(r.status).toBe(422);
     expect(await r.json()).toEqual({ error: { code: "invalid_settings", field: "ticketPrice" } });
+    expect(saveLotterySettings).not.toHaveBeenCalled();
+  });
+
+  it("PUT 422 invalid_settings with the field for a prize of 10001", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const r = await PUT(req("PUT", { ...BODY, twoDigitPrize: 10001 }), ctx);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({
+      error: { code: "invalid_settings", field: "twoDigitPrize" },
+    });
     expect(saveLotterySettings).not.toHaveBeenCalled();
   });
 

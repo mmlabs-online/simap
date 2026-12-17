@@ -14,12 +14,13 @@ export function canManageGaming(tier: Tier | null | undefined): boolean {
   return tier ? atLeastTier(tier, "admin") : false;
 }
 
-/** Booleans stay booleans, the interval comes from a select, the two amounts are the typed text. */
+/** Booleans stay booleans, the interval comes from a select, the amounts are the typed text. */
 export type GamingDraft = {
   enabled: boolean;
   intervalHours: number;
   ticketPrice: string;
   startingJackpot: string;
+  twoDigitPrize: string;
   showWinnerNames: boolean;
 };
 
@@ -39,6 +40,7 @@ export const formFromSettings = (s: LotterySettings): GamingDraft => ({
   intervalHours: s.intervalHours,
   ticketPrice: String(s.ticketPrice),
   startingJackpot: String(s.startingJackpot),
+  twoDigitPrize: String(s.twoDigitPrize),
   showWinnerNames: s.showWinnerNames,
 });
 
@@ -63,6 +65,9 @@ export function validateForm(d: GamingDraft): FieldErrors {
   if (parseNumber(d.startingJackpot, LOTTERY_RANGES.startingJackpot) === null) {
     errors.startingJackpot = gamingCopy.errors.startingJackpot;
   }
+  if (parseNumber(d.twoDigitPrize, LOTTERY_RANGES.twoDigitPrize) === null) {
+    errors.twoDigitPrize = gamingCopy.errors.twoDigitPrize;
+  }
   return errors;
 }
 
@@ -82,6 +87,7 @@ export function settingsFromForm(form: GamingForm): SettingsResult {
       intervalHours: d.intervalHours,
       ticketPrice: Number(d.ticketPrice.trim()),
       startingJackpot: Number(d.startingJackpot.trim()),
+      twoDigitPrize: Number(d.twoDigitPrize.trim()),
       showWinnerNames: d.showWinnerNames,
     },
   };

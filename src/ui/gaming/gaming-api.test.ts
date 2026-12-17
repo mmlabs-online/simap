@@ -58,14 +58,21 @@ describe("gaming-api get", () => {
 });
 
 describe("gaming-api put", () => {
-  it("sends PUT with exactly the five keys and returns the view", async () => {
+  it("sends PUT with exactly the six keys and returns the view", async () => {
     const a = fake(() => jsonRes(view));
     const r = await a.api.put({ ...LOTTERY_SETTINGS_DEFAULTS, enabled: true });
     expect(r).toEqual({ ok: true, value: view });
     expect(a.calls[0]![1]?.method).toBe("PUT");
     const sent = JSON.parse(String(a.calls[0]![1]?.body));
     expect(Object.keys(sent).sort()).toEqual(
-      ["enabled", "intervalHours", "showWinnerNames", "startingJackpot", "ticketPrice"].sort(),
+      [
+        "enabled",
+        "intervalHours",
+        "showWinnerNames",
+        "startingJackpot",
+        "ticketPrice",
+        "twoDigitPrize",
+      ].sort(),
     );
   });
 
@@ -78,6 +85,13 @@ describe("gaming-api put", () => {
       jsonRes({ error: { code: "invalid_settings", field: "ticketCap" } }, 422),
     ).api.put(LOTTERY_SETTINGS_DEFAULTS);
     expect(r2).toEqual({ ok: false, code: "invalid_settings" });
+  });
+
+  it("the prize field maps from a 422", async () => {
+    const r = await fake(() =>
+      jsonRes({ error: { code: "invalid_settings", field: "twoDigitPrize" } }, 422),
+    ).api.put(LOTTERY_SETTINGS_DEFAULTS);
+    expect(r).toEqual({ ok: false, code: "invalid_settings", field: "twoDigitPrize" });
   });
 
   it("a 2xx with an unreadable body reads the view again", async () => {

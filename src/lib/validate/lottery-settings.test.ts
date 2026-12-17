@@ -7,6 +7,7 @@ const ok = {
   ticketPrice: 10,
   startingJackpot: 1000,
   showWinnerNames: true,
+  twoDigitPrize: 100,
 };
 
 describe("validateLotterySettingsPut", () => {
@@ -18,6 +19,9 @@ describe("validateLotterySettingsPut", () => {
     for (const startingJackpot of [0, 100000]) {
       expect(validateLotterySettingsPut({ ...ok, startingJackpot }).ok).toBe(true);
     }
+    for (const twoDigitPrize of [0, 100, 10000]) {
+      expect(validateLotterySettingsPut({ ...ok, twoDigitPrize }).ok).toBe(true);
+    }
     for (const intervalHours of [1, 2, 3, 4, 6, 8, 12, 24]) {
       expect(validateLotterySettingsPut({ ...ok, intervalHours }).ok).toBe(true);
     }
@@ -28,6 +32,7 @@ describe("validateLotterySettingsPut", () => {
       ["intervalHours", [0, 5, 7, 25]],
       ["ticketPrice", [0, 1001, 1.5]],
       ["startingJackpot", [-1, 100001, 0.5]],
+      ["twoDigitPrize", [10001, -1, 1.5, Number.NaN]],
     ];
     for (const [field, values] of cases) {
       for (const v of values) {
@@ -58,16 +63,24 @@ describe("validateLotterySettingsPut", () => {
       { ...ok, carriedJackpot: 5 },
       { ...ok, ticketCap: 10 },
       { ...ok, enabled: "true" },
+      { ...ok, twoDigitPrize: "5" },
       { ...ok, ticketPrice: "10" },
       { ...ok, showWinnerNames: 1 },
     ];
     for (const b of bad) expect(validateLotterySettingsPut(b)).toEqual({ ok: false, kind: "body" });
   });
 
-  it("the value has exactly the five keys", () => {
+  it("the value has exactly the six keys", () => {
     const r = validateLotterySettingsPut(ok);
     expect(r.ok && Object.keys(r.value).sort()).toEqual(
-      ["enabled", "intervalHours", "showWinnerNames", "startingJackpot", "ticketPrice"].sort(),
+      [
+        "enabled",
+        "intervalHours",
+        "showWinnerNames",
+        "startingJackpot",
+        "ticketPrice",
+        "twoDigitPrize",
+      ].sort(),
     );
   });
 });

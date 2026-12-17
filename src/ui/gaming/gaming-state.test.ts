@@ -45,6 +45,18 @@ describe("gaming-state", () => {
     expect(validateForm(draft({ intervalHours: 5 })).intervalHours).toBeTruthy();
   });
 
+  it("twoDigitPrize: 0 and 10000 valid; empty, 1.5, -1, 10001, abc invalid; round trips", () => {
+    for (const t of ["0", "100", "10000"])
+      expect(validateForm(draft({ twoDigitPrize: t }))).toEqual({});
+    for (const t of ["", "1.5", "-1", "10001", "abc"])
+      expect(validateForm(draft({ twoDigitPrize: t })).twoDigitPrize).toBeTruthy();
+    expect(
+      formFromSettings({ ...LOTTERY_SETTINGS_DEFAULTS, twoDigitPrize: 250 }).twoDigitPrize,
+    ).toBe("250");
+    const r = settingsFromForm(setField(initialForm(view()), "twoDigitPrize", " 250 "));
+    expect(r.ok && r.value.twoDigitPrize).toBe(250);
+  });
+
   it("isDirty / startSave: clean null; invalid null; saving null; dirty valid saving", () => {
     const clean = initialForm(view());
     expect(isDirty(clean)).toBe(false);
@@ -73,7 +85,7 @@ describe("gaming-state", () => {
     expect(off).toMatchObject({ status: "error", errorCode: "points_off", errorField: null });
   });
 
-  it("settingsFromForm sends the stored enabled while cookies are off; exactly five keys", () => {
+  it("settingsFromForm sends the stored enabled while cookies are off; exactly six keys", () => {
     const off = initialForm(
       view({ pointsOn: false, settings: { ...LOTTERY_SETTINGS_DEFAULTS, enabled: true } }),
     );
@@ -82,7 +94,14 @@ describe("gaming-state", () => {
     const on = settingsFromForm(setField(initialForm(view()), "enabled", true));
     expect(on.ok && on.value.enabled).toBe(true);
     expect(on.ok && Object.keys(on.value).sort()).toEqual(
-      ["enabled", "intervalHours", "showWinnerNames", "startingJackpot", "ticketPrice"].sort(),
+      [
+        "enabled",
+        "intervalHours",
+        "showWinnerNames",
+        "startingJackpot",
+        "ticketPrice",
+        "twoDigitPrize",
+      ].sort(),
     );
     expect(settingsFromForm(setField(initialForm(view()), "ticketPrice", "x")).ok).toBe(false);
   });

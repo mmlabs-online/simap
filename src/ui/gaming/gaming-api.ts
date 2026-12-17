@@ -10,7 +10,12 @@ export type GamingResult<T> =
   | { ok: false; code: string; field?: LotterySettingsField };
 
 const PATH = "/api/lottery/settings";
-const FIELDS: readonly string[] = ["intervalHours", "ticketPrice", "startingJackpot"];
+const FIELDS: readonly string[] = [
+  "intervalHours",
+  "ticketPrice",
+  "startingJackpot",
+  "twoDigitPrize",
+];
 
 const fail = (code: string, field?: LotterySettingsField): GamingResult<never> =>
   field ? { ok: false, code, field } : { ok: false, code };
@@ -43,6 +48,7 @@ export function readView(body: unknown): LotteryAdminView | undefined {
     !isNum(s.ticketPrice) ||
     !isNum(s.startingJackpot) ||
     !isBool(s.showWinnerNames) ||
+    !isNum(s.twoDigitPrize) ||
     !isBool(body.pointsOn)
   ) {
     return undefined;
@@ -79,6 +85,7 @@ export function readView(body: unknown): LotteryAdminView | undefined {
       ticketPrice: s.ticketPrice,
       startingJackpot: s.startingJackpot,
       showWinnerNames: s.showWinnerNames,
+      twoDigitPrize: s.twoDigitPrize,
     },
     pointsOn: body.pointsOn,
     draw:
@@ -136,6 +143,7 @@ export function createGamingApi(fetcher: ApiFetch) {
         ticketPrice: settings.ticketPrice,
         startingJackpot: settings.startingJackpot,
         showWinnerNames: settings.showWinnerNames,
+        twoDigitPrize: settings.twoDigitPrize,
       };
       const r = await call({
         method: "PUT",
