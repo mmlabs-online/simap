@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T17:20:27Z |
+| Claimed by | claude@2026-12-17T00:59:10Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -44,7 +44,10 @@ Spec VIS-08 *On the maps*; VIS-05 performance bar; D78; OQ-253 (rest tile), OQ-2
 - Manual: room with several pets, light and dark, reduced motion.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-16-7). Ming: "duyệt hết, theo mặc định"; Decisions 1–6 take their defaults.
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+- 2026-12-16 — claude — PLANNING; consult (ux-architect, frontend-developer) and plan READY in batch 2026-12-16-7 (predicted tier medium).
+- 2026-12-17 — claude — IN_PROGRESS; plan approved in the batch round (defaults). Implementing on `claude/keen-ride-a9979z`, rebased on main (SIM-223 merged).
