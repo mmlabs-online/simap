@@ -268,14 +268,10 @@ describe("migrated management screens", () => {
       expect(read(`ui/portal/${f}.tsx`), f).not.toMatch(bad);
     }
     const picker = read("ui/portal/PixelLookPicker.tsx");
-    for (const c of [
-      "ring-pixel-primary",
-      "border-pixel-primary",
-      "text-pixel-primary",
-      "outline-focus",
-    ]) {
+    for (const c of ["ring-workspace-primary", "border-workspace-primary", "outline-focus"]) {
       expect(picker, c).toContain(c);
     }
+    expect(picker).not.toMatch(/(?:ring|border|text)-pixel-primary/);
     expect(read("ui/portal/LookStage.tsx")).toContain("bg-tile");
     expect(read("ui/portal/PoseControls.tsx")).toContain("has-[:checked]:border-workspace-primary");
     for (const f of MIGRATED.filter((m) => m.startsWith("ui/portal/"))) {

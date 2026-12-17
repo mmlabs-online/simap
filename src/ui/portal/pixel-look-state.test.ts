@@ -6,6 +6,7 @@ import {
   afterSave,
   canReset,
   choose,
+  chooseOffered,
   discard,
   derivedOf,
   initialPicker,
@@ -375,5 +376,24 @@ describe("pets", () => {
     s = choose(s, "pet", free);
     expect(lookSaveAction(s)).toBe("save");
     expect(resetDraft(s).draft!.pet).toBeUndefined();
+  });
+});
+
+describe("chooseOffered", () => {
+  const dtos = () => {
+    const d = lookDtos();
+    d.items.items.top[0] = { ...d.items.items.top[0], price: 250 };
+    return d;
+  };
+  const TEE = U("item-tee");
+  it("once owned, picks a top into its key; refuses a still-locked id, an unknown id and while busy", () => {
+    const locked = readyPicker(null, dtos());
+    const on = withShop(locked, shopOn({ owned: [] }));
+    expect(chooseOffered(on, TEE)).toBe(on);
+    const owned = withShop(locked, shopOn({ owned: [TEE] }));
+    expect(chooseOffered(owned, TEE).draft?.top).toBe(TEE);
+    expect(chooseOffered(owned, "unknown")).toBe(owned);
+    const busy = startBusy(owned, "save");
+    expect(chooseOffered(busy, TEE)).toBe(busy);
   });
 });

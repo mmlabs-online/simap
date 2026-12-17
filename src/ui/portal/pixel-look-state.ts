@@ -248,6 +248,14 @@ export function choose(s: PickerState, key: PixelLookKey, id: string | null): Pi
   return { ...s, draft, notice: null };
 }
 
+/** Picks an item by id into the key whose offered list holds it; refuses a locked or unknown id and any call while busy. */
+export function chooseOffered(s: PickerState, id: string): PickerState {
+  if (s.dtos === null) return s;
+  const list = offered(s.dtos, s.saved, s.shop);
+  const key = (Object.keys(list) as PixelLookKey[]).find((k) => list[k].some((o) => o.id === id));
+  return key === undefined ? s : choose(s, key, id);
+}
+
 export const startBusy = (s: PickerState, busy: "save" | "reset"): PickerState => ({
   ...s,
   busy,

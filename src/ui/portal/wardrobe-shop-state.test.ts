@@ -80,6 +80,15 @@ describe("unlockRequestId", () => {
   });
 });
 
+describe("settleUnlock select", () => {
+  it("select is true for ok and already_unlocked, false otherwise", () => {
+    expect(settleUnlock(open(), item, ok()).effects.select).toBe(true);
+    expect(settleUnlock(open(), item, fail("already_unlocked", 409)).effects.select).toBe(true);
+    for (const code of ["not_enough_points", "not_allowed", "price_changed", "points_off", "x"])
+      expect(settleUnlock(open(), item, fail(code, 409)).effects.select).toBe(false);
+  });
+});
+
 describe("settleUnlock", () => {
   it("201 and 200: owned gains the item, spend from the response, dialog closed, success notice", () => {
     for (const status of [201, 200]) {
