@@ -13,6 +13,7 @@ export function WhosHere({
   stale,
   atlas,
   onFocus,
+  onFocusMember,
   onRetry,
   thank,
 }: {
@@ -21,6 +22,8 @@ export function WhosHere({
   stale: boolean;
   atlas: Atlas | null;
   onFocus: (seatCode: string) => void;
+  /** A lobby row (PRE-16): centres the map on the member's character. */
+  onFocusMember: (memberId: string) => void;
   onRetry: () => void;
   /** Thanks (PTS-07): a sibling Thank button on other members' rows. */
   thank?: ThanksControl;
@@ -77,7 +80,9 @@ export function WhosHere({
                           row.status ? presenceCopy.status.label[row.status] : null,
                         )
                   }
-                  onClick={() => row.seatCode !== null && onFocus(row.seatCode)}
+                  onClick={() =>
+                    row.seatCode !== null ? onFocus(row.seatCode) : onFocusMember(row.memberId)
+                  }
                   className="flex min-h-control min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
                   <span className="relative shrink-0">

@@ -1,8 +1,10 @@
 import "server-only";
 import type { RoomPresenceResponse } from "@/lib/presence/types";
+import { characterOfStored } from "@/lib/character-look/resolve";
 import { toStatus } from "@/lib/presence/status";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { Tier } from "@/lib/auth/tier";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { findVisibleRoom } from "@/server/rooms/visibility";
 import { activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
@@ -28,13 +30,16 @@ export async function listRoomPresence(
     db,
     scope,
     `select m.id as member_id, m.display_name, p.seat_id, s.code as seat_code,
-            ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key
+            ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key,
+            m.pixel_look_v2
      from ${PRESENCE_FROM}
        join members m on m.org_id = p.org_id and m.id = p.member_id
      where p.org_id = $1 and p.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'
      order by p.checked_in_at, s.code nulls last`,
     [roomId, today],
   );
+  // PRE-16: a seatless row is drawn as a character, so it carries its look (one options read, only when needed).
+  const lookOpts = rows.some((r) => r.seat_id === null) ? await readLookOptions(db, scope) : null;
   return {
     ok: true,
     value: {
@@ -48,6 +53,14 @@ export async function listRoomPresence(
         checkedInAt: r.checked_in_at,
         source: r.source,
         status: toStatus(r.status_key),
+        ...(r.seat_id === null && lookOpts
+          ? {
+              character: characterOfStored(
+                { v2: r.pixel_look_v2, v1: null, seed: r.member_id },
+                lookOpts,
+              ),
+            }
+          : {}),
       })),
     },
   };

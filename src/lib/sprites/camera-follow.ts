@@ -46,3 +46,22 @@ export function followScroll(
   );
   return left === f.scrollLeft && top === f.scrollTop ? null : { left, top };
 }
+
+/** The scroll that centres the tile position `pos` in the frame, clamped to the scrollable area (focus a character, PRE-06). */
+export function centreScroll(
+  f: Frame,
+  pos: { x: number; y: number },
+  bounds: { x: number; y: number },
+  zoom: number,
+): { left: number; top: number } {
+  const tile = TILE * zoom;
+  const at = (p: number, b: number, client: number, scroll: number) =>
+    Math.min(
+      Math.max(0, scroll - client),
+      Math.max(0, (p * TILE - b) * zoom + tile / 2 - client / 2),
+    );
+  return {
+    left: at(pos.x, bounds.x, f.clientWidth, f.scrollWidth),
+    top: at(pos.y, bounds.y, f.clientHeight, f.scrollHeight),
+  };
+}

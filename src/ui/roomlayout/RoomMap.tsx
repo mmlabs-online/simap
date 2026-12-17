@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { focusMapSeat } from "./focus-map-seat";
+import { focusMapMember, focusMapSeat } from "./focus-map-seat";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
@@ -28,18 +28,19 @@ import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { wavesFrom, type Wave } from "@/lib/sprites/wave";
-import { followScroll } from "@/lib/sprites/camera-follow";
+import { centreScroll, followScroll } from "@/lib/sprites/camera-follow";
+import type { LobbyMember } from "@/lib/presence/home";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { listenerRestTile } from "@/lib/music/falloff";
-import { seatLook, type Motion } from "@/lib/sprites/move";
+import { motionFrame, seatLook, type Motion } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
-import { drawPresence } from "@/lib/sprites/walk";
+import { drawPresence, type Who } from "@/lib/sprites/walk";
 import {
   offSeatRests,
   offSeatSleepers,
@@ -111,7 +112,10 @@ export function RoomMapStatus({ status }: { status: "loading" | "error" | "tooLa
 
 /** Free movement input of the map (PRE-09); given only while the viewer can steer (checked in to the shown room). */
 export type MoveInputProps = {
-  ownSeatId: string;
+  /** The own seat; null for a member seatless in a lobby (PRE-16). */
+  ownSeatId: string | null;
+  /** The own member id: the key of the own lobby character. */
+  ownMemberId?: string | null;
   /** Tile keys "x,y" of sit spots others hold (GAME-030); default empty. */
   takenSitSpots?: ReadonlySet<string>;
   /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
@@ -158,6 +162,13 @@ export type PresenceMapProps = {
    * until the positions are read; a character first seen away from its seat is placed there with no walk (reload).
    */
   positions?: Readonly<Record<string, RemoteTarget>>;
+  /**
+   * The seatless members of a lobby (PRE-16), drawn at their spawn tile with a follow tag; absent in a seat room.
+   * Drawn only once the layout's catalog `items` are given (the spawn tile needs the same grid as the server's).
+   */
+  lobby?: readonly (LobbyMember & { bubble?: SeatBubble; emote?: SeatEmote })[];
+  /** Centre the map on this lobby member's character and flash its tag when `n` changes (PRE-06). */
+  focusMember?: { memberId: string; n: number } | null;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
   /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
@@ -236,13 +247,17 @@ export function RoomMap({
   cover,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
+  const lobby = presenceView?.lobby;
   const refs = useMemo(
     () =>
       uploadedRefsOf(
-        Object.values(seatViews).map((v) => v.character),
+        [
+          ...Object.values(seatViews).map((v) => v.character),
+          ...(lobby ?? []).map((m) => m.who.character),
+        ],
         Object.values(seatViews).map((v) => v.pet),
       ),
-    [seatViews],
+    [seatViews, lobby],
   );
   const atlas = useWornSheets(office, refs);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -261,6 +276,18 @@ export function RoomMap({
     [layout, specs, seatShapes, presenceView !== undefined],
   );
   const move = presenceView?.move;
+  // PRE-16: the lobby members by member id; none before the catalog items are read (no spawn from a different grid).
+  const lobbyKey = JSON.stringify((lobby ?? []).map((m) => [m.memberId, m.who]));
+  const lobbyMap = useMemo(
+    () =>
+      lobby && items !== undefined
+        ? new Map<string, Who>(lobby.map((m) => [m.memberId, m.who]))
+        : undefined,
+    // Keyed by value: a new array with the same members and looks changes nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lobbyKey, items !== undefined],
+  );
+  const lobbyOwnId = lobbyMap ? (move?.ownMemberId ?? null) : null;
   const transition = hasTransition(atlas?.manifest);
   // GAME-041: the pets' rest tiles from the draw list (built below, after the walks), held by value so a presence-driven
   // rebuild that moves no pet changes nothing. The walks and the own and remote movers read it as of their last sync.
@@ -316,6 +343,7 @@ export function RoomMap({
     layout,
     presence,
     seatViews,
+    lobby: lobbyMap,
     grid,
     reduced,
     transition,
@@ -334,6 +362,8 @@ export function RoomMap({
   useOwnSync(own.store, {
     roomId: presenceView?.roomId ?? "",
     ownSeatId: move?.ownSeatId ?? null,
+    ownMemberId: lobbyOwnId,
+    lobbyWho: (lobbyOwnId !== null && lobbyMap?.get(lobbyOwnId)) || null,
     views: seatViews,
     presence,
     grid,
@@ -358,6 +388,8 @@ export function RoomMap({
     targets: presenceView?.positions ?? null,
     presence,
     views: seatViews,
+    lobby: lobbyMap,
+    ownMemberId: lobbyOwnId,
     grid,
     reduced,
     transition,
@@ -389,7 +421,9 @@ export function RoomMap({
         const m = r.ownMotion;
         const seat = r.ownSeatId ? r.grid.spots[r.ownSeatId] : undefined;
         const from =
-          m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : seat) ?? spot;
+          m?.walk?.path?.[0] ??
+          (m && m.rest.kind !== "seat" ? m.rest.tile : (m?.spawn ?? seat)) ??
+          spot;
         const tile = fallbackTile(r.grid, spot, from, r.taken);
         const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
         if (!out.ok) own.store.intent({ kind: "seat" });
@@ -592,6 +626,8 @@ export function RoomMap({
 
   const [exportFailed, setExportFailed] = useState(false);
 
+  const focusMemberN = presenceView?.focusMember?.n;
+  const focusMemberId = presenceView?.focusMember?.memberId;
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
   const focusFlash = focusSeat?.flash === true;
@@ -611,6 +647,29 @@ export function RoomMap({
     // Only a new request (n) moves focus, not a redraw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusN]);
+
+  // PRE-06 / PRE-16: a lobby character has no seat button; the map centres on it and its tag flashes.
+  useEffect(() => {
+    const frame = scrollRef.current;
+    if (focusMemberId === undefined || !shown || !frame || !list || effective === null) return;
+    const m =
+      focusMemberId === lobbyOwnId && ownMotion?.seatId === null
+        ? ownMotion
+        : remote.motions.get(focusMemberId);
+    const at = m ? motionFrame(m, performance.now()) : null;
+    if (!at) return;
+    const to = centreScroll(frame, { x: at.x, y: at.y }, list.bounds, effective);
+    const tag = stageRef.current?.querySelector<HTMLElement>(
+      `[data-follow-tag="${CSS.escape(focusMemberId)}"]`,
+    );
+    return focusMapMember(frame, tag ?? null, to, {
+      reduced,
+      setTimer: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimer: (t) => window.clearTimeout(t),
+    });
+    // Only a new request (n) moves the camera, not a redraw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMemberN]);
 
   if (failed) return <RoomMapStatus status="error" />;
   if (!atlas || !list) return <RoomMapStatus status="loading" />;
@@ -651,11 +710,12 @@ export function RoomMap({
       el.scrollTop = to.top;
     }
   };
+  const lobbyIds = new Set(lobbyMap ? lobby?.map((m) => m.memberId) : []);
   // Positions go straight to the elements (no React state per frame).
   const onFollow = (f: readonly Follower[]) => {
     const store = followStore.current;
     store.points = followPoints(
-      f.filter((x) => vacant.has(x.seatId)),
+      f.filter((x) => vacant.has(x.seatId) || lobbyIds.has(x.seatId)),
       atlas.manifest,
       list.bounds,
       effective,
@@ -691,7 +751,8 @@ export function RoomMap({
     applyPetBoxes(petStore.current);
   };
   const ownShown =
-    ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
+    ownMotion !== null &&
+    (ownMotion.walk !== null || ownMotion.rest.kind !== "seat" || ownMotion.seatId === null);
   const scroll = (
     <div
       ref={scrollRef}
@@ -831,18 +892,27 @@ export function RoomMap({
               buy={presenceView.kiosk.buy}
             />
           )}
-          {presenceView && vacant.size > 0 && (
+          {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags
-              seats={list.seats
-                .filter((seat) => vacant.has(seat.id))
-                .map((seat) => ({
-                  id: seat.id,
-                  name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
-                  bubble: presenceView.bubbles?.[seat.id],
-                  status: presenceView.statuses?.[seat.id],
-                  emote: presenceView.emotes?.[seat.id],
-                  confetti: presenceView.confetti?.[seat.id],
-                }))}
+              seats={[
+                ...list.seats
+                  .filter((seat) => vacant.has(seat.id))
+                  .map((seat) => ({
+                    id: seat.id,
+                    name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
+                    bubble: presenceView.bubbles?.[seat.id],
+                    status: presenceView.statuses?.[seat.id],
+                    emote: presenceView.emotes?.[seat.id],
+                    confetti: presenceView.confetti?.[seat.id],
+                  })),
+                ...(lobbyMap ? (lobby ?? []) : []).map((m) => ({
+                  id: m.memberId,
+                  name: m.name.trim() === "" ? roomlayoutCopy.presence.unnamed : m.name,
+                  bubble: m.bubble,
+                  status: m.status ?? undefined,
+                  emote: m.emote,
+                })),
+              ]}
               store={followStore.current}
               area={canvasSize(list.bounds, effective)}
             />

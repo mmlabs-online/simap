@@ -147,7 +147,7 @@ describe("readyToFocus", () => {
 });
 
 describe("lobby targets", () => {
-  const target: FindTarget = { kind: "lobby", roomCode: "L", name: "Sảnh" };
+  const target: FindTarget = { kind: "lobby", roomCode: "L", name: "Sảnh", memberId: "m1" };
   it("focusPlan: announce now in the shown lobby, else navigate", () => {
     expect(focusPlan({ shownRoomCode: "L", placedCodes: new Set(), target })).toEqual({
       navigateTo: null,
@@ -165,5 +165,16 @@ describe("lobby targets", () => {
     expect(readyToFocus({ pending: target, shownRoomCode: "L", placedCodes: new Set() })).toBe(
       true,
     );
+  });
+});
+
+describe("lobby target memberId", () => {
+  it("FC1 a lobby target carries memberId; focusPlan is unchanged", () => {
+    const target: FindTarget = { kind: "lobby", roomCode: "L", name: "Sảnh", memberId: "m7" };
+    expect(target.memberId).toBe("m7");
+    expect(focusPlan({ shownRoomCode: "L", placedCodes: new Set(), target })).toEqual({
+      navigateTo: null,
+      focusNow: true,
+    });
   });
 });

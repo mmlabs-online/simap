@@ -1,3 +1,4 @@
+import type { CharacterLook } from "@/lib/sprites/character";
 import type { PresenceStatus } from "./status";
 
 export type PresenceSource = "self" | "provider";
@@ -29,6 +30,8 @@ export type RoomPresenceMember = {
   checkedInAt: string;
   source: PresenceSource;
   status: PresenceStatus | null;
+  /** Seatless (lobby) rows only: the look to draw the character with; absent in older answers (SIM-229.3). */
+  character?: CharacterLook;
 };
 
 /** A room presence member with a seat; a lobby member has none (PRE-16). */

@@ -28,6 +28,7 @@ const render = (p: Partial<Parameters<typeof WhosHere>[0]> = {}) =>
       stale={false}
       atlas={null}
       onFocus={() => {}}
+      onFocusMember={() => {}}
       onRetry={() => {}}
       {...p}
     />,
@@ -174,5 +175,30 @@ describe("WhosHere lobby row (PRE-16)", () => {
     expect(html).toContain(`<span class="whitespace-nowrap">${presenceCopy.lobby}</span>`);
     expect(html).toContain(presenceCopy.focusLobbyLabel("Nguyễn Thị Ánh"));
     expect(html).not.toContain("at seat");
+  });
+});
+
+describe("WhosHere lobby focus", () => {
+  // The component has no hooks, so its element tree can be read without a DOM.
+  const buttons = (node: unknown): { props: Record<string, unknown> }[] => {
+    if (Array.isArray(node)) return node.flatMap(buttons);
+    if (typeof node !== "object" || node === null || !("props" in node)) return [];
+    const el = node as { type: unknown; props: Record<string, unknown> };
+    const here = el.type === "button" ? [el] : [];
+    return [...here, ...buttons(el.props.children)];
+  };
+  it("WT1 a focusable lobby row calls onFocusMember with the member id; a seated row calls onFocus", () => {
+    const focused: string[] = [];
+    const tree = WhosHere({
+      status: "ready",
+      rows: [row({ memberId: "m9", seatCode: null, lobby: true }), row({ seatCode: "A1" })],
+      stale: false,
+      atlas: null,
+      onFocus: (code) => focused.push(`seat:${code}`),
+      onFocusMember: (id) => focused.push(`member:${id}`),
+      onRetry: () => {},
+    });
+    for (const b of buttons(tree)) (b.props.onClick as () => void)();
+    expect(focused).toEqual(["member:m9", "seat:A1"]);
   });
 });

@@ -15,7 +15,7 @@ import { flyFrameKey, hasFlier } from "@/lib/sprites/pet-fly";
 import { petTargets, type PetTarget } from "@/lib/sprites/pet-hit";
 import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
-import { motionFrame, type Motion } from "@/lib/sprites/move";
+import { followKey, motionFrame, type Motion } from "@/lib/sprites/move";
 import { walkFrame, walkProgress, type ActiveWalk } from "@/lib/sprites/walk";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { waveFrameKey, type Wave } from "@/lib/sprites/wave";
@@ -200,10 +200,10 @@ export function WalkLayer({
     if (cur.onFollow) {
       const followers: Follower[] = [];
       if (cur.own && mine)
-        followers.push({ seatId: cur.own.seatId, who: cur.own.who, frame: mine });
+        followers.push({ seatId: followKey(cur.own), who: cur.own.who, frame: mine });
       for (const m of cur.remote) {
         const f = motionFrame(m, now);
-        if (f) followers.push({ seatId: m.seatId, who: m.who, frame: f });
+        if (f) followers.push({ seatId: followKey(m), who: m.who, frame: f });
       }
       cur.onFollow(followers);
     }
@@ -216,7 +216,7 @@ export function WalkLayer({
           ? {
               who: cur.own.who,
               frame: mine,
-              seatId: cur.own.seatId,
+              seatId: cur.own.seatId ?? undefined,
               resting: !cur.own.walk,
               motion: cur.own,
             }
@@ -236,7 +236,7 @@ export function WalkLayer({
       top: cur.top,
       images: cur.images,
     });
-    cur.onPets?.(ok ? petTargets(painters, cur.own?.seatId) : []);
+    cur.onPets?.(ok ? petTargets(painters, cur.own?.seatId ?? undefined) : []);
     if (!ok) {
       if (cur.idle.length > 0) cur.onIdleFail();
       if (cur.ambient.length > 0) cur.onAmbientFail();
@@ -274,7 +274,7 @@ export function WalkLayer({
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;
-  const remoteWalkKey = remote.map((m) => (m.walk ? `${m.seatId}:${m.walk.t0}` : "")).join("|");
+  const remoteWalkKey = remote.map((m) => (m.walk ? `${followKey(m)}:${m.walk.t0}` : "")).join("|");
   const walking = walks.length > 0 || ownWalk !== null || remote.some((m) => m.walk !== null);
   useEffect(() => {
     if (!walking) return;

@@ -6,7 +6,10 @@ import { PILL_H, TAG_H } from "./tag-layout";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
 import { screenEdge } from "./zoom";
 
-/** A character that is off its seat: the name tag and bubble follow it (PRE-06, PRE-09). */
+/**
+ * A character that is off its seat: the name tag and bubble follow it (PRE-06, PRE-09). `seatId` is the seat id, or the
+ * member id of a lobby character (`followKey`).
+ */
 export type Follower = { seatId: string; who: Who; frame: WalkFrame };
 /** Where a follower's head top is, in stage px (the canvas of the room bounds at the zoom). */
 export type FollowPoint = { seatId: string; x: number; y: number };

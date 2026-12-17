@@ -141,5 +141,11 @@ export function showBackToSeat(a: {
   checkoutShown: boolean;
   away: boolean;
 }): boolean {
-  return a.my !== null && a.checkoutShown && a.away && a.my.roomId === a.shownRoomId;
+  return (
+    a.my !== null &&
+    a.my.seatId !== null &&
+    a.checkoutShown &&
+    a.away &&
+    a.my.roomId === a.shownRoomId
+  );
 }
