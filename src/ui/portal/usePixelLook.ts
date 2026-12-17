@@ -13,6 +13,7 @@ import {
   afterSave,
   choose,
   discard,
+  chooseOffered,
   initialPicker,
   loaded,
   lookSaveAction,
@@ -132,7 +133,10 @@ export function usePixelLook(memberId: string | null) {
     if (submitOutcome(r) !== "unknown") requestRef.current = null;
     if (!mounted.current) return;
     const { effects } = settleUnlock(stateRef.current.shop, item, r);
-    setState((p) => withShop(p, settleUnlock(p.shop, item, r).shop));
+    setState((p) => {
+      const next = withShop(p, settleUnlock(p.shop, item, r).shop);
+      return effects.select ? chooseOffered(next, item.id) : next;
+    });
     if (effects.markOff) markOff();
     if (effects.reloadOwned) void loadOwned();
     if (effects.reloadBalance) void loadBalance();

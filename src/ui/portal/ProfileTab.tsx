@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/tier";
 import { readMeResult } from "@/lib/identity/flow";
+import { PHOTO_MIME } from "@/lib/validate/photo";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { portalCopy } from "../copy/portal";
 import { mapPatchResult, profilePatchInit, validateProfileName } from "../org/profile-form";
-import { useSession } from "../session";
+import { useSession, useShellActions } from "../session";
 import {
   canReset,
   isDerived,
@@ -26,7 +27,18 @@ import { unlockCheck } from "./wardrobe-shop-state";
 import { profileOutcome } from "./portal-state";
 import { footerStatus, nameDirty } from "./profile-draft";
 import { PushCard } from "../push/PushCard";
+import {
+  commitPhoto,
+  discardPhoto,
+  NO_PHOTO_DRAFT,
+  photoDirty,
+  stagePhoto,
+  stageRemove,
+  type PhotoDraft,
+} from "./photo-draft";
+import { photoErrorMessage } from "./profile-photo";
 import { ProfilePhoto } from "./ProfilePhoto";
+import { useOwnPhoto } from "./useOwnPhoto";
 import { ProfileTabView } from "./ProfileTabView";
 import { usePixelLook } from "./usePixelLook";
 
@@ -115,6 +127,11 @@ function ProfileForm({
 }) {
   const apiFetch = useApiFetch();
   const look = usePixelLook(memberId);
+  const ownPhoto = useOwnPhoto();
+  const { setDisplayName } = useShellActions();
+  const [photoDraft, setPhotoDraft] = useState<PhotoDraft>(NO_PHOTO_DRAFT);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const draftRef = useRef<PhotoDraft>(NO_PHOTO_DRAFT);
   const [savedName, setSavedName] = useState(initialName);
   const [draftName, setDraftName] = useState(initialName);
   const [nameError, setNameError] = useState<"required" | "invalid" | null>(null);
@@ -126,11 +143,19 @@ function ProfileForm({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      discardPhoto(draftRef.current).revoke.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
+  const applyPhoto = (step: { draft: PhotoDraft; revoke: string[] }) => {
+    step.revoke.forEach((u) => URL.revokeObjectURL(u));
+    draftRef.current = step.draft;
+    setPhotoDraft(step.draft);
+  };
+
   const hasLook = memberId !== null;
-  const dirty = nameDirty(draftName, savedName) || (hasLook && lookDirty(look.state));
+  const dirty =
+    nameDirty(draftName, savedName) || (hasLook && lookDirty(look.state)) || photoDirty(photoDraft);
 
   const saveName = async (value: string) => {
     let r: { res: Response } | { error: unknown };
@@ -153,17 +178,27 @@ function ProfileForm({
     setBusy(true);
     setNameError(null);
     setNameNotice(null);
-    const [nameOut] = await Promise.all([
+    setPhotoError(null);
+    const [nameOut, , photoOut] = await Promise.all([
       check ? saveName(check.value) : Promise.resolve(null),
       look.persist(),
+      ownPhoto
+        ? commitPhoto(draftRef.current, { save: ownPhoto.save, remove: ownPhoto.remove })
+        : Promise.resolve(null),
     ]);
+    if (photoOut?.ok) {
+      if (mounted.current) applyPhoto(photoOut);
+      else photoOut.revoke.forEach((u) => URL.revokeObjectURL(u));
+    }
     if (!mounted.current) return;
+    if (photoOut && !photoOut.ok) setPhotoError(photoErrorMessage(photoOut.code));
     if (nameOut) {
       if (nameOut.fieldError) setNameError(nameOut.fieldError);
       else if (nameOut.notice?.tone === "error") setNameNotice(nameOut.notice.text);
       else if (check?.ok) {
         setSavedName(check.value);
         setDraftName(check.value);
+        setDisplayName?.(check.value);
       }
     }
     setBusy(false);
@@ -174,12 +209,15 @@ function ProfileForm({
     setNameError(null);
     setNameNotice(null);
     look.discard();
+    setPhotoError(null);
+    applyPhoto(discardPhoto(draftRef.current));
   };
 
   const lookNotice = look.state.notice;
   const errors = [
     nameError ? portalCopy.profile.footer.fixName : null,
     nameNotice,
+    photoError,
     hasLook &&
     lookNotice?.tone === "error" &&
     lookNotice.text !== portalCopy.profile.character.loadFailed
@@ -209,7 +247,23 @@ function ProfileForm({
             setNameError(null);
           }}
           busy={busy}
-          photo={<ProfilePhoto name={savedName} />}
+          photo={
+            <ProfilePhoto
+              name={savedName}
+              draft={photoDraft}
+              onStage={(check) =>
+                applyPhoto(
+                  stagePhoto(draftRef.current, check, (bytes, type) =>
+                    URL.createObjectURL(new Blob([bytes], { type: PHOTO_MIME[type] })),
+                  ),
+                )
+              }
+              onStageRemove={() =>
+                applyPhoto(stageRemove(draftRef.current, (ownPhoto?.url ?? null) !== null))
+              }
+              formBusy={busy}
+            />
+          }
           character={
             hasLook ? (
               <PixelLookPicker

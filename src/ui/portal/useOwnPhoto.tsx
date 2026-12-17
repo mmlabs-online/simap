@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { PhotoType } from "@/lib/validate/photo";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useSession } from "../session";
 import {
@@ -13,6 +14,7 @@ import { createPhotoApi } from "./photo-api";
 
 export type OwnPhoto = OwnPhotoSnapshot & {
   upload(file: File, onUploading?: () => void): Promise<PhotoAction>;
+  save(bytes: Uint8Array<ArrayBuffer>, type: PhotoType): Promise<PhotoAction>;
   remove(): Promise<PhotoAction>;
 };
 
@@ -53,6 +55,7 @@ export function OwnPhotoProvider({ children }: { children: ReactNode }) {
     return {
       ...(store.snapshot() ?? LOADING),
       upload: (file, onUploading) => store.upload(file, onUploading),
+      save: (bytes, type) => store.save(bytes, type),
       remove: () => store.remove(),
     };
   }, [store, version]);

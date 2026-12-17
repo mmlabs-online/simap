@@ -11,7 +11,9 @@ export type ProfilePhotoSectionProps = {
   name: string;
   url: string | null;
   status: "loading" | "ready" | "failed";
-  busy: "processing" | "upload" | "remove" | null;
+  busy: "processing" | null;
+  /** The form is saving: both controls are off. */
+  disabled?: boolean;
   error: string | null;
   notice: string | null;
   onPick(file: File): void;
@@ -24,19 +26,14 @@ export function ProfilePhotoSection({
   url,
   status,
   busy,
+  disabled = false,
   error,
   notice,
   onPick,
   onRemove,
 }: ProfilePhotoSectionProps) {
-  const label =
-    busy === "processing"
-      ? copy.processing
-      : busy === "upload"
-        ? copy.uploading
-        : url
-          ? copy.replace
-          : copy.upload;
+  const label = busy === "processing" ? copy.processing : url ? copy.replace : copy.upload;
+  const off = busy !== null || disabled;
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-4">
@@ -50,7 +47,7 @@ export function ProfilePhotoSection({
                 type="file"
                 accept="image/*"
                 className="sr-only"
-                disabled={busy !== null}
+                disabled={off}
                 onChange={(e) => {
                   const file = e.currentTarget.files?.[0];
                   e.currentTarget.value = "";
@@ -59,8 +56,8 @@ export function ProfilePhotoSection({
               />
             </label>
             {url && (
-              <Button variant="text" size="sm" disabled={busy !== null} onClick={onRemove}>
-                {busy === "remove" ? copy.removing : copy.remove}
+              <Button variant="text" size="sm" disabled={off} onClick={onRemove}>
+                {copy.remove}
               </Button>
             )}
           </div>

@@ -35,12 +35,21 @@ describe("ProfilePhotoSection", () => {
     expect(html).toContain(copy.remove);
   });
 
-  it("busy disables the file input and the remove button and shows the busy label", () => {
-    const html = render({ url: "blob:abc", busy: "upload" });
+  it("the form saving disables the file input and the remove button", () => {
+    const html = render({ url: "blob:abc", disabled: true });
     expect(html).toMatch(/<input[^>]*disabled/);
     expect(html).toMatch(/<button[^>]*disabled/);
-    expect(html).toContain(copy.uploading);
-    expect(render({ url: "blob:abc", busy: "remove" })).toContain(copy.removing);
+  });
+
+  it("pending preview and pending note; no saved/removed notice; hint no longer says save right away", () => {
+    const html = render({ url: "blob:preview", notice: copy.pendingNew });
+    expect(html).toContain('src="blob:preview"');
+    expect(html).toContain(copy.pendingNew);
+    expect(html).not.toContain("Photo saved.");
+    expect(html).not.toContain("save right away");
+    const removed = render({ url: null, notice: copy.pendingRemove });
+    expect(removed).toContain(copy.pendingRemove);
+    expect(removed).toContain(copy.upload);
   });
 
   it("processing shows the processing label and disables the input and the remove button", () => {

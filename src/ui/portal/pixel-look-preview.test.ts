@@ -57,6 +57,15 @@ const full = () =>
     "avatar.hair.3.s": frame(18, 8, [0, 0]),
   });
 
+describe("poseOfCell mapping", () => {
+  it("4 poses x 3 dirs map to the old grid frames (walk 0, type 1)", () => {
+    const frames = { stand: 0, walk: 0, sit: 0, type: 1 } as const;
+    for (const dir of ["s", "e", "n"] as const)
+      for (const anim of ["stand", "walk", "sit", "type"] as const)
+        expect(poseOfCell({ dir, anim })).toEqual({ anim, dir, frame: frames[anim] });
+  });
+});
+
 describe("previewOps", () => {
   it("includes the new head and hair layers with the ramp tints of the look", () => {
     const out = previewOps(full(), look, "front")!;

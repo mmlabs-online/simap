@@ -130,6 +130,7 @@ export default function DevGate({
           tier: v.tier,
           email: v.email,
           devToken: devBadge(prodData),
+          ...(v.displayName ? { displayName: v.displayName } : {}),
           orgId: v.org ?? undefined,
           season: v.season,
           effects: v.effects,
@@ -192,7 +193,16 @@ export default function DevGate({
   switch (view.kind) {
     case "ready":
       return (
-        <SessionProvider value={session} actions={{ refreshPermissions }}>
+        <SessionProvider
+          value={session}
+          actions={{
+            refreshPermissions,
+            setDisplayName: (name: string) =>
+              setState((cur) =>
+                cur.session ? { ...cur, session: { ...cur.session, displayName: name } } : cur,
+              ),
+          }}
+        >
           <ApiFetchProvider value={apiFetch}>
             <Fragment key={state.generation}>{children}</Fragment>
           </ApiFetchProvider>

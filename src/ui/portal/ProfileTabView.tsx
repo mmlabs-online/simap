@@ -40,7 +40,7 @@ export function ProfileTabView(p: ProfileTabViewProps) {
           </span>
         }
       />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,var(--width-profile-aside))_minmax(0,1fr)] gap-6 items-start">
         <div className="flex flex-col gap-6">
           <PersonalInfoCard
             photo={p.photo}
@@ -56,6 +56,7 @@ export function ProfileTabView(p: ProfileTabViewProps) {
         {p.character !== null && <div>{p.character}</div>}
       </div>
       <FormFooterBar
+        sticky
         status={p.footer.status}
         cancelLabel={copy.footer.cancel}
         saveLabel={copy.footer.save}

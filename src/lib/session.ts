@@ -7,6 +7,8 @@ export type Session = {
   tier: Tier;
   email: string;
   orgName?: string;
+  /** The member's display name (header avatar initials); absent = fall back to the email local part. */
+  displayName?: string;
   devToken?: DevBadge;
   /** The token's org id and its season (SHL-04); optional so existing literals compile. */
   orgId?: string;

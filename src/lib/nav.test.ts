@@ -6,6 +6,7 @@ import {
   isActive,
   isGroupActive,
   navItemsFor,
+  navSectionsFor,
   roomDetailHref,
   roomEditorAiHref,
   roomEditorHref,
@@ -313,5 +314,35 @@ describe("missions nav entry (PTS-06)", () => {
         .filter((id) => id !== "missions");
       expect(on).toEqual(ids(tier));
     }
+  });
+});
+
+describe("navSectionsFor", () => {
+  const sec = (tier: Parameters<typeof navSectionsFor>[0], pointsOn = false) =>
+    Object.fromEntries(
+      navSectionsFor(tier, { pointsOn }).map((s) => [s.id, s.items.map((i) => i.id)]),
+    );
+  it("user: workspace [checkin, search], me [portal]; pointsOn adds missions; no admin", () => {
+    expect(sec("user")).toEqual({ workspace: ["checkin", "search"], me: ["portal"] });
+    expect(sec("user", true).me).toEqual(["portal", "missions"]);
+  });
+  it("manager and admin: the ticket's grouping, order of navItemsFor kept, empty sections dropped", () => {
+    expect(sec("manager")).toEqual({
+      workspace: ["dashboard", "checkin", "search", "rooms", "members"],
+      me: ["portal"],
+      admin: ["devices", "approvals"],
+    });
+    expect(sec("admin", true)).toEqual({
+      workspace: ["dashboard", "checkin", "search", "rooms", "members"],
+      me: ["portal", "missions"],
+      admin: ["devices", "approvals", "audit", "configurations"],
+    });
+  });
+  it("covers every rail entry exactly once", () => {
+    const flat = navSectionsFor("admin", { pointsOn: true }).flatMap((s) =>
+      s.items.map((i) => i.id),
+    );
+    const rail = navItemsFor("admin", { pointsOn: true }).filter((i) => i.placement === "rail");
+    expect([...flat].sort()).toEqual(rail.map((i) => i.id).sort());
   });
 });

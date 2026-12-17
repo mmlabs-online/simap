@@ -7,6 +7,8 @@ export type ShellActions = {
   switchOrg?: () => void;
   refreshPermissions?: () => void;
   signOut?: () => void;
+  /** Keeps the header initials in sync after the member saves a new name. */
+  setDisplayName?: (name: string) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);

@@ -1,4 +1,4 @@
-import { PHOTO_MIME } from "@/lib/validate/photo";
+import { PHOTO_MIME, type PhotoType } from "@/lib/validate/photo";
 import type { PhotoApi } from "./photo-api";
 import { preparePhoto, type PhotoCheck } from "./profile-photo";
 
@@ -34,6 +34,17 @@ export function createOwnPhotoStore({
     if (old) revoke(old);
   }
 
+  /** Puts prepared bytes and swaps the shown URL for them (Save changes commits a staged photo, SIM-225). */
+  async function saveBytes(bytes: Uint8Array<ArrayBuffer>, type: PhotoType): Promise<PhotoAction> {
+    const r = await api.put(bytes, type);
+    if (!r.ok) return { ok: false, code: r.code };
+    if (!disposed) {
+      seq += 1;
+      swap("ready", create(new Blob([bytes], { type: PHOTO_MIME[type] })));
+    }
+    return { ok: true };
+  }
+
   return {
     snapshot: () => state,
     async load() {
@@ -44,17 +55,12 @@ export function createOwnPhotoStore({
       if (!r.ok) swap("failed", null);
       else swap("ready", r.value ? create(r.value) : null);
     },
+    save: saveBytes,
     async upload(file: Blob, onUploading?: () => void): Promise<PhotoAction> {
       const check = await prepare(file);
       if (!check.ok) return { ok: false, code: check.code };
       onUploading?.();
-      const r = await api.put(check.bytes, check.type);
-      if (!r.ok) return { ok: false, code: r.code };
-      if (!disposed) {
-        seq += 1;
-        swap("ready", create(new Blob([check.bytes], { type: PHOTO_MIME[check.type] })));
-      }
-      return { ok: true };
+      return saveBytes(check.bytes, check.type);
     },
     async remove(): Promise<PhotoAction> {
       const r = await api.remove();

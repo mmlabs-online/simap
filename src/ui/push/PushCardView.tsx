@@ -1,15 +1,27 @@
 import { Button } from "../Button";
 import { pushCopy } from "../copy/push";
+import { Icon } from "../Icon";
 import { SectionCard } from "../SectionCard";
 import type { PushOptIn } from "./usePushOptIn";
 
 /** The Profile push card. Pure view: every status is text; the buttons never submit the surrounding form. */
 export function PushCardView({ status, busy, error, turnOn, turnOff, retry }: PushOptIn) {
+  if (status === "server_off" || status === "unsupported")
+    return (
+      <p
+        role="status"
+        className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-tint p-3 text-label text-text-primary"
+      >
+        <Icon name="warning" size={20} className="flex-none text-warning" />
+        {pushCopy.status[status]}
+      </p>
+    );
   return (
     <SectionCard
       headingId="profile-push-heading"
       title={pushCopy.title}
       subtitle={pushCopy.description}
+      icon="notifications"
     >
       <div className="flex flex-col gap-3">
         <p className="text-label text-text-primary" role="status">

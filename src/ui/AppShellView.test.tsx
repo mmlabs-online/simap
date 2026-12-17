@@ -43,7 +43,7 @@ describe("AppShellView", () => {
     );
     const header = /<header[\s\S]*<\/header>/.exec(html)![0];
     const wrapper = /<div class="[^"]*overflow-hidden[^"]*">([\s\S]*?)<\/div>/.exec(header)![1];
-    expect(wrapper).toContain("Tổ chức");
+    expect(wrapper).not.toContain("Tổ chức");
     expect(wrapper).not.toContain(shellCopy.actions.switchOrg);
     expect(wrapper).not.toContain("PROD");
     expect(header).toContain(shellCopy.actions.switchOrg);
@@ -67,14 +67,54 @@ describe("AppShellView", () => {
     expect(without).not.toContain(shellCopy.actions.switchOrg);
   });
 
-  it("the header avatar and role badge link to My Portal → Profile; none when signed out", () => {
-    const html = render("user");
-    const link = /<a [^>]*data-header-profile[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? "";
-    expect(link).toContain('href="/portal"');
-    expect(link).toContain(`aria-label="${shellCopy.actions.profile}"`);
-    expect(link).toContain('title="an.nguyen@example.invalid"');
-    expect(render(null)).not.toContain("data-header-profile");
+  it("org chip: caption Organization + org name; a button only with switchOrg", () => {
+    const shell = (switchOrg?: () => void) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid", orgName: "Việt Nam" }}
+          pathname="/"
+          actions={{ switchOrg }}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+    const withSwitch = shell(() => {});
+    expect(withSwitch).toContain(shellCopy.orgChip.caption);
+    expect(withSwitch).toContain("Việt Nam");
+    expect(withSwitch).toContain(`aria-label="${shellCopy.orgChip.switchLabel("Việt Nam")}"`);
+    const plain = shell();
+    expect(plain).toContain(shellCopy.orgChip.caption);
+    expect(plain).not.toContain("Switch organization");
+    expect(/<[a-z]+ [^>]*data-slot="org-chip"/.exec(plain)![0].startsWith("<div")).toBe(true);
   });
+
+  it("the header has the avatar menu trigger and no Sign out or Refresh permissions button", () => {
+    const header = /<header[\s\S]*<\/header>/.exec(render("user"))![0];
+    expect(header).toContain('data-slot="avatar-menu"');
+    expect(header).toContain(`aria-label="${shellCopy.accountMenu.open}"`);
+    expect(header).not.toContain(shellCopy.actions.signOut);
+    expect(header).not.toContain(shellCopy.actions.refreshPermissions);
+    expect(render(null)).not.toContain('data-slot="avatar-menu"');
+  });
+
+  it("header avatar initials come from session.displayName; the email local part is the fallback", () => {
+    const avatar = (displayName?: string) => {
+      const html = renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "mo.ng@example.invalid", orgName: "Org", displayName }}
+          pathname="/"
+          actions={{}}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+      return /data-slot="avatar-menu"[\s\S]*?<\/button>/.exec(html)![0];
+    };
+    expect(avatar("Minh Châu")).toContain(">MC<");
+    expect(avatar("Minh Châu")).not.toContain(">MN<");
+    expect(avatar()).toContain(">MN<");
+  });
+
   it("photoUrl renders the header avatar as an img; no photoUrl keeps the initials", () => {
     const shell = (photoUrl?: string | null) =>
       renderToStaticMarkup(
@@ -144,7 +184,8 @@ describe("AppShellView", () => {
     const html = render("user");
     expect(html).not.toContain(devTokenCopy.badge.label);
     expect(html).not.toContain("bg-warning-tint");
-    expect(html).toContain(shellCopy.actions.signOut);
+    const header = /<header[\s\S]*<\/header>/.exec(html)![0];
+    expect(header).not.toContain(shellCopy.actions.signOut);
   });
 
   it("signed out shows the sign-in placeholder and no nav", () => {
@@ -170,9 +211,9 @@ describe("AppShellView", () => {
       "/checkin",
       "/search",
       "/rooms",
-      "/devices",
       "/members",
       "/portal",
+      "/devices",
       "/approvals",
       "/audit",
       "/configurations",
@@ -242,7 +283,7 @@ describe("AppShellView", () => {
       const bell = header.indexOf('data-bell="x"');
       expect(bell).toBeGreaterThan(header.indexOf(shellCopy.actions.toggleTheme));
       expect(header.indexOf(shellCopy.actions.toggleTheme)).toBeGreaterThan(-1);
-      expect(bell).toBeLessThan(header.indexOf(shellCopy.actions.refreshPermissions));
+      expect(bell).toBeLessThan(header.indexOf('data-slot="avatar-menu"'));
       expect(header).toContain("has-[[data-slot=notification-panel]]:z-[35]");
     }
     expect(html(null)).not.toContain('data-bell="x"');
@@ -729,5 +770,17 @@ describe("AppShellView cookie balance (BUG-024)", () => {
 
   it("large balance uses formatPoints grouping", () => {
     expect(header(shell({ cookieBalance: 12345 }))).toContain(`>${formatPoints(12345)}<`);
+  });
+
+  it("sidebar headings per tier; hidden below md and sr-only in the rail", () => {
+    const headings = (tier: Tier) =>
+      [...render(tier).matchAll(/<p id="nav-section-([a-z]+)"[^>]*>([^<]*)<\/p>/g)].map(
+        (m) => m[2],
+      );
+    expect(headings("user")).toEqual(["Workspace", "Me"]);
+    expect(headings("manager")).toEqual(["Workspace", "Me", "Admin"]);
+    expect(headings("admin")).toEqual(["Workspace", "Me", "Admin"]);
+    const p = /<p id="nav-section-workspace"[^>]*>/.exec(render("user"))![0];
+    expect(p).toContain("hidden md:block md:rail:sr-only");
   });
 });

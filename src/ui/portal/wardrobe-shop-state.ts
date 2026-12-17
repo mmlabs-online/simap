@@ -71,12 +71,15 @@ export type ShopEffects = {
   reloadBalance: boolean;
   reloadLists: boolean;
   markOff: boolean;
+  /** The unlocked item is now owned: pick it into the draft (SIM-225). */
+  select: boolean;
 };
 const NO_EFFECTS: ShopEffects = {
   reloadOwned: false,
   reloadBalance: false,
   reloadLists: false,
   markOff: false,
+  select: false,
 };
 
 const status = (text: string): PickerNotice => ({ tone: "status", text });
@@ -97,7 +100,7 @@ export function settleUnlock(
     const owned = shop.owned?.includes(item.id) ? shop.owned : [...(shop.owned ?? []), item.id];
     return done(
       { ...closed, owned, spend: r.value.spend, notice: status(copy.shop.unlocked(item.name)) },
-      { reloadOwned: true },
+      { reloadOwned: true, select: true },
     );
   }
   switch (r.code) {
@@ -105,7 +108,7 @@ export function settleUnlock(
       const owned = shop.owned?.includes(item.id) ? shop.owned : [...(shop.owned ?? []), item.id];
       return done(
         { ...closed, owned, notice: status(copy.shop.alreadyOwned(item.name)) },
-        { reloadOwned: true, reloadBalance: true },
+        { reloadOwned: true, reloadBalance: true, select: true },
       );
     }
     case "not_enough_points":

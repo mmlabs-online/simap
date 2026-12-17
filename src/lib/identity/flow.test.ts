@@ -112,8 +112,26 @@ describe("viewForMe", () => {
         org: null,
         season: null,
         effects: [],
+        ...("member" in me ? { displayName: "a" } : {}),
       });
     }
+  });
+
+  it("ready view carries member.displayName; absent without a member or with an empty name", () => {
+    const base = { tier: "user", email: "a@b.co" } as const;
+    const ready = (me: Parameters<typeof viewForMe>[0]) => viewForMe(me);
+    const withName = ready({
+      status: 200,
+      me: { ...base, member: { displayName: "Minh Châu", needsProfile: false } },
+    });
+    expect(withName).toMatchObject({ kind: "ready", displayName: "Minh Châu" });
+    const none = ready({ status: 200, me: base });
+    expect(none).not.toHaveProperty("displayName");
+    const empty = ready({
+      status: 200,
+      me: { ...base, member: { displayName: "", needsProfile: false } },
+    });
+    expect(empty).not.toHaveProperty("displayName");
   });
 
   it("403 org_required -> needOrg", () => {

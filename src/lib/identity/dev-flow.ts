@@ -15,6 +15,7 @@ export type DevView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      displayName?: string;
       announcement?: MemberAnnouncement | null;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }

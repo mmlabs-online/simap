@@ -2,17 +2,33 @@
 
 import { useEffect, useRef, useState } from "react";
 import { portalCopy } from "../copy/portal";
-import type { PhotoActor } from "./own-photo-store";
-import { photoErrorMessage } from "./profile-photo";
+import type { PhotoCheck } from "./profile-photo";
+import { photoErrorMessage, preparePhoto } from "./profile-photo";
+import type { PhotoDraft } from "./photo-draft";
+import { shownPhotoUrl } from "./photo-draft";
 import { ProfilePhotoSection } from "./ProfilePhotoSection";
 import { useOwnPhoto } from "./useOwnPhoto";
 
-/** Connects the photo section to the shared own-photo store. */
-export function ProfilePhoto({ name }: { name: string }) {
+/**
+ * Connects the photo section to the draft held by the Profile form. Picking a file prepares it and stages it; the
+ * upload (or removal) happens only when the form saves (SIM-225).
+ */
+export function ProfilePhoto({
+  name,
+  draft,
+  onStage,
+  onStageRemove,
+  formBusy,
+}: {
+  name: string;
+  draft: PhotoDraft;
+  onStage: (check: PhotoCheck) => void;
+  onStageRemove: () => void;
+  formBusy: boolean;
+}) {
   const photo = useOwnPhoto();
-  const [busy, setBusy] = useState<"processing" | "upload" | "remove" | null>(null);
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -24,48 +40,37 @@ export function ProfilePhoto({ name }: { name: string }) {
 
   if (!photo) return null;
 
-  const run = async (
-    kind: "processing" | "remove",
-    act: PhotoActor,
-    done: string,
-    start: string | null = null,
-  ) => {
-    if (busy) return;
-    setBusy(kind);
+  const pick = async (file: File) => {
+    if (processing) return;
+    setProcessing(true);
     setError(null);
-    setNotice(start);
-    const r = await act();
+    const check = await preparePhoto(file);
     if (!mounted.current) return;
-    if (r.ok) setNotice(done);
-    else {
-      setNotice(null);
-      setError(photoErrorMessage(r.code));
-    }
-    setBusy(null);
+    if (check.ok) onStage(check);
+    else setError(photoErrorMessage(check.code));
+    setProcessing(false);
   };
 
   return (
     <ProfilePhotoSection
       name={name}
-      url={photo.url}
+      url={shownPhotoUrl(draft, photo.url)}
       status={photo.status}
-      busy={busy}
+      busy={processing ? "processing" : null}
+      disabled={formBusy}
       error={error}
-      notice={notice}
-      onPick={(file) =>
-        void run(
-          "processing",
-          () =>
-            photo.upload(file, () => {
-              if (!mounted.current) return;
-              setBusy("upload");
-              setNotice(null);
-            }),
-          portalCopy.profile.photo.saved,
-          portalCopy.profile.photo.processingNotice,
-        )
+      notice={
+        draft.kind === "replace"
+          ? portalCopy.profile.photo.pendingNew
+          : draft.kind === "remove"
+            ? portalCopy.profile.photo.pendingRemove
+            : null
       }
-      onRemove={() => void run("remove", () => photo.remove(), portalCopy.profile.photo.removed)}
+      onPick={(file) => void pick(file)}
+      onRemove={() => {
+        setError(null);
+        onStageRemove();
+      }}
     />
   );
 }

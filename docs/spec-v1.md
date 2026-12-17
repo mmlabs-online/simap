@@ -2577,7 +2577,7 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
 - [ ] **Room maps.** On room maps that show present members (PRE-06), a present member's pet sits beside their seat
   by the OQ-253 rule; no follow animation outside the check-in view. The layout editor shows no pets (static, VIS-05).
 - [ ] **Picker and shop.** The POR-06 picker has a **Pet** section: "No pet" plus every visible pet with its name,
-  price and Unlock action (PTS-09), and owned pets under "Owned". The preview shows the pet beside the character in
+  price and Unlock action (PTS-09), and owned pets under "Owned". (D215: the Unlock action is the locked pet's card.) The preview shows the pet beside the character in
   `s`, `e` and `n` (`walk`, `sit`, `sleep`). The Characters page Items section lists pets in their own slot group with
   a preview (no recolour). Pets are not in management screens (D52); Online cards and chat avatars: OQ-255.
 - [ ] **Not uploadable in phase 1.** The VIS-07 upload refuses slot `pet` (422, as any slot without a template) until
@@ -2787,7 +2787,7 @@ header balance; it does not depend on PTS-13.
 - [ ] In the POR-06 picker, a priced item the member has not unlocked shows its price and an **Unlock** action; it
   is enabled only when the spend balance covers the price. Unlocking writes a `purchase` ledger row (−price, ref =
   item id) and a WardrobeUnlock in one transaction (422 `not_enough_points`, 409 `already_unlocked`, idempotent).
-  Purchases are final.
+  Purchases are final. (D215: the Unlock action is the locked item's card; the confirm shows a short balance and stays disabled.)
 - [ ] An unlocked item is kept forever: it stays in the member's picker under "Owned" even if the Admin hides it or
   changes its price later (as VIS-06 hidden items keep rendering).
 - [ ] The server refuses a look that wears a priced item the member has not unlocked (422 `item_locked`), except an

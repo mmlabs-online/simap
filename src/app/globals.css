@@ -39,6 +39,9 @@
 /* Short desktop viewport (SIM-086): the rail nav scrolls again, as the expanded sidebar does. Use as `short:...`. */
 @custom-variant short (@media (max-height: 720px));
 
+/* Very short viewport, e.g. a landscape phone (SIM-225): sticky blocks go back into the flow. Use as `tight:...`. */
+@custom-variant tight (@media (max-height: 480px));
+
 /* Utilities that tokens.css @theme does not give: the pixel art outline (border-px-outline in
    checkin/RoomThumb.tsx) and the layout sizes max-w-content, max-w-library, min-h-control, w-sidebar. */
 @theme inline {
@@ -85,6 +88,14 @@ h3 {
 }
 @utility shadow-pixel {
   box-shadow: var(--shadow-pixel);
+}
+
+/* Look picker (SIM-225 rework 2): equal-width option cards, and a scroll margin that keeps a group legend below the sticky stage. */
+@utility grid-cards {
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+}
+@utility scroll-mt-look-stage {
+  scroll-margin-top: 15rem;
 }
 
 /* Page container (brief): centred, capped width, --space-6 to --space-8 side padding from md. 800/1280 are the

@@ -7,22 +7,22 @@ import { Button } from "../Button";
 import { Pill } from "../Chip";
 import { portalCopy } from "../copy/portal";
 import { Icon } from "../Icon";
-import { CookieIcon } from "../CookieIcon";
 import { SectionCard } from "../SectionCard";
 import type { Atlas } from "../roomlayout/loadAtlas";
+import { LookOptionCard } from "./LookOptionCard";
 import { LookStage } from "./LookStage";
 import { PreviewCanvas } from "./PreviewCanvas";
 import { petOps, posePreview, type PoseCell } from "./pixel-look-preview";
 import type { Offer, Offered, PickerPet, PixelLookKey } from "./pixel-look-state";
-import { checkReason, unlockCheck, type ShopState } from "./wardrobe-shop-state";
+import type { ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
 
 const swatchClass =
-  "relative inline-flex min-h-control min-w-control cursor-pointer items-center justify-center rounded-md has-[:checked]:ring-2 has-[:checked]:ring-pixel-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed";
+  "relative inline-flex min-h-control min-w-control cursor-pointer items-center justify-center rounded-md has-[:checked]:ring-2 has-[:checked]:ring-workspace-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed";
 
 const cardClass =
-  "relative flex min-h-control min-w-control cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-divider bg-surface p-2 has-[:checked]:border-pixel-primary has-[:checked]:ring-2 has-[:checked]:ring-pixel-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed";
+  "relative flex min-h-control min-w-control cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-border bg-surface p-2 has-[:checked]:border-2 has-[:checked]:border-workspace-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed";
 
 const COLOUR_GROUPS = ["skin", "hair", "shirt", "pants"] as const;
 const CARD_GROUPS = ["style", "top", "headwear", "face", "pet"] as const;
@@ -105,7 +105,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
       const checked = p.draft?.[key] === o.id;
       const name = o.mark ? `${o.name}, ${copy.notOffered}` : o.name;
       return (
-        <label key={o.id} className={o.mark ? cardClass : swatchClass}>
+        <label key={o.id} title={name} className={o.mark ? cardClass : swatchClass}>
           <input
             type="radio"
             className="sr-only"
@@ -125,7 +125,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
           )}
           {checked &&
             (o.mark
-              ? check(16, "pointer-events-none absolute right-1 top-1 text-pixel-primary")
+              ? check(16, "pointer-events-none absolute right-1 top-1 text-workspace-primary")
               : check(18, "pointer-events-none absolute text-on-action drop-shadow"))}
         </label>
       );
@@ -133,83 +133,30 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
 
   const cards = (key: (typeof CARD_GROUPS)[number], offers: Offer[]) => {
     const optional = key !== "style";
-    const card = (o: Offer | null) => {
-      const id = o?.id ?? "";
-      const checked = o ? p.draft?.[key] === o.id : p.draft?.[key] === undefined;
-      const label = (
-        <label key={id || "none"} className={cardClass}>
-          <input
-            type="radio"
-            className="sr-only"
-            name={`pixel-look-${key}`}
-            value={id}
-            checked={checked}
-            disabled={locked || o?.lock === true}
-            aria-label={
-              o?.lock && o.price !== undefined
-                ? shop.lockedName(o.name, o.price)
-                : o?.owned
-                  ? shop.ownedName(o.name)
-                  : undefined
-            }
-            onChange={() => p.onChoose(key, o ? o.id : null)}
-          />
-          {o &&
-            (key === "pet" ? (
-              <PetFigure atlas={p.atlasFailed ? null : p.atlas} pet={p.petWith(o.id)} />
-            ) : (
-              <Figure
-                atlas={p.atlasFailed ? null : p.atlas}
-                look={p.lookWith(key, o.id)}
-                label={o.name}
-              />
-            ))}
-          <span className="text-label font-normal text-text-primary">
-            {o ? o.name : key === "pet" ? copy.noPet : copy.none}
-          </span>
-          {o?.slot === "outfit" && (
-            <span className="text-caption text-text-secondary">{copy.outfitTag}</span>
-          )}
-          {o?.mark && <span className="text-caption text-text-secondary">{copy.notOffered}</span>}
-          {checked && check(16, "pointer-events-none absolute right-1 top-1 text-pixel-primary")}
-        </label>
-      );
-      if (!o || o.price === undefined) return label;
-      // The price line and Unlock sit beside the label, never inside it: a click on them must not toggle the radio.
-      const verdict = unlockCheck(p.shop, o.price);
-      const reason = checkReason(verdict);
-      const reasonId = `${uid}-${o.id}-why`;
-      return (
-        <div key={o.id} className="flex w-32 flex-col gap-1">
-          {label}
-          <p className="flex flex-wrap items-center gap-1 text-caption text-text-secondary">
-            <Icon name="lock" size={14} />
-            <CookieIcon size={2} className="shrink-0" />
-            {shop.priceTag(o.price)}
-          </p>
-          {!o.lock && <p className="text-caption text-text-secondary">{shop.keepHint}</p>}
-          <Button
-            type="button"
-            variant="tonal"
-            size="sm"
-            aria-label={shop.unlockLabel(o.name, o.price)}
-            aria-disabled={verdict.ok ? undefined : true}
-            aria-describedby={reason ? reasonId : undefined}
-            disabled={p.locked}
-            onClick={() => {
-              if (verdict.ok) p.onUnlock(o.id);
-            }}
-          >
-            {shop.unlock}
-          </Button>
-          {reason && (
-            <p id={reasonId} className="text-caption text-text-secondary">
-              {reason}
-            </p>
-          )}
-        </div>
-      );
-    };
+    const card = (o: Offer | null) => (
+      <LookOptionCard
+        key={o?.id ?? "none"}
+        offer={o}
+        checked={o ? p.draft?.[key] === o.id : p.draft?.[key] === undefined}
+        radioName={`pixel-look-${key}`}
+        disabled={locked}
+        emptyLabel={key === "pet" ? copy.noPet : copy.none}
+        figure={
+          o &&
+          (key === "pet" ? (
+            <PetFigure atlas={p.atlasFailed ? null : p.atlas} pet={p.petWith(o.id)} />
+          ) : (
+            <Figure
+              atlas={p.atlasFailed ? null : p.atlas}
+              look={p.lookWith(key, o.id)}
+              label={o.name}
+            />
+          ))
+        }
+        onSelect={() => p.onChoose(key, o ? o.id : null)}
+        onUnlock={p.onUnlock}
+      />
+    );
     const owned = p.shop.on ? offers.filter((o) => o.owned) : [];
     const rest = owned.length > 0 ? offers.filter((o) => !o.owned) : offers;
     const ownedId = `${uid}-${key}-owned`;
@@ -218,10 +165,14 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
         {optional && card(null)}
         {owned.length > 0 && (
           <>
-            <p id={ownedId} className="w-full text-caption font-medium text-text-secondary">
+            <p id={ownedId} className="col-span-full text-caption font-medium text-text-secondary">
               {shop.owned}
             </p>
-            <div role="group" aria-labelledby={ownedId} className="flex w-full flex-wrap gap-1">
+            <div
+              role="group"
+              aria-labelledby={ownedId}
+              className="col-span-full grid grid-cards gap-1"
+            >
               {owned.map(card)}
             </div>
           </>
@@ -237,9 +188,15 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
   };
 
   const group = (key: PixelLookKey, body: ReactNode) => (
-    <fieldset key={key} className="flex flex-col gap-1">
+    <fieldset key={key} className="flex scroll-mt-look-stage flex-col gap-1">
       <legend className="text-label text-text-primary">{copy.layers[key]}</legend>
-      <div className={key === "style" ? "grid grid-cols-3 gap-1" : "flex flex-wrap gap-1"}>
+      <div
+        className={
+          (CARD_GROUPS as readonly string[]).includes(key)
+            ? "grid grid-cards gap-1"
+            : "flex flex-wrap gap-1"
+        }
+      >
         {body}
       </div>
     </fieldset>
@@ -250,8 +207,8 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
       headingId="pixel-look-heading"
       title={copy.heading}
       subtitle={copy.subtitle}
-      titleAdornment={<Icon name="auto_awesome" size={18} className="text-pixel-primary" />}
-      aside={<Pill tone="success" decorative label={copy.livePreview} />}
+      icon="auto_awesome"
+      aside={<Pill decorative label={copy.livePreview} />}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-caption text-text-secondary">{copy.tagline}</p>
@@ -292,18 +249,13 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
             )}
             {p.shop.on && (
               <div className="flex flex-col items-start gap-1">
-                {p.shop.balanceStatus === "failed" || p.shop.ownedStatus === "failed" ? (
+                {(p.shop.balanceStatus === "failed" || p.shop.ownedStatus === "failed") && (
                   <>
                     <p className="text-caption text-text-secondary">{shop.balanceFailed}</p>
                     <Button type="button" variant="tonal" size="sm" onClick={p.onShopRetry}>
                       {shop.retry}
                     </Button>
                   </>
-                ) : (
-                  <p className="flex items-center gap-1 text-label text-text-primary">
-                    {p.shop.spend !== null && <CookieIcon className="shrink-0" />}
-                    {p.shop.spend === null ? shop.balanceLoading : shop.balance(p.shop.spend)}
-                  </p>
                 )}
                 {p.shop.notice && (
                   <p
@@ -318,21 +270,23 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
             {p.isDerived && <p className="text-caption text-text-secondary">{copy.automatic}</p>}
             {p.lookFailed && <p className="text-caption text-text-secondary">{copy.loadFailed}</p>}
             <div
-              className="flex flex-col gap-3"
+              className="@container"
               aria-busy={p.optionsStatus === "loading" ? true : undefined}
             >
               {p.groups && (
-                <>
-                  {group("skin", swatches("skin", p.groups.skin))}
-                  {group("hair", swatches("hair", p.groups.hair))}
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+                    {group("skin", swatches("skin", p.groups.skin))}
+                    {group("hair", swatches("hair", p.groups.hair))}
+                    {group("shirt", swatches("shirt", p.groups.shirt))}
+                    {group("pants", swatches("pants", p.groups.pants))}
+                  </div>
                   {group("style", cards("style", p.groups.style))}
-                  {group("shirt", swatches("shirt", p.groups.shirt))}
-                  {group("pants", swatches("pants", p.groups.pants))}
                   {group("top", cards("top", p.groups.top))}
                   {group("headwear", cards("headwear", p.groups.headwear))}
                   {group("face", cards("face", p.groups.face))}
                   {group("pet", cards("pet", p.groups.pet))}
-                </>
+                </div>
               )}
             </div>
           </>

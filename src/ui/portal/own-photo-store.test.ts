@@ -163,4 +163,24 @@ describe("own photo store", () => {
     expect(late.create).not.toHaveBeenCalled();
     expect(late.onChange).not.toHaveBeenCalled();
   });
+
+  it("save(bytes,type) puts once and swaps the URL, revoking the old one; failure keeps the old URL", async () => {
+    const s = setup({ get: vi.fn(async () => ({ ok: true, value: blob })) });
+    await s.store.load();
+    expect(await s.store.save(prepared, "jpeg")).toEqual({ ok: true });
+    expect(s.api.put).toHaveBeenCalledTimes(1);
+    expect(s.api.put).toHaveBeenCalledWith(prepared, "jpeg");
+    expect(s.store.snapshot().url).toBe("blob:2");
+    expect(s.revoke).toHaveBeenCalledWith("blob:1");
+    const f = setup({ put: vi.fn(async () => ({ ok: false, code: "image_bad_size" })) });
+    expect(await f.store.save(prepared, "jpeg")).toEqual({ ok: false, code: "image_bad_size" });
+    expect(f.create).not.toHaveBeenCalled();
+  });
+
+  it("save after dispose does not swap", async () => {
+    const s = setup();
+    s.store.dispose();
+    await s.store.save(prepared, "jpeg");
+    expect(s.create).not.toHaveBeenCalled();
+  });
 });

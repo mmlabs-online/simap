@@ -63,9 +63,10 @@ describe("PixelLookPicker pets", () => {
     expect(html).toContain(`>${copy.layers.pet}</legend>`);
     expect(pet.indexOf(copy.noPet)).toBeLessThan(pet.indexOf("Cat_orange"));
     expect(pet.match(/<input[^>]*value=""[^>]*>/)![0]).toContain('checked=""');
-    expect(count(pet, /type="radio"/g)).toBe(3);
-    expect(pet).toContain(copy.shop.unlock);
-    expect(pet.match(/<input[^>]*aria-label="[^"]*Shiba[^>]*>/)![0]).toContain("disabled");
+    expect(count(pet, /type="radio"/g)).toBe(2);
+    expect(pet).not.toContain(copy.shop.unlock);
+    expect(pet).toContain(copy.shop.lockedName("Shiba", 100).split(",")[0]);
+    expect(pet).toMatch(/<button[^>]*aria-label="[^"]*Shiba[^"]*, locked,[^>]*>/);
     const withOwned = render({ ...base, shop: shopOn({ owned: [U("item-shiba")] }) });
     expect(fieldset(withOwned, "pet")).toContain(copy.shop.owned);
     const none = render(readyPicker(null));
@@ -76,9 +77,22 @@ describe("PixelLookPicker pets", () => {
 describe("PixelLookPicker", () => {
   it("renders 9 fieldsets with legends in order; swatches named by the org's names (aria-label), not 'Option n of m'", () => {
     const html = render();
-    expect(count(html, /<fieldset/g)).toBe(9);
-    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
-    expect(legends).toEqual(Object.values(copy.layers));
+    expect(count(html, /<fieldset/g)).toBe(9 + 2);
+    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)]
+      .map((m) => m[1])
+      .filter((l) => l !== copy.poseLegend && l !== copy.facingLegend);
+    const order = [
+      "skin",
+      "hair",
+      "shirt",
+      "pants",
+      "style",
+      "top",
+      "headwear",
+      "face",
+      "pet",
+    ] as const;
+    expect(legends).toEqual(order.map((k) => copy.layers[k]));
     expect(html).toContain('aria-label="Skin 2"');
     expect(html).not.toMatch(/ of \d/);
     expect(count(fieldset(html, "skin"), /type="radio"/g)).toBe(3);
@@ -120,7 +134,9 @@ describe("PixelLookPicker", () => {
     expect(loading).toContain('aria-busy="true"');
     expect(count(loading, /type="radio"/g)).toBe(0);
     const html = render(readyPicker(refs()), { locked: true });
-    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g)!;
+    const radios = html
+      .match(/<input[^>]*type="radio"[^>]*>/g)!
+      .filter((r) => !r.includes('name="look-'));
     expect(radios.length).toBeGreaterThan(0);
     for (const r of radios) expect(r).toContain('disabled=""');
     expect(html.match(/<button[^>]*>/g)!.at(-1)).toContain('disabled=""');
@@ -160,7 +176,7 @@ describe("PixelLookPicker", () => {
     expect(render()).not.toContain(copy.loadFailed);
     expect(render(readyPicker(refs()), { lookFailed: true })).toContain(copy.loadFailed);
     const html = render(readyPicker(refs()), { atlas: realAtlas });
-    expect(html).toContain(`aria-label="${copy.gridLabel}"`);
+    expect(html).toContain(`>${copy.poseLegend}<`);
     expect(html).toContain('aria-labelledby="pixel-look-heading"');
   });
 
@@ -193,8 +209,6 @@ describe("PixelLookPicker shop", () => {
     return withShopState(s, shop);
   };
   const withShopState = (s: PickerState, shop: ShopState): PickerState => ({ ...s, shop });
-  const tee = (html: string) =>
-    html.match(/<button[^>]*aria-label="Unlock Tee for 250 cookies"[^>]*>/)?.[0] ?? "";
 
   it("points off: no balance line, no price, no Unlock, no Owned heading; priced items are selectable", () => {
     const html = render(withShop(SHOP_OFF));
@@ -205,35 +219,33 @@ describe("PixelLookPicker shop", () => {
     expect(fieldset(html, "top")).not.toMatch(/aria-label="Tee, locked/);
   });
 
-  it("shop on: balance line, locked card named with price, price as text with a lock icon", () => {
+  it("shop on: no balance line; locked card is a button named with price, price inside the card with a lock icon", () => {
     const html = render(withShop(shopOn()));
-    expect(html).toContain("You have 300 cookies");
-    expect(html).toContain('aria-label="Tee, locked, 250 cookies"');
-    expect(fieldset(html, "top")).toMatch(/<input[^>]*disabled=""[^>]*aria-label="Tee, locked/);
-    const price = html.match(/<p[^>]*>(?:(?!<\/p>).)*lock(?:(?!<\/p>).)*250 cookies<\/p>/s)![0];
-    expect(price.match(/<img[^>]*cookie\.png[^>]*width="32"/g)).toHaveLength(1);
-    expect(html.match(/<img[^>]*cookie\.png[^>]*width="16"/g)).toHaveLength(1);
+    expect(html).not.toContain("You have");
+    const top = fieldset(html, "top");
+    const btn = top.match(
+      /<button[^>]*aria-label="Tee, locked, 250 cookies"[^>]*>(.*?)<\/button>/s,
+    )!;
+    expect(btn[0]).toContain('type="button"');
+    expect(btn[0]).toContain("border-dashed");
+    expect(btn[1]).toContain(">lock<");
+    expect(btn[1]).toContain("250 cookies");
+    expect(top).not.toMatch(/<input[^>]*aria-label="Tee, locked/);
     expect(html).not.toMatch(/aria-label="[^"]*<img/);
   });
 
-  it("Unlock is a type=button sibling of the card label with an accessible name", () => {
-    const html = render(withShop(shopOn()));
-    expect(tee(html)).toContain('type="button"');
-    const label = html.match(/<label(?:(?!<\/label>).)*Tee.*?<\/label>/s)![0];
-    expect(label).not.toContain("Unlock");
+  it("no Unlock button outside a card; a short balance does not change the card", () => {
+    for (const spend of [300, 210]) {
+      const html = render(withShop(shopOn({ spend })));
+      expect(html).not.toContain(copy.shop.unlock);
+      expect(html).not.toContain("You need");
+    }
   });
 
-  it("short balance: Unlock aria-disabled, described by a visible reason", () => {
-    const html = render(withShop(shopOn({ spend: 210 })));
-    const b = tee(html);
-    expect(b).toContain('aria-disabled="true"');
-    const id = b.match(/aria-describedby="([^"]+)"/)![1];
-    expect(html).toContain(`id="${id}"`);
-    expect(html).toContain("You need 40 more cookies");
-  });
-
-  it("enough balance (equal to the price): not aria-disabled", () => {
-    expect(tee(render(withShop(shopOn({ spend: 250 }))))).not.toContain("aria-disabled");
+  it("locked=true (saving) disables the locked card", () => {
+    expect(
+      render(withShop(shopOn()), { locked: true }).match(/<button[^>]*Tee, locked[^>]*>/)![0],
+    ).toContain('disabled=""');
   });
 
   it("owned items sit first under an Owned heading and are selectable", () => {
@@ -245,10 +257,6 @@ describe("PixelLookPicker shop", () => {
     expect(top).toContain('aria-label="Tee, owned"');
     expect(top).not.toMatch(/<input[^>]*disabled[^>]*aria-label="Tee, owned"/);
     expect(top).not.toContain("Unlock Tee");
-  });
-
-  it("locked=true (saving) disables Unlock", () => {
-    expect(tee(render(withShop(shopOn()), { locked: true }))).toContain(' disabled=""');
   });
 
   it("notice: status role for a status tone, alert for an error", () => {
@@ -264,12 +272,54 @@ describe("PixelLookPicker shop", () => {
     expect(html).toContain(`>${copy.shop.retry}<`);
   });
 
-  it("worn before pricing: price and Unlock shown, card not locked, keep hint", () => {
+  it("worn before pricing: price and an in-card Unlock shown, card not locked, keep hint", () => {
     const dtos = pricedDtos();
     const s = withShopState(readyPicker(refs({ top: dtos.items.items.top[0].id }), dtos), shopOn());
     const html = render(s);
     expect(html).not.toContain("Tee, locked");
     expect(html).toContain("250 cookies");
     expect(html).toContain(copy.shop.keepHint);
+  });
+
+  it("every radio has an aria-label from copy, none matches a UUID", () => {
+    const html = render(readyPicker(null, lookDtosWithPets()), { atlas: realAtlas });
+    const inputs = html.match(/<input[^>]*type="radio"[^>]*name="pixel-look-[^>]*>/g)!;
+    expect(inputs.length).toBeGreaterThan(10);
+    for (const i of inputs) {
+      const label = /aria-label="([^"]*)"/.exec(i);
+      expect(label, i).not.toBeNull();
+      expect(label![1]).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    }
+  });
+
+  it("swatch label has title=name and the input aria-label=name", () => {
+    const sk = fieldset(render(), "skin");
+    expect(sk).toMatch(/<label[^>]*title="Skin 2"/);
+    expect(sk).toContain('aria-label="Skin 2"');
+  });
+
+  it("selection uses workspace-primary and a check icon; no pixel-primary ring", () => {
+    const html = render();
+    expect(html).toContain("has-[:checked]:ring-workspace-primary");
+    expect(html).toContain("has-[:checked]:border-workspace-primary");
+    expect(html).not.toContain("pixel-primary");
+  });
+
+  it("options: colour groups share a 2-column grid first; card groups are full-width equal-card grids", () => {
+    const html = render();
+    expect(html).toMatch(/class="@container"/);
+    const colours =
+      /<div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">(.*?)<\/fieldset><\/div>/s.exec(
+        html,
+      )![1];
+    for (const k of ["skin", "hair", "shirt", "pants"])
+      expect(colours).toContain(`pixel-look-${k}`);
+    for (const k of ["style", "top", "headwear", "face", "pet"]) {
+      expect(colours).not.toContain(`pixel-look-${k}`);
+      expect(html.indexOf(`pixel-look-${k}`)).toBeGreaterThan(html.indexOf("pixel-look-pants"));
+    }
+    expect(html).toContain("grid grid-cards gap-1");
+    expect(html).not.toContain("grid-cols-3");
+    expect(html).toContain("scroll-mt-look-stage");
   });
 });
