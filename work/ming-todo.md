@@ -8,6 +8,7 @@ Never write a secret value here: name the secret and where Ming puts it.
 - Review and merge the PRs that `/run` opens (`/status` lists them). Agents never merge.
 
 ## Open
+- [ ] M-249 (2026-12-17) Approve plan for SIM-247.1: work/tickets/SIM-247.1/plan.md (contract migration 20261217200000_lottery_interval_contract.sql: NULL minutes -> 240, default 240, not null, drop lottery_settings_interval_check and draw_interval_hours). After it runs, never roll the app back below the SIM-247 image.
 - [x] M-248 (2026-12-17) Approve plan for SIM-247: work/tickets/SIM-247/plan.md (drop draw_interval_hours, step 1 app-only; step 2 contract migration proposed as SIM-247.1, High). Questions 1–5 in the plan (defaults: two releases; run the NULL-minutes check query before deploying step 1; form field intervalHours kept; reload kiosk tabs once; column default 240). Done 2026-12-17: "Duyệt plan SIM-247" (defaults).
 - [ ] M-223 (2026-12-17, D220 join links / domain auto-join) Send the request in `docs/requests/org-admin-api-org-join.md` (the text block; OQ-305 to OQ-320 accepted with defaults) to org-admin-api, and ask for the documented invitation rate limit (OQ-307). SIM-240, SIM-241 and SIM-242 wait for this item and for Identity to ship parts A and C.
 - [x] M-224 (2026-12-17, Ming: "Duyệt mặc định 1 PR") Approve plan for SIM-239: work/tickets/SIM-239/plan.md (bulk email invite; Decisions for Ming 1-8 with defaults; optional split into 2 PRs). Add a dated "Plan approved" line in the ticket's *Notes / answers from Ming*.

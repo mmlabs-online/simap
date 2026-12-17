@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -42,4 +42,12 @@ approved with the SIM-247 plan: two releases, column default 240).
 - 2026-12-17 Ming: "Duyệt plan SIM-247" (defaults: two releases; column default 240).
 - 2026-12-17 Ming: "Step 1 live" — SIM-247 (#539) is deployed; no image that reads `draw_interval_hours` still runs.
 
+- Waiting for Ming: plan approval (High tier) — M-249.
+
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 1 (planner×1 opus 104k; consults reused from SIM-247)
+- Done: plan.md READY (migration 20261217200000_lottery_interval_contract.sql; schema-check stage 14 + sections 45/48; DB tests; drop coalesce in 3 reads).
+- In progress / next: Ming approves the plan (M-249); then implement.
+- Gotchas: never roll the app back below the SIM-247 image after this migration (42703). The missed schema-check 45 constraint-name line is in the plan.
