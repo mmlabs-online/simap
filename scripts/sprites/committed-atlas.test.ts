@@ -33,7 +33,7 @@ import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
-import { blit, create, crop } from "./raster.mjs";
+import { blit, create, crop, flipX } from "./raster.mjs";
 import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
@@ -56,6 +56,10 @@ const SIM_218_KEYS = ["kiosk.lottery"];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
+
+// BUG-043 re-cut the `w` hair frames (plain and trim) of styles 2, 3 and 5 (now the mirror of `e`); older pinned
+// digests of those frames are skipped, their size and anchor are still checked.
+const BUG_043_RECUT = /^avatar\.hair\.(2|3|5)(\.trim)?\.w$/;
 
 describe("committed atlas", () => {
   it("committed manifest validates against the PNG size", () => {
@@ -145,7 +149,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 
@@ -173,7 +177,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 
@@ -196,7 +200,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 
@@ -219,7 +223,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 
@@ -242,7 +246,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 
@@ -265,7 +269,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
       249 +
@@ -299,7 +303,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
       387 +
@@ -344,7 +348,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
       406 +
@@ -385,7 +389,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
       414 + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
@@ -415,7 +419,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
       418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
@@ -444,7 +448,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(423 + PET_KEYS.length);
     for (const k of Object.keys(json.frames)) {
@@ -471,7 +475,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     // GAME-047 adds the 16 chibi_boy frames, GAME-049 the 16 coat_boy frames, on top.
     expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16 + 16);
@@ -501,7 +505,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(536 + 16 + 16);
     for (const k of Object.keys(json.frames)) {
@@ -529,7 +533,7 @@ describe("committed atlas", () => {
         b.blocks,
       ]);
       expect(json.meta.sources[key], key).toBe(b.source);
-      expect(frameDigest(atlas, f), key).toBe(b.sha);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(552 + 16);
     for (const k of Object.keys(json.frames)) {
@@ -636,6 +640,21 @@ describe("committed atlas", () => {
     for (const i of [0, 1, 2]) expect(json.meta.sources[`fx.steam.${i}`]).toBe("export");
     expect(Object.keys(json.frames).filter((k) => k.endsWith(".on"))).toEqual([]);
     expect(Object.values(json.frames).some((f: any) => f.states)).toBe(false);
+  });
+
+  it("every avatar.hair.<n>.w and .trim.w frame is the pixel mirror of its .e frame", () => {
+    for (const s of HAIR_STYLE_IDS)
+      for (const k of [`avatar.hair.${s}`, `avatar.hair.${s}.trim`]) {
+        const e = frames[`${k}.e`];
+        const w = frames[`${k}.w`];
+        expect([w.w, w.h, w.anchor], k).toEqual([e.w, e.h, e.anchor]);
+        const ce = cut(`${k}.e`);
+        expect(
+          ce.data.some((v, i) => i % 4 === 3 && v > 0),
+          `${k}.e is empty`,
+        ).toBe(true);
+        expect(Array.from(cut(`${k}.w`).data), `${k}.w`).toEqual(Array.from(flipX(ce).data));
+      }
   });
 
   it("blink keys are sized like the head of their direction", () => {

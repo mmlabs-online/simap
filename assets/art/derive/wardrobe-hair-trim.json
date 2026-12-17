@@ -802,7 +802,7 @@
     {
       "at": [96, 0],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 96, 32, 32],
+      "rect": [192, 96, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -823,6 +823,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -837,7 +838,7 @@
     {
       "at": [96, 32],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 224, 32, 32],
+      "rect": [192, 224, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -858,6 +859,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -872,7 +874,7 @@
     {
       "at": [96, 64],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 160, 32, 32],
+      "rect": [192, 160, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -893,6 +895,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -907,7 +910,7 @@
     {
       "at": [96, 96],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 0, 32, 32],
+      "rect": [192, 0, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -934,6 +937,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -948,7 +952,7 @@
     {
       "at": [96, 128],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 192, 32, 32],
+      "rect": [192, 192, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -971,6 +975,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -985,7 +990,7 @@
     {
       "at": [96, 160],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 64, 32, 32],
+      "rect": [192, 64, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -1013,6 +1018,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },
@@ -1027,7 +1033,7 @@
     {
       "at": [96, 192],
       "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
-      "rect": [576, 32, 32, 32],
+      "rect": [192, 32, 32, 32],
       "steps": [
         { "keepRects": [[8, 1, 16, 18]] },
         {
@@ -1054,6 +1060,7 @@
           },
           "strict": true
         },
+        { "mirror": true },
         { "clear": [8, 1, 1, 8] },
         { "clear": [9, 1, 1, 7] },
         { "clear": [10, 1, 1, 5] },

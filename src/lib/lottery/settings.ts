@@ -23,14 +23,12 @@ export const LOTTERY_SETTINGS_COLUMNS: Record<keyof LotterySettings, string> = {
 };
 
 /**
- * The `select` list for `LOTTERY_SETTINGS_COLUMNS`: the interval is `draw_interval_minutes`, else 240 (the
- * column is nullable until the contract migration, GAM-02 *Migration*).
+ * The `select` list for `LOTTERY_SETTINGS_COLUMNS`: the interval is `draw_interval_minutes` (not null
+ * since SIM-247.1, GAM-02 *Migration*).
  */
 export const LOTTERY_SETTINGS_SELECT = Object.entries(LOTTERY_SETTINGS_COLUMNS)
   .map(([key, col]) =>
-    key === "intervalMinutes"
-      ? "coalesce(draw_interval_minutes, 240)::int as interval_minutes"
-      : col,
+    key === "intervalMinutes" ? "draw_interval_minutes as interval_minutes" : col,
   )
   .join(", ");
 

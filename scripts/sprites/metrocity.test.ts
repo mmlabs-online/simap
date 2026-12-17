@@ -119,11 +119,18 @@ describe("metrocity generator", () => {
         expect(c.at, `${style}.${d}`).toEqual([r * 32, i * 32]);
         const row = HAIR_ROWS[style as keyof typeof HAIR_ROWS];
         expect(c.rect, `${style}.${d}`).toEqual([
-          (DIR_COLUMNS[d] + STAND_SRC) * 32,
+          (DIR_COLUMNS[d === "w" ? "e" : d] + STAND_SRC) * 32,
           row * 32,
           32,
           32,
         ]);
+        expect(c.steps.at(-1), `${style}.${d}`).toEqual(
+          d === "w" ? { mirror: true } : c.steps.at(-1),
+        );
+        expect(
+          c.steps.some((x) => "mirror" in x),
+          `${style}.${d}`,
+        ).toBe(d === "w");
         const map = c.steps.find((x) => "map" in x)!.map;
         if (style <= 3) expect(map).toEqual(HAIR_MAP);
         else {

@@ -50,7 +50,7 @@ export async function readLotteryState(
       db,
       scope,
       `select ls.enabled,
-              coalesce(ls.draw_interval_minutes, 240)::int as interval_minutes, ls.ticket_price, ls.show_winner_names, ls.two_digit_prize, ps.enabled as points_on
+              ls.draw_interval_minutes as interval_minutes, ls.ticket_price, ls.show_winner_names, ls.two_digit_prize, ps.enabled as points_on
        from (select $1::uuid as org_id) o
        left join lottery_settings ls on ls.org_id = o.org_id
        left join points_settings ps on ps.org_id = o.org_id

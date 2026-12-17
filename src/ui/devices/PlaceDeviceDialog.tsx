@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Tier } from "@/lib/auth/tier";
 import type { RoomDto } from "@/lib/rooms/types";
-import type { DeviceDto, DeviceRole } from "@/lib/devices/types";
+import type { DeviceDto } from "@/lib/devices/types";
 import { SEAT_LIMITS, type SeatDto } from "@/lib/seats/types";
 import { Button } from "../Button";
 import { devicesCopy } from "../copy/devices";
@@ -13,7 +13,6 @@ import type { SeatsApi } from "../seats/seats-api";
 import type { DevicesApi } from "./devices-api";
 import {
   lentSeat,
-  offeredRoles,
   ownSeats,
   placeModes,
   placeVerb,
@@ -28,7 +27,7 @@ const HINT = "text-text-secondary";
 
 type RoomsState = { status: "loading" | "error" | "ready"; rooms: RoomDto[] };
 
-/** Props only: the room select, the seat list and the role choice (or the return confirmation). */
+/** Props only: the room select and the seat list (or the return confirmation). The role is automatic. */
 export function PlaceDeviceFields({
   device,
   mode,
@@ -37,10 +36,8 @@ export function PlaceDeviceFields({
   roomId,
   seats,
   seatId,
-  role,
   onRoom,
   onSeat,
-  onRole,
   onRetryRooms,
   onRetrySeats,
 }: {
@@ -51,10 +48,8 @@ export function PlaceDeviceFields({
   roomId: string | null;
   seats: PlaceSeats;
   seatId: string | null;
-  role: DeviceRole;
   onRoom: (id: string | null) => void;
   onSeat: (id: string) => void;
-  onRole: (role: DeviceRole) => void;
   onRetryRooms: () => void;
   onRetrySeats: () => void;
 }) {
@@ -67,7 +62,6 @@ export function PlaceDeviceFields({
   }
   const offered = ownSeats(device, seats.seats, tier);
   const seat = offered.find((s) => s.id === seatId) ?? null;
-  const roles: DeviceRole[] = seat ? offeredRoles(device, seat, tier) : ["secondary"];
   const verb = placeVerb(device, seat);
   const lent = lentSeat(device, seats.seats, tier);
   return (
@@ -170,34 +164,11 @@ export function PlaceDeviceFields({
         </div>
       )}
 
-      <div role="radiogroup" aria-label={copy.role} className="flex flex-col gap-1">
-        {(["secondary", "primary"] as const)
-          .filter((r) => roles.includes(r))
-          .map((r) => (
-            <label
-              key={r}
-              className="flex min-h-control cursor-pointer items-center gap-3 text-label text-text-primary"
-            >
-              <input
-                type="radio"
-                className="size-5 flex-none"
-                name="role"
-                value={r}
-                checked={role === r}
-                onChange={() => onRole(r)}
-              />
-              {devicesCopy.roles[r]}
-            </label>
-          ))}
-        {seat && !roles.includes("primary") && (
-          <p className={`text-label font-normal ${HINT}`}>{copy.primaryUnavailable}</p>
-        )}
-        {seat?.occupant && verb === "lend" && (
-          <p className={`text-label font-normal ${HINT}`}>
-            {copy.lendHint(seat.occupant.displayName)}
-          </p>
-        )}
-      </div>
+      {seat?.occupant && verb === "lend" && (
+        <p className={`text-label font-normal ${HINT}`}>
+          {copy.lendHint(seat.occupant.displayName)}
+        </p>
+      )}
     </>
   );
 }
@@ -236,7 +207,6 @@ function PlaceDeviceInner({
 }: DialogProps & { device: DeviceDto }) {
   const [current, setCurrent] = useState(device);
   const [seatId, setSeatId] = useState<string | null>(null);
-  const [role, setRole] = useState<DeviceRole>("secondary");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const targets = usePlaceTargets(roomsApi, seatsApi, device.placement?.roomId ?? null);
@@ -246,7 +216,7 @@ function PlaceDeviceInner({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const plan = planSubmit(current, mode, seat, role, tier);
+    const plan = planSubmit(current, mode, seat, tier);
     if (plan.kind === "invalid") return setError(plan.message);
     if (plan.kind === "noop") return onClose();
     setSubmitting(true);
@@ -282,17 +252,11 @@ function PlaceDeviceInner({
         roomId={targets.roomId}
         seats={targets.seats}
         seatId={seatId}
-        role={role}
         onRoom={(id) => {
           targets.setRoomId(id);
           setSeatId(null);
-          setRole("secondary");
         }}
-        onSeat={(id) => {
-          setSeatId(id);
-          setRole("secondary");
-        }}
-        onRole={setRole}
+        onSeat={setSeatId}
         onRetryRooms={() => void targets.rooms.reload()}
         onRetrySeats={() => void targets.retrySeats()}
       />
