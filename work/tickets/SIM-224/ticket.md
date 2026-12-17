@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, art |
@@ -11,7 +11,7 @@
 | Needs Ming | — (art reviewed in the PR) |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T01:14:53Z |
 | PR | — |
 
 ## Goal
@@ -46,3 +46,4 @@ Spec LAY-07 (*SiLoteri kiosk*, footprint), GAM-04 (*Living kiosk*), GAM-03 (*Whe
 - 2026-12-17 "Máy đứng, màn to"; "Cả hai cùng lúc, 2 dòng"; "Tự mở rộng sang phải" (D214).
 
 ## Handoff
+- 2026-12-17 — claude — claimed (batch 2026-12-17-1); consults: database-optimizer, ux-architect.
