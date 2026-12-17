@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-17T02:13:24Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/505 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
