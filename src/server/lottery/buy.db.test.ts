@@ -91,8 +91,8 @@ async function member(
   const seat = await addSeat(pool, w.orgId, room, "S", ++w.seq, { occupantId: id });
   if (o.checkedIn !== false) {
     await pool.query(
-      `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-       values ($1, $2, $3, $4::date, now(), 'self')`,
+      `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+       values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), $4::date, now(), 'self')`,
       [w.orgId, id, seat, workDateUtc7(new Date())],
     );
   }

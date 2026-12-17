@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchedMask, prizeParts, ruleOf, sortByOutcome, ticketOutcome } from "./ticket-outcome";
+import { prizeParts, ruleOf, sortByOutcome, ticketOutcome } from "./ticket-outcome";
 import type { MyResultDto } from "./types";
 
 const t = (number: string, won: boolean, result?: "won" | "won_2" | "lost") => ({
@@ -29,14 +29,6 @@ describe("ticket outcome helpers", () => {
     ];
     expect(sortByOutcome(input).map((x) => x.number)).toEqual(["900", "200", "100", "300"]);
     expect(input[0]!.number).toBe("300");
-  });
-
-  it("matchedMask: multiset on any_order, all or none on exact", () => {
-    expect(matchedMask(t("155", false, "won_2"), "115", "any_order")).toEqual([true, true, false]);
-    expect(matchedMask(t("158", true), "581", "any_order")).toEqual([true, true, true]);
-    expect(matchedMask(t("007", false), "123", "any_order")).toEqual([false, false, false]);
-    expect(matchedMask(t("472", true), "472", "exact")).toEqual([true, true, true]);
-    expect(matchedMask(t("472", false), "473", "exact")).toEqual([false, false, false]);
   });
 
   it("prizeParts with and without jackpotShare", () => {

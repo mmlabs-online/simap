@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -71,3 +71,4 @@ Spec VIS-08 *Art*; D223 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - In progress / next: Ming reviews the likeness (D138, AC4) and records his answer here before merge; then GAME-048 (plan approval).
 - Gotchas: the repack moves every frame position (shelf packer sorts by height): any ticket that repacks the atlas before merge forces a re-pack and `OFFICE_ATLAS_VERSION` / scene-prop updates. Ran on the session branch, not ticket/GAME-047.
 - 2026-12-17 — claude — attempt 3 (Ming: narrower, 24→20 / 30→26 px): review PASS (sonnet reviewer 35k, implementer 70k); PR #528 updated. DONE.
+- 2026-12-17 — claude — MERGED: Ming merged PR #528 (verified on GitHub).

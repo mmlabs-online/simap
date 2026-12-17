@@ -184,6 +184,7 @@ export const lotteryCopy = {
     noMyResults: "You have no results yet.",
     myResultRow: (drawNo: number, time: string) => `Draw #${drawNo} · ${time}`,
     myResultNumber: (n: string) => `Winning number ${n}`,
+    winningLabel: "Winning number",
     won: (p: { jackpot: number; twoDigitCount: number; twoDigitAmount: number }): string => {
       const total = cookies(p.jackpot + p.twoDigitAmount);
       if (p.twoDigitCount <= 0) return `You won ${total}`;

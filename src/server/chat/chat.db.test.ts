@@ -42,8 +42,8 @@ async function checkInRow(
   o: { workDate?: string; out?: boolean } = {},
 ) {
   const { rows } = await pool.query(
-    `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source, checked_out_at, checked_out_by)
-     values ($1, $2, $3, $4::date, $5::timestamptz, 'self', $6::timestamptz, $7) returning id`,
+    `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source, checked_out_at, checked_out_by)
+     values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), $4::date, $5::timestamptz, 'self', $6::timestamptz, $7) returning id`,
     [
       orgId,
       member,

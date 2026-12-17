@@ -23,6 +23,28 @@ import { useServerNow } from "./useServerNow";
 
 const copy = lotteryCopy;
 
+/** The drawn number as three small balls, read as "Winning number 044". */
+function WinningNumber({ number }: { number: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="sr-only">{copy.card.myResultNumber(number)}</span>
+      <span aria-hidden="true" className="text-label">
+        {copy.card.winningLabel}
+      </span>
+      <span aria-hidden="true" className="flex gap-1">
+        {[...number].map((d, k) => (
+          <span
+            key={k}
+            className="flex size-7 items-center justify-center rounded-full bg-pixel-primary text-label font-semibold tabular-nums text-on-action"
+          >
+            {d}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function MyResults({ rows, serverMs }: { rows: readonly MyResultDto[]; serverMs: number }) {
   const [showAll, setShowAll] = useState(false);
   const listId = useId();
@@ -42,7 +64,7 @@ function MyResults({ rows, serverMs }: { rows: readonly MyResultDto[]; serverMs:
               <span className="text-caption text-text-secondary">
                 {copy.card.myResultRow(r.drawNo, drawTimeLabel(r.drawAt, serverMs))}
               </span>
-              <span className="text-label tabular-nums">{copy.card.myResultNumber(r.number)}</span>
+              <WinningNumber number={r.number} />
               {ruleOf(r) === "exact" && (
                 <span className="text-caption text-text-secondary">{copy.results.exact}</span>
               )}

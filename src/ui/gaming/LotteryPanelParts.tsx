@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { drawTimeLabel, formatCountdown } from "@/lib/lottery/clock";
 import type { DrawPhase, TicketGroup } from "@/lib/lottery/panel";
-import { matchedMask, sortByOutcome, ticketOutcome } from "@/lib/lottery/ticket-outcome";
+import { matchedDigitMask } from "@/lib/lottery/match";
+import { sortByOutcome, ticketOutcome } from "@/lib/lottery/ticket-outcome";
 import type { MatchRule, MyResultDto, UnsettledDrawDto } from "@/lib/lottery/types";
 import { cookies } from "../copy/cookies";
 import { lotteryCopy } from "../copy/lottery";
@@ -117,7 +118,7 @@ export function SettledTicketBalls({
     <ul aria-label={copy.myTickets} className="m-0 flex list-none flex-wrap gap-2 p-0">
       {sortByOutcome(tickets).map((t) => {
         const outcome = ticketOutcome(t);
-        const mask = matchedMask(t, drawn, rule);
+        const mask = matchedDigitMask(t.number, drawn, rule);
         return (
           <li
             key={t.number}

@@ -26,7 +26,7 @@ export const SEED_WARDROBE_ITEMS: readonly SeedWardrobeItem[] = BUNDLED_ITEMS.ma
   };
 });
 
-/** OQ-256 default names, in `PET_IDS` order; Admins rename them per org. */
+/** OQ-256, D218, D223, D224 default names, in `PET_IDS` order; Admins rename them per org. */
 export const PET_NAMES: Record<(typeof PET_IDS)[number], string> = {
   cat_orange: "Orange cat",
   cat_black: "Black cat",
@@ -35,12 +35,14 @@ export const PET_NAMES: Record<(typeof PET_IDS)[number], string> = {
   butterfly: "Butterfly",
   snake: "Snake",
   snowman: "Snowman",
+  chibi_boy: "Chibi boy",
+  coat_boy: "Coat boy",
 };
 
 /** D208: starter pets cost 500 cookies by default. */
 export const PET_SEED_PRICE = 500;
 
-/** The starter pets `wardrobe_pets_seed` inserts per org (migrations 20261216120000 and 20261217140000); a test keeps them equal. */
+/** The starter pets `wardrobe_pets_seed` inserts per org (migrations 20261216120000, 20261217140000 and 20261217180000); a test keeps them equal. */
 export const SEED_PET_ITEMS: readonly (SeedWardrobeItem & { price: number })[] = PET_IDS.map(
   (id, sort) => ({
     builtinKey: id,

@@ -46,3 +46,22 @@ export function digitSetMatches(drawn: number): { sets: string[]; matches: numbe
   }
   return { sets, matches };
 }
+
+/**
+ * Which digits of a ticket count toward its match with the drawn number, for display: `exact` marks every digit when
+ * the numbers are equal; `any_order` marks the multiset overlap ("014" vs "044" -> 0 and 4). Three-digit strings.
+ */
+export function matchedDigitMask(
+  ticket: string,
+  drawn: string,
+  rule: "exact" | "any_order",
+): boolean[] {
+  if (rule === "exact") return [...ticket].map(() => ticket === drawn);
+  const rest = [...drawn];
+  return [...ticket].map((d) => {
+    const i = rest.indexOf(d);
+    if (i < 0) return false;
+    rest.splice(i, 1);
+    return true;
+  });
+}

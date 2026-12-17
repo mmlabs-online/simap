@@ -34,8 +34,8 @@ function newDeps(): Positions {
 
 async function checkIn(orgId: string, member: string, seat: string, at = "2026-12-01T01:00:00Z") {
   const { rows } = await pool.query(
-    `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-     values ($1, $2, $3, '2026-12-01'::date, $4::timestamptz, 'self') returning id`,
+    `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+     values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), '2026-12-01'::date, $4::timestamptz, 'self') returning id`,
     [orgId, member, seat, at],
   );
   return rows[0].id as string;

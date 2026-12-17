@@ -1,4 +1,3 @@
-import { digitsOf } from "./match";
 import type { MatchRule, MyResultDto, TicketResult } from "./types";
 
 type MyTicket = MyResultDto["myTickets"][number];
@@ -16,29 +15,6 @@ export function sortByOutcome(tickets: readonly MyTicket[]): MyTicket[] {
   return [...tickets].sort(
     (a, b) => RANK[ticketOutcome(a)] - RANK[ticketOutcome(b)] || a.number.localeCompare(b.number),
   );
-}
-
-/**
- * Which digits of a ticket matched the drawn number. `any_order`: each ticket digit matches at most one drawn digit
- * (multiset, greedy), so 155 against 115 marks the 1 and one 5. `exact`: all digits when the ticket won, else none.
- */
-export function matchedMask(
-  ticket: MyTicket,
-  drawn: string,
-  rule: MatchRule,
-): [boolean, boolean, boolean] {
-  if (rule === "exact") {
-    const all = ticketOutcome(ticket) === "won";
-    return [all, all, all];
-  }
-  const rest = digitsOf(Number(drawn));
-  const mask = digitsOf(Number(ticket.number)).map((d) => {
-    const i = rest.indexOf(d);
-    if (i < 0) return false;
-    rest.splice(i, 1);
-    return true;
-  });
-  return mask as [boolean, boolean, boolean];
 }
 
 /** The parts of a member's prize for one draw: jackpot cookies and the 2-digit tickets with their amount. */

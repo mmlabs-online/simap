@@ -4,7 +4,8 @@ import { useId } from "react";
 import { drawPhase, buyGate, type BuyGate, type Viewer } from "@/lib/lottery/panel";
 import { pickNumber, type Digit } from "@/lib/lottery/picker";
 import type { LotteryStateDto } from "@/lib/lottery/types";
-import { Button, IconButton } from "../Button";
+import { Button } from "../Button";
+import { Icon } from "../Icon";
 import { lotteryCopy } from "../copy/lottery";
 import type { PointsMemberApi } from "../points/points-member-api";
 import { DigitRow, PickBalls } from "./BallPicker";
@@ -40,6 +41,43 @@ export type LotteryBuySheetViewProps = {
   buy: LotteryBuy | null;
   onClose: () => void;
 };
+
+/** One slip ticket: its three digits as small balls and a remove button, in one pill (GAM-05). */
+function SlipChip({
+  number,
+  issue,
+  onRemove,
+}: {
+  number: string;
+  issue: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <span
+      className={`flex items-center gap-1 rounded-full border-2 bg-surface py-1 pr-1 pl-2 ${issue ? "border-danger" : "border-border-strong"}`}
+    >
+      <span className="sr-only">{number}</span>
+      {[...number].map((d, k) => (
+        <span
+          key={k}
+          aria-hidden="true"
+          className="flex size-7 items-center justify-center rounded-full bg-pixel-primary text-label font-semibold tabular-nums text-on-action"
+        >
+          {d}
+        </span>
+      ))}
+      <button
+        type="button"
+        aria-label={copy.buy.remove(number)}
+        title={copy.buy.remove(number)}
+        onClick={onRemove}
+        className="state-layer inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-canvas hover:text-text-primary focus-visible:outline-2 focus-visible:outline-pixel-primary"
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </span>
+  );
+}
 
 const DIGIT_ROWS = [
   [0, copy.sheet.digits.first],
@@ -199,18 +237,17 @@ export function LotteryBuySheetView(p: LotteryBuySheetViewProps) {
         {b.slip.length === 0 ? (
           <p className="text-label text-text-secondary">{copy.sheet.slipEmpty}</p>
         ) : (
-          <ul aria-label={copy.sheet.slipTitle} className="flex flex-col gap-2">
+          <ul aria-label={copy.sheet.slipTitle} className="flex flex-wrap gap-2">
             {b.slip.map((n, i) => {
               const issue = b.issues[i] ?? null;
               return (
-                <li key={n} className="flex items-center justify-between gap-2">
-                  <span className="rounded-md border border-border px-2 py-1 text-label tabular-nums">
-                    {n}
-                  </span>
+                <li key={n} className="flex flex-col items-start gap-1">
+                  <SlipChip number={n} issue={issue !== null} onRemove={() => b.remove(i)} />
                   {issue && (
-                    <span className="text-caption text-danger">{copy.buy.issue[issue]}</span>
+                    <span className="w-0 min-w-full text-caption text-danger">
+                      {copy.buy.issue[issue]}
+                    </span>
                   )}
-                  <IconButton icon="close" label={copy.buy.remove(n)} onClick={() => b.remove(i)} />
                 </li>
               );
             })}

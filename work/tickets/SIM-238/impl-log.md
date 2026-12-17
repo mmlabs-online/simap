@@ -45,3 +45,28 @@ None.
 ### Scope self-check
 - Could the diff be smaller? Mostly tests and copy; no.
 - Diff size: see git diff --stat.
+
+## Attempt 2 — 2026-12-17 (REWORK: Issue 1, merge with main after #537)
+Merged `origin/main` into the branch (no rebase, no force-push); 4 conflicts resolved.
+
+### Deviations (consolidation)
+- One mask helper: main's `matchedDigitMask` (`src/lib/lottery/match.ts`). Removed this ticket's `matchedMask` from `ticket-outcome.ts` and its test; `SettledTicketBalls` now calls `matchedDigitMask(t.number, drawn, rule)`. `digitsOf` is no longer imported by `ticket-outcome.ts`. On `exact` both give all/none by ticket equality.
+- One settled-ticket component: this ticket's `SettledTicketBalls` (also used by the panel). Main's `ResultTickets` (and its `outcomeOf`/`OUTCOME_ORDER`/`CHIP`) removed from `SiLoteriCard.tsx`.
+- One set of badge copy: `badge.*` / `ticketSr`. Main's `card.ticketTag`, `card.ticketOutcome`, `card.myResultTickets` removed. Kept main's `WinningNumber` balls and `card.winningLabel`; kept this ticket's `card.won(prizeParts(r))`, the "Exact order" label and the rule line.
+- One `/dev/siloteri` page: routes `?view=card` without `rule` to main's `SiLoteriCardDemo`, `?n=`/`?held=` (no `view`) to main's `LotteryBuyDemo`, everything else to `SiLoteriDemo`. `LotteryBuyDemo` got `cap: 500, rule: "exact"` to satisfy the extended `LotteryBuy` type. `page.test.tsx` unchanged.
+- Tests: main's "winning tickets first, matched digits filled..." test in `SiLoteriCard.test.tsx` asserted main's chip classes and sr text (`404: jackpot ticket`); rewritten to the consolidated component (order by sr text `4 0 4, jackpot`, tags, 5 marked digits). Main's "3 rows" assertion (`Winning number 007` x3) kept.
+- Demo nit fixed: `rule=exact` now uses won/lost tickets only (no "2 digits" badge on an exact draw).
+
+### Checks
+- format:check: all files correct format
+- typecheck + check:layers: exit 0, "check-layers: 2567 files, no violations"
+- test: Test Files 1011 passed | 1 skipped; Tests 10811 passed | 7 skipped (one earlier run had 1 failure, the rewritten card test above; the rerun is green)
+- build: exit 0
+- test:db src/server/lottery src/app/api/lottery src/server/points src/server/notifications: 19 files, 434 tests passed
+- Screenshots retaken (390 px, scale 2, no horizontal overflow): buy-sheet-any-order-390, buy-sheet-same-as-390, buy-sheet-exact, panel-any-order, panel-exact, panel-results, card-390, card-badges. Kiosk, history and celebration shots unchanged. Dev server stopped.
+
+### Out-of-plan files
+`src/app/dev/siloteri/LotteryBuyDemo.tsx` (from main, type fix only).
+
+### Scope self-check
+Only the conflict resolution and consolidation; no new features.

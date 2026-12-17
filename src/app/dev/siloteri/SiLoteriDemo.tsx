@@ -67,7 +67,24 @@ const stateOf = (rule: MatchRule, prize: number, withResults: boolean): LotteryS
         ]
       : [],
     myResults: withResults
-      ? [myResult({ drawId: "r11", drawNo: 11, matchRule: rule, twoDigitPrize: any ? prize : 0 })]
+      ? [
+          myResult({
+            drawId: "r11",
+            drawNo: 11,
+            matchRule: rule,
+            twoDigitPrize: any ? prize : 0,
+            ...(any
+              ? {}
+              : {
+                  prize: 934,
+                  twoDigitCount: 0,
+                  myTickets: [
+                    { number: "007", won: false, result: "lost" as const },
+                    { number: "158", won: true, result: "won" as const },
+                  ],
+                }),
+          }),
+        ]
       : [],
   });
 };
