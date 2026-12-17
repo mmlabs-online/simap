@@ -23,7 +23,7 @@ These match the impl-log numbers.
 
 Ming verification after merge (not reviewer-verifiable; carry into the PR):
 - Release pairing: deploy SIM-236 together with SIM-238, or SIM-238 right after it.
-- Rollback stall: once an org's first `any_order` draw has opened, do not roll back to an image without SIM-236. Recorded as M-224 in `work/ming-todo.md`.
+- Rollback stall: once an org's first `any_order` draw has opened, do not roll back to an image without SIM-236. Recorded as M-244 in `work/ming-todo.md`.
 - After deploy: the next draw is `match_rule = 'any_order'` with `two_digit_prize` = the settings value, and it settles (prize rows and bell notification).
 
 ### Issues
@@ -42,7 +42,7 @@ No violations found.
 - R6: every new or changed query goes through `orgQuery` with `org_id = $1`.
 - R7: no route change.
 - R3: no values in errors or logs.
-- R4: every changed code file is in the plan's file list. `work/ming-todo.md` M-224 was added by the orchestrator, as the plan says.
+- R4: every changed code file is in the plan's file list. `work/ming-todo.md` M-244 was added by the orchestrator, as the plan says.
 - R5: unit and DB tests were added.
 - No High path was touched.
 

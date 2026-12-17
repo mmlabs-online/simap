@@ -556,6 +556,30 @@ try {
   const s11Open = await s11Draw(2);
   await s11Ticket(s11Open, 7);
 
+  // Stage 12 (SIM-243): before lottery_interval_minutes. Settings rows written by the previous image (hours only).
+  const INTERVAL_MINUTES_VERSION = "20261217170000";
+  const stage12Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < INTERVAL_MINUTES_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage12Lines.push(...(await run(stageDir)));
+  /** @type {[string, number][]} */
+  const s12Orgs = [
+    [randomUUID(), 4],
+    [randomUUID(), 1],
+    [randomUUID(), 8],
+    [randomUUID(), 24],
+  ];
+  await c.query(`insert into lottery_settings (org_id) values ($1)`, [s12Orgs[0][0]]);
+  for (const [org, hours] of s12Orgs.slice(1)) {
+    await c.query(`insert into lottery_settings (org_id, draw_interval_hours) values ($1, $2)`, [
+      org,
+      hours,
+    ]);
+  }
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
@@ -565,6 +589,7 @@ try {
     ...stage9Lines,
     ...stage10Lines,
     ...stage11Lines,
+    ...stage12Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -604,6 +629,10 @@ try {
   check(
     "1 later run applies lottery_any_order",
     laterOnly.some((l) => l.includes("lottery_any_order")),
+  );
+  check(
+    "1 later run applies lottery_interval_minutes",
+    laterOnly.some((l) => l.includes("lottery_interval_minutes")),
   );
   check(
     "1 later run applies lottery_schema",
@@ -6111,6 +6140,7 @@ try {
           [
             "lottery_settings_pkey",
             "lottery_settings_interval_check",
+            "lottery_settings_interval_minutes_check",
             "lottery_settings_price_check",
             "lottery_settings_jackpot_check",
             "lottery_settings_carried_check",
@@ -6225,7 +6255,9 @@ try {
           r.starting_jackpot === 1000 &&
           r.show_winner_names === true &&
           r.carried_jackpot === 0 &&
-          r.updated_by === null
+          r.updated_by === null &&
+          r.draw_interval_minutes === null &&
+          r.schedule_anchor_at === null
         );
       })(),
     );
@@ -6236,6 +6268,7 @@ try {
         [0, 5, 7, 25],
         "lottery_settings_interval_check",
       ],
+      ["draw_interval_minutes", [1, 1440], [0, 1441], "lottery_settings_interval_minutes_check"],
       ["ticket_price", [1, 1000], [0, 1001], "lottery_settings_price_check"],
       ["starting_jackpot", [0, 100000], [-1, 100001], "lottery_settings_jackpot_check"],
       ["carried_jackpot", [0, 99999999], [-1, 100000000], "lottery_settings_carried_check"],
@@ -7244,6 +7277,80 @@ try {
           [A.org, tid],
         );
       }, false)) === null,
+    );
+  }
+
+  // 48 lottery interval minutes (SIM-243)
+  {
+    const cols = JSON.stringify(
+      (
+        await rows(
+          `select table_name || '.' || column_name || ':' || data_type || ':' || is_nullable || ':' ||
+                  coalesce(column_default, '') as n
+             from information_schema.columns
+            where table_schema = current_schema() and table_name = 'lottery_settings'
+              and column_name in ('draw_interval_minutes', 'schedule_anchor_at')`,
+        )
+      )
+        .map((r) => r.n)
+        .sort(),
+    );
+    check(
+      "48 columns and types",
+      cols ===
+        JSON.stringify(
+          [
+            "lottery_settings.draw_interval_minutes:integer:YES:",
+            "lottery_settings.schedule_anchor_at:timestamp with time zone:YES:",
+          ].sort(),
+        ),
+    );
+    check(
+      "48 stage 12 rows backfilled: minutes = hours x 60, anchor null, hours unchanged",
+      await (async () => {
+        for (const [org, hours] of s12Orgs) {
+          const r = await rows(
+            `select draw_interval_hours, draw_interval_minutes, schedule_anchor_at from lottery_settings
+              where org_id = $1`,
+            [org],
+          );
+          if (
+            r.length !== 1 ||
+            r[0].draw_interval_hours !== hours ||
+            r[0].draw_interval_minutes !== hours * 60 ||
+            r[0].schedule_anchor_at !== null
+          )
+            return false;
+        }
+        return true;
+      })(),
+    );
+    check(
+      "48 lottery_settings_interval_minutes_check is validated",
+      (
+        await rows(
+          `select 1 from pg_constraint where convalidated and conname = 'lottery_settings_interval_minutes_check'`,
+        )
+      ).length === 1,
+    );
+    check(
+      "48 previous-image upsert still works on a backfilled row",
+      await (async () => {
+        let ok = false;
+        const err = await tx(async () => {
+          const r = await c.query(
+            `insert into lottery_settings (org_id, draw_interval_hours) values ($1, 6)
+             on conflict (org_id) do update set draw_interval_hours = excluded.draw_interval_hours
+             returning draw_interval_hours, draw_interval_minutes`,
+            [s12Orgs[0][0]],
+          );
+          ok =
+            r.rows.length === 1 &&
+            r.rows[0].draw_interval_hours === 6 &&
+            r.rows[0].draw_interval_minutes === 240;
+        }, false);
+        return err === null && ok;
+      })(),
     );
   }
 
