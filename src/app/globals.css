@@ -180,7 +180,8 @@ h3 {
 }
 
 /* Found colleague (PRE-12): a dashed outline is the shape cue (not colour alone); the pulse only when motion is allowed. */
-[data-map-seat][data-found] {
+[data-map-seat][data-found],
+[data-follow-tag][data-found] {
   outline: 3px dashed currentColor;
   outline-offset: 4px;
 }
@@ -190,7 +191,8 @@ h3 {
       outline-offset: 8px;
     }
   }
-  [data-map-seat][data-found] {
+  [data-map-seat][data-found],
+  [data-follow-tag][data-found] {
     animation: found-pulse 700ms ease-in-out 3;
   }
 }

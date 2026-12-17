@@ -13,6 +13,7 @@ import {
   type Baseline,
   type Intent,
   type WalkState,
+  type Who,
 } from "@/lib/sprites/walk";
 import { splitIntents } from "@/lib/sprites/move";
 import type { PetRests } from "@/lib/sprites/pet-follow";
@@ -24,6 +25,8 @@ type Input = {
   layout: object;
   presence: Readonly<Record<string, SeatPresence>> | undefined;
   seatViews: Readonly<Record<string, SeatView>>;
+  /** The seatless (lobby) members by member id (PRE-16). */
+  lobby?: ReadonlyMap<string, Who>;
   grid: WalkGrid | null;
   reduced: boolean;
   /** The atlas has the sit<->stand transition frames (GAME-011). */
@@ -57,6 +60,7 @@ export function useWalks({
   layout,
   presence,
   seatViews,
+  lobby,
   grid,
   reduced,
   transition,
@@ -71,7 +75,13 @@ export function useWalks({
   const baseline = useRef<Baseline | null>(null);
 
   useLayoutEffect(() => {
-    const step = presenceStep(baseline.current, { roomId, layout, presence, views: seatViews });
+    const step = presenceStep(baseline.current, {
+      roomId,
+      layout,
+      presence,
+      views: seatViews,
+      lobby,
+    });
     baseline.current = step.baseline;
     if (step.intents.length === 0 || !grid) return;
     // The member's own seat never reaches the presence walks: the controller walks from where the character is.
@@ -96,7 +106,7 @@ export function useWalks({
     }
     // A walk starts only from a change of the answer; the grid, views and motion setting are read as of that change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, layout, presence]);
+  }, [roomId, layout, presence, lobby]);
 
   useEffect(() => {
     if (reduced) setState(skipAll);

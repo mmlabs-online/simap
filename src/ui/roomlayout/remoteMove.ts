@@ -23,6 +23,10 @@ export type RemoteSync = {
   targets: Readonly<Record<string, RemoteTarget>> | null;
   presence: Readonly<Record<string, SeatPresence>> | undefined;
   views: Readonly<Record<string, SeatView>>;
+  /** The seatless (lobby) members by member id, drawn at their spawn tile (PRE-16). */
+  lobby?: ReadonlyMap<string, Who>;
+  /** The own member id: its lobby character belongs to the own store, not this one. */
+  ownMemberId?: string | null;
   grid: WalkGrid | null;
   reduced: boolean;
   transition: boolean;
@@ -95,10 +99,19 @@ export function createRemoteMoves(o: { now: () => number }) {
       let prev = motions;
       if (i.reduced && prevSync && !prevSync.reduced) prev = skipRemote(prev);
       prev = revalidateRemote(prev, i.grid);
-      const roster = new Map<string, { seatId: string; who: Who }>();
+      const roster = new Map<string, { seatId: string | null; who: Who }>();
       for (const [seatId, p] of Object.entries(i.presence ?? {})) {
         const who = p === "present" ? whoOf(i.views[seatId]) : null;
         if (who) roster.set(who.seed, { seatId, who });
+      }
+      for (const [memberId, who] of i.lobby ?? []) {
+        if (memberId !== i.ownMemberId) roster.set(memberId, { seatId: null, who });
+      }
+      // The own lobby character is the own store's: drop a remote one of the same member (it was drawn before the id was known).
+      if (i.ownMemberId && prev.get(i.ownMemberId)?.seatId === null) {
+        const rest = new Map(prev);
+        rest.delete(i.ownMemberId);
+        prev = rest;
       }
       const seen = known;
       if (i.targets) known = new Set(roster.keys());
@@ -164,6 +177,8 @@ export function useRemoteSync(store: RemoteMoves, i: RemoteSync) {
     i.targets,
     i.presence,
     i.views,
+    i.lobby,
+    i.ownMemberId,
     i.grid,
     i.reduced,
     i.transition,
