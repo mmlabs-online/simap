@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | S |
 | Areas | db, security |
@@ -53,6 +53,6 @@ docs/spec-v1.md §4 Room and Presence rows, PRE-16 *Data*; D216; OQ-290 (sync tr
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-17, batch 2026-12-17-4). Ming: "Approve with defaults": 23514 for a cross-org/unknown seat; add `presence_seat_room_check`; a mismatched explicit room is rejected by the composite FK.
 
 ## Handoff
