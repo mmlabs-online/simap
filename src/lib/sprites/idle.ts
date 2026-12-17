@@ -1,4 +1,7 @@
 import { characterOps, toFrameOps, type Pose } from "./character";
+import { ambientIndex } from "./ambient";
+import { fnv1a } from "./avatar";
+import { isAsleep, ZZZ_FRAMES, ZZZ_FRAME_MS, type PetRest } from "./pet";
 import { TILE, type DrawOp, type IdleSeat } from "./placement";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import type { Direction, SpriteManifest } from "./types";
@@ -79,6 +82,21 @@ export function idleFrameKey(idle: readonly IdleSeat[], now: number): string {
     .map(
       (s) =>
         `${s.mode === "desk_chair" ? typeFrame(now, s.seed) : 0}${blinkOn(now, s.seed) ? 1 : 0}`,
+    )
+    .join(",");
+}
+
+/** Changes exactly when a pet falls asleep or its "zzz" shows another frame (a 125 ms grid), so the overlay repaints only then. */
+export function petFrameKey(
+  pets: readonly PetRest[],
+  since: ReadonlyMap<string, number> | undefined,
+  now: number,
+): string {
+  return pets
+    .map((p) =>
+      isAsleep(since, p, now)
+        ? `z${ambientIndex(ZZZ_FRAMES, ZZZ_FRAME_MS, now, fnv1a(p.memberId))}`
+        : "a",
     )
     .join(",");
 }

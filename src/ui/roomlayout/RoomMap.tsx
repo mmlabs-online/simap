@@ -428,6 +428,7 @@ export function RoomMap({
             presence: drawn,
             idle: idleEnabled,
             ambient: ambientEnabled,
+            pets: presenceView !== undefined,
             depth: presenceView !== undefined,
             jukebox: jukeboxPlaying === undefined ? undefined : { playing: jukeboxPlaying },
             kiosk: kioskOn ? true : undefined,
@@ -634,6 +635,7 @@ export function RoomMap({
               remote={remoteList}
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
+              pets={list.pets ?? []}
               waves={waves}
               ambient={ambient}
               occluders={list.occluders ?? []}

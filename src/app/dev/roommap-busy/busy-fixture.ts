@@ -1,4 +1,5 @@
 import type { Placement, RoomLayout, SeatDevice, SeatView } from "@/lib/sprites/layout";
+import { PET_IDS } from "@/lib/sprites/wardrobe";
 
 /** A large generated room (64 x 48 tiles, the validator's grid cap is 64): 105 desks, a wall run, sofas, mugs and plants. */
 export const BUSY_W = 64;
@@ -55,11 +56,17 @@ export function busyViews(layout: RoomLayout): {
   const views: Record<string, SeatView> = {};
   const presence: Record<string, "present"> = {};
   const devices: Record<string, SeatDevice[]> = {};
-  for (const s of layout.seats) {
-    views[s.id] = { state: "occupied", avatarSeed: `sub-${s.id}`, name: s.code, look: null };
+  layout.seats.forEach((s, i) => {
+    views[s.id] = {
+      state: "occupied",
+      avatarSeed: `sub-${s.id}`,
+      name: s.code,
+      look: null,
+      pet: `pet.${PET_IDS[i % PET_IDS.length]}`,
+    };
     presence[s.id] = "present";
     devices[s.id] = [{ type: "Monitor" }];
-  }
+  });
   return { views, presence, devices };
 }
 

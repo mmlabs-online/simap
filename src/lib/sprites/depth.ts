@@ -2,6 +2,17 @@ import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
 import { motionFrame, type Motion } from "./move";
+import {
+  isAsleep,
+  petOps,
+  zzzOps,
+  ZZZ_FRAMES,
+  ZZZ_FRAME_MS,
+  type PetRest,
+  type PixelOp,
+} from "./pet";
+import { fnv1a } from "./avatar";
+import { ambientIndex } from "./ambient";
 import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
@@ -18,9 +29,9 @@ export type Occluder = { baseY: number; op: DrawOp };
 /** One entry of the overlay canvas's depth order. `mask` is erased right after the entry is drawn. */
 export type DepthPainter = {
   id: string;
-  kind: "character" | "ambient";
+  kind: "character" | "ambient" | "pet";
   baseY: number;
-  ops: readonly (FrameOp | PulseOp)[];
+  ops: readonly (FrameOp | PulseOp | PixelOp)[];
   alpha: number;
   mask?: readonly DrawOp[];
 };
@@ -67,11 +78,49 @@ export function characterPainter(
   };
 }
 
-/** Back to front: by `baseY`, then characters before ambient (ambient lands on top on a tie), then id. */
+/**
+ * A resting pet (GAME-040) as depth painters: its shadow and frame, masked by the furniture in front of it, and while it
+ * sleeps a "zzz" painter above it (unmasked, so furniture never cuts the glyph). Nothing when the frame is missing.
+ */
+export function petPainters(
+  manifest: SpriteManifest,
+  rest: PetRest,
+  sleeping: boolean,
+  occluders: readonly Occluder[],
+  now: number,
+): DepthPainter[] {
+  const ops = petOps(manifest, rest, sleeping);
+  const rect = opsRect(ops);
+  if (!rect) return [];
+  const baseY = (rest.tileY + 1) * TILE;
+  const out: DepthPainter[] = [
+    {
+      id: `pet:${rest.seatId}`,
+      kind: "pet",
+      baseY,
+      ops,
+      alpha: 1,
+      mask: masksFor(occluders, baseY, rect),
+    },
+  ];
+  if (sleeping) {
+    const frame = ambientIndex(ZZZ_FRAMES, ZZZ_FRAME_MS, now, fnv1a(rest.memberId));
+    out.push({
+      id: `zzz:${rest.seatId}`,
+      kind: "ambient",
+      baseY,
+      ops: zzzOps(rect.x, rect.y, frame),
+      alpha: 1,
+    });
+  }
+  return out;
+}
+
+/** Back to front: by `baseY`, then pets, characters, ambient (ambient lands on top on a tie), then id. */
 export function sortPainters<T extends Pick<DepthPainter, "id" | "kind" | "baseY">>(
   painters: readonly T[],
 ): T[] {
-  const kindRank = (p: T) => (p.kind === "character" ? 0 : 1);
+  const kindRank = (p: T) => (p.kind === "pet" ? 0 : p.kind === "character" ? 1 : 2);
   return [...painters].sort(
     (a, b) =>
       a.baseY - b.baseY || kindRank(a) - kindRank(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
@@ -92,6 +141,9 @@ export function layerPainters(o: {
   now: number;
   /** Live `wave` emotes by seat id (SIM-090.2): standing characters at rest and desk-only seats wave; seated ones facing front wave too (SIM-090.3). */
   waves?: ReadonlyMap<string, Wave>;
+  /** Resting pets (GAME-040) and when each owner was drawn seated (`petKey` -> ms), for the sleep delay. */
+  pets?: readonly PetRest[];
+  since?: ReadonlyMap<string, number>;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const all: DepthPainter[] = [
@@ -105,6 +157,9 @@ export function layerPainters(o: {
     })),
     ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
   ];
+  for (const p of o.pets ?? []) {
+    all.push(...petPainters(manifest, p, isAsleep(o.since, p, o.now), occluders, o.now));
+  }
   /** A resting standing or front-facing seated character waves in place; a walking one never does. */
   const waving = (who: Who, frame: WalkFrame, seatId: string | undefined, resting: boolean) => {
     const wave = seatId === undefined ? undefined : o.waves?.get(seatId);

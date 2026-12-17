@@ -9,9 +9,11 @@ import {
   idlePainters,
   idlePose,
   idleTicking,
+  petFrameKey,
   typeFrame,
   walksDone,
 } from "./idle";
+import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import type { IdleSeat } from "./placement";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
@@ -261,5 +263,41 @@ describe("idle", () => {
     expect(walksDone([])).toBe(false);
     expect(walksDone([{ done: true }, { done: true }])).toBe(true);
     expect(walksDone([{ done: true }, { done: false }])).toBe(false);
+  });
+});
+
+describe("petFrameKey (GAME-040)", () => {
+  const pet: PetRest = {
+    seatId: "s1",
+    memberId: "m1",
+    prefix: "pet.shiba",
+    x: 3,
+    y: 4,
+    dir: "s",
+    tileX: 4,
+    tileY: 4,
+    dx: 0,
+  };
+  const since = new Map([[petKey("s1", "m1"), 0]]);
+
+  it("is empty for no pets", () => {
+    expect(petFrameKey([], since, 1000)).toBe("");
+  });
+
+  it("changes once at the threshold, and only on the 125 ms grid afterwards", () => {
+    expect(petFrameKey([pet], since, 0)).toBe(petFrameKey([pet], since, PET_SLEEP_MS - 1));
+    expect(petFrameKey([pet], since, PET_SLEEP_MS - 1)).not.toBe(
+      petFrameKey([pet], since, PET_SLEEP_MS),
+    );
+    // Within one 125 ms tick the key is stable.
+    const t = PET_SLEEP_MS + 125 * 10;
+    expect(petFrameKey([pet], since, t)).toBe(petFrameKey([pet], since, t + 124));
+    const keys = new Set<string>();
+    for (let ms = 0; ms < 1500; ms += 125) keys.add(petFrameKey([pet], since, PET_SLEEP_MS + ms));
+    expect(keys.size).toBe(3);
+  });
+
+  it("a pet without a start time stays awake", () => {
+    expect(petFrameKey([pet], undefined, PET_SLEEP_MS * 3)).toBe("a");
   });
 });

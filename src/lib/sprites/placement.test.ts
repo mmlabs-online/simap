@@ -1827,3 +1827,111 @@ describe("SIM-178 decor drawing", () => {
     }
   });
 });
+
+describe("pets at rest (GAME-040)", () => {
+  const seat = { ...place("s1", "desk.single", 4, 3), code: "A1" };
+  const peopleViews = (pet?: string): Record<string, SeatView> => ({
+    s1: view({ state: "occupied", avatarSeed: "m1", ...(pet ? { pet } : {}) }),
+  });
+  const draw = (
+    views: Record<string, SeatView>,
+    art: Parameters<typeof buildDrawList>[5] = {},
+    layout: RoomLayout = room({ seats: [seat] }),
+  ) => buildDrawList(layout, views, manifest, {}, undefined, art);
+  const petFrames = (l: ReturnType<typeof draw>) =>
+    l.ops.flatMap((o) => (o.type === "frame" && o.key.startsWith("pet.") ? [o] : []));
+  const present = { s1: "present" as const };
+
+  it("pets off (editor path): a view with a pet draws the same ops as one without, and no pets key", () => {
+    const withPet = draw(peopleViews("pet.shiba"), { presence: present, idle: true, depth: true });
+    const without = draw(peopleViews(), { presence: present, idle: true, depth: true });
+    expect(withPet).toEqual(without);
+    expect(withPet).not.toHaveProperty("pets");
+    expect(draw(peopleViews("pet.shiba"))).toEqual(draw(peopleViews()));
+  });
+
+  it("pets on but no view has a pet: the same list as pets off", () => {
+    const art = { presence: present, depth: true };
+    expect(draw(peopleViews(), { ...art, pets: true })).toEqual(draw(peopleViews(), art));
+    const idleArt = { ...art, idle: true };
+    expect(draw(peopleViews(), { ...idleArt, pets: true })).toEqual({
+      ...draw(peopleViews(), idleArt),
+      pets: [],
+    });
+  });
+
+  it("idle path: pets has the rest entry beside the chair and no static pet ops", () => {
+    const list = draw(peopleViews("pet.shiba"), { presence: present, idle: true, pets: true });
+    expect(petFrames(list)).toEqual([]);
+    const [chair] = list.idle!;
+    expect(list.pets).toHaveLength(1);
+    const [p] = list.pets!;
+    expect(p).toMatchObject({ seatId: "s1", memberId: "m1", prefix: "pet.shiba", dx: 0 });
+    expect(Math.abs(p.tileX - chair.x / TILE) + Math.abs(p.tileY - chair.y / TILE)).toBe(1);
+    expect([p.x, p.y]).toEqual([chair.x / TILE, chair.y / TILE]);
+  });
+
+  it("static path (idle off, the reduced-motion path): shadow and sit ops at the rest tile, no pets field", () => {
+    const list = draw(peopleViews("pet.shiba"), { presence: present, pets: true, depth: true });
+    expect(list).not.toHaveProperty("pets");
+    expect(petFrames(list).map((o) => o.key)).toEqual(["pet.shadow", "pet.shiba.sit.n"]);
+    const sit = petFrames(list)[1];
+    expect(list.occluders!.filter((o) => o.op === sit)).toHaveLength(1);
+    const withIdle = draw(peopleViews("pet.shiba"), { presence: present, idle: true, pets: true });
+    const p = withIdle.pets![0];
+    expect(sit.x).toBe(p.tileX * TILE + manifest.frames["pet.shiba.sit.n"].anchor[0]);
+    expect(sit.y).toBe(p.tileY * TILE + manifest.frames["pet.shiba.sit.n"].anchor[1]);
+    expect(list.occluders!.find((o) => o.op === sit)!.baseY).toBe((p.tileY + 1) * TILE);
+  });
+
+  it("static pet is emitted before a desk whose front row is below it, and before its owner", () => {
+    // Rotation 180: the chair is north of the desk, the owner faces south and the pet sits in the chair's row.
+    const north = { ...place("s1", "desk.single", 4, 3, 180), code: "A1" };
+    const list = draw(
+      peopleViews("pet.shiba"),
+      { presence: present, pets: true, depth: true },
+      room({ seats: [north] }),
+    );
+    const at = (pred: (k: string) => boolean) =>
+      list.ops.findIndex((o) => o.type === "frame" && pred(o.key));
+    const pet = at((k) => k === "pet.shiba.sit.s");
+    const desk = at((k) => k.startsWith("desk."));
+    const owner = at((k) => k.startsWith("avatar."));
+    expect(pet).toBeGreaterThan(-1);
+    expect(desk).toBeGreaterThan(-1);
+    expect(owner).toBeGreaterThan(-1);
+    expect(pet).toBeLessThan(desk);
+    expect(pet).toBeLessThan(owner);
+  });
+
+  it("away and vacant seats draw no pet; an absent member's pet still reserves its tile", () => {
+    for (const p of ["away", "vacant"] as const) {
+      const list = draw(peopleViews("pet.shiba"), { presence: { s1: p }, idle: true, pets: true });
+      expect(list.pets).toEqual([]);
+      expect(
+        petFrames(draw(peopleViews("pet.shiba"), { presence: { s1: p }, pets: true })),
+      ).toEqual([]);
+    }
+    // Two seats side by side facing the same way both want the tile between them; the lower id (m1) wins it
+    // whether or not m1 is present.
+    const a = { ...place("s1", "desk.single", 3, 3), code: "A1" };
+    const b = { ...place("s2", "desk.single", 5, 3), code: "A2" };
+    const views = {
+      s1: view({ state: "occupied", avatarSeed: "m2", pet: "pet.shiba" }),
+      s2: view({ state: "occupied", avatarSeed: "m1", pet: "pet.corgi" }),
+    };
+    const run = (presence: Record<string, "present" | "away">) =>
+      draw(views, { presence, idle: true, pets: true }, room({ seats: [a, b] })).pets!;
+    const both = run({ s1: "present", s2: "present" });
+    const onlyOwner = run({ s1: "present", s2: "away" });
+    expect(onlyOwner).toHaveLength(1);
+    expect(onlyOwner[0]).toEqual(both.find((p) => p.seatId === "s1"));
+  });
+
+  it("seat boxes are the same with and without pets (pets are never click targets)", () => {
+    const art = { presence: present, idle: true, depth: true };
+    expect(draw(peopleViews("pet.shiba"), { ...art, pets: true }).seats).toEqual(
+      draw(peopleViews(), art).seats,
+    );
+  });
+});
