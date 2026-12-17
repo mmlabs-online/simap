@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T13:26:49Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/528 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -56,3 +56,8 @@ Spec VIS-08 *Art*; D223 (Ming: Coat boy pet); D222 as amended (32 x 48 human pet
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).
 - 2026-12-17 — claude — PLANNING (claimed 2026-12-17T13:26:49Z); runs on the GAME-047 branch claude/practical-archimedes-h49oet into PR #528 at Ming's request.
+### 2026-12-17 — claude — DONE
+- Agent calls: 4 (frontend-developer×1 81k, planner×1 121k, implementer×1 146k, reviewer×1; default models).
+- Done: plan READY (Decisions 1-11); attempt 1 review PASS (all checks green, 10618 tests); added to PR https://github.com/mmlabs-online/simap/pull/528 with coat-map.png, coat-preview.png and the 9-row contact sheet.
+- In progress / next: Ming reviews the likeness (D138, AC3) on PR #528; then GAME-048 seeds both boys.
+- Gotchas: reviewer nits for Ming — the fringe strand reads as a dot on the forehead; the bent elbow in Rest S reads like a ring.
