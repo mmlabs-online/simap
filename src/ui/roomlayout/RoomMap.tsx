@@ -32,6 +32,7 @@ import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
+import type { PetRests } from "@/lib/sprites/pet-follow";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import {
@@ -245,6 +246,9 @@ export function RoomMap({
   );
   const move = presenceView?.move;
   const transition = hasTransition(atlas?.manifest);
+  // GAME-041: the pets' rest tiles from the draw list (built below, after the walks), held by value so a presence-driven
+  // rebuild that moves no pet changes nothing. The walks and the own and remote movers read it as of their last sync.
+  const [petRests, setPetRests] = useState<PetRests | undefined>(undefined);
   const own = useOwnMove(
     (away) => presenceView?.move?.onAwayChange(away),
     (w) => presenceView?.move?.onDestination?.(w),
@@ -273,6 +277,7 @@ export function RoomMap({
     reduced,
     transition,
     own: own.store,
+    petRests,
     ownWalking: ownMotion?.walk != null,
     remote: remote.store,
     remoteWalking: remoteWalking(remote.motions),
@@ -292,6 +297,7 @@ export function RoomMap({
     reduced,
     transition,
     codes,
+    petRests,
   });
   // GAME-035: another tab's move of the own character; keyed by value, so a read with the same answer does nothing.
   const ownRemoteKey = JSON.stringify([move?.ownRemote ?? null, move?.ownRemoteInstant ?? false]);
@@ -310,6 +316,7 @@ export function RoomMap({
     reduced,
     transition,
     busy: walks.length,
+    petRests,
   });
   const handle = move?.handle;
   // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
@@ -460,6 +467,12 @@ export function RoomMap({
       catalogImages?.version,
     ],
   );
+  const petRestKey = JSON.stringify(list?.petRests ?? null);
+  useLayoutEffect(() => {
+    setPetRests(list?.petRests);
+    // Keyed by value: the same rest tiles from another draw list set nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [petRestKey]);
   const idle = list?.idle ?? [];
   const ambient = list?.ambient ?? [];
 
@@ -640,6 +653,7 @@ export function RoomMap({
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
               pets={list.pets ?? []}
+              petGrid={grid}
               waves={waves}
               ambient={ambient}
               occluders={list.occluders ?? []}

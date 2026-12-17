@@ -15,6 +15,7 @@ import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placemen
 import { canvasSize } from "@/lib/sprites/zoom";
 import { motionFrame, type Motion } from "@/lib/sprites/move";
 import { walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
+import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { waveFrameKey, type Wave } from "@/lib/sprites/wave";
 import type { Follower } from "@/lib/sprites/follow";
 import type { Atlas } from "./loadAtlas";
@@ -37,6 +38,8 @@ type Props = {
   idle: readonly IdleSeat[];
   /** Resting pets of the present characters (GAME-040): decorative, drawn with the idle seats; asleep after 60 s. */
   pets?: readonly PetRest[];
+  /** The room's walk grid: a standing owner's pet rests on the tile behind them (GAME-041). */
+  petGrid?: WalkGrid | null;
   /** Live `wave` emotes by seat id (SIM-090.2): the 1.2 s wave of a standing character. */
   waves?: ReadonlyMap<string, Wave>;
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
@@ -80,6 +83,7 @@ export function WalkLayer({
   onRemoteSettle,
   idle,
   pets = NO_PETS,
+  petGrid,
   waves = NO_WAVES,
   ambient,
   occluders,
@@ -103,6 +107,7 @@ export function WalkLayer({
     onRemoteSettle,
     idle,
     pets,
+    petGrid,
     waves,
     ambient,
     occluders,
@@ -125,6 +130,7 @@ export function WalkLayer({
     onRemoteSettle,
     idle,
     pets,
+    petGrid,
     waves,
     ambient,
     occluders,
@@ -175,10 +181,16 @@ export function WalkLayer({
     const painters = layerPainters({
       idle: cur.idle,
       ambient: cur.ambient,
-      walkers: frames.map(({ w, f }) => ({ id: w.id, who: w.who, frame: f })),
+      walkers: frames.map(({ w, f }) => ({ id: w.id, who: w.who, frame: f, walk: w })),
       own:
         cur.own && mine
-          ? { who: cur.own.who, frame: mine, seatId: cur.own.seatId, resting: !cur.own.walk }
+          ? {
+              who: cur.own.who,
+              frame: mine,
+              seatId: cur.own.seatId,
+              resting: !cur.own.walk,
+              motion: cur.own,
+            }
           : null,
       remote: cur.remote,
       occluders: cur.occluders,
@@ -187,6 +199,7 @@ export function WalkLayer({
       waves: cur.waves,
       pets: cur.pets,
       since: since.current,
+      petGrid: cur.petGrid ?? undefined,
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,
@@ -221,7 +234,7 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, remote, idle, pets, waves, ambient, bounds, zoom]);
+  }, [walks, own, remote, idle, pets, petGrid, waves, ambient, bounds, zoom]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;

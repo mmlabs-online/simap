@@ -67,7 +67,7 @@ export function sideTiles(dir: Direction): { dx: number; dy: number }[] {
 }
 
 /** The overlap offset (px) when no tile is free: away from the desk for e/w, toward the owner's left for s/n (Decision 2). */
-const OVERLAP_DX: Record<Direction, number> = { s: 8, n: -8, e: -8, w: 8 };
+export const OVERLAP_DX: Record<Direction, number> = { s: 8, n: -8, e: -8, w: 8 };
 
 /**
  * OQ-253: the first free candidate tile not already taken by another pet wins; pets are placed in member id order.
@@ -152,6 +152,53 @@ export function petOps(manifest: SpriteManifest, rest: PetRest, sleeping: boolea
     ...(flip ? { flip: true } : {}),
   });
   return [...(shadow ? [at("pet.shadow", shadow)] : []), at(key, frame)];
+}
+
+/** How a following pet is drawn (GAME-041): a walk frame (0..3), or the static `sit` frame. */
+export type PetPose = { anim: "walk" | "sit"; dir: Direction; frame: number };
+
+/**
+ * A pet at a tile position (`x`/`y` in tile units, fractional while walking) plus a pixel offset `dx`: its shadow and the
+ * `walk.<d>.<n>` frame (`w` is `e` mirrored unless `walk.w.<n>` exists) or the `sit` frame. A missing walk frame falls
+ * back to `sit.<d>` (an uploaded pet may have no walk frames); both missing draw nothing (OQ-252).
+ */
+export function petPoseOps(
+  manifest: SpriteManifest,
+  prefix: string,
+  pose: PetPose,
+  x: number,
+  y: number,
+  dx: number,
+): FrameOp[] {
+  const frames = manifest.frames;
+  let key: string | null = null;
+  let flip = false;
+  if (pose.anim === "walk") {
+    const own = `${prefix}.walk.${pose.dir}.${pose.frame}`;
+    const east = `${prefix}.walk.e.${pose.frame}`;
+    if (frames[own]) key = own;
+    else if (pose.dir === "w" && frames[east]) [key, flip] = [east, true];
+  }
+  if (key === null) {
+    const sit = `${prefix}.sit.${pose.dir === "w" ? "e" : pose.dir}`;
+    if (!frames[sit]) return [];
+    [key, flip] = [sit, pose.dir === "w"];
+  }
+  const px = Math.round(x * TILE) + dx;
+  const py = Math.round(y * TILE);
+  const at = (k: string, f: NonNullable<(typeof frames)[string]>, mirror: boolean): FrameOp => ({
+    type: "frame",
+    layer: "avatar",
+    key: k,
+    tint: null,
+    x: px + f.anchor[0],
+    y: py + f.anchor[1],
+    w: f.w,
+    h: f.h,
+    ...(mirror ? { flip: true } : {}),
+  });
+  const shadow = frames["pet.shadow"];
+  return [...(shadow ? [at("pet.shadow", shadow, false)] : []), at(key, frames[key], flip)];
 }
 
 /** Ink rects of a 4 x 4 "z" (top bar, two diagonal pixels, bottom bar). */

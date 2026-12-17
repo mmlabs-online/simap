@@ -4,7 +4,8 @@ import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { planWalk } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
-import { createOwnMove, type OwnSync } from "./ownMove";
+import { seatPetRests } from "@/lib/sprites/placement";
+import { createOwnMove, whoOf, type OwnSync } from "./ownMove";
 
 const desk = (id: string, x: number, y: number) => ({
   id,
@@ -457,4 +458,39 @@ describe("instant adoption (BUG-022)", () => {
       expect(s.store.get().saidN).toBe(before.saidN);
     },
   );
+});
+
+describe("own pets (GAME-041)", () => {
+  const pet = "pet.cat_orange";
+  const petRests = seatPetRests(
+    [{ seatId: "a", memberId: "m1", prefix: pet, x: 4, y: 2, dir: "n" }],
+    grid,
+  );
+
+  it("whoOf carries pet", () => {
+    expect(whoOf({ ...view("m1"), pet })).toMatchObject({ seed: "m1", pet });
+    expect(whoOf(view("m1"))).not.toHaveProperty("pet");
+  });
+
+  it("a move walk stamps petTo from OwnSync.petRests", () => {
+    const s = setup({ views: { a: { ...view("m1"), pet }, b: view(null) }, petRests });
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    const w = s.motion()!.walk!;
+    expect(w.who.pet).toBe(pet);
+    expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
+    expect(w.petTo).toBeDefined();
+    s.at(end(s.motion()!));
+    s.store.settle();
+    s.store.intent({ kind: "seat" });
+    expect(s.motion()!.walk!.petTo).toEqual({ x: 3, y: 2, dx: 0 });
+  });
+
+  it("without petRests the walk carries no petTo", () => {
+    const s = setup({ views: { a: { ...view("m1"), pet }, b: view(null) } });
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    s.store.intent({ kind: "seat" });
+    expect(s.motion()!.walk!.petTo).toBeUndefined();
+  });
 });

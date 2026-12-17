@@ -5,6 +5,7 @@ import { buildDrawList } from "@/lib/sprites/placement";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import { atSeat, type Motion } from "@/lib/sprites/move";
 import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
+import { PET_IDS } from "@/lib/sprites/wardrobe";
 import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
 import { paintRoom } from "@/ui/roomlayout/paint";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
@@ -53,7 +54,7 @@ export function BusyRoomDemo() {
           const found = findPath(grid, [a], pick());
           if (found && found.length >= 6 && found.length <= 16) path = found;
         }
-        const who = { seed: `walker-${n}`, look: null };
+        const who = { seed: `walker-${n}`, look: null, pet: `pet.${PET_IDS[n % PET_IDS.length]}` };
         return {
           id: who.seed,
           seed: who.seed,
@@ -81,7 +82,7 @@ export function BusyRoomDemo() {
   const own = useMemo<Motion | null>(() => {
     const tile = spots[Math.floor(spots.length / 2)];
     if (!tile) return null;
-    const m = atSeat("own", { seed: "own", look: null });
+    const m = atSeat("own", { seed: "own", look: null, pet: `pet.${PET_IDS[0]}` });
     return { ...m, rest: { kind: "stand", tile, dir: "s" } };
   }, [spots]);
 
@@ -149,6 +150,7 @@ export function BusyRoomDemo() {
             onRemoteSettle={() => {}}
             idle={list.idle ?? []}
             pets={list.pets ?? []}
+            petGrid={grid}
             ambient={list.ambient ?? []}
             occluders={list.occluders ?? []}
             top={list.top ?? []}

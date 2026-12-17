@@ -1,6 +1,7 @@
 import { walkDir } from "./avatar";
 import { restPose, type Pose } from "./character";
 import type { MoveIntent, MoveOutcome } from "./move-input";
+import { petRestTile, petTileAt, type PetRests, type PetTile } from "./pet-follow";
 import type { Direction } from "./types";
 import {
   FADE_MS,
@@ -8,7 +9,9 @@ import {
   STEP_MS,
   TRANSITION_MS,
   planWalk,
+  stampPet,
   walkFrame,
+  walkProgress,
   type ActiveWalk,
   type Intent,
   type WalkFrame,
@@ -39,6 +42,8 @@ export type Ctx = {
   now: number;
   reduced: boolean;
   transition: boolean;
+  /** The rest tiles of the seats' pets (`DrawList.petRests`): walks carry the pet along (GAME-041). */
+  pets?: { rests: PetRests };
 };
 
 export const atSeat = (seatId: string, who: Who): Motion => ({
@@ -76,9 +81,9 @@ type Origin = {
 function origin(m: Motion, c: Ctx): Origin | null {
   const w = m.walk;
   if (w && w.kind === "walk" && w.path.length > 1) {
-    const t = c.now - w.t0;
     const segs = w.path.length - 1;
-    if (t < w.leadMs) {
+    const pr = walkProgress(w, c.now);
+    if (pr.phase === "lead") {
       return {
         start: w.path[0],
         prefix: null,
@@ -89,13 +94,10 @@ function origin(m: Motion, c: Ctx): Origin | null {
         sitting: false,
       };
     }
-    if (t < w.duration - w.tailMs) {
-      const walkMs = w.duration - w.leadMs - w.tailMs;
-      const pos = Math.min(1, Math.max(0, (t - w.leadMs) / walkMs)) * segs;
-      const i = Math.min(Math.floor(pos), segs - 1);
-      const f = pos - i;
-      const a = w.path[i];
-      const b = w.path[i + 1];
+    if (pr.phase === "walk") {
+      const { f } = pr;
+      const a = w.path[pr.i];
+      const b = w.path[pr.i + 1];
       const base = { f, t0: c.now, lead: 0, pose: null, sitting: false };
       return f > 0 ? { ...base, start: b, prefix: a } : { ...base, start: a, prefix: null };
     }
@@ -116,7 +118,10 @@ function origin(m: Motion, c: Ctx): Origin | null {
   };
 }
 
-/** A walk from `o` along `path` (starting at `o.start`); `cap` applies the 4.3 s presence cap. */
+/**
+ * A walk from `o` along `path` (starting at `o.start`); `cap` applies the 4.3 s presence cap. `dest` is the motion the
+ * walk ends in: its pet rest is where the pet ends (none for a walk-out); the pet starts where it is now (GAME-041).
+ */
 function build(
   m: Motion,
   o: Origin,
@@ -124,13 +129,14 @@ function build(
   v: { mode: ActiveWalk["mode"]; endPose: Pose | null; hideSeat: string | null },
   c: Ctx,
   cap: boolean,
+  dest: Motion,
 ): ActiveWalk {
   const full = o.prefix ? [o.prefix, ...path] : path;
   const segs = full.length - 1;
   const raw = STEP_MS * segs;
   const walkMs = cap ? Math.min(MAX_WALK_MS, raw) : raw;
   const tail = v.endPose?.anim === "sit" && c.transition ? TRANSITION_MS : 0;
-  return {
+  const walk: ActiveWalk = {
     id: `${m.who.seed}#own`,
     seed: m.who.seed,
     kind: "walk",
@@ -145,6 +151,12 @@ function build(
     endPose: v.endPose,
     hideSeat: v.hideSeat,
   };
+  const rests = c.pets?.rests;
+  return stampPet(
+    walk,
+    petTileAt(m, c.now, c.grid, rests),
+    v.mode === "out" ? null : petRestTile({ ...dest, who: m.who }, c.grid, rests),
+  );
 }
 
 type Result = {
@@ -236,7 +248,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
   return {
     motion: {
       ...next,
-      walk: build(m, o, path, { mode: "move", endPose, hideSeat: null }, c, false),
+      walk: build(m, o, path, { mode: "move", endPose, hideSeat: null }, c, false, next),
     },
     outcome: { ok: true },
     started,
@@ -313,7 +325,7 @@ export function revalidate(m: Motion, grid: WalkGrid): Motion | null {
   return ok ? m : atSeat(m.seatId, m.who);
 }
 
-const fadeOut = (m: Motion, at: Tile, pose: Pose | null): ActiveWalk => ({
+const fadeOut = (m: Motion, at: Tile, pose: Pose | null, pet: PetTile | null): ActiveWalk => ({
   id: `${m.who.seed}#own`,
   seed: m.who.seed,
   kind: "fade",
@@ -327,6 +339,7 @@ const fadeOut = (m: Motion, at: Tile, pose: Pose | null): ActiveWalk => ({
   startPose: pose,
   endPose: pose ?? { anim: "stand", dir: "s", frame: 0 },
   hideSeat: null,
+  ...(pet && m.who.pet ? { petFrom: pet } : {}),
 });
 
 /**
@@ -341,7 +354,7 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
   const fresh = atSeat(seat, intent.who);
   const atRest = !m || (m.rest.kind === "seat" && !m.walk);
   const planned = () => {
-    const ws = planWalk(intent, c.grid, c.now, c.transition);
+    const ws = planWalk(intent, c.grid, c.now, c.transition, c.pets?.rests);
     return { ...fresh, walk: ws.length ? ws[ws.length - 1] : null };
   };
   if (intent.kind === "in") return c.reduced ? fresh : planned();
@@ -364,6 +377,7 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
       { mode: "move", endPose: restPose(spot), hideSeat: seat },
       c,
       true,
+      fresh,
     );
     return { ...fresh, walk: w };
   }
@@ -372,7 +386,10 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
     return {
       ...m,
       rest: { kind: "seat" },
-      walk: { ...fadeOut(m, o.start, o.pose ?? standing), t0: c.now },
+      walk: {
+        ...fadeOut(m, o.start, o.pose ?? standing, petTileAt(m, c.now, c.grid, c.pets?.rests)),
+        t0: c.now,
+      },
     };
   }
   const w = build(
@@ -382,6 +399,7 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
     { mode: "out", endPose: null, hideSeat: null },
     c,
     true,
+    m,
   );
   return { ...m, walk: w };
 }

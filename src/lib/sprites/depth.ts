@@ -2,9 +2,11 @@ import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
 import { motionFrame, type Motion } from "./move";
+import { petFrame, petRestFrame, type PetFrame } from "./pet-follow";
 import {
   isAsleep,
   petOps,
+  petPoseOps,
   zzzOps,
   ZZZ_FRAMES,
   ZZZ_FRAME_MS,
@@ -15,7 +17,8 @@ import { fnv1a } from "./avatar";
 import { ambientIndex } from "./ambient";
 import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
 import type { SpriteManifest } from "./types";
-import { walkerOps, type Who, type WalkFrame } from "./walk";
+import type { WalkGrid } from "./walk-path";
+import { walkerOps, type ActiveWalk, type Who, type WalkFrame } from "./walk";
 import { wavingPose, type Wave } from "./wave";
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
@@ -116,6 +119,33 @@ export function petPainters(
   return out;
 }
 
+/**
+ * The pet of a walking, standing or sitting owner (GAME-041) as a depth painter, masked by the furniture in front of it.
+ * Its depth line follows its unrounded tile row, so it passes behind and in front of its owner without a jump.
+ */
+export function followPetPainter(
+  manifest: SpriteManifest,
+  id: string,
+  prefix: string,
+  frame: PetFrame,
+  occluders: readonly Occluder[],
+): DepthPainter[] {
+  const ops = petPoseOps(manifest, prefix, frame.pose, frame.x, frame.y, frame.dx);
+  const rect = opsRect(ops);
+  if (!rect) return [];
+  const baseY = (frame.y + 1) * TILE;
+  return [
+    {
+      id: `petw:${id}`,
+      kind: "pet",
+      baseY,
+      ops,
+      alpha: frame.alpha,
+      mask: masksFor(occluders, baseY, rect),
+    },
+  ];
+}
+
 /** Back to front: by `baseY`, then pets, characters, ambient (ambient lands on top on a tie), then id. */
 export function sortPainters<T extends Pick<DepthPainter, "id" | "kind" | "baseY">>(
   painters: readonly T[],
@@ -131,9 +161,16 @@ export function sortPainters<T extends Pick<DepthPainter, "id" | "kind" | "baseY
 export function layerPainters(o: {
   idle: readonly IdleSeat[];
   ambient: readonly AmbientItem[];
-  walkers: readonly { id: string; who: Who; frame: WalkFrame }[];
+  walkers: readonly { id: string; who: Who; frame: WalkFrame; walk?: ActiveWalk }[];
   /** `seatId` and `resting` (no walk) tell a standing own character which wave is its own (SIM-090.2). */
-  own: { who: Who; frame: WalkFrame; seatId?: string; resting?: boolean } | null;
+  own: {
+    who: Who;
+    frame: WalkFrame;
+    seatId?: string;
+    resting?: boolean;
+    /** The own motion: its pet follows the walk, or rests beside a standing or sitting owner (GAME-041). */
+    motion?: Motion;
+  } | null;
   /** Other members' characters (GAME-032): a walk, or a standing or sitting rest; a seat rest draws nothing. */
   remote?: readonly Motion[];
   occluders: readonly Occluder[];
@@ -144,6 +181,8 @@ export function layerPainters(o: {
   /** Resting pets (GAME-040) and when each owner was drawn seated (`petKey` -> ms), for the sleep delay. */
   pets?: readonly PetRest[];
   since?: ReadonlyMap<string, number>;
+  /** The walk grid of the room: a standing owner's pet needs it for the tile behind (GAME-041). */
+  petGrid?: WalkGrid;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const all: DepthPainter[] = [
@@ -157,6 +196,22 @@ export function layerPainters(o: {
     })),
     ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
   ];
+  /** A pet that follows its owner's walk, or sits still beside a standing or sitting owner; none at the seat (the static layer draws it). */
+  const follow = (
+    id: string,
+    who: Who,
+    walk: ActiveWalk | null | undefined,
+    rest: Motion | null,
+  ) => {
+    if (!who.pet) return;
+    const frame = walk
+      ? petFrame(walk, o.now)
+      : rest && o.petGrid
+        ? petRestFrame(rest, o.petGrid)
+        : null;
+    if (frame) all.push(...followPetPainter(manifest, id, who.pet, frame, occluders));
+  };
+  for (const w of o.walkers) follow(w.id, w.who, w.walk, null);
   for (const p of o.pets ?? []) {
     all.push(...petPainters(manifest, p, isAsleep(o.since, p, o.now), occluders, o.now));
   }
@@ -175,10 +230,12 @@ export function layerPainters(o: {
       const f = waving(m.who, frame, m.seatId, m.walk === null);
       all.push(characterPainter(manifest, `remote:${m.seatId}`, m.who, f, occluders));
     }
+    follow(`remote:${m.seatId}`, m.who, m.walk, m);
   }
   if (o.own) {
     const f = waving(o.own.who, o.own.frame, o.own.seatId, o.own.resting === true);
     all.push(characterPainter(manifest, "own", o.own.who, f, occluders));
+    follow("own", o.own.who, o.own.motion?.walk, o.own.motion ?? null);
   }
   return sortPainters(all);
 }

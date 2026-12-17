@@ -19,9 +19,12 @@ import {
   chairFor,
   resolveFrameKey,
   seatOrder,
+  seatPetRests,
   type DrawOp,
 } from "./placement";
 import { withArtFallbacks } from "./art-fallback";
+import { registrySpecs } from "./item-spec";
+import { walkGrid } from "./walk-path";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -1933,5 +1936,47 @@ describe("pets at rest (GAME-040)", () => {
     expect(draw(peopleViews("pet.shiba"), { ...art, pets: true }).seats).toEqual(
       draw(peopleViews(), art).seats,
     );
+  });
+});
+
+describe("seatPetRests and list.petRests (GAME-041)", () => {
+  const seats = [
+    { ...place("s1", "desk.single", 2, 1), code: "A1" },
+    { ...place("s2", "desk.single", 5, 1), code: "A2" },
+    { ...place("s3", "desk.single", 8, 1), code: "A3" },
+  ];
+  const v = (seed: string | null, pet?: string): SeatView =>
+    view({ state: seed ? "occupied" : "empty", avatarSeed: seed, ...(pet ? { pet } : {}) });
+  const layout = room({ seats });
+  const views = { s1: v("m1", "pet.shiba"), s2: v("m2", "pet.shiba"), s3: v("m3") };
+  const list = (presence: Record<string, "present" | "away">) =>
+    buildDrawList(layout, views, manifest, {}, undefined, { presence, idle: true, pets: true });
+
+  it("seatPetRests equals the rest tiles buildDrawList uses; list.petRests includes away and vacant seats", () => {
+    const away = list({ s1: "present", s2: "away", s3: "present" });
+    expect(Object.keys(away.petRests!).sort()).toEqual(["s1", "s2"]);
+    expect(away.pets!.map((p) => p.seatId)).toEqual(["s1"]);
+    expect(away.pets![0]).toEqual(away.petRests!.s1);
+    const grid = walkGrid(layout, registrySpecs);
+    expect(
+      seatPetRests(
+        Object.values(away.petRests!).map(({ tileX: _x, tileY: _y, dx: _d, ...a }) => a),
+        grid,
+      ),
+    ).toEqual(away.petRests);
+    // presence does not move a rest tile
+    expect(list({ s1: "present", s2: "present", s3: "present" }).petRests).toEqual(away.petRests);
+  });
+
+  it("no pet, or pets off: no petRests key", () => {
+    const plain = { s1: v("m1"), s2: v("m2") };
+    const noPets = buildDrawList(layout, plain, manifest, {}, undefined, {
+      presence: { s1: "present" },
+      idle: true,
+      pets: true,
+    });
+    expect(noPets).not.toHaveProperty("petRests");
+    const off = buildDrawList(layout, views, manifest, {}, undefined, { presence: {}, idle: true });
+    expect(off).not.toHaveProperty("petRests");
   });
 });

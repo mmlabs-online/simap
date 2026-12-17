@@ -5,6 +5,7 @@ import {
   nextSince,
   petKey,
   petOps,
+  petPoseOps,
   restTiles,
   sideTiles,
   sleepDue,
@@ -198,5 +199,78 @@ describe("zzzOps", () => {
     }
     expect(zzzOps(40, top, 0)).not.toEqual(zzzOps(40, top, 1));
     expect(zzzOps(40, top, 1)).not.toEqual(zzzOps(40, top, 2));
+  });
+});
+
+describe("petPoseOps (GAME-041)", () => {
+  const frames = (ops: ReturnType<typeof petPoseOps>) => ops.map((o) => o.key);
+  const sub = (keep: (k: string) => boolean): SpriteManifest => ({
+    ...manifest,
+    frames: Object.fromEntries(Object.entries(manifest.frames).filter(([k]) => keep(k))),
+  });
+
+  it("walk.<d>.<n> keys; w mirrors e; walk.w.<n> used when present", () => {
+    const at = (dir: Direction, frame: number) =>
+      petPoseOps(manifest, "pet.shiba", { anim: "walk", dir, frame }, 2, 3, 0);
+    expect(frames(at("s", 2))).toEqual(["pet.shadow", "pet.shiba.walk.s.2"]);
+    expect(frames(at("e", 1))).toEqual(["pet.shadow", "pet.shiba.walk.e.1"]);
+    expect(at("e", 1)[1].flip).toBeUndefined();
+    expect(frames(at("w", 3))).toEqual(["pet.shadow", "pet.shiba.walk.e.3"]);
+    expect(at("w", 3)[1].flip).toBe(true);
+    const own = sub(() => true);
+    own.frames["pet.shiba.walk.w.0"] = { ...manifest.frames["pet.shiba.walk.e.0"] };
+    const w = petPoseOps(own, "pet.shiba", { anim: "walk", dir: "w", frame: 0 }, 0, 0, 0);
+    expect(frames(w)).toEqual(["pet.shadow", "pet.shiba.walk.w.0"]);
+    expect(w[1].flip).toBeUndefined();
+  });
+
+  it("sit frame: sit.<d>, w is e mirrored", () => {
+    const e = petPoseOps(manifest, "pet.shiba", { anim: "sit", dir: "w", frame: 0 }, 0, 0, 0);
+    expect(frames(e)).toEqual(["pet.shadow", "pet.shiba.sit.e"]);
+    expect(e[1].flip).toBe(true);
+  });
+
+  it("missing walk frame falls back to sit.<d>; both missing returns []", () => {
+    const noWalk = sub((k) => !k.includes(".walk."));
+    const ops = petPoseOps(noWalk, "pet.shiba", { anim: "walk", dir: "n", frame: 1 }, 0, 0, 0);
+    expect(frames(ops)).toEqual(["pet.shadow", "pet.shiba.sit.n"]);
+    const none = sub((k) => !k.startsWith("pet.shiba."));
+    expect(petPoseOps(none, "pet.shiba", { anim: "walk", dir: "n", frame: 1 }, 0, 0, 0)).toEqual(
+      [],
+    );
+  });
+
+  it("fractional tile position rounds like walkerOps; dx is added", () => {
+    const f = manifest.frames["pet.shiba.sit.s"];
+    const [, op] = petPoseOps(
+      manifest,
+      "pet.shiba",
+      { anim: "sit", dir: "s", frame: 0 },
+      2.5,
+      3.26,
+      8,
+    );
+    expect(op.x).toBe(Math.round(2.5 * TILE) + 8 + f.anchor[0]);
+    expect(op.y).toBe(Math.round(3.26 * TILE) + f.anchor[1]);
+    const [, still] = petPoseOps(
+      manifest,
+      "pet.shiba",
+      { anim: "sit", dir: "s", frame: 0 },
+      2,
+      3,
+      0,
+    );
+    const rest: PetRest = {
+      seatId: "s",
+      memberId: "m",
+      prefix: "pet.shiba",
+      x: 0,
+      y: 0,
+      dir: "s",
+      tileX: 2,
+      tileY: 3,
+      dx: 0,
+    };
+    expect(petOps(manifest, rest, false)[1]).toEqual(still);
   });
 });

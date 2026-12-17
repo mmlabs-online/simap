@@ -17,6 +17,7 @@ import {
   skip,
   type Motion,
 } from "@/lib/sprites/move";
+import type { PetRests } from "@/lib/sprites/pet-follow";
 import type { ActiveWalk, Intent, Who } from "@/lib/sprites/walk";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { movementCopy } from "../copy/movement";
@@ -41,13 +42,20 @@ export type OwnSync = {
   reduced: boolean;
   transition: boolean;
   codes: Readonly<Record<string, string>>;
+  /** The pets' rest tiles (`DrawList.petRests`): own walks carry the pet along (GAME-041). */
+  petRests?: PetRests;
 };
 
 type PresenceCtx = { grid: WalkGrid; reduced: boolean; transition: boolean };
 
 export const whoOf = (v: SeatView | undefined): Who | null =>
   v?.avatarSeed
-    ? { seed: v.avatarSeed, look: v.look, ...(v.character ? { character: v.character } : {}) }
+    ? {
+        seed: v.avatarSeed,
+        look: v.look,
+        ...(v.character ? { character: v.character } : {}),
+        ...(v.pet ? { pet: v.pet } : {}),
+      }
     : null;
 
 const destKey = (m: Motion | null) =>
@@ -155,6 +163,7 @@ export function createOwnMove(o: {
           now: o.now(),
           reduced: s.reduced,
           transition: s.transition,
+          ...(s.petRests ? { pets: { rests: s.petRests } } : {}),
         }
       : null;
 
@@ -250,6 +259,7 @@ export function createOwnMove(o: {
           ...p,
           takenSitSpots: s?.takenSitSpots,
           now: o.now(),
+          ...(s?.petRests ? { pets: { rests: s.petRests } } : {}),
         });
         said = null;
         announce = false;
@@ -337,5 +347,6 @@ export function useOwnSync(store: OwnMove, i: OwnSync) {
     i.reduced,
     i.transition,
     i.codes,
+    i.petRests,
   ]);
 }

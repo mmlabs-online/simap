@@ -81,6 +81,7 @@ export function reconcile(
         now: c.now,
         reduced: c.reduced || noSlot || unseen,
         transition: c.transition,
+        pets: c.pets,
       },
     );
     let next: Motion | null = r.motion;
