@@ -289,7 +289,7 @@ describe("points notifications (SIM-146)", () => {
     for (const k of ["points_granted", "points_reversed"]) {
       expect(notificationHref(pts(k))).toBe("/portal?tab=points");
     }
-    expect(notificationText(pts("points_granted"))).toBe("You received 20 cookies.");
+    expect(notificationText(pts("points_granted"))).toBe("The system gave you 20 cookies.");
     expect(notificationText(pts("points_reversed"))).toBe("20 cookies were taken back.");
   });
   it("fallback text without an amount", () => {

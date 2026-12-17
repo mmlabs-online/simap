@@ -87,13 +87,37 @@ describe("points history (db)", () => {
     const [, checkin] = p1.value.items;
     expect(checkin).toMatchObject({ createdAt: null, date: "2026-12-02", actor: null });
     expect(JSON.stringify(p1.value)).not.toContain("01:23");
-    expect(p2.ok && p2.value.items[0]).toMatchObject({
-      reversed: true,
-      actor: { displayName: "Test Member" },
-    });
+    expect(p2.ok && p2.value.items[0]).toMatchObject({ reversed: true, actor: null });
     expect(p1.value.items[0].reversed).toBe(false);
     const bal = await readOwnBalance(pool, s.scope, s.sub, "member");
     expect(bal).toMatchObject({ ok: true, value: { spend: 5, earnedAllTime: 5 } });
+  });
+
+  it("own history hides the granter on grant rows; mission and kudos keep the actor; Admin member history still shows the granter", async () => {
+    const s = await setup();
+    const boss = await addMember(pool, s.orgId);
+    const bossSub = (await pool.query("select sub from members where id = $1", [boss])).rows[0].sub;
+    const g = await row(s.orgId, s.memberId, { at: "2026-12-01T01:00:00Z", actor: bossSub });
+    const m = await row(s.orgId, s.memberId, {
+      source: "mission",
+      at: "2026-12-02T01:00:00Z",
+      actor: bossSub,
+    });
+    const k = await row(s.orgId, s.memberId, {
+      source: "kudos",
+      at: "2026-12-03T01:00:00Z",
+      actor: bossSub,
+    });
+    const own = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 10, before: null });
+    if (!own.ok) throw new Error("points off");
+    const by = (id: string) => own.value.items.find((i) => i.id === id);
+    expect(by(g)?.actor).toBeNull();
+    expect(by(m)?.actor).toEqual({ displayName: "Test Member" });
+    expect(by(k)?.actor).toEqual({ displayName: "Test Member" });
+    const admin = await listMemberHistory(pool, s.scope, s.memberId, { limit: 10, before: null });
+    expect(admin.ok && admin.value.items.find((i) => i.id === g)?.actor).toEqual({
+      displayName: "Test Member",
+    });
   });
 
   it("a checkin row has the work date only: no createdAt, date = ref, no ref key", async () => {

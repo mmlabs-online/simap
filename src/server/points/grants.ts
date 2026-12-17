@@ -187,7 +187,7 @@ export async function grantPoints(
       meta: { memberId: member.id, amount: input.amount },
     });
     await writeNotifications(c, scope, ctx.sub, [
-      pointsGranted(member.id, ins.row.id, input.amount),
+      pointsGranted(member.id, ins.row.id, input.amount, input.reason),
     ]);
     const entry = await readHistoryEntry(c, scope, ins.row.id);
     if (!entry) throw new Error("points grant: row not readable");

@@ -57,6 +57,7 @@ export type NotificationPayload = {
   count?: number;
   /** chat_mention / kudos_received: sender display name, message excerpt and chat message id (bigint as a string). */
   sender?: string;
+  /** chat_mention: message excerpt; points_granted: the grant reason. */
   excerpt?: string;
   messageId?: string;
   /** points_granted / points_reversed / mission_claim_approved / kudos_received / lottery_result (win only): the whole points amount, positive. */

@@ -117,7 +117,7 @@ describe("grantPoints (db)", () => {
       kind: "points_granted",
       entity_type: "points",
       entity_id: l[0].id,
-      payload: { amount: 20 },
+      payload: { amount: 20, excerpt: "Cảm ơn bạn" },
     });
   });
 

@@ -43,7 +43,7 @@ describe("HistoryList", () => {
     expect(html).toContain("plus 20 cookies");
     expect(html).not.toContain("cookie.png");
     expect(html).toContain("Grant");
-    expect(html).toContain("From Lan");
+    expect(html).toContain("From the system");
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 

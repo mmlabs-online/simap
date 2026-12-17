@@ -7,6 +7,7 @@ import { ISO } from "@/server/requests/requests";
 import { earnMonthUtc7 } from "@/lib/points/month";
 import { WORK_DATE_SOURCES } from "@/lib/points/sources";
 import {
+  hideGranterOnGrants,
   toHistoryItem,
   type GrantedItem,
   type PointsBalanceDto,
@@ -139,7 +140,8 @@ export async function listOwnHistory(
   if (await isOff(db, scope)) return POINTS_OFF;
   const me = await myMemberId(db, scope, sub, access);
   if (me === null) return { ok: true, value: { items: [], nextCursor: null } };
-  return { ok: true, value: await memberPage(db, scope, me, q, true) };
+  const own = await memberPage(db, scope, me, q, true);
+  return { ok: true, value: { ...own, items: own.items.map(hideGranterOnGrants) } };
 }
 
 async function loadMember(db: Db, scope: OrgScope, memberId: string) {
