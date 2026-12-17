@@ -73,4 +73,53 @@ describe("dto", () => {
       toUnsettledDraw(row, { myTickets: n(81), jackpotPending: false, cap: 80 }).myRemaining,
     ).toBe(0);
   });
+
+  it("new keys are copied from explicit lists; a null 2-digit count is 0; stray keys are dropped", () => {
+    const u = toUnsettledDraw(
+      { ...row, matchRule: "any_order", twoDigitPrize: 100, digitSet: "x" },
+      { myTickets: [], jackpotPending: false },
+    );
+    expect(u).toMatchObject({ matchRule: "any_order", twoDigitPrize: 100 });
+    expect(Object.keys(u)).not.toContain("digitSet");
+    const base = {
+      ...row,
+      number: "007",
+      settledAt: "x",
+      winningTicketCount: 0,
+      prizePerTicket: 0,
+      remainder: 0,
+    };
+    expect(toResult({ ...base, twoDigitTicketCount: null }, null).twoDigitTicketCount).toBe(0);
+    expect(
+      toResult(
+        { ...base, matchRule: "any_order", twoDigitPrize: 100, twoDigitTicketCount: 4 },
+        null,
+      ),
+    ).toMatchObject({ matchRule: "any_order", twoDigitPrize: 100, twoDigitTicketCount: 4 });
+    const m = toMyResult(
+      { ...base, matchRule: "any_order", twoDigitPrize: 100 },
+      [
+        { number: "158", won: true, result: "won", digitsMatched: 3 },
+        { number: "015", won: false, result: "won_2", digitsMatched: 2 },
+      ],
+      400,
+      { jackpotShare: 300, twoDigitCount: 1 },
+    );
+    expect(m).toMatchObject({
+      prize: 400,
+      jackpotShare: 300,
+      twoDigitCount: 1,
+      twoDigitPrize: 100,
+    });
+    expect(m.myTickets[1]).toEqual({
+      number: "015",
+      won: false,
+      result: "won_2",
+      digitsMatched: 2,
+    });
+    expect(toMyResult(base, [{ number: "007", won: true }], 5).myTickets[0]).toEqual({
+      number: "007",
+      won: true,
+    });
+  });
 });

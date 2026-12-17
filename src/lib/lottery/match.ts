@@ -27,3 +27,22 @@ export function matchCount(a: number, b: number): number {
   }
   return count;
 }
+
+/**
+ * GAM-02: every canonical digit set (220 ascending triples, "005", "158") with its `matchCount` against the drawn
+ * number. The only copy of the multiset rule that settlement SQL joins against.
+ */
+export function digitSetMatches(drawn: number): { sets: string[]; matches: number[] } {
+  const sets: string[] = [];
+  const matches: number[] = [];
+  for (let a = 0; a <= 9; a++) {
+    for (let b = a; b <= 9; b++) {
+      for (let c = b; c <= 9; c++) {
+        const set = `${a}${b}${c}`;
+        sets.push(set);
+        matches.push(matchCount(Number(set), drawn));
+      }
+    }
+  }
+  return { sets, matches };
+}

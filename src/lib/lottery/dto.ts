@@ -1,7 +1,9 @@
 import {
   LOTTERY_MAX_TICKETS_PER_MEMBER,
+  type MatchRule,
   type MyResultDto,
   type ResultDto,
+  type TicketResult,
   type UnsettledDrawDto,
 } from "./types";
 
@@ -27,6 +29,8 @@ export function toUnsettledDraw(
     myRemaining: o.superAdmin
       ? 0
       : Math.max(0, (o.cap ?? LOTTERY_MAX_TICKETS_PER_MEMBER) - myTickets.length),
+    ...(r.matchRule !== undefined ? { matchRule: r.matchRule as MatchRule } : {}),
+    ...(r.twoDigitPrize !== undefined ? { twoDigitPrize: r.twoDigitPrize as number } : {}),
   };
 }
 
@@ -44,20 +48,33 @@ export function toResult(r: Row, winners: string[] | null): ResultDto {
     prizePerTicket: r.prizePerTicket as number,
     remainder: r.remainder as number,
     winners,
+    ...(r.matchRule !== undefined ? { matchRule: r.matchRule as MatchRule } : {}),
+    ...(r.twoDigitPrize !== undefined ? { twoDigitPrize: r.twoDigitPrize as number } : {}),
+    twoDigitTicketCount: (r.twoDigitTicketCount as number | null | undefined) ?? 0,
   };
 }
 
 export function toMyResult(
   r: Row,
-  tickets: { number: string; won: boolean }[],
+  tickets: { number: string; won: boolean; result?: TicketResult; digitsMatched?: number | null }[],
   prize: number,
+  extra: { jackpotShare?: number; twoDigitCount?: number } = {},
 ): MyResultDto {
   return {
     drawId: r.id as string,
     drawNo: r.drawNo as number,
     drawAt: r.drawAt as string,
     number: r.number as string,
-    myTickets: tickets.map((t) => ({ number: t.number, won: t.won })),
+    myTickets: tickets.map((t) => ({
+      number: t.number,
+      won: t.won,
+      ...(t.result !== undefined ? { result: t.result } : {}),
+      ...(t.digitsMatched !== undefined ? { digitsMatched: t.digitsMatched } : {}),
+    })),
     prize,
+    ...(r.matchRule !== undefined ? { matchRule: r.matchRule as MatchRule } : {}),
+    ...(extra.jackpotShare !== undefined ? { jackpotShare: extra.jackpotShare } : {}),
+    ...(extra.twoDigitCount !== undefined ? { twoDigitCount: extra.twoDigitCount } : {}),
+    ...(r.twoDigitPrize !== undefined ? { twoDigitPrize: r.twoDigitPrize as number } : {}),
   };
 }

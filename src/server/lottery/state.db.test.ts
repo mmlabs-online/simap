@@ -1,6 +1,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { verifyDraw } from "@/lib/lottery/commit";
+import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
 import { addMember, addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import {
   buyTicket,
@@ -223,5 +224,57 @@ describe("readLotteryState (db)", () => {
     const s = await read(o, a);
     expect(s.selling).toMatchObject({ drawNo: 1, myRemaining: 79 });
     expect(s.closing).toMatchObject({ drawNo: 2, myRemaining: 499 });
+  });
+});
+
+describe("any-order results (db)", () => {
+  const buyAny = (orgId: string, m: string, drawId: string, n: number) =>
+    buyTicket(pool, orgId, m, drawId, canonicalNumber(n), 10, canonicalDigits(n));
+
+  it("an unsettled draw carries matchRule and twoDigitPrize", async () => {
+    const o = await setup();
+    await insertDraw(pool, o.orgId, { matchRule: "any_order", twoDigitPrize: 250 });
+    const s = await read(o, await addMember(pool, o.orgId));
+    expect(s.selling).toMatchObject({ matchRule: "any_order", twoDigitPrize: 250 });
+  });
+
+  it("a won_2-only member is not in winners; twoDigitTicketCount is a count; myResults prize = share + 2-digit part", async () => {
+    const o = await setup();
+    const [a, b, c] = [
+      await addMember(pool, o.orgId),
+      await addMember(pool, o.orgId),
+      await addMember(pool, o.orgId),
+    ];
+    await pool.query("update members set display_name = 'Jackpot Jane' where id = $1", [a]);
+    await pool.query("update members set display_name = 'Pair Pat' where id = $1", [b]);
+    const d = await insertDraw(pool, o.orgId, {
+      drawInMs: -600_000,
+      number: 158,
+      seedAdded: 90,
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+    });
+    for (const n of [158, 159, 501]) await buyAny(o.orgId, a, d.id, n);
+    await buyAny(o.orgId, b, d.id, 258);
+    await buyAny(o.orgId, c, d.id, 999);
+    await settleDue(pool, o.scope);
+    const s = await read(o, a);
+    expect(s.results[0]).toMatchObject({
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+      twoDigitTicketCount: 3,
+      winningTicketCount: 1,
+    });
+    expect(s.results[0]!.winners).toEqual(["Jackpot Jane"]);
+    expect(JSON.stringify(s)).not.toContain("Pair Pat");
+    const mine = s.myResults[0]!;
+    expect(mine).toMatchObject({ prize: 140 + 200, jackpotShare: 140, twoDigitCount: 2 });
+    expect(mine.myTickets).toEqual([
+      { number: "015", won: false, result: "won_2", digitsMatched: 2 },
+      { number: "158", won: true, result: "won", digitsMatched: 3 },
+      { number: "159", won: false, result: "won_2", digitsMatched: 2 },
+    ]);
+    expect((await read(o, b)).myResults[0]).toMatchObject({ prize: 100, jackpotShare: 0 });
+    expect((await read(o, c)).myResults[0]).toMatchObject({ prize: 0 });
   });
 });

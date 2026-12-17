@@ -67,6 +67,13 @@ export type NotificationPayload = {
   /** lottery_result: the draw number and the drawn number as three digits ("007"). */
   drawNo?: number;
   number?: string;
+  /**
+   * lottery_result (any-order draws): the member's `won_2` ticket count and its amount (count x the draw's 2-digit
+   * prize), each present only when > 0. `amount` is the member's whole prize row, so the jackpot share is
+   * `amount - (twoDigitAmount ?? 0)`.
+   */
+  twoDigitCount?: number;
+  twoDigitAmount?: number;
 };
 
 /** One event for one recipient, before it is written. */
