@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T14:49:38Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -53,7 +53,8 @@ Spec VIS-08 *Starter set* and *Buying*; D223 and D224 (Ming: built-in for every 
 - 2026-12-17 Ming: "Có sẵn, 500 cookie"; name "Chibi boy" (D223).
 - 2026-12-17 Ming: Coat boy "Giống Chibi boy" (D224): seeded in this same migration (scope widened from the Chibi boy only).
 
-Waiting for Ming: plan approval (High tier)
+Waiting for Ming: plan approval (High tier) — approved 2026-12-17
+- 2026-12-17 Ming: "Duyệt plan GAME-048" — Plan approved (DM-1..DM-6 defaults).
 
 ## Handoff
 ### 2026-12-17 — claude — BLOCKED
