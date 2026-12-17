@@ -487,3 +487,12 @@ The app never migrates.
   row and never reads `lobby` or `room_id`. Rollback note: forward-only; a later migration (SIM-230 contracts) drops the
   trigger and function; withdrawing the feature would delete seatless rows, restore `presence_seat_fkey` and `seat_id`
   not null, then drop the new columns, constraints and index.
+- Lobby contract (SIM-230, PRE-16, D216, OQ-290, `20261217190000_lobby_contract_check.sql` and
+  `20261217190100_lobby_contract.sql`): file 1 adds the NOT VALID check `presence_room_not_null_check` (no scan under
+  ACCESS EXCLUSIVE; a separate file so each is one short transaction). File 2 refuses (55000) while a null `room_id`
+  exists, validates the check, sets `presence.room_id` not null, then drops the check, `presence_seat_room_check`,
+  trigger `presence_fill_room_trg` and function `presence_fill_room()` (no CASCADE). Kept: both FKs, `seat_id`
+  nullable, `presence_org_room_date_idx` and `presence_org_seat_date_idx` (used by `endPresenceForSeat` and the
+  seat-delete cascade). Previous image (R2): 0.5.4 or later writes `room_id` on every path; `moveSeat` stays within a
+  room. Rollback note: never roll the app back below 0.5.4 afterwards (older images fail with 23502); forward-only, the
+  undo is a new migration that recreates the function and trigger and drops the not null.

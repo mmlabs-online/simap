@@ -78,8 +78,8 @@ async function fixture(o: { points?: boolean } = {}) {
       const seat = await addSeat(pool, org.orgId, room, `S${++seq}`, seq, { occupantId: id });
       if (o.checkedIn !== false)
         await pool.query(
-          `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-           values ($1, $2, $3, $4::date, now(), 'self')`,
+          `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+           values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), $4::date, now(), 'self')`,
           [org.orgId, id, seat, workDateUtc7(new Date())],
         );
       if (funds > 0)
