@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T10:18:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/523 |
 
 ## Report
 SIM-239 security review 🟢5 (2026-12-17), recorded at Ming's request ("Tạo ticket sửa lỗi"): one 429 from Identity with a large `Retry-After` pauses the whole bulk batch for up to 86,400 s ("Waiting for Identity…"); the only way out is Stop or closing the tab.
@@ -56,3 +56,10 @@ SIM-239 security review 🟢5 (2026-12-17), recorded at Ming's request ("Tạo t
 ## Notes / answers from Ming
 
 ## Handoff
+- 2026-12-17 — claude — recorded (SIM-239 review follow-up, Ming: "Tạo ticket sửa lỗi"; fix now).
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet, implementer×1, reviewer×1 sonnet; ~80-95k total)
+- Done: attempt 1 PASS; regression test failed before the fix; PR #523 (with BUG-037).
+- In progress / next: Ming reviews and merges #523.
+- Gotchas: BULK_MAX_WAIT_S=300; above it the batch stops (narrows AUT-07/OQ-307, flagged for Ming).

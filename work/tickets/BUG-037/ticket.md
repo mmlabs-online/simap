@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T10:18:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/523 |
 
 ## Report
 SIM-239 review should-fix (2026-12-17), recorded at Ming's request ("Tạo ticket sửa lỗi"): pasting `Ann <a@x.vn> b@x.vn` in the bulk invite box gives one preview row; `b@x.vn` disappears without being shown, not even as *Invalid address*.
@@ -56,3 +56,10 @@ SIM-239 review should-fix (2026-12-17), recorded at Ming's request ("Tạo ticke
 ## Notes / answers from Ming
 
 ## Handoff
+- 2026-12-17 — claude — recorded (SIM-239 review follow-up, Ming: "Tạo ticket sửa lỗi"; fix now).
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet, implementer×1, reviewer×1 sonnet; ~80-95k total)
+- Done: attempt 1 PASS; regression test failed before the fix; PR #523 (with BUG-038).
+- In progress / next: Ming reviews and merges #523.
+- Gotchas: parser keeps bare `@` words beside `<addr>`; display-name words with `@` now show as Invalid (accepted).
