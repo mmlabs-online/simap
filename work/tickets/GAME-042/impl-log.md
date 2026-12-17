@@ -68,3 +68,26 @@ None. `placement.ts` was not touched; goldens unchanged.
 
 ### Scope self-check
 Only Issue 1 and the applyPetBoxes nit. Follow-up: none new.
+
+## Rework 2
+
+### Issue 1 (review attempt 2)
+`applyPetBoxes` saved `store.boxes` even with no button attached and then skipped writes when the new boxes matched the saved ones, so after a zoom change a button attached later stayed at the old place.
+
+### Files touched
+- `src/ui/roomlayout/PetHearts.tsx`: dropped the `store.boxes` comparison; a write is skipped only when the element's own inline left/top/width/height already equal the box (visibility is toggled every call). Required because the saved boxes no longer describe what the elements show.
+- `src/ui/roomlayout/PetHearts.test.tsx`: new case: apply with no buttons, attach a button, apply again; the button is visible and its style equals the box.
+
+### Out-of-plan files
+None.
+
+### Browser check (Playwright, headless Chromium, deviceScaleFactor 1, temp page with `RoomMap` + `presenceView` + pets, zoom 2 to 1)
+- Motion on: buttons moved from 32px to 24px boxes at the drawn pets (a1 33,303 -> 21,187; screenshot matches the drawn pet); click on the new place shows 3 hearts; at the old place no pet button is hit and no hearts show.
+- Reduced motion: same moves; click shows 1 heart; old place hits nothing.
+- Temp page and `.next/dev/types` deleted; dev server stopped.
+
+### Checks
+- `pnpm format:check` exit 0; `pnpm typecheck` exit 0; `pnpm check:layers` "2488 files, no violations"; full `pnpm test` exit 0; `pnpm build` exit 0.
+
+### Scope self-check
+Only Issue 1. Follow-ups: none.

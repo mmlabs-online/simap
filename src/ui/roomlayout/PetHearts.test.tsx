@@ -51,6 +51,21 @@ describe("PetHearts (GAME-042)", () => {
     expect(els.get("s2")?.cls.has("invisible")).toBe(true);
   });
 
+  it("applyPetBoxes positions a button attached after the same boxes were applied", () => {
+    const store = newPetStore();
+    store.live = new Map([["s1", { left: 5, top: 6, width: 24, height: 24 }]]);
+    applyPetBoxes(store);
+    const cls = new Set(["invisible"]);
+    const style = {} as Record<string, string>;
+    store.els.set("s1", {
+      classList: { toggle: (c: string, on: boolean) => (on ? cls.add(c) : cls.delete(c)) },
+      style,
+    } as never);
+    applyPetBoxes(store);
+    expect(cls.has("invisible")).toBe(false);
+    expect(style).toMatchObject({ left: "5px", top: "6px", width: "24px", height: "24px" });
+  });
+
   it("hearts animate only under no-preference; reduced motion shows one still heart (CSS and code)", () => {
     const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
     const at = css.indexOf("@keyframes pet-heart-rise");

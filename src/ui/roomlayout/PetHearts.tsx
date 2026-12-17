@@ -26,19 +26,24 @@ export const newPetStore = (): PetStore => ({
 /** Writes the boxes straight to the buttons (no React state per frame); a button with no box is hidden and not focusable. */
 export function applyPetBoxes(store: PetStore) {
   const boxes = mergePetBoxes(store.statics, store.live);
-  const prev = store.boxes;
   store.boxes = boxes;
   for (const [id, el] of store.els) {
     const b = boxes.get(id);
     el.classList.toggle("invisible", !b);
     if (!b) continue;
-    const o = prev.get(id);
-    // Skip unchanged writes (a button that was just mounted has no size yet).
-    if (o && el.style.width !== "" && JSON.stringify(o) === JSON.stringify(b)) continue;
-    el.style.left = `${b.left}px`;
-    el.style.top = `${b.top}px`;
-    el.style.width = `${b.width}px`;
-    el.style.height = `${b.height}px`;
+    // Skip the write only when the element itself already shows this box.
+    const s = el.style;
+    if (
+      s.left === `${b.left}px` &&
+      s.top === `${b.top}px` &&
+      s.width === `${b.width}px` &&
+      s.height === `${b.height}px`
+    )
+      continue;
+    s.left = `${b.left}px`;
+    s.top = `${b.top}px`;
+    s.width = `${b.width}px`;
+    s.height = `${b.height}px`;
   }
 }
 
