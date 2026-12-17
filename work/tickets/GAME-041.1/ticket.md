@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -44,7 +44,9 @@ Spec VIS-08 *Resting*; OQ-253, OQ-254; GAME-041 plan (Decisions 7 and follow-ups
 - Manual: sit on a sofa with a pet, wait 60 s; stand in the room.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-17-3). Ming: "Duyệt theo mặc định"; Decisions 1–7 take their defaults.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; split from GAME-041 at planning (batch 2026-12-17-2).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; consults reused from GAME-041 (frontend-developer, software-architect: R-f/R-g/R-h) plus planner.
+- 2026-12-17 — claude — plan READY (medium); approved in batch round. IN_PROGRESS.
