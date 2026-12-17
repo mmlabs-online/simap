@@ -16,7 +16,7 @@ const KEYS = Object.keys(LOTTERY_SETTINGS_COLUMNS);
 const inRange = (n: number, [min, max]: readonly [number, number]) =>
   Number.isInteger(n) && n >= min && n <= max;
 
-/** GAM-01 / OQ-277: exactly the five settings; bad shape or type is a body error, a bad value names its field. */
+/** GAM-01 / OQ-277: exactly the six settings; bad shape or type is a body error, a bad value names its field. */
 export function validateLotterySettingsPut(input: unknown): LotterySettingsResult {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false, kind: "body" };
@@ -26,13 +26,15 @@ export function validateLotterySettingsPut(input: unknown): LotterySettingsResul
   if (own.length !== KEYS.length || !KEYS.every((k) => Object.hasOwn(o, k))) {
     return { ok: false, kind: "body" };
   }
-  const { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames } = o;
+  const { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames, twoDigitPrize } =
+    o;
   if (
     typeof enabled !== "boolean" ||
     typeof showWinnerNames !== "boolean" ||
     typeof intervalHours !== "number" ||
     typeof ticketPrice !== "number" ||
-    typeof startingJackpot !== "number"
+    typeof startingJackpot !== "number" ||
+    typeof twoDigitPrize !== "number"
   ) {
     return { ok: false, kind: "body" };
   }
@@ -44,8 +46,11 @@ export function validateLotterySettingsPut(input: unknown): LotterySettingsResul
   if (!inRange(startingJackpot, LOTTERY_RANGES.startingJackpot)) {
     return { ok: false, kind: "field", field: "startingJackpot" };
   }
+  if (!inRange(twoDigitPrize, LOTTERY_RANGES.twoDigitPrize)) {
+    return { ok: false, kind: "field", field: "twoDigitPrize" };
+  }
   return {
     ok: true,
-    value: { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames },
+    value: { enabled, intervalHours, ticketPrice, startingJackpot, showWinnerNames, twoDigitPrize },
   };
 }

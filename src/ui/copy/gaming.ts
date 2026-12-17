@@ -27,6 +27,7 @@ export const gamingCopy = {
   sections: {
     draw: "Draws",
     jackpot: "Jackpot",
+    twoDigit: "2-digit prize",
     display: "Results",
   },
   interval: {
@@ -43,6 +44,14 @@ export const gamingCopy = {
   jackpot: {
     label: "Starting jackpot",
     hint: "Cookies added to the jackpot when a new round starts after a win, from 0 to 100,000.",
+  },
+  twoDigit: {
+    label: "2-digit prize",
+    hint: "Cookies paid for each ticket that matches exactly 2 of the 3 drawn digits, from 0 to 10,000.",
+    average: (n: string, price: number): string =>
+      `On average about ${n} cookies per ticket go back to players as 2-digit prizes (price ${price}).`,
+    jackpotExtra: "The jackpot is extra.",
+    none: "No 2-digit prize. Only the jackpot pays.",
   },
   showNames: {
     label: "Show winner names",
@@ -69,5 +78,6 @@ export const gamingCopy = {
     intervalHours: "Choose one of the listed intervals.",
     ticketPrice: "Enter a whole number from 1 to 1,000.",
     startingJackpot: "Enter a whole number from 0 to 100,000.",
+    twoDigitPrize: "Enter a whole number from 0 to 10,000.",
   },
 };

@@ -65,7 +65,7 @@ export async function readLotteryAdmin(db: Db, scope: OrgScope): Promise<Lottery
 }
 
 /**
- * Saves the five settings and writes one audit row with each changed field's old and new value (SYS-03, OQ-279), in
+ * Saves the six settings and writes one audit row with each changed field's old and new value (SYS-03, OQ-279), in
  * one transaction. Takes the lottery lock first (the engine's order) and never writes `carried_jackpot`. Turning
  * SiLoteri on while cookies are off is refused before any write. No change = no update and no audit row. The caller
  * settles after the commit.
@@ -97,12 +97,13 @@ export async function saveLotterySettings(
       c,
       scope,
       `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
-         show_winner_names, updated_by, updated_at)
-       select o.org_id, $2, $3, $4, $5, $6, $7::uuid, now()
+         show_winner_names, two_digit_prize, updated_by, updated_at)
+       select o.org_id, $2, $3, $4, $5, $6, $7, $8::uuid, now()
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid
        on conflict (org_id) do update set enabled = excluded.enabled,
          draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
          starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
+         two_digit_prize = excluded.two_digit_prize,
          updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
       [
         put.enabled,
@@ -110,6 +111,7 @@ export async function saveLotterySettings(
         put.ticketPrice,
         put.startingJackpot,
         put.showWinnerNames,
+        put.twoDigitPrize,
         actorSub,
       ],
     );
