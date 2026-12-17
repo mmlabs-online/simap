@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security |
@@ -67,3 +67,4 @@ Spec VIS-08 *Starter set* and *Buying*; D218 (Ming: built-in for every org, 500 
 - Done: PR https://github.com/mmlabs-online/simap/pull/514 opened (tier high). Claim cleared.
 - Next: Ming merges; before release take the DB backup; after release check Characters page and shop.
 - 2026-12-17 — claude — correction: PR #514 was NOT merged. The orchestrator reset `claude/keen-ride-a9979z` to `main` too early, which emptied and auto-closed #514; branch restored from the local reflog, rebased on main, PR reopened. State DONE.
+- 2026-12-17 — claude — MERGED: Ming merged PR #514 (verified on GitHub: merged=true, migration on main). CI was still running at merge time.
