@@ -9,10 +9,10 @@
 | Gate | none |
 | Depends on | SIM-234, SIM-235 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T10:50:10Z |
-| PR | — |
+| Claimed by | — |
+| PR | [#525](https://github.com/mmlabs-online/simap/pull/525) |
 
 ## Goal
 Settle `any_order` draws by multiset matching: 3 matches share the jackpot, exactly 2 win the fixed 2-digit prize paid by the system, and draws opened from now on use the new rule.
@@ -51,3 +51,9 @@ Spec GAM-02 (*Matching*, *Jackpot*, *2-digit prize*), GAM-06, GAM-07, NTF-01, PT
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1 ~63k, software-architect×1 ~72k, planner×1 ~100k, implementer×1 ~105k, reviewer×1 ~69k, security-ai-generated-code-auditor×1 ~69k; default models; subagent token totals as reported).
+- Done: any-order settlement with multiset matching, combined prize row, 2-digit count/total, new draws open any_order with validated prize snapshot, additive DTOs and notification payload; review PASS attempt 1, security PASS; PR #525. M-224 added (deploy with SIM-238; no rollback past SIM-236).
+- In progress / next: Ming merges #525 (ideally with SIM-238); SIM-237 and SIM-238.
+- Gotchas: `toNotificationDto` drops the new payload keys on read (SIM-238). Board rows on `main` not updated from this session.
