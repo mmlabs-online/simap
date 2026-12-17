@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-249 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T16:48:48Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -74,7 +74,13 @@ Snow Queen, using the art already drawn by `scripts/sprites/xmas.mjs`.
   `work/tickets/SIM-250/screenshots/`.
 
 ## Notes / answers from Ming
-—
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
 2026-12-17 — /ticket — BACKLOG; created from the Christmas decor art solo (2026-12-17). First filed as SIM-248, renumbered: that ID was taken on main by the lobby pets ticket.
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3, tokens ~299k total (database-optimizer×1 opus 62k, frontend-developer×1 opus 105k, planner×1 opus 132k).
+- Done: renumbered from SIM-248 (ID taken on main by the lobby pets ticket); consults saved; plan.md READY with defaults D-1–D-5.
+- In progress / next: Ming approves the plan (M-249) or changes D-1–D-5; then /run SIM-250 implements.
+- Gotchas: the 64 x 128 tree needs a registry `headroom` field or the pack rejects it; the new seed body must be copied from 20261217100000_lottery_kiosk_wide.sql (not SIM-178); atlas tests have hard-coded frame totals in nine places.
