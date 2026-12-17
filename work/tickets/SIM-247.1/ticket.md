@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -42,7 +42,7 @@ approved with the SIM-247 plan: two releases, column default 240).
 - 2026-12-17 Ming: "Duyệt plan SIM-247" (defaults: two releases; column default 240).
 - 2026-12-17 Ming: "Step 1 live" — SIM-247 (#539) is deployed; no image that reads `draw_interval_hours` still runs.
 
-- Waiting for Ming: plan approval (High tier) — M-249.
+- 2026-12-17 Ming: "Duyet plan SIM-247.1" — plan approved as written (incl. README marked High).
 
 ## Handoff
 
