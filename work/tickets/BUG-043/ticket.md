@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T16:56:38Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/542 |
 
 ## Report
 Ming, 2026-12-17 (screen recording of the room map): "nhân vật di chuyển về bên trái thì người lại k quay về bên trái?"
@@ -69,3 +69,10 @@ the copied cell goes into `assets/art/derived/metrocity-hair.png` and the atlas;
 - 2026-12-17: "Ghi BUG và sửa" (record and fix now).
 
 ## Handoff
+- 2026-12-17 — claude — recorded (batch branch claude/happy-bell-jpwayi, cloud session's mandated branch)
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet ~49k, implementer×1 ~47k, reviewer×1 ~44k)
+- Done: hair w cells mirrored from e (new derive `mirror` step); atlas regenerated, only the 6 hair w frames changed; regression test in committed-atlas.test.ts; PR https://github.com/mmlabs-online/simap/pull/542.
+- In progress / next: Ming merges; after merge walk left with hair 5 to confirm.
+- Gotchas: `pnpm sprites:pack --keep-atlas` (some source sheets absent in the cloud env); OFFICE_ATLAS_VERSION must follow the atlas hash.
