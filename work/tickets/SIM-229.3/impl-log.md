@@ -60,4 +60,4 @@ One PR, four ordered commits (Ming approved the plan defaults: one PR; walk-in a
 
 ### Scope self-check
 - Could the diff be smaller? No. `OwnSync.ownMemberId` and `lobbyWho` are optional so existing test inputs did not change.
-- Diff size: see `git diff --stat 419cb32a..HEAD` (about 3000 lines including tests, the dev demo and screenshots).
+- Diff size: see `git diff --stat 419cb32a..HEAD` (+1536 / -104 over 50 files, including tests, the dev demo and screenshots).
