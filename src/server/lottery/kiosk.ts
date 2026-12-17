@@ -10,6 +10,8 @@ export type Kiosk = {
   roomName: string;
   tileX: number;
   tileY: number;
+  w: number;
+  h: number;
   roomDisabled: boolean;
 };
 
@@ -21,13 +23,17 @@ export async function findKiosk(db: Db, scope: OrgScope): Promise<Kiosk | null> 
     name: string;
     tile_x: number;
     tile_y: number;
+    w: number;
+    h: number;
     disabled: boolean;
   }>(
     db,
     scope,
-    `select r.id as room_id, r.code, r.name, f.tile_x, f.tile_y, r.disabled_at is not null as disabled
+    `select r.id as room_id, r.code, r.name, f.tile_x, f.tile_y, m.w, m.h,
+            r.disabled_at is not null as disabled
      from layout_fixtures f
      join rooms r on r.org_id = f.org_id and r.id = f.room_id
+     join map_items m on m.org_id = f.org_id and m.builtin_key = f.sprite_key
      where f.org_id = $1 and f.sprite_key = $2
      limit 1`,
     [LOTTERY_KIOSK_KEY],
@@ -40,6 +46,8 @@ export async function findKiosk(db: Db, scope: OrgScope): Promise<Kiosk | null> 
         roomName: r.name,
         tileX: r.tile_x,
         tileY: r.tile_y,
+        w: r.w,
+        h: r.h,
         roomDisabled: r.disabled,
       }
     : null;

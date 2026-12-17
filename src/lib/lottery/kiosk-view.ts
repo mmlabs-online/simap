@@ -1,5 +1,5 @@
 import { AMBIENT_TICK_MS } from "@/lib/sprites/ambient";
-import { compactJackpot, countdownText, utc7Clock } from "./led";
+import { countdownText, jackpotText, utc7Clock } from "./led";
 import { headlineDraw, newResult, panelMode } from "./panel";
 import type { LotteryStateDto, ResultDto } from "./types";
 
@@ -8,8 +8,6 @@ export const ROLL_STOPS_MS = [2000, 2900, 3800] as const;
 export const ROLL_MS = 4000;
 export const BUBBLE_MS = 6000;
 export const MOMENT_MS = ROLL_MS + BUBBLE_MS;
-/** The LED alternates jackpot and countdown. */
-export const LED_FACE_MS = 3000;
 export const LAMP_SLOW_MS = 1000;
 export const LAMP_FAST_MS = 250;
 export const LAMP_ROLL_MS = AMBIENT_TICK_MS;
@@ -93,8 +91,8 @@ export function lampsLit(o: {
 }
 
 export type KioskView = {
-  /** The LED text, null when the LED is dark. */
-  led: string | null;
+  /** The two LED lines (jackpot above, countdown below), null when the LED is dark. */
+  led: { top: string; bottom: string } | null;
   lamps: boolean[];
   /** The three digits while they roll, else null. */
   digits: string[] | null;
@@ -119,24 +117,21 @@ export function kioskView(i: {
   const remainingMs = head ? Date.parse(head.drawAt) - serverMs : Number.POSITIVE_INFINITY;
   const rolling = moment !== null && phase === "roll";
 
-  let led: string | null = null;
+  const next = (): string =>
+    head ? (reduced ? utc7Clock(head.drawAt) : countdownText(remainingMs)) : "-:--:--";
+  let led: KioskView["led"] = null;
   if (moment) {
     const reset = head?.jackpot ?? 0;
-    if (phase === "roll") led = compactJackpot(moment.result.jackpot);
-    else if (moment.result.winningTicketCount > 0 || reduced) led = compactJackpot(reset);
+    if (phase === "roll") led = { top: jackpotText(moment.result.jackpot), bottom: "-:--:--" };
+    else if (moment.result.winningTicketCount > 0 || reduced)
+      led = { top: jackpotText(reset), bottom: next() };
     else
-      led = compactJackpot(countUp(moment.result.jackpot, reset, serverMs - moment.t0 - ROLL_MS));
+      led = {
+        top: jackpotText(countUp(moment.result.jackpot, reset, serverMs - moment.t0 - ROLL_MS)),
+        bottom: next(),
+      };
   } else if (head && !closed) {
-    const countdown = () => countdownText(remainingMs);
-    if (reduced)
-      led =
-        mode === "open" && !head.jackpotPending
-          ? compactJackpot(head.jackpot)
-          : utc7Clock(head.drawAt);
-    else if (mode === "pending" || head.jackpotPending) led = countdown();
-    else
-      led =
-        Math.floor(serverMs / LED_FACE_MS) % 2 === 0 ? compactJackpot(head.jackpot) : countdown();
+    led = { top: head.jackpotPending ? "---" : jackpotText(head.jackpot), bottom: next() };
   }
 
   return {
@@ -150,9 +145,12 @@ export function kioskView(i: {
 
 /** Changes exactly when the painted face or the phase changes, so the canvas repaints only then (VIS-05). */
 export const kioskViewKey = (v: KioskView): string =>
-  [v.led ?? "", v.lamps.map((l) => (l ? 1 : 0)).join(""), v.digits?.join("") ?? "", v.phase].join(
-    "|",
-  );
+  [
+    v.led ? `${v.led.top}/${v.led.bottom}` : "",
+    v.lamps.map((l) => (l ? 1 : 0)).join(""),
+    v.digits?.join("") ?? "",
+    v.phase,
+  ].join("|");
 
 /** The kiosk animates only while the tab is visible, motion is allowed, and the kiosk is open or a moment plays. */
 export const kioskTicking = (o: {

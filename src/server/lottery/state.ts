@@ -224,6 +224,8 @@ export async function readLotteryState(
             roomName: kiosk.roomName,
             tileX: kiosk.tileX,
             tileY: kiosk.tileY,
+            w: kiosk.w,
+            h: kiosk.h,
           }
         : null,
     kioskClosed: kiosk?.roomDisabled === true,

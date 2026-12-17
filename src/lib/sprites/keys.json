@@ -3192,7 +3192,7 @@
     "group": "games",
     "dir": null,
     "layer": "furniture",
-    "tiles": [1, 1],
+    "tiles": [2, 1],
     "blocks": true,
     "shadow": true
   },

@@ -332,11 +332,77 @@ try {
     await rows(`select * from wardrobe_items where org_id = $1 order by builtin_key`, [petOldOrg]),
   );
 
+  // Stage 8 (SIM-224): before the kiosk widening. Orgs seeded with the 1 x 1 kiosk row: one with a kiosk at x 2 whose
+  // new right tile overlaps a jukebox at x 3, one with a kiosk on the last column of a 5-wide room.
+  const KIOSK_WIDE_VERSION = "20261217100000";
+  const stage8Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < KIOSK_WIDE_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage8Lines.push(...(await run(stageDir)));
+  const wideOverlapOrg = randomUUID();
+  const wideEdgeOrg = randomUUID();
+  const wideRooms = {};
+  for (const [org, gridW, kioskX] of [
+    [wideOverlapOrg, 10, 2],
+    [wideEdgeOrg, 5, 4],
+  ]) {
+    await c.query(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'wide@simap.example', 'Wide')`,
+      [org, randomUUID()],
+    );
+    const roomId = (
+      await c.query(
+        `insert into rooms (org_id, code, name, grid_w, grid_h) values ($1, 'WIDE', 'Wide', $2, 6) returning id`,
+        [org, gridW],
+      )
+    ).rows[0].id;
+    wideRooms[org] = roomId;
+    await c.query(
+      `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+       values ($1, $2, null, $3, 1, 0, 'kiosk.lottery')`,
+      [org, roomId, kioskX],
+    );
+  }
+  await c.query(
+    `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+     values ($1, $2, null, 3, 1, 0, 'jukebox')`,
+    [wideOverlapOrg, wideRooms[wideOverlapOrg]],
+  );
+  const wideBefore = {
+    kioskRows: (
+      await rows(
+        `select w, h from map_items where builtin_key = 'kiosk.lottery' and org_id in ($1, $2)`,
+        [wideOverlapOrg, wideEdgeOrg],
+      )
+    ).map((r) => `${r.w}x${r.h}`),
+    others: JSON.stringify(
+      await rows(
+        `select builtin_key, name, w, h, hidden from map_items
+          where org_id = $1 and builtin_key <> 'kiosk.lottery' order by builtin_key`,
+        [wideOverlapOrg],
+      ),
+    ),
+    versions: Object.fromEntries(
+      await Promise.all(
+        Object.entries(wideRooms).map(async ([org, id]) => [
+          org,
+          (
+            await rows("select layout_version from rooms where org_id = $1 and id = $2", [org, id])
+          )[0].layout_version,
+        ]),
+      ),
+    ),
+  };
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
     ...stage6Lines,
     ...stage7Lines,
+    ...stage8Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -6440,11 +6506,11 @@ try {
     await addMemberTo(kioskNew)();
     const kn = await kioskRow(kioskNew);
     check(
-      "45 a fresh org's seed has kiosk.lottery: kiosk lottery, games, 1x1, not hidden",
+      "45 a fresh org's seed has kiosk.lottery: kiosk lottery, games, 2x1, not hidden",
       kn !== undefined &&
         kn.name === "kiosk lottery" &&
         kn.group_name === "games" &&
-        kn.w === 1 &&
+        kn.w === 2 &&
         kn.h === 1 &&
         kn.hidden === false,
     );
@@ -6484,6 +6550,50 @@ try {
           ),
         )
       ).every(Boolean),
+    );
+    // SIM-224: the kiosk widening on orgs that held the 1 x 1 row.
+    const wideFixture = async (/** @type {string} */ org, /** @type {string} */ key) =>
+      (
+        await rows(
+          "select tile_x, tile_y from layout_fixtures where org_id = $1 and sprite_key = $2",
+          [org, key],
+        )
+      )[0];
+    const wideVersion = async (/** @type {string} */ org) =>
+      (
+        await rows("select layout_version from rooms where org_id = $1 and id = $2", [
+          org,
+          wideRooms[org],
+        ])
+      )[0].layout_version;
+    check(
+      "46 stage 8 orgs held 1x1 before and have 2x1 now, names kept",
+      wideBefore.kioskRows.every((v) => v === "1x1") &&
+        (await kioskRow(wideOverlapOrg))?.w === 2 &&
+        (await kioskRow(wideOverlapOrg))?.h === 1 &&
+        (await kioskRow(wideEdgeOrg))?.w === 2 &&
+        (await kioskRow(wideEdgeOrg))?.name === "kiosk lottery",
+    );
+    check(
+      "46 overlapping kiosk kept at x 2, room layout_version unchanged",
+      (await wideFixture(wideOverlapOrg, "kiosk.lottery")).tile_x === 2 &&
+        (await wideFixture(wideOverlapOrg, "jukebox")).tile_x === 3 &&
+        (await wideVersion(wideOverlapOrg)) === wideBefore.versions[wideOverlapOrg],
+    );
+    check(
+      "46 last-column kiosk moved to x 3, layout_version +1",
+      (await wideFixture(wideEdgeOrg, "kiosk.lottery")).tile_x === 3 &&
+        (await wideVersion(wideEdgeOrg)) === wideBefore.versions[wideEdgeOrg] + 1,
+    );
+    check(
+      "46 rows the previous image wrote survive (other map_items unchanged)",
+      JSON.stringify(
+        await rows(
+          `select builtin_key, name, w, h, hidden from map_items
+            where org_id = $1 and builtin_key <> 'kiosk.lottery' order by builtin_key`,
+          [wideOverlapOrg],
+        ),
+      ) === wideBefore.others,
     );
     const room = async (/** @type {string} */ org, /** @type {string} */ code) =>
       (

@@ -27,6 +27,13 @@ describe("kioskBuyAnchor", () => {
     expect(kioskBuyAnchor({ ...kiosk, x: 176 }, bounds, 2, o).left).toBe(192 * 2 - o.width);
   });
 
+  it("a 64 px wide kiosk (D214): centred on the art, clamped at both canvas edges", () => {
+    const wide = { x: 64, y: 64, w: 64, h: 16 };
+    expect(kioskBuyAnchor(wide, bounds, 1, o).left).toBe(96 - o.width / 2);
+    expect(kioskBuyAnchor({ ...wide, x: 0 }, bounds, 1, o).left).toBe(0);
+    expect(kioskBuyAnchor({ ...wide, x: 128 }, bounds, 1, o).left).toBe(192 - o.width);
+  });
+
   it("lift moves the box up by lift px (still clamped)", () => {
     const base = kioskBuyAnchor(kiosk, bounds, 2, o);
     expect(kioskBuyAnchor(kiosk, bounds, 2, { ...o, lift: 10 }).top).toBe(base.top - 10);

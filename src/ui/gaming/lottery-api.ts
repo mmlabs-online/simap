@@ -70,7 +70,12 @@ export function readState(body: unknown): LotteryStateDto | undefined {
     isNum(s.ticketPrice) &&
     isBool(s.showWinnerNames) &&
     isNum(b.maxTicketsPerMember) &&
-    (b.kiosk === null || (isObj(b.kiosk) && isStr(b.kiosk.roomId) && isNum(b.kiosk.tileX))) &&
+    (b.kiosk === null ||
+      (isObj(b.kiosk) &&
+        isStr(b.kiosk.roomId) &&
+        isNum(b.kiosk.tileX) &&
+        (b.kiosk.w === undefined || isNum(b.kiosk.w)) &&
+        (b.kiosk.h === undefined || isNum(b.kiosk.h)))) &&
     isBool(b.kioskClosed) &&
     (b.selling === null || isDraw(b.selling)) &&
     (b.closing === null || isDraw(b.closing)) &&
@@ -78,7 +83,14 @@ export function readState(body: unknown): LotteryStateDto | undefined {
     b.results.every(isResult) &&
     Array.isArray(b.myResults) &&
     isBool(b.settling);
-  return ok ? (body as unknown as LotteryStateDto) : undefined;
+  if (!ok) return undefined;
+  // An older server sends no footprint: a 1 x 1 kiosk.
+  if (isObj(b.kiosk) && (b.kiosk.w === undefined || b.kiosk.h === undefined))
+    return {
+      ...b,
+      kiosk: { ...b.kiosk, w: b.kiosk.w ?? 1, h: b.kiosk.h ?? 1 },
+    } as unknown as LotteryStateDto;
+  return body as unknown as LotteryStateDto;
 }
 
 const isNext = (n: unknown): n is NextDrawDto =>

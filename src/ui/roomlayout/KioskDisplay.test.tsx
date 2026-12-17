@@ -11,7 +11,7 @@ const list = (kiosk: { x: number; y: number } | null, over: Partial<DrawList> = 
   bounds: { x: 0, y: 0, w: 320, h: 256 },
   seats: [],
   unknown: [],
-  kiosk: kiosk ? { ...kiosk, w: 32, h: 32 } : null,
+  kiosk: kiosk ? { ...kiosk, w: 64, h: 32 } : null,
   ...over,
 });
 /** Data whose server clock reads `serverMs` right now. */
@@ -50,12 +50,14 @@ describe("KioskDisplay", () => {
 
   it("places the face canvas at the face rect for zoom 1 and 2", () => {
     // art top = 96 - 16 = 80
-    expect(html(data(SETTLED), 1)).toContain("left:96px;top:80px;width:32px;height:14px");
-    expect(html(data(SETTLED), 2)).toContain("left:192px;top:160px;width:64px;height:28px");
+    expect(html(data(SETTLED), 1)).toContain("left:96px;top:80px;width:64px;height:36px");
+    expect(html(data(SETTLED), 2)).toContain("left:192px;top:160px;width:128px;height:72px");
   });
 
-  it("roll phase: the board and no bubble", () => {
+  it("roll phase: the board (36 x 20) is centred on the 64 px art, and no bubble", () => {
     const h = html(data(SETTLED + 1000, { moment: true }));
+    // x = 96 + (64 - 36) / 2, y = 80 - 2 - 20
+    expect(h).toContain("left:110px;top:58px;width:36px;height:20px");
     expect(h).toContain("data-kiosk-board");
     expect(h).not.toContain("data-kiosk-bubble");
   });

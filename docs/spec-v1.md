@@ -3234,7 +3234,7 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Living kiosk.** The kiosk is a standing machine as wide as the whiteboard (2 × 1, D214; Ming: "nó phải to như
   Whiteboard để hiển thị số tiền jackpot và count down") whose head is mostly one large LED screen. On the check-in
   view and room maps the code-drawn LED shows the jackpot and the time to the draw **at the same time on two lines**
-  (jackpot above, e.g. "1,250", countdown below, e.g. "03:41:12"; D214, replacing the alternating compact LED); its lights blink faster in the last 5 minutes (VIS-05 furniture
+  (jackpot above, e.g. "1,250", countdown below, e.g. "3:41:12"; D214, replacing the alternating compact LED); its lights blink faster in the last 5 minutes (VIS-05 furniture
   state, at most 8 fps, stopped while the tab is hidden). Reduced motion: static LED and lights. SiLoteri off: while a
   draw with tickets is still pending the LED keeps its countdown and the panel says "No new tickets. Draw #12 still
   settles at 16:00"; after it the LED is dark and the panel says "SiLoteri is closed".

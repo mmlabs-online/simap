@@ -75,6 +75,7 @@ const seedRows = (text: string) =>
     h: Number(m[5]),
   }));
 const backfill214 = readFileSync(path.join(dir, "20261216110000_lottery_schema.sql"), "utf8");
+const backfill224 = readFileSync(path.join(dir, "20261217100000_lottery_kiosk_wide.sql"), "utf8");
 
 const libraryRows = LIBRARY_ITEMS.map((i) => ({
   builtinKey: i.builtinKey,
@@ -99,8 +100,11 @@ describe("map_items migration equals the TS constants", () => {
     expect(seedRows(latestSeed)).toEqual(libraryRows);
   });
 
-  it("the SIM-214 backfill row equals the kiosk.lottery LIBRARY_ITEMS row", () => {
-    expect(backfillRows(backfill214)).toEqual(
+  it("the SIM-214 backfill row is frozen as kiosk.lottery 1 x 1; the SIM-224 seed row equals the LIBRARY_ITEMS row (2 x 1)", () => {
+    expect(backfillRows(backfill214)).toEqual([
+      { builtinKey: KIOSK_KEY, name: "kiosk lottery", group: "games", w: 1, h: 1 },
+    ]);
+    expect(seedRows(backfill224).filter((r) => r.builtinKey === KIOSK_KEY)).toEqual(
       libraryRows.filter((r) => r.builtinKey === KIOSK_KEY),
     );
   });

@@ -34,6 +34,18 @@ describe("isNearKiosk", () => {
   });
 });
 
+describe("isNearKiosk with a 2 x 1 kiosk (D214)", () => {
+  const wide = { x: 5, y: 5, w: 2, h: 1 };
+  it("is measured to the nearest of the two tiles", () => {
+    expect(isNearKiosk({ x: 8, y: 5 }, wide)).toBe(true);
+    expect(isNearKiosk({ x: 3, y: 5 }, wide)).toBe(true);
+    expect(isNearKiosk({ x: 9, y: 5 }, wide)).toBe(false);
+    expect(isNearKiosk({ x: 2, y: 5 }, wide)).toBe(false);
+    expect(isNearKiosk({ x: 6, y: 7 }, wide)).toBe(true);
+    expect(isNearKiosk({ x: 6, y: 8 }, wide)).toBe(false);
+  });
+});
+
 describe("memberTile", () => {
   const active = { id: "p1", seatId: "s1", checkedInAt: "t1" };
   const entry = { x: 3, y: 4, layoutVersion: 2, presence: { ...active } };

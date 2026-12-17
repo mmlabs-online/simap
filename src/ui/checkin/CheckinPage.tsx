@@ -536,7 +536,7 @@ function CheckinPageInner() {
     if (!buyOpen || !kioskHere || !gateShows) return;
     const dir = kioskFaceDir(ownTile, kiosk);
     if (dir) moveHandle.current?.intent({ kind: "face", dir });
-  }, [buyOpen, kioskHere, gateShows, ownTile, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buyOpen, kioskHere, gateShows, ownTile, kiosk?.tileX, kiosk?.tileY, kiosk?.w, kiosk?.h]); // eslint-disable-line react-hooks/exhaustive-deps
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);

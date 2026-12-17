@@ -59,7 +59,7 @@ export async function checkKioskReach(
       : undefined;
     tile = spot ? { x: spot.x, y: spot.y } : null;
   }
-  if (!tile || !isNearKiosk(tile, { x: kiosk.tileX, y: kiosk.tileY, w: 1, h: 1 }))
+  if (!tile || !isNearKiosk(tile, { x: kiosk.tileX, y: kiosk.tileY, w: kiosk.w, h: kiosk.h }))
     return { ok: false, status: 422, code: "too_far" };
   return { ok: true };
 }

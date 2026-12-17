@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -728,18 +729,153 @@ describe("kiosk (db)", () => {
     return { ...o, r1: await addRoom(pool, o.orgId, "K1"), r2: await addRoom(pool, o.orgId, "K2") };
   }
 
-  it("map_items_seed gives a kiosk.lottery row: name kiosk lottery, group games, 1x1, not hidden, origin library, custom columns null", async () => {
+  it("map_items_seed gives a kiosk.lottery row: name kiosk lottery, group games, 2x1 (D214), not hidden, origin library, custom columns null", async () => {
     const o = await seededOrg();
     const { rows } = await pool.query(
       "select * from map_items where org_id = $1 and builtin_key = 'kiosk.lottery'",
       [o.orgId],
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ name: "kiosk lottery", group_name: "games", w: 1, h: 1 });
+    expect(rows[0]).toMatchObject({ name: "kiosk lottery", group_name: "games", w: 2, h: 1 });
     expect(rows[0].hidden).toBe(false);
     for (const col of Object.keys(rows[0]).filter((c) => /^custom_/.test(c))) {
       expect(rows[0][col], col).toBeNull();
     }
+  });
+
+  describe("SIM-224 migration (20261217100000_lottery_kiosk_wide)", () => {
+    const file = readFileSync("db/migrations/20261217100000_lottery_kiosk_wide.sql", "utf8");
+    const gridRoom = async (orgId: string, code: string, gridW: number) => {
+      const id = await addRoom(pool, orgId, code);
+      await pool.query("update rooms set grid_w = $3, grid_h = 6 where org_id = $1 and id = $2", [
+        orgId,
+        id,
+        gridW,
+      ]);
+      return id;
+    };
+    const putAt = (orgId: string, roomId: string, key: string, x: number) =>
+      place(orgId, roomId, key, x);
+    /** An org whose kiosk row is back at the 1 x 1 the previous image seeded. */
+    async function oldOrg() {
+      const o = newOrg();
+      await seed(o.orgId);
+      await pool.query(
+        "update map_items set w = 1, h = 1 where org_id = $1 and builtin_key = 'kiosk.lottery'",
+        [o.orgId],
+      );
+      return o;
+    }
+    const sizes = async (c: pg.PoolClient, orgId: string) =>
+      (
+        await c.query(
+          "select builtin_key, w, h from map_items where org_id = $1 order by builtin_key",
+          [orgId],
+        )
+      ).rows;
+    async function inTx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
+      const c = await pool.connect();
+      try {
+        await c.query("begin");
+        return await fn(c);
+      } finally {
+        await c.query("rollback");
+        c.release();
+      }
+    }
+
+    it("an org at 1x1 becomes 2x1; other items and other orgs unchanged; whiteboard stays 2x1; a second run changes nothing", async () => {
+      const a = await oldOrg();
+      const b = await oldOrg();
+      await pool.query(
+        "update map_items set name = 'my kiosk' where org_id = $2 and builtin_key = $1",
+        ["kiosk.lottery", b.orgId],
+      );
+      const before = await inTx((c) => sizes(c, a.orgId));
+      await inTx(async (c) => {
+        await c.query(file);
+        const after = await sizes(c, a.orgId);
+        const k = after.find((r) => r.builtin_key === "kiosk.lottery");
+        expect([k.w, k.h]).toEqual([2, 1]);
+        expect(after.find((r) => r.builtin_key === "whiteboard")).toMatchObject({ w: 2, h: 1 });
+        expect(after.filter((r) => r.builtin_key !== "kiosk.lottery")).toEqual(
+          before.filter((r) => r.builtin_key !== "kiosk.lottery"),
+        );
+        const renamed = await c.query(
+          "select name, w, h from map_items where org_id = $1 and builtin_key = 'kiosk.lottery'",
+          [b.orgId],
+        );
+        expect(renamed.rows[0]).toEqual({ name: "my kiosk", w: 2, h: 1 });
+        const stamp = (
+          await c.query(
+            "select updated_at from map_items where org_id = $1 and builtin_key = 'kiosk.lottery'",
+            [a.orgId],
+          )
+        ).rows[0].updated_at;
+        await c.query(file);
+        const again = (
+          await c.query(
+            "select updated_at from map_items where org_id = $1 and builtin_key = 'kiosk.lottery'",
+            [a.orgId],
+          )
+        ).rows[0].updated_at;
+        expect(again).toEqual(stamp);
+        expect(await sizes(c, a.orgId)).toEqual(after);
+      });
+    });
+
+    it("a placed kiosk keeps tile_x/tile_y and layout_version; a kiosk whose right tile overlaps a jukebox is kept unchanged", async () => {
+      const o = await oldOrg();
+      const room = await gridRoom(o.orgId, "W1", 10);
+      await putAt(o.orgId, room, "kiosk.lottery", 2);
+      await putAt(o.orgId, room, "jukebox", 3);
+      await inTx(async (c) => {
+        await c.query(file);
+        const f = await c.query(
+          "select sprite_key, tile_x, tile_y from layout_fixtures where org_id = $1 order by tile_x",
+          [o.orgId],
+        );
+        expect(f.rows).toEqual([
+          { sprite_key: "kiosk.lottery", tile_x: 2, tile_y: 0 },
+          { sprite_key: "jukebox", tile_x: 3, tile_y: 0 },
+        ]);
+        const r = await c.query("select layout_version from rooms where id = $1", [room]);
+        expect(r.rows[0].layout_version).toBe(0);
+      });
+    });
+
+    it("a kiosk on the last column (grid_w 5, x 4) moves to x 3 and its room's layout_version +1; grid_w 1 at x 0 is left unchanged", async () => {
+      const o = await oldOrg();
+      const edge = await gridRoom(o.orgId, "W2", 5);
+      await putAt(o.orgId, edge, "kiosk.lottery", 4);
+      const p = await oldOrg();
+      const narrow = await gridRoom(p.orgId, "W3", 1);
+      await putAt(p.orgId, narrow, "kiosk.lottery", 0);
+      await inTx(async (c) => {
+        await c.query(file);
+        expect(
+          (await c.query("select tile_x from layout_fixtures where room_id = $1", [edge])).rows[0]
+            .tile_x,
+        ).toBe(3);
+        expect(
+          (await c.query("select layout_version from rooms where id = $1", [edge])).rows[0]
+            .layout_version,
+        ).toBe(1);
+        expect(
+          (await c.query("select tile_x from layout_fixtures where room_id = $1", [narrow])).rows[0]
+            .tile_x,
+        ).toBe(0);
+        expect(
+          (await c.query("select layout_version from rooms where id = $1", [narrow])).rows[0]
+            .layout_version,
+        ).toBe(0);
+        await c.query(file);
+        expect(
+          (await c.query("select tile_x from layout_fixtures where room_id = $1", [edge])).rows[0]
+            .tile_x,
+        ).toBe(3);
+      });
+    });
   });
 
   it("two placed kiosk.lottery fixtures in two rooms of one org -> layout_fixtures_org_kiosk_lottery_key; another org places its own", async () => {

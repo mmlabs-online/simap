@@ -263,7 +263,15 @@ describe("where (db)", () => {
     const w = await world();
     const ok = await member(w, { tile: [7, 7] });
     expect(await buy(ok, input(w, nums(1)))).toMatchObject({ ok: true });
-    const far = await member(w, { tile: [8, 5] });
+    const far = await member(w, { tile: [9, 5] });
+    await refused(far, input(w, nums(2)), 422, "too_far");
+  });
+
+  it("2 x 1 kiosk (D214): near the right tile only (x+3 from the left tile) -> bought; x+4 -> 422 too_far", async () => {
+    const w = await world();
+    const near = await member(w, { tile: [8, 5] });
+    expect(await buy(near, input(w, nums(1)))).toMatchObject({ ok: true });
+    const far = await member(w, { tile: [9, 5] });
     await refused(far, input(w, nums(2)), 422, "too_far");
   });
 

@@ -24,12 +24,12 @@ describe("map item library", () => {
     expect(libraryItem("cabinet.filing")?.fixedSize).toBe(false);
   });
 
-  it("kiosk.lottery is a fixed-size 1 x 1 non-directional blocking fixture in group games (SIM-218)", () => {
+  it("kiosk.lottery is a fixed-size 2 x 1 (D214) non-directional blocking fixture in group games (SIM-218)", () => {
     expect(libraryItem("kiosk.lottery")).toEqual({
       builtinKey: "kiosk.lottery",
       name: "kiosk lottery",
       group: "games",
-      w: 1,
+      w: 2,
       h: 1,
       kind: "fixture",
       directional: false,

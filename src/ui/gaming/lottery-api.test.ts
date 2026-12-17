@@ -48,6 +48,14 @@ describe("lottery-api state", () => {
     expect(readState({ ...s, results: [{ id: "x" }] })).toBeUndefined();
     expect(readState(null)).toBeUndefined();
   });
+
+  it("readState keeps the kiosk w/h, fills 1 x 1 when an older server sends none, rejects a non-number w", () => {
+    const s = lotteryState();
+    expect(readState(s)?.kiosk).toMatchObject({ w: 2, h: 1 });
+    const { w: _w, h: _h, ...old } = s.kiosk!;
+    expect(readState({ ...s, kiosk: old })?.kiosk).toMatchObject({ w: 1, h: 1 });
+    expect(readState({ ...s, kiosk: { ...old, w: "2" } })).toBeUndefined();
+  });
 });
 
 describe("lottery-api buy", () => {

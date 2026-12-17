@@ -17,9 +17,9 @@ export type SceneProp = {
 export const SCENE_SCALE = 2;
 
 export const SCENE_PROPS: SceneProp[] = [
-  { frame: "window.double", x: 970, y: 111, w: 52, h: 42, at: { left: 36, top: 10 } },
-  { frame: "whiteboard", x: 827, y: 111, w: 64, h: 48, at: { left: 150, top: 2 } },
-  { frame: "lamp.floor", x: 630, y: 111, w: 32, h: 48, at: { left: 2, top: 36 } },
-  { frame: "plant.tall", x: 696, y: 111, w: 32, h: 48, at: { right: 62, top: 30 } },
+  { frame: "window.double", x: 0, y: 170, w: 52, h: 42, at: { left: 36, top: 10 } },
+  { frame: "whiteboard", x: 859, y: 111, w: 64, h: 48, at: { left: 150, top: 2 } },
+  { frame: "lamp.floor", x: 662, y: 111, w: 32, h: 48, at: { left: 2, top: 36 } },
+  { frame: "plant.tall", x: 728, y: 111, w: 32, h: 48, at: { right: 62, top: 30 } },
   { frame: "counter.coffee", x: 506, y: 111, w: 32, h: 48, at: { right: 6, top: 52 } },
 ];
