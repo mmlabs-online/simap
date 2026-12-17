@@ -16,7 +16,7 @@
 | Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | [#504](https://github.com/mmlabs-online/simap/pull/504) |
 
 ## Report
 Found by the SIM-224 reviewer (2026-12-17); Ming: "tạo ticket sửa OfficeScene tải office.png không kèm phiên bản".
