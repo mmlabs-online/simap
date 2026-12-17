@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T09:49Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/524 |
 
 ## Goal
 Let a checked-in member move between a lobby and a room where they have a seat (or lobby to lobby) without checking out, route a seatless member's provider check-in to the default lobby, and give kiosk reach the spawn-tile fallback (PRE-16). Split from SIM-228 (Ming, batch 2026-12-17-6).
@@ -50,3 +50,9 @@ docs/spec-v1.md PRE-16 *Move room*, *On the map*, *Entry points* (provider); PRE
 - Merge approved (2026-12-17, batch 2026-12-17-7).
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6, tokens ≈ 403k total (api-platform-engineer×1 42k, database-optimizer×1 34k, planner×1 102k, implementer×1 96k, reviewer×1 67k, security-ai-generated-code-auditor×1 63k; subagent totals as reported)
+- Done: Move room route and service, provider lobby fallback, kiosk spawn fallback. Reviewer PASS, security no 🔴/🟠. PR #524 (tier medium), merge approved by Ming.
+- In progress / next: merge #524 when CI is green; then SIM-229.1.
+- Gotchas: tests that disable a room must set `disabled_by` with `disabled_at`; a room with occupants cannot be disabled.
