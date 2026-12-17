@@ -1,6 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { candidateKeys } from "../../src/lib/sprites/character";
+import { petPainters } from "../../src/lib/sprites/depth";
+import { petOps, petPoseOps } from "../../src/lib/sprites/pet";
+import { petTargets } from "../../src/lib/sprites/pet-hit";
+import type { SpriteManifest } from "../../src/lib/sprites/types";
+import { besidePet, petOps as previewPetOps } from "../../src/ui/portal/pixel-look-preview";
 import { REGISTRY } from "../../src/lib/sprites/registry";
 import { PET_IDS as LIB_PET_IDS, itemKeys } from "../../src/lib/sprites/wardrobe";
 import { fitsCanvas } from "../../src/lib/sprites/zoom";
@@ -17,6 +22,7 @@ import {
   SHADOW_COLOUR,
   buildFrame,
   buildPreview,
+  cellOf,
   keyRows,
 } from "./pets.mjs";
 
@@ -85,7 +91,7 @@ describe("pet keys", () => {
         group: "pet",
         dir: null,
         layer: "avatar",
-        tiles: null,
+        tiles: /^pet\.chibi_boy\.(walk|sit)\./.test(k) ? [1, 1] : null,
         blocks: false,
         shadow: false,
         optional: true,
@@ -96,13 +102,27 @@ describe("pet keys", () => {
 });
 
 describe("pet drawings", () => {
-  it("grids are 16 rows x 16 chars, only . and letters of that pet's legend", () => {
+  it("pet cells: chibi_boy walk/sit 32x48, sleep 32x16; every other pet 16x16", () => {
+    for (const k of PET_KEYS) {
+      const want = !k.startsWith("pet.chibi_boy.")
+        ? [16, 16]
+        : k.endsWith(".sleep")
+          ? [32, 16]
+          : [32, 48];
+      expect(cellOf(k), k).toEqual(want);
+      const img = buildFrame(k);
+      expect([img.w, img.h], k).toEqual(want);
+    }
+  });
+
+  it("grids are cell rows x cell chars, only . and letters of that pet's legend", () => {
     for (const k of petFrameKeys) {
       const rows = keyRows(k);
       const legend = PET_LEGENDS[k.split(".")[1] as keyof typeof PET_LEGENDS];
-      expect(rows, k).toHaveLength(16);
+      const [cw, ch2] = cellOf(k);
+      expect(rows, k).toHaveLength(ch2);
       for (const r of rows) {
-        expect(r, k).toHaveLength(16);
+        expect(r, k).toHaveLength(cw);
         for (const ch of r) expect(ch === "." || ch in legend, `${k} ${ch}`).toBe(true);
       }
     }
@@ -164,8 +184,9 @@ describe("pet drawings", () => {
       if (walk) {
         expect(y1, k).toBeGreaterThanOrEqual(band.walkY1[0]);
         expect(y1, k).toBeLessThanOrEqual(band.walkY1[1]);
-      } else expect(y1, k).toBe(15);
-      if (/\.(s|n)(\.\d)?$/.test(k)) expect(Math.abs(x0 + x1 + 1 - 16), k).toBeLessThanOrEqual(2);
+      } else expect(y1, k).toBe(cellOf(k)[1] - 1);
+      if (/\.(s|n)(\.\d)?$/.test(k))
+        expect(Math.abs(x0 + x1 + 1 - cellOf(k)[0]), k).toBeLessThanOrEqual(2);
     }
   });
 
@@ -197,14 +218,33 @@ describe("pet drawings", () => {
       }
   });
 
-  it("chibi_boy walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 3 rows; y1 is 15", () => {
+  it("PET_BANDS.chibi_boy literal", () => {
+    expect(PET_BANDS.chibi_boy).toEqual({
+      walk: [36, 40],
+      sit: [36, 42],
+      sleep: [13, 13],
+      walkY1: [47, 47],
+    });
+  });
+
+  const chibiKeys = petFrameKeys.filter((k) => k.startsWith("pet.chibi_boy."));
+  const standing = chibiKeys.filter((k) => !k.endsWith(".sleep"));
+
+  it("chibi_boy stands upright: visible height > visible width in every walk and sit frame", () => {
+    for (const k of standing) {
+      const [x0, x1, y0, y1] = bbox(buildFrame(k));
+      expect(y1 - y0 + 1, k).toBeGreaterThan(x1 - x0 + 1);
+    }
+  });
+
+  it("chibi_boy walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 10 rows; y1 is 47", () => {
     for (const d of ["s", "e", "n"]) {
-      const legs = (i: number) => keyRows(`pet.chibi_boy.walk.${d}.${i}`).slice(13).join("|");
+      const legs = (i: number) => keyRows(`pet.chibi_boy.walk.${d}.${i}`).slice(38).join("|");
       expect(legs(1), `${d} 1`).not.toBe(legs(0));
       expect(legs(3), `${d} 3`).not.toBe(legs(0));
       expect(legs(3), `${d} 3`).not.toBe(legs(1));
       for (const i of [0, 1, 2, 3])
-        expect(bbox(buildFrame(`pet.chibi_boy.walk.${d}.${i}`))[3]).toBe(15);
+        expect(bbox(buildFrame(`pet.chibi_boy.walk.${d}.${i}`))[3]).toBe(47);
     }
   });
 
@@ -215,27 +255,60 @@ describe("pet drawings", () => {
     for (const d of ["s", "e", "n"]) {
       const cols = above(keyRows(`pet.chibi_boy.sit.${d}`)).flat();
       expect(cols.length, d).toBeGreaterThan(0);
-      if (d !== "e") {
-        expect(
-          cols.some((x) => x <= 7),
-          d,
-        ).toBe(true);
-        expect(
-          cols.some((x) => x >= 8),
-          d,
-        ).toBe(true);
-      }
+      expect(
+        cols.some((x) => x < 16),
+        d,
+      ).toBe(true);
+      expect(
+        cols.some((x) => x >= 16),
+        d,
+      ).toBe(true);
     }
     for (const d of ["s", "e", "n"])
       for (const i of [0, 1, 2, 3])
         expect(above(keyRows(`pet.chibi_boy.walk.${d}.${i}`)).flat(), `${d} ${i}`).toEqual([]);
   });
 
-  it("chibi_boy sleep: eyes closed (no E letter), y1 15, wider than tall", () => {
-    expect(keyRows("pet.chibi_boy.sleep").join("")).not.toContain("E");
+  it("chibi_boy sleep: eyes closed (no E or I), y1 is 15, wider than tall", () => {
+    const rows = keyRows("pet.chibi_boy.sleep").join("");
+    expect(rows).not.toContain("E");
+    expect(rows).not.toContain("I");
     const [x0, x1, y0, y1] = bbox(buildFrame("pet.chibi_boy.sleep"));
     expect(y1).toBe(15);
     expect(x1 - x0 + 1).toBeGreaterThan(y1 - y0 + 1);
+  });
+
+  it("chibi_boy: every pixel is outlined", () => {
+    for (const k of chibiKeys) {
+      const rows = keyRows(k);
+      rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+          if (ch === "." || ch === "O" || ch === "R") return;
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const n = rows[y + dy]?.[x + dx];
+            expect(n !== undefined && n !== ".", `${k} ${x},${y} ${ch}`).toBe(true);
+          }
+        }),
+      );
+    }
+  });
+
+  it("chibi_boy proportions: head is 45-55% of the height; eyes have a highlight I in s and e, none in n", () => {
+    const rows = keyRows("pet.chibi_boy.walk.s.0");
+    const first = rows.findIndex((r) => /[^.]/.test(r));
+    const lastSkin = rows.reduce((acc, r, y) => (r.includes("L") ? y : acc), -1);
+    const share = (lastSkin - first + 1) / (47 - first + 1);
+    expect(share).toBeGreaterThanOrEqual(0.45);
+    expect(share).toBeLessThanOrEqual(0.55);
+    for (const k of ["pet.chibi_boy.walk.s.0", "pet.chibi_boy.walk.e.0"])
+      expect(keyRows(k).join(""), k).toContain("I");
+    for (const i of [0, 1, 2, 3])
+      expect(keyRows(`pet.chibi_boy.walk.n.${i}`).join("")).not.toContain("I");
   });
 
   it("the 8 pets differ in every frame", () => {
@@ -253,7 +326,7 @@ describe("pet drawings", () => {
 });
 
 describe("pet export and atlas", () => {
-  it("export PNGs: exactly PET_KEYS, each byte-equal to encodePng(buildFrame(key)), anchor [8, 16]", () => {
+  it("export PNGs: exactly PET_KEYS, each byte-equal to encodePng(buildFrame(key)), anchor per cell", () => {
     const files = readdirSync("assets/art/export")
       .filter((n) => n.startsWith("pet.") && n.endsWith(".png"))
       .map((n) => n.slice(0, -4));
@@ -261,20 +334,27 @@ describe("pet export and atlas", () => {
     for (const k of PET_KEYS) {
       const bytes = readFileSync(`assets/art/export/${k}.png`);
       expect(Buffer.compare(bytes, Buffer.from(encodePng(buildFrame(k)))), k).toBe(0);
-      expect(exportAnchor(REGISTRY[k], 16, 16), k).toEqual({ anchor: [8, 16] });
+      const [cw, ch2] = cellOf(k);
+      const anchor = cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : [0, 16];
+      expect(exportAnchor(REGISTRY[k], cw, ch2), k).toEqual({ anchor });
     }
   });
 
   const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
   const atlas = decodePng(readFileSync("public/sprites/office.png"));
 
-  it("committed atlas: every pet key is an export frame 16x16 at anchor [8, 16] with the export's pixels", () => {
+  it("committed atlas: every pet key is an export frame of its cell size and anchor with the export's pixels", () => {
     for (const k of PET_KEYS) {
       const f = json.frames[k];
       expect(f, k).toBeDefined();
-      expect([f.w, f.h, f.anchor], k).toEqual([16, 16, [8, 16]]);
+      const [cw, ch2] = cellOf(k);
+      expect([f.w, f.h, f.anchor], k).toEqual([
+        cw,
+        ch2,
+        cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : [0, 16],
+      ]);
       expect(json.meta.sources[k], k).toBe("export");
-      expect(same(crop(atlas, f.x, f.y, 16, 16), buildFrame(k)), k).toBe(true);
+      expect(same(crop(atlas, f.x, f.y, cw, ch2), buildFrame(k)), k).toBe(true);
     }
   });
 
@@ -305,6 +385,70 @@ describe("pet export and atlas", () => {
       }
       expect(json.frames[`${prefix}.sleep`]).toBeDefined();
     }
+  });
+});
+
+const standingKeys = petFrameKeys.filter(
+  (k) => k.startsWith("pet.chibi_boy.") && !k.endsWith(".sleep"),
+);
+
+describe("chibi_boy in the committed manifest", () => {
+  const manifest = JSON.parse(readFileSync("public/sprites/office.json", "utf8")) as SpriteManifest;
+  const TILE = 32;
+  const rest = {
+    seatId: "s1",
+    memberId: "m1",
+    prefix: "pet.chibi_boy",
+    x: 3,
+    y: 4,
+    dir: "s" as const,
+    tileX: 3,
+    tileY: 4,
+    dx: 0,
+  };
+
+  it("is taller than any character frame", () => {
+    for (const [k, f] of Object.entries(manifest.frames))
+      if (k.startsWith("avatar.")) expect(f.h, k).toBeLessThanOrEqual(32);
+    for (const k of standingKeys)
+      expect(bbox(buildFrame(k))[3] - bbox(buildFrame(k))[2] + 1, k).toBeGreaterThanOrEqual(36);
+  });
+
+  it("stands with its feet on the tile bottom, centred; zzz just above the lying boy; click box is the frame", () => {
+    const [sit] = petOps(manifest, rest, false);
+    expect(sit.y + sit.h).toBe(5 * TILE);
+    expect(sit.x + sit.w / 2).toBe(3 * TILE + 16);
+    const [walk] = petPoseOps(
+      manifest,
+      "pet.chibi_boy",
+      { anim: "walk", dir: "s", frame: 1 },
+      3,
+      4,
+      0,
+    );
+    expect(walk.y + walk.h).toBe(5 * TILE);
+    expect(walk.x + walk.w / 2).toBe(3 * TILE + 16);
+
+    const painters = petPainters(manifest, rest, true, [], 0);
+    const body = painters.find((p) => p.kind === "pet")!;
+    const sleep = body.ops[0] as { y: number; h: number };
+    const firstRow = keyRows("pet.chibi_boy.sleep").findIndex((r) => /[^.]/.test(r));
+    const zzz = painters.find((p) => p.kind === "ambient")!;
+    const lowest = Math.max(
+      ...zzz.ops.map((o) => (o as { y: number; h: number }).y + (o as { h: number }).h),
+    );
+    expect(lowest).toBeLessThanOrEqual(sleep.y + firstRow);
+    expect(sleep.y + firstRow - lowest).toBeLessThanOrEqual(12);
+
+    const resting = petPainters(manifest, rest, false, [], 0);
+    const [t] = petTargets(resting, undefined);
+    expect([t.rect.w, t.rect.h]).toEqual([32, 48]);
+  });
+
+  it("picker preview box is 48 high with both bottoms aligned", () => {
+    const pet = previewPetOps(manifest, "pet.chibi_boy", { anim: "sit", dir: "s" });
+    const box = besidePet({ width: 32, height: 32, ops: [] }, pet);
+    expect(box.height).toBe(48);
   });
 });
 

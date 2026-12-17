@@ -4158,7 +4158,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4167,7 +4167,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4176,7 +4176,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4194,7 +4194,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4203,7 +4203,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4212,7 +4212,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4221,7 +4221,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4230,7 +4230,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4239,7 +4239,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4248,7 +4248,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4257,7 +4257,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4266,7 +4266,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4275,7 +4275,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4284,7 +4284,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
@@ -4293,7 +4293,7 @@
     "group": "pet",
     "dir": null,
     "layer": "avatar",
-    "tiles": null,
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true

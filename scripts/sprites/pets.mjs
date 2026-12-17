@@ -1,4 +1,4 @@
-// GAME-038, GAME-044, GAME-047: the 4 starter pets, the butterfly, snake and snowman, and the Chibi boy (VIS-08, D218, D222, OQ-251/252/256), pixel grids in code, 16 x 16 px cells (D138).
+// GAME-038, GAME-044, GAME-047: the 4 starter pets, the butterfly, snake and snowman, and the Chibi boy (VIS-08, D218, D222, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the Chibi boy 32 x 48 (sleep 32 x 16, D222 amendment; D138).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,6 +21,13 @@ export const PET_IDS = [
 ];
 
 const SIZE = 16;
+/** Pets with a cell other than 16 x 16 (D222 amendment): the Chibi boy is a 32 x 48 standing human, 32 x 16 asleep. */
+export const PET_CELLS = { chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] } };
+/** The [w, h] cell of an export key. @param {string} key */
+export function cellOf(key) {
+  const [, id, anim] = key.split(".");
+  return PET_CELLS[id]?.[anim] ?? [SIZE, SIZE];
+}
 export const OUTLINE = "#2a3140";
 /** The shared contact shadow of the pet layer: `#202a3a` at the alpha of the committed `avatar.shadow` (78). */
 export const SHADOW_COLOUR = "#202a3a";
@@ -94,7 +101,8 @@ export const PET_LEGENDS = {
     A: "#a86d36",
   },
   // GAME-047 (D222): O outline, R light rim of hair and trousers (reads on the dark map), H hair, J hair highlight,
-  // K sleeves and trousers, L skin, P hands, T blush, E eye, Y iris, W jacket and shoes, S jacket shade, U badge.
+  // K sleeves and trousers, L skin, P hands, T blush, E eye, Y iris, I eye highlight, M mouth, W jacket and shoes,
+  // S jacket shade, U badge. Mouth `#e86a5a` is the Accent warm red of style guide section 3.
   chibi_boy: {
     O: OUTLINE,
     R: "#8b95a7",
@@ -106,6 +114,8 @@ export const PET_LEGENDS = {
     T: "#e8b8a0",
     E: "#3a2a20",
     Y: "#a86d36",
+    I: "#fbf7f0",
+    M: "#e86a5a",
     W: "#fbf7f0",
     S: "#d2d8e0",
     U: "#5a7bd6",
@@ -625,122 +635,239 @@ const SM_SLEEP = [
   "..OOOOOOOOOOOO..",
 ];
 
-// ---- GAME-047 (D222): Chibi boy. Own full-frame grids with legs; 14 rows standing, `sit` = standing and waving. ----
+// ---- GAME-047 (D222 amendment, Ming 2026-12-17): Chibi boy. A standing human in a 32 x 48 cell (sleep 32 x 16), about 38 px
+// tall, drawn in the chibi style of the concept picture: head about half the height, big eyes with highlights, blush,
+// open mouth, messy hair with a cowlick, short limbs. Every pixel is outlined (O, or the light rim R on hair and
+// trousers); `sit` = standing and waving both hands. ----
 
-// Head (7 rows), body (4 rows) and legs (3 rows) of the front view. Rows are 16 wide.
-const CB_HEAD_S = [
-  "......RR........",
-  "....RHJHHHHR....",
-  "...RHHJHHJHHR...",
-  "..RHHJHLHLHHHR..",
-  "..RHLEELLEELHR..",
-  "..RHTYYLLYYTHR..",
-  "....OLLOOLLO....",
-];
-const CB_HEAD_N = [
-  "......RR........",
-  "....RHJHHHHR....",
-  "...RHHJHHJHHR...",
-  "..RHHJHHHHJHHR..",
-  "..RHHHHJHHHHHR..",
-  "..RHHHHHHHHHHR..",
-  "....RHHJHHHR....",
-];
-const CB_BODY_S = ["..OKKWSSSSWKKO..", "..OKKWUWWWWKKO..", "..OKKWWWWWWKKO..", "..OPPSWWWWSPPO.."];
-const CB_LEGS_S = [
-  ["....RKKKKKKR....", "....RKKHHKKR....", "...OWWWOOWWWO..."],
-  ["....RKKKKKKR....", "....RKKR.RKKR...", "...OWWWO.OWWWO.."],
-  null,
-  ["....RKKKKKKR....", "...RKKR.RKKR....", "..OWWWO.OWWWO..."],
-];
-
-const CB_HEAD_E = [
-  ".....RR.........",
-  "...RHJHHHHRR....",
-  "..RHHJHHHHHHR...",
-  "..RHHHHJHHLHLR..",
-  "..RHHHHHLLEELR..",
-  "..RHHHHHLLYYTR..",
-  "...RHHLLLLLOR...",
-];
-const CB_BODY_E = ["...OWWWWWWWO....", "...OWWKWWWUO....", "...OWWKWWWWO....", "...OSWPPWWSO...."];
-const CB_LEGS_E = [
-  ["...RKKKKKKKR....", "....RKKKKKR.....", "....OWWWWWWO...."],
-  ["...RKKKKKKKR....", "...RKKR..RKKR...", "..OWWWO..OWWWO.."],
-  null,
-  ["...RKKKKKKKR....", "....RKR.RKKKR...", "...OWWO.OWWWWO.."],
-];
-
-/** The Chibi boy waves with both hands (D222); one static pose per direction. */
-const CB_SIT_S = [
-  CB_HEAD_S[0],
-  CB_HEAD_S[1],
-  ".P.RHHJHHJHHR.P.",
-  "PPRHHJHLHLHHHRPP",
-  "PPRHLEELLEELHRPP",
-  "PPRHTYYLLYYTHRPP",
-  ".KK.OLLOOLLO.KK.",
-  ".KKKKWSSSSWKKKK.",
-  "...OSWUWWWWSO...",
-  "...OSWWWWWWSO...",
-  "...OSSWWWWSSO...",
-  ...CB_LEGS_S[0],
-];
-const CB_SIT_N = [
-  CB_HEAD_N[0],
-  CB_HEAD_N[1],
-  ".P.RHHJHHJHHR.P.",
-  "PPRHHJHHHHJHHRPP",
-  "PPRHHHHJHHHHHRPP",
-  "PPRHHHHHHHHHHRPP",
-  ".KK.RHHJHHHR.KK.",
-  ".KKKKWSSSSWKKKK.",
-  "...OSWWWWWWSO...",
-  "...OSWWWWWWSO...",
-  "...OSSWWWWSSO...",
-  ...CB_LEGS_S[0],
-];
-const CB_SIT_E = [
-  CB_HEAD_E[0],
-  CB_HEAD_E[1],
-  "PPRHHJHHHHHHR...",
-  "PPRHHHHJHHLHLRPP",
-  ".KRHHHHHLLEELRPP",
-  ".KRHHHHHLLYYTRPP",
-  ".K.RHHLLLLLOR.KK",
-  ".KKOWWWWWWWOKK..",
-  "...OWWKWWWUO....",
-  "...OWWKWWWWO....",
-  "...OSWWWWWSO....",
-  ...CB_LEGS_E[0],
-];
-const CB_SLEEP = [
-  ".........RRRR...",
-  "........RHJHHR..",
-  "...OOO.RHHHHHHR.",
-  "..OWWWOHHHLLLLR.",
-  ".OWSWWWRHLLTLLO.",
-  ".OWWWWWOLLOOTLO.",
-  ".OKKKWWOOLLLLO..",
-  ".ORKKKKKOOOOOO..",
-];
-
-/** @param {string[]} head @param {string[]} body @param {(string | null)[]} legs @param {number} frame */
-function cbStand(head, body, legs, frame) {
-  const l = legs[frame] ?? legs[0];
-  const rows = [...head, ...body, ...l];
-  return at(frame === 2 ? rows.filter((_, i) => i !== 12) : rows, 15);
+/** Rows (any count) ending on row `y1` of a `w` x `h` cell. @param {string[]} rows @param {number} y1 @param {number} w @param {number} h */
+function atCell(rows, y1, w, h) {
+  const top = y1 + 1 - rows.length;
+  return [...Array(top).fill("."), ...rows, ...Array(h - 1 - y1).fill(".")].map((r) =>
+    r.padEnd(w, "."),
+  );
 }
 
-/** @param {string} anim @param {string} dir @param {number} frame */
-function chibiRows(anim, dir, frame) {
-  if (anim === "walk") {
-    if (dir === "e") return cbStand(CB_HEAD_E, CB_BODY_E, CB_LEGS_E, frame);
-    if (dir === "s") return cbStand(CB_HEAD_S, CB_BODY_S, CB_LEGS_S, frame);
-    return cbStand(CB_HEAD_N, back(CB_BODY_S, { U: "W", P: "P" }), CB_LEGS_S, frame);
+/** Rows of a part, mirrored left to right. @param {string[]} rows */
+const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
+
+/** Stamps `rows` onto the character canvas at (x, y); "." is transparent. @param {string[][]} cv @param {string[]} rows @param {number} x @param {number} y */
+function stamp(cv, rows, x, y) {
+  rows.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch !== "." && cv[y + j]?.[x + i] !== undefined) cv[y + j][x + i] = ch;
+    }),
+  );
+}
+
+// Head, 24 x 20. R hair rim, H hair, J hair highlight, L skin, T blush, E eye, Y iris, I eye highlight, M mouth.
+const CB_HEAD_S = [
+  "..........RR............",
+  ".........RHHR...........",
+  "......RRRRRHHRRRRR......",
+  "....RRHHHHJJHHHHHHRR....",
+  "..RRHHHJHHHHHHHHJHHHRR..",
+  ".RHHHHHHHHJJHHHHHHHHHHR.",
+  "RHHHHHHHHHHHHHJHHHHHHHHR",
+  "RHHHJHHHHHHHHHHHHHHHHJHR",
+  "RHHHHHHHHHHHHHHHHHHHHHHR",
+  "RHHHHHHHHHJHHHHHHHHHHHHR",
+  "RHH" + "H" + "LEEEL" + "LHHHHL" + "LEEEL" + "H" + "HHR",
+  "RHH" + "H" + "EIIEE" + "LLHHLL" + "EIIEE" + "H" + "HHR",
+  "RHH" + "L" + "EIEEE" + "LLLLLL" + "EIEEE" + "L" + "HHR",
+  "RHH" + "L" + "EEYYE" + "LLLLLL" + "EEYYE" + "L" + "HHR",
+  "RHH" + "L" + "EYYYE" + "LLLLLL" + "EYYYE" + "L" + "HHR",
+  "RHH" + "L" + "LEEEL" + "LLLLLL" + "LEEEL" + "L" + "HHR",
+  "RRR" + "L" + "LTTTL" + "LOOOOL" + "LTTTL" + "L" + "RRR",
+  "..OO" + "LTTTL" + "LOMMOL" + "LTTTL" + "OO..",
+  "....OO" + "LLLLLOOLLLLL" + "OO....",
+  "......OOOOOOOOOOOO......",
+];
+
+// Back of the head: all hair.
+const CB_HEAD_N = [
+  ...CB_HEAD_S.slice(0, 10),
+  ...Array.from(
+    { length: 7 },
+    (_, i) => "R" + (i === 2 ? "HHHHJHHHHHHHHHHHHHHHJH" : "H".repeat(22)) + "R",
+  ),
+  ".R" + "H".repeat(20) + "R.",
+  "..R" + "H".repeat(18) + "R..",
+  "...R" + "R".repeat(16) + "R...",
+];
+
+// Side view, facing right: hair at the back, one big eye, blush, a small open mouth at the face edge.
+const CB_HEAD_E = [
+  ...CB_HEAD_S.slice(0, 8),
+  "R" + "H".repeat(21) + "R.",
+  "R" + "H".repeat(20) + "R..",
+  "R" + "H".repeat(12) + "LEEEL" + "LLL" + "O..",
+  "R" + "H".repeat(12) + "EIIEE" + "LLL" + "O..",
+  "R" + "H".repeat(12) + "EIEEE" + "LLL" + "O..",
+  "R" + "H".repeat(12) + "EEYYE" + "LLL" + "O..",
+  "R" + "H".repeat(12) + "EYYYE" + "LLL" + "O..",
+  "R" + "H".repeat(12) + "LEEEL" + "LLL" + "O..",
+  ".R" + "H".repeat(10) + "LLTTTLLLL" + "O..",
+  ".." + "R".repeat(10) + "LLLLLLLOM" + "O..",
+  "..........." + "O" + "L".repeat(8) + "O...",
+  "............" + "O".repeat(8) + "....",
+];
+
+// Torso, 12 x 10: white jacket, round blue badge on the left chest, front zip, pocket flaps, hem. Arms are stamped on top.
+const CB_TORSO_S = [
+  "OSSWWWWWWSSO",
+  "OWWWWWSWWWWO",
+  "OWWUWWSWWWWO",
+  "OWUUUWSWWWWO",
+  "OWWUWWSWWWWO",
+  "OWWWWWSWWWWO",
+  "OWSSSWSWSSWO",
+  "OWWWWWSWWWWO",
+  "OSSSSSSSSSSO",
+  "OOOOOOOOOOOO",
+];
+const CB_TORSO_N = [
+  "OSSSSSSSSSSO",
+  ...Array.from({ length: 7 }, () => "OWWWWWWWWWWO"),
+  "OSSSSSSSSSSO",
+  "OOOOOOOOOOOO",
+];
+const CB_TORSO_E = [
+  "OOOOOOOOOO",
+  "OWWWWWWWSO",
+  "OWWWWWWWSO",
+  "OWWWWWWWSO",
+  "OWWWWWWWSO",
+  "OWWWWWWWSO",
+  "OWSSSSWWSO",
+  "OWWWWWWWSO",
+  "OSSSSSSSSO",
+  "OOOOOOOOOO",
+];
+
+// Arms hanging at the side (3 wide, left arm; the right arm is its mirror): black sleeve, hand, outline.
+const CB_ARM = [".OO", "OKK", "OKK", "OKK", "OKK", "OKK", "OPP", "OPP", "OOO"];
+const CB_ARM_E = ["OKKO", "OKKO", "OKKO", "OKKO", "OKKO", "OPPO", "OPPO", "OOOO"];
+// A raised arm (9 wide, left side): open hand beside the head, sleeve running down to the shoulder.
+const CB_WAVE = [
+  "..OOO....",
+  ".OPPPO...",
+  "OPPPPO...",
+  "OPPPPO...",
+  ".OPPPO...",
+  "..OKKO...",
+  "..OKKKO..",
+  "...OKKKO.",
+  "....OKKKO",
+  "....OKKKO",
+  "....OOOOO",
+];
+
+// Legs, 6 wide per leg: trouser rows (rim R outside, K, O inside), then a white shoe and its outline.
+const legUnit = (n, left) => {
+  const row = left ? "RKKKKO" : "OKKKKR";
+  return [...Array(n).fill(row), "OWWWWO", "OOOOOO"];
+};
+const legUnitE = (n, back) => {
+  const row = back ? "RHHHHO" : "RKKKKO";
+  return [...Array(n).fill(row), "OWWWWO", "OOOOOO"];
+};
+// e view legs per walk frame: [back x, front x, back lifted, front lifted] on the 32-wide cell.
+const CB_E_LEGS = [
+  [12, 14, 0, 0],
+  [11, 15, 1, 0],
+  [13, 13, 0, 0],
+  [15, 11, 0, 1],
+];
+// s/n view: [left lifted, right lifted] and the arm swing [left dy, right dy].
+const CB_S_LEGS = [
+  [0, 0],
+  [1, 0],
+  [0, 0],
+  [0, 1],
+];
+const CB_S_SWING = [
+  [0, 0],
+  [1, -1],
+  [0, 0],
+  [-1, 1],
+];
+
+/** The 48 rows of a standing, walking or waving Chibi boy. @param {string} anim @param {string} dir @param {number} frame */
+function chibiStand(anim, dir, frame) {
+  const cv = Array.from({ length: 48 }, () => Array(32).fill("."));
+  const bob = anim === "walk" && frame === 2 ? 1 : 0;
+  const top = 10 + bob;
+  const ty = top + 20;
+  const nl = 5 - bob;
+  const walk = anim === "walk";
+  const f = walk ? frame : 0;
+  if (dir === "e") {
+    stamp(cv, ["RRKKKKKKRR"], 11, ty + 10);
+    const [bx, fx, bl, fl] = CB_E_LEGS[f];
+    stamp(cv, legUnitE(nl - bl, true), bx, ty + 11);
+    stamp(cv, legUnitE(nl - fl, false), fx, ty + 11);
+    stamp(cv, CB_TORSO_E, 11, ty);
+    if (walk) stamp(cv, CB_ARM_E, 13 + [0, 2, 0, -2][f], ty + 1);
+    stamp(cv, CB_HEAD_E, 4, top);
+  } else {
+    stamp(cv, ["RKKKKKKKKKKR"], 10, ty + 10);
+    const [ll, rl] = CB_S_LEGS[f];
+    stamp(cv, legUnit(nl - ll, true), 10, ty + 11);
+    stamp(cv, legUnit(nl - rl, false), 16, ty + 11);
+    stamp(cv, dir === "s" ? CB_TORSO_S : CB_TORSO_N, 10, ty);
+    if (walk) {
+      const [dl, dr] = CB_S_SWING[f];
+      stamp(cv, CB_ARM, 7, ty + 1 + dl);
+      stamp(cv, mirror(CB_ARM), 22, ty + 1 + dr);
+    }
+    stamp(cv, dir === "s" ? CB_HEAD_S : CB_HEAD_N, 4, top);
   }
-  if (anim === "sit") return at(dir === "e" ? CB_SIT_E : dir === "s" ? CB_SIT_S : CB_SIT_N, 15);
-  return at(CB_SLEEP, 15);
+  if (anim === "sit") {
+    stamp(cv, CB_WAVE, 1, ty - 7);
+    stamp(cv, mirror(CB_WAVE), 22, ty - 7);
+  }
+  return cv.map((r) => r.join(""));
+}
+
+// Sleep, 30 x 13 in the 32 x 16 cell: lying on his side, legs to the left, head on the right, closed eyes.
+const CB_SLEEP_HEAD = [
+  "....RRRRRRRR....",
+  "..RRHHHHJHHHRR..",
+  ".RHHHJHHHHHHHHR.",
+  "RHHHHHHHHHHJHHHR",
+  "RHHHHHHHHHHHHHHR",
+  "RHHHHHHHHHHHHHHR",
+  "RHHHLLLLLLLLHHHR",
+  "RHLOOOLLLLOOOLHR",
+  "RHLTTLLLLLLTTLHR",
+  "RRHLLLLLLLLLLHRR",
+  "..OLLLOMMOLLLO..",
+  "...OLLLLLLLLO...",
+  "....OOOOOOOO....",
+];
+const CB_SLEEP_BODY = [
+  ".......OOOOOOOOOO",
+  ".......OSSWWWWWWW",
+  "..RRRRRROWWWWWWWW",
+  ".RKKKKKKOWWWWWWWW",
+  "OWKKKKKKOWWUWWWWW",
+  "OWKKKKKKOWUUUWWWW",
+  "OWKKKKKKOWWUWWWWW",
+  ".OOOOOOOOWWWWWWWW",
+  ".......OOOOOOOOOO",
+];
+function chibiSleep() {
+  const cv = Array.from({ length: 13 }, () => Array(32).fill("."));
+  stamp(cv, CB_SLEEP_BODY, 1, 4);
+  stamp(cv, CB_SLEEP_HEAD, 15, 0);
+  return cv.map((r) => r.join(""));
+}
+
+/** The rows of a Chibi boy frame. @param {string} anim @param {string} dir @param {number} frame */
+function chibiRows(anim, dir, frame) {
+  if (anim === "sleep") return atCell(chibiSleep(), 15, 32, 16);
+  return chibiStand(anim, dir, frame);
 }
 
 /** @param {string} id @param {string} anim @param {string} dir @param {number} frame */
@@ -807,7 +934,7 @@ export const PET_BANDS = {
   butterfly: { walk: [7, 8], sit: [8, 8], sleep: [5, 5], walkY1: [12, 13] },
   snake: { walk: [8, 9], sit: [9, 10], sleep: [6, 6], walkY1: [15, 15] },
   snowman: { walk: [12, 14], sit: [12, 12], sleep: [10, 10], walkY1: [15, 15] },
-  chibi_boy: { walk: [13, 14], sit: [13, 14], sleep: [7, 9], walkY1: [15, 15] },
+  chibi_boy: { walk: [36, 40], sit: [36, 42], sleep: [13, 13], walkY1: [47, 47] },
 };
 
 /** All 16 rows of a pet frame (rows of 16 letters and dots). @param {string} id @param {string} anim @param {string} dir @param {number} frame */
@@ -868,7 +995,7 @@ export const SHADOW_ROWS = [
 
 /** The 16 x 16 frame of an export key. @param {string} key */
 export function buildFrame(key) {
-  const img = create(SIZE, SIZE);
+  const img = create(...cellOf(key));
   if (key === "pet.shadow") {
     const [r, g, b] = rgba(SHADOW_COLOUR);
     SHADOW_ROWS.forEach((row, y) =>
@@ -904,13 +1031,17 @@ function over(dst, src, dx, dy) {
 const LIGHT = "#eef1f5";
 const DARK = "#202a3a";
 
-/** A 32 x 32 map tile with the pet at its anchor [8, 16] over the pet shadow. @param {string} id @param {string} key @param {boolean} flip */
+/** The preview tile height of a pet: a 32 px map tile, or the taller cell of the Chibi boy. @param {string} id */
+const tileH = (id) => Math.max(32, cellOf(`pet.${id}.walk.s.0`)[1]);
+
+/** A 32 px wide map tile with the pet feet at the bottom centre over the pet shadow. @param {string} id @param {string} key @param {boolean} flip */
 function tile(id, key, flip) {
-  const t = create(32, 32);
+  const T = tileH(id);
+  const t = create(32, T);
   const shadow = buildFrame("pet.shadow");
   const frame = buildFrame(key);
-  over(t, flip ? flipX(shadow) : shadow, 8, 16);
-  over(t, flip ? flipX(frame) : frame, 8, 16);
+  over(t, flip ? flipX(shadow) : shadow, 8, T - 16);
+  over(t, flip ? flipX(frame) : frame, 16 - frame.w / 2, T - frame.h);
   return t;
 }
 
@@ -930,9 +1061,11 @@ function sheetFrames(id) {
 export function buildPreview() {
   const N = 22;
   const PW = N * 64 + 12;
-  const ROW2 = 70;
-  const ROW1 = 38;
-  const PH = 10 + PET_IDS.length * (ROW2 + ROW1 + 8);
+  const rowH = (/** @type {string} */ id) => [2 * tileH(id) + 6, tileH(id) + 6];
+  const rowY = PET_IDS.map((_, r) =>
+    PET_IDS.slice(0, r).reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 10),
+  );
+  const PH = 10 + PET_IDS.reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 0);
   const sheet = create(PW, PH * 2);
   [
     [LIGHT, DARK],
@@ -952,7 +1085,8 @@ export function buildPreview() {
       ["sleep", 20],
     ].forEach(([t, i]) => label(/** @type {string} */ (t), 6 + /** @type {number} */ (i) * 64, 2));
     PET_IDS.forEach((id, r) => {
-      const y0 = 10 + r * (ROW2 + ROW1 + 8);
+      const y0 = rowY[r];
+      const [ROW2] = rowH(id);
       label(id.replace("_", "-"), 6, y0);
       sheetFrames(id).forEach(([key, flip], i) => {
         blit(sheet, scaleNearest(tile(id, key, flip), 2), 6 + i * 64, oy + y0 + 6);
