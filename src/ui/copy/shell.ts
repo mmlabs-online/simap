@@ -88,6 +88,13 @@ export const shellCopy = {
     toggleTheme: "Toggle light/dark theme",
     profile: "Open my profile",
   },
+  /** The labelled organization chip in the header (SIM-225). */
+  orgChip: {
+    caption: "Organization",
+    switchLabel: (org: string) => `Switch organization, current: ${org}`,
+  },
+  /** The avatar menu in the header (SIM-225). */
+  accountMenu: { open: "Account menu", close: "Close account menu", profile: "Profile" },
   /** The header cookie balance (BUG-024); `amount` is already formatted with formatPoints. */
   cookieBalance: { label: (amount: string) => `Cookies: ${amount}` },
   roomSwitcher: {

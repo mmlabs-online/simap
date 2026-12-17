@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { isActive, navItemsFor, type NavId } from "@/lib/nav";
 import type { Session } from "@/lib/session";
-import { Avatar } from "./Avatar";
+import { AvatarMenu } from "./AvatarMenu";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
@@ -13,9 +13,7 @@ import { Icon } from "./Icon";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
 import { formatPoints } from "./points/history-format";
-import { portalTabHref } from "./portal/portal-state";
 import { badgeText } from "./requests/request-badge";
-import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
 import { SidebarToggle } from "./SidebarToggle";
 import { ThemeToggle } from "./ThemeToggle";
@@ -24,6 +22,39 @@ import { ThemeToggle } from "./ThemeToggle";
 // < snow 25 (SNOW_Z, src/lib/snow.ts) < HelpFab and chat pickers 30 < header with notification panel 35
 // < RoomSwitcher 40 < nav rail 45 (tooltips 20, flyout 50 inside) < dev banner 50 < skip link 70 < native dialogs
 // (top layer). A future toast must sit above 25. snow-z.test.ts guards the order.
+/** The labelled organization chip: a switch button when the user can switch, else a static chip (SIM-225). */
+function OrgChip({ name, onSwitch }: { name: string; onSwitch?: () => void }) {
+  const body = (
+    <>
+      <span className="sr-only sm:not-sr-only text-caption uppercase tracking-wide text-text-secondary">
+        {shellCopy.orgChip.caption}
+      </span>
+      <span className="min-w-0 max-w-[40vw] truncate text-label font-semibold text-text-primary">
+        {name}
+      </span>
+    </>
+  );
+  const cls =
+    "flex min-h-control min-w-0 flex-col justify-center rounded-lg border border-border bg-canvas px-3 text-left";
+  if (!onSwitch)
+    return (
+      <div data-slot="org-chip" className={cls}>
+        {body}
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      data-slot="org-chip"
+      aria-label={shellCopy.orgChip.switchLabel(name)}
+      onClick={onSwitch}
+      className={`${cls} state-layer cursor-pointer hover:border-border-strong`}
+    >
+      {body}
+    </button>
+  );
+}
+
 /**
  * Presentational app shell: sidebar (>= 800 px) or bottom bar, header and main.
  * Takes the session as a prop so it renders without a router or context.
@@ -130,20 +161,13 @@ export function AppShellView({
       )}
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5] has-[[data-slot=notification-panel]]:z-[35]">
+        <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5] has-[[data-slot=notification-panel]]:z-[35] has-[[data-slot=avatar-menu-panel]]:z-[35]">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <img
               src="/brand/simap-logo.svg"
               alt={shellCopy.brand}
               className={`h-8 w-auto flex-none${session ? " md:hidden" : ""}`}
             />
-            {session && (
-              <>
-                <span className="max-md:ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
-                  {session.orgName}
-                </span>
-              </>
-            )}
           </div>
           {session && (
             <>
@@ -159,13 +183,7 @@ export function AppShellView({
                   {session.devToken.label}
                 </span>
               )}
-              {actions.switchOrg && (
-                <IconButton
-                  icon="swap_horiz"
-                  label={shellCopy.actions.switchOrg}
-                  onClick={actions.switchOrg}
-                />
-              )}
+              {session.orgName && <OrgChip name={session.orgName} onSwitch={actions.switchOrg} />}
             </>
           )}
 
@@ -187,32 +205,15 @@ export function AppShellView({
           {session && (
             <>
               {bell}
-              <IconButton
-                icon="sync"
-                label={shellCopy.actions.refreshPermissions}
-                onClick={actions.refreshPermissions}
-                disabled={!actions.refreshPermissions}
+              <AvatarMenu
+                name={session.displayName?.trim() || session.email.split("@")[0]}
+                email={session.email}
+                tier={session.tier}
+                photoUrl={photoUrl}
+                devToken={!!session.devToken}
+                actions={actions}
+                pathname={pathname}
               />
-              {!session.devToken && (
-                <IconButton
-                  icon="logout"
-                  label={shellCopy.actions.signOut}
-                  onClick={actions.signOut}
-                  disabled={!actions.signOut}
-                />
-              )}
-              <Link
-                href={portalTabHref("/portal", "profile")}
-                title={session.email}
-                aria-label={shellCopy.actions.profile}
-                data-header-profile
-                className="flex flex-none items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-workspace-action"
-              >
-                <Avatar name={session.email.split("@")[0]} size={40} src={photoUrl} />
-                <span className="hidden lg:inline-flex">
-                  <RoleBadge tier={session.tier} />
-                </span>
-              </Link>
             </>
           )}
         </header>
