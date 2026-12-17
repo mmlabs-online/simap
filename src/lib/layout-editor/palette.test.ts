@@ -5,6 +5,7 @@ import type { MapItemDto } from "@/lib/map-items/types";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import {
   catalogPalette,
+  editorPaletteGroups,
   paletteEntries,
   paletteEntryKey,
   seatSetPalette,
@@ -270,5 +271,20 @@ describe("SIM-178 decor in the palette", () => {
       const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
       expect(entry?.group, sprite).toBe(group);
     }
+  });
+});
+
+describe("editorPaletteGroups", () => {
+  const seatGroup = { group: "Seats", entries: [] };
+  const catalog = [{ group: "Plants", entries: [] }];
+  it("PG1: a lobby drops the seat group and keeps the fixtures", () => {
+    expect(editorPaletteGroups({ seatGroup, catalog, lobby: true })).toEqual(catalog);
+  });
+  it("PG2: not a lobby lists the seat group first", () => {
+    expect(editorPaletteGroups({ seatGroup, catalog, lobby: false })).toEqual([
+      seatGroup,
+      ...catalog,
+    ]);
+    expect(editorPaletteGroups({ seatGroup: null, catalog, lobby: false })).toEqual(catalog);
   });
 });

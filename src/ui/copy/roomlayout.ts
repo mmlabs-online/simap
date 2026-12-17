@@ -204,6 +204,7 @@ export const roomlayoutCopy = {
     warnings: {
       heading: "Layout warnings (you can still save)",
       noDoor: "This room has seats but no usable door. Walkers fade in at the chair.",
+      noDoorLobby: "This lobby has no usable door. Members appear on a free tile instead.",
       unreachable: (codes: readonly (string | null)[]) =>
         `No path from a door to: ${codes.map((c) => c ?? "a new desk").join(", ")}.`,
       hiddenSets: (names: readonly string[]) =>

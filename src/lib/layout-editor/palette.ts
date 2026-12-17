@@ -186,3 +186,15 @@ export function toolPaletteKey(tool: Tool | null): string | null {
   if (tool?.kind === "desk" && tool.set) return `seat:${tool.set.setId}`;
   return null;
 }
+
+/**
+ * The editor's palette groups (LAY-02, OQ-280): the seat group first, then the catalog fixtures. A lobby has no seats,
+ * so its palette leaves the seat group out.
+ */
+export function editorPaletteGroups(input: {
+  seatGroup: { group: string; entries: PaletteEntry[] } | null;
+  catalog: { group: string; entries: PaletteEntry[] }[];
+  lobby: boolean;
+}): { group: string; entries: PaletteEntry[] }[] {
+  return [...(input.seatGroup && !input.lobby ? [input.seatGroup] : []), ...input.catalog];
+}

@@ -4,7 +4,7 @@ import type { Placement, RoomLayout, Rotation } from "@/lib/sprites/layout";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import { draftFromLayout } from "./draft";
 import { editorFlags, editorReducer, initEditor, savePayload } from "./editor-state";
-import { draftWarnings } from "./reachability";
+import { draftWarnings, lobbyNoDoor } from "./reachability";
 import type { Draft } from "./types";
 
 const room = (over: Partial<RoomLayout> = {}): RoomLayout => ({
@@ -115,5 +115,22 @@ describe("draftWarnings", () => {
     expect(warn(state.history.present).noDoor).toBe(true);
     expect(editorFlags(state).canSave).toBe(true);
     expect(savePayload(state).ok).toBe(true);
+  });
+});
+
+describe("lobbyNoDoor", () => {
+  const lobbyNoDoorOf = (d: Draft) => lobbyNoDoor(d, registrySpecs);
+  it("LN1: a lobby without a door gives true", () => {
+    expect(lobbyNoDoorOf(draftOf(room({ fixtures: [plant("a", 2, 2)] })))).toBe(true);
+  });
+  it("LN2: a lobby with a usable door gives false", () => {
+    expect(lobbyNoDoorOf(draftOf(room({ fixtures: [door] })))).toBe(false);
+  });
+  it("LN3: a door with every side blocked gives true", () => {
+    const blockers = [plant("a", 1, 0), plant("b", 1, 1), plant("c", 0, 2)];
+    expect(lobbyNoDoorOf(draftOf(room({ fixtures: [door, ...blockers] })))).toBe(true);
+  });
+  it("LN4: an empty draft gives true", () => {
+    expect(lobbyNoDoorOf(draftOf(room()))).toBe(true);
   });
 });
