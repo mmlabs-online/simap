@@ -85,6 +85,7 @@ function AdminEditor({
         view={map.state.view}
         roomId={roomId}
         roomCode={roomCode}
+        lobby={resolution.kind === "found" && resolution.room.lobby}
         seatsApi={seatsApi}
         aiApi={aiApi}
         planImageApi={planImageApi}

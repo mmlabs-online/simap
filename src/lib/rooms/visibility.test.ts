@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSeeRoom, hasSeatInRoom, offeredRooms } from "./visibility";
+import { canSeeRoom, defaultLobby, hasSeatInRoom, offeredRooms } from "./visibility";
 
 describe("canSeeRoom", () => {
   it("shows an enabled room to every tier", () => {
@@ -33,5 +33,21 @@ describe("hasSeatInRoom", () => {
     expect(hasSeatInRoom(seats, "B2")).toBe(true);
     expect(hasSeatInRoom(seats, "C3")).toBe(false);
     expect(hasSeatInRoom(seats, "b2")).toBe(false);
+  });
+});
+
+describe("defaultLobby", () => {
+  it("DL1: the first open lobby by code; a disabled lobby is skipped", () => {
+    const rooms = [
+      { code: "A1", lobby: false },
+      { code: "L2", lobby: true },
+      { code: "L0", lobby: true, disabled: true },
+      { code: "L1", lobby: true, disabled: false },
+    ];
+    expect(defaultLobby(rooms)?.code).toBe("L1");
+  });
+  it("DL2: no open lobby gives null", () => {
+    expect(defaultLobby([])).toBeNull();
+    expect(defaultLobby([{ code: "A1" }, { code: "L1", lobby: true, disabled: true }])).toBeNull();
   });
 });

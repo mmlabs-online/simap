@@ -54,6 +54,18 @@ const render = (p: Partial<RoomsViewProps> = {}) =>
   );
 
 describe("RoomsView", () => {
+  it("RV1: a Manager's room list has no Edit action", () => {
+    const html = render({ canManage: false });
+    expect(html).not.toContain(roomsCopy.edit);
+  });
+  it("RV2: a lobby card shows the Lobby pill, no seat summary and no occupancy ring", () => {
+    const lobby: RoomDto = { ...rooms[1]!, id: "3", code: "L1", name: "Sảnh chính", lobby: true };
+    const html = render({ rooms: [lobby] });
+    expect(html).toContain(roomsCopy.lobbyMark);
+    expect(html).toContain("Sảnh chính");
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain("seats</");
+  });
   it("loading shows aria-busy skeletons and no rooms", () => {
     const html = render({ status: "loading", rooms: [] });
     expect(html).toContain('aria-busy="true"');

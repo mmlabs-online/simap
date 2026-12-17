@@ -20,8 +20,17 @@ const room: RoomDto = {
   lobby: false,
 };
 
-const render = (r: RoomDto | null) =>
-  renderToStaticMarkup(<RoomFormDialog open room={r} api={api} onClose={noop} onDone={noop} />);
+const render = (r: RoomDto | null, canMarkLobby = true) =>
+  renderToStaticMarkup(
+    <RoomFormDialog
+      open
+      room={r}
+      api={api}
+      canMarkLobby={canMarkLobby}
+      onClose={noop}
+      onDone={noop}
+    />,
+  );
 
 describe("RoomFormDialog music lounge", () => {
   it("shows the checkbox and hint in edit mode, checked for a lounge", () => {
@@ -34,5 +43,21 @@ describe("RoomFormDialog music lounge", () => {
     const html = render(null);
     expect(html).not.toContain(roomsCopy.fields.musicLounge);
     expect(html).not.toContain('type="checkbox"');
+  });
+});
+
+describe("RoomFormDialog lobby", () => {
+  it("RD1: edit mode with canMarkLobby shows the switch and the hint", () => {
+    const html = render(room);
+    expect(html).toContain(roomsCopy.fields.lobby);
+    expect(html).toContain(roomsCopy.lobbyHint);
+  });
+  it("RD2: without canMarkLobby there is no switch", () => {
+    const html = render(room, false);
+    expect(html).not.toContain(roomsCopy.fields.lobby);
+    expect(html).not.toContain(roomsCopy.lobbyHint);
+  });
+  it("RD3: create mode has no switch", () => {
+    expect(render(null)).not.toContain(roomsCopy.fields.lobby);
   });
 });

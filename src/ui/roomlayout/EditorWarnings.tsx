@@ -8,10 +8,17 @@ export type EditorWarningsProps = {
   unreachable: readonly { key: string; code: string | null }[];
   /** Names of hidden seat sets that new seats use: a save is refused until they are removed. */
   hiddenSets?: readonly string[];
+  /** A lobby with no usable door (OQ-289). */
+  noDoorLobby?: boolean;
 };
 
 /** Non-blocking layout warnings (PRE-07). Renders nothing when there is none. */
-export function EditorWarnings({ noDoor, unreachable, hiddenSets = [] }: EditorWarningsProps) {
+export function EditorWarnings({
+  noDoor,
+  unreachable,
+  hiddenSets = [],
+  noDoorLobby = false,
+}: EditorWarningsProps) {
   const blocked =
     hiddenSets.length > 0 ? (
       <div
@@ -21,7 +28,7 @@ export function EditorWarnings({ noDoor, unreachable, hiddenSets = [] }: EditorW
         {copy.hiddenSets(hiddenSets)}
       </div>
     ) : null;
-  if (!noDoor && unreachable.length === 0) return blocked;
+  if (!noDoor && !noDoorLobby && unreachable.length === 0) return blocked;
   return (
     <>
       {blocked}
@@ -32,6 +39,7 @@ export function EditorWarnings({ noDoor, unreachable, hiddenSets = [] }: EditorW
         <p className="font-medium">{copy.heading}</p>
         <ul className="list-disc pl-5">
           {noDoor && <li>{copy.noDoor}</li>}
+          {noDoorLobby && <li>{copy.noDoorLobby}</li>}
           {unreachable.length > 0 && <li>{copy.unreachable(unreachable.map((u) => u.code))}</li>}
         </ul>
       </div>

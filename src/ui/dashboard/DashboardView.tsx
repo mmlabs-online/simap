@@ -133,6 +133,11 @@ export function DashboardView({
               value={copy.percent(occupancyPercent(data.totals.occupied, data.totals.seats))}
             />
             <StatTile
+              icon="group"
+              label={copy.tiles.inLobbies}
+              value={`${data.totals.inLobbies}`}
+            />
+            <StatTile
               icon="lan"
               label={copy.tiles.devicesPlaced}
               value={`${data.totals.devicesPlaced}`}

@@ -123,6 +123,7 @@ function RoomsContent({ canManage, plan }: { canManage: boolean; plan: PlanEntry
         open={dialog.kind === "form"}
         room={dialog.kind === "form" ? dialog.room : null}
         api={api}
+        canMarkLobby={canManage}
         onClose={close}
         onDone={done}
       />

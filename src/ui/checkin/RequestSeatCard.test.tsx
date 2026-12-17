@@ -10,13 +10,17 @@ const base: Props = {
   name: "Ming",
   character: <span data-testid="char" />,
   rooms: [
-    { code: "A1", name: "Phòng Họp" },
-    { code: "B2", name: "Annex" },
+    { id: "r1", code: "A1", name: "Phòng Họp", lobby: false },
+    { id: "r2", code: "B2", name: "Annex", lobby: false },
+    { id: "l1", code: "L1", name: "Sảnh chính", lobby: true },
   ],
   selectedCode: "B2",
   pending: [],
   onSelect: () => {},
   onChoose: () => {},
+  onCheckInLobby: () => {},
+  busy: false,
+  errorCode: null,
 };
 const render = (over: Partial<Props> = {}) =>
   renderToStaticMarkup(<RequestSeatCard {...base} {...over} />);
@@ -38,7 +42,7 @@ describe("RequestSeatCard (PRE-02, D109)", () => {
     expect(id).toBeDefined();
     expect(html).toContain(`<select id="${id}"`);
     expect(html).toContain(copy.roomLabel);
-    expect(html.match(/<option/g)).toHaveLength(2);
+    expect(html.match(/<option/g)).toHaveLength(3);
     expect(html).toContain('<option value="A1">Phòng Họp</option>');
     expect(html).toContain('<option value="B2" selected="">Annex</option>');
   });
@@ -57,5 +61,27 @@ describe("RequestSeatCard (PRE-02, D109)", () => {
     expect(html).toContain("There are no rooms yet.");
     expect(html).not.toContain("<select");
     expect(html).not.toContain("<button");
+  });
+
+  it("RS1: a lobby option reads '<name> (Lobby)'", () => {
+    expect(render()).toContain('<option value="L1">Sảnh chính (Lobby)</option>');
+  });
+  it("RS2: a lobby selected shows Check in to lobby, not Choose a seat", () => {
+    const html = render({ selectedCode: "L1" });
+    expect(html).toContain(copy.checkInLobby);
+    expect(html).not.toContain(copy.choose);
+  });
+  it("RS3: a seat room selected shows Choose a seat", () => {
+    const html = render();
+    expect(html).toContain(copy.choose);
+    expect(html).not.toContain(copy.checkInLobby);
+  });
+  it("RS4: busy disables the lobby button with aria-busy; an error code is a role=alert", () => {
+    const html = render({ selectedCode: "L1", busy: true, errorCode: "lobby_no_space" });
+    const btn = /<button[^>]*>/.exec(html)![0];
+    expect(btn).toContain("disabled");
+    expect(btn).toContain('aria-busy="true"');
+    expect(html).toContain('role="alert"');
+    expect(render()).not.toContain('role="alert"');
   });
 });

@@ -13,6 +13,7 @@ import {
 import { floorOptions } from "@/lib/layout-editor/floor-options";
 import {
   catalogPalette,
+  editorPaletteGroups,
   seatSetPalette,
   seatSetSwatchEntries,
   toolPaletteKey,
@@ -27,7 +28,7 @@ import {
 import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
 import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
-import { draftWarnings } from "@/lib/layout-editor/reachability";
+import { draftWarnings, lobbyNoDoor } from "@/lib/layout-editor/reachability";
 import { AI_SETTINGS_PATH, roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
@@ -66,6 +67,8 @@ type Props = {
   view: MapView;
   roomId: string;
   roomCode: string;
+  /** A lobby room: no seat sets in the palette, and a no-door warning (PRE-16). */
+  lobby: boolean;
   seatsApi: SeatsApi;
   aiApi: LayoutAiApi;
   /** The room's plan image calls (LAY-08 phase 2); without it the editor has no Floor plan control. */
@@ -92,6 +95,7 @@ export function LayoutEditor({
   view,
   roomId,
   roomCode,
+  lobby,
   seatsApi,
   aiApi,
   planImageApi,
@@ -115,9 +119,12 @@ export function LayoutEditor({
     dispatch({ type: "seatSets", sets: seatSets.items });
   }, [seatSets.items]);
   const groups = useMemo(() => {
-    const seats = seatSetPalette(seatSets.items, roomlayoutCopy.editor.palette.seatGroup);
-    return [...(seats ? [seats] : []), ...catalogPalette(palette.items)];
-  }, [palette.items, seatSets.items]);
+    return editorPaletteGroups({
+      seatGroup: seatSetPalette(seatSets.items, roomlayoutCopy.editor.palette.seatGroup),
+      catalog: catalogPalette(palette.items),
+      lobby,
+    });
+  }, [palette.items, seatSets.items, lobby]);
   const paletteStatus =
     palette.status === "error" || seatSets.status === "error"
       ? "error"
@@ -299,6 +306,10 @@ export function LayoutEditor({
     dirty: flags.dirty,
   });
   const warnings = useMemo(() => draftWarnings(draft, state.specs), [draft, state.specs]);
+  const noDoorLobby = useMemo(
+    () => lobby && lobbyNoDoor(draft, state.specs),
+    [lobby, draft, state.specs],
+  );
   const { tool } = state;
   const frozen = state.readOnly || saving;
   const resizeRefused = state.notice?.kind === "refused" && state.notice.code === "resize_cut";
@@ -433,6 +444,7 @@ export function LayoutEditor({
       <EditorWarnings
         noDoor={warnings.noDoor}
         unreachable={warnings.unreachable}
+        noDoorLobby={noDoorLobby}
         hiddenSets={hiddenSets}
       />
       <div className="grid grid-cols-[minmax(0,1fr)_--spacing(72)] items-start gap-4">

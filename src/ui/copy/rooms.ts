@@ -13,7 +13,10 @@ export const roomsCopy = {
     description: "Description",
     floor: "Floor",
     musicLounge: "Music lounge",
+    lobby: "Lobby",
   },
+  lobbyHint:
+    "Anyone in the org can check in here without a seat. A lobby cannot have seats. Unmarking ends every check-in here.",
   musicLoungeHint: "Members checked in here share one queue. The room's jukebox goes silent.",
   fieldErrors: {
     code: "Use 1-32 letters, digits, dot, dash or underscore.",
@@ -39,6 +42,7 @@ export const roomsCopy = {
   disable: "Disable room",
   enable: "Enable room",
   disabledMark: "Disabled",
+  lobbyMark: "Lobby",
   disableTitle: "Disable room",
   disableSubmit: "Disable room",
   disableBody: (code: string) =>

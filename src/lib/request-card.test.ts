@@ -34,6 +34,12 @@ describe("requestCardDefault", () => {
   it("is case-sensitive", () => {
     expect(requestCardDefault(rooms, "b2")).toBe("A1");
   });
+  it("RC1-RC3: ?room= wins, else the first lobby by code, else the first room", () => {
+    const withLobby = [{ code: "A1" }, { code: "L2", lobby: true }, { code: "L1", lobby: true }];
+    expect(requestCardDefault(withLobby, "A1")).toBe("A1");
+    expect(requestCardDefault(withLobby, null)).toBe("L1");
+    expect(requestCardDefault(rooms, null)).toBe("A1");
+  });
   it("no rooms gives null", () => {
     expect(requestCardDefault([], "A1")).toBeNull();
   });
@@ -63,6 +69,8 @@ describe("requestCardOpen", () => {
     seats: "ready",
     seatCount: 0,
     rooms: "ready",
+    presence: "ready",
+    today: false,
     browsing: false,
     shownIsRoom: false,
   } as const;
@@ -70,6 +78,15 @@ describe("requestCardOpen", () => {
     expect(requestCardOpen({ ...base, seats: "loading" })).toBe(false);
     expect(requestCardOpen({ ...base, seats: "error" })).toBe(false);
     expect(requestCardOpen({ ...base, rooms: "loading" })).toBe(false);
+  });
+  it("RC4: presence loading closes it", () => {
+    expect(requestCardOpen({ ...base, presence: "loading" })).toBe(false);
+  });
+  it("RC5: checked in today (a lobby check-in) closes it", () => {
+    expect(requestCardOpen({ ...base, today: true })).toBe(false);
+  });
+  it("RC6: not today, a presence error leaves it open as before", () => {
+    expect(requestCardOpen({ ...base, presence: "error" })).toBe(true);
   });
   it("is false for a member with seats", () => {
     expect(requestCardOpen({ ...base, seatCount: 1 })).toBe(false);

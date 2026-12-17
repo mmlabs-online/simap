@@ -16,7 +16,9 @@ const room = (code: string, name: string): RoomDto => ({
   musicLounge: false,
   lobby: false,
 });
+const lobby = { ...room("L1", "Sảnh chính"), lobby: true };
 const rooms = [room("C302", "Phòng <họp>"), room("A1", "Lab")];
+const withLobby = [...rooms, lobby];
 
 const render = (current: string | null) =>
   renderToStaticMarkup(<RoomSwitcherView rooms={rooms} current={current} onPick={() => {}} />);
@@ -45,6 +47,19 @@ describe("RoomSwitcherView", () => {
       expect(html).toContain('value=""');
       expect(html).toContain(`placeholder="${shellCopy.roomSwitcher.placeholder}"`);
     }
+  });
+  it("SW1: a lobby option text contains (Lobby)", () => {
+    const html = renderToStaticMarkup(
+      <RoomPickerOptions rooms={withLobby} active={-1} listId="x" current={null} />,
+    );
+    expect(html).toContain("L1 - Sảnh chính (Lobby)");
+    expect(html).not.toContain("A1 - Lab (Lobby)");
+  });
+  it("SW2: the input value for a lobby shows the suffix", () => {
+    const html = renderToStaticMarkup(
+      <RoomSwitcherView rooms={withLobby} current="L1" onPick={() => {}} />,
+    );
+    expect(html).toContain('value="L1 - Sảnh chính (Lobby)"');
   });
   it("has no select and no Go button", () => {
     const html = render("A1");

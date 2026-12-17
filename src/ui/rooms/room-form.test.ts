@@ -119,3 +119,29 @@ describe("renameWarningFor", () => {
     expect(renameWarningFor("create", "", "C303")).toBeNull();
   });
 });
+
+describe("lobby", () => {
+  const lobbyRoom = { ...room, lobby: true };
+  it("RF1: formFromRoom reads lobby", () => {
+    expect(formFromRoom(lobbyRoom).lobby).toBe(true);
+    expect(formFromRoom(room).lobby).toBe(false);
+  });
+  it("RF2: the patch sends lobby only when it changed, alone and with name", () => {
+    expect(toPatchBody({ ...formFromRoom(room), lobby: true }, room)).toEqual({
+      kind: "ok",
+      body: { lobby: true },
+    });
+    expect(toPatchBody({ ...formFromRoom(room), lobby: true, name: "N" }, room)).toEqual({
+      kind: "ok",
+      body: { name: "N", lobby: true },
+    });
+    expect(toPatchBody({ ...formFromRoom(lobbyRoom), name: "N" }, lobbyRoom)).toEqual({
+      kind: "ok",
+      body: { name: "N" },
+    });
+  });
+  it("RF3: the create body never has lobby", () => {
+    const r = toCreateBody({ ...emptyForm(), code: "A", name: "n", lobby: true });
+    expect(r.kind === "ok" && "lobby" in r.body).toBe(false);
+  });
+});

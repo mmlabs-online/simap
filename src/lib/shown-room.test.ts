@@ -33,6 +33,11 @@ describe("resolveFirstRoomId", () => {
   it("a first room that is not offered gives null", () => {
     expect(resolveFirstRoomId({ ...base, seatRoomCodes: ["Z"] })).toBeNull();
   });
+  it("SR1: a seatless member resolves the default lobby's id", () => {
+    const withLobby = [...offered, { id: "id-l", code: "L1", lobby: true }];
+    expect(resolveFirstRoomId({ ...base, seatRoomCodes: [], offered: withLobby })).toBe("id-l");
+    expect(resolveFirstRoomId({ ...base, offered: withLobby })).toBe("id-b");
+  });
   it("not ready gives null", () => {
     expect(resolveFirstRoomId({ ...base, ready: false })).toBeNull();
   });

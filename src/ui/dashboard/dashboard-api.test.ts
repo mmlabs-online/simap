@@ -11,7 +11,7 @@ const throwing = (e: unknown) =>
   createDashboardApi((async () => Promise.reject(e)) as unknown as ApiFetch);
 
 const dto: DashboardDto = {
-  totals: { rooms: 0, seats: 0, occupied: 0, devicesPlaced: 0, devicesInventory: 0 },
+  totals: { rooms: 0, seats: 0, occupied: 0, devicesPlaced: 0, devicesInventory: 0, inLobbies: 0 },
   rooms: [],
   roomsTruncated: false,
   deactivatedHolders: null,

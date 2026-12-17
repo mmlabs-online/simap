@@ -36,11 +36,17 @@ export function RoomCard({ room, actions }: { room: RoomDto; actions?: ReactNode
               <Pill tone="warning" icon="block" label={roomsCopy.disabledMark} />
             </p>
           )}
-          <p className="mt-1 text-label text-text-secondary">
-            {roomsCopy.seatsSummary(room.occupiedCount, room.seatCount)}
-          </p>
+          {room.lobby ? (
+            <p className="mt-1">
+              <Pill tone="neutral" icon="group" label={roomsCopy.lobbyMark} />
+            </p>
+          ) : (
+            <p className="mt-1 text-label text-text-secondary">
+              {roomsCopy.seatsSummary(room.occupiedCount, room.seatCount)}
+            </p>
+          )}
         </div>
-        <OccupancyRing occupied={room.occupiedCount} total={room.seatCount} />
+        {!room.lobby && <OccupancyRing occupied={room.occupiedCount} total={room.seatCount} />}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </Card>

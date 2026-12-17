@@ -1,5 +1,6 @@
 import type { Load } from "./checkin-popup";
 import { checkinRoomHref } from "./room-switcher";
+import { defaultLobby } from "./rooms/visibility";
 import type { RoomDto } from "./rooms/types";
 
 /** PRE-02 (D109): the rooms the Request-a-seat dropdown offers: every open room, by room code. */
@@ -9,13 +10,13 @@ export function requestCardRooms<T extends Pick<RoomDto, "code" | "disabled">>(
   return rooms.filter((r) => !r.disabled).sort((a, b) => a.code.localeCompare(b.code));
 }
 
-/** The room selected first: the `?room=` room when it is offered, else the first by code, else null. */
+/** The room selected first: the `?room=` room when it is offered, else the default lobby, else the first by code, else null (PRE-02). */
 export function requestCardDefault(
-  rooms: readonly { code: string }[],
+  rooms: readonly { code: string; lobby?: boolean }[],
   requested: string | null,
 ): string | null {
   if (requested !== null && rooms.some((r) => r.code === requested)) return requested;
-  return rooms[0]?.code ?? null;
+  return defaultLobby(rooms)?.code ?? rooms[0]?.code ?? null;
 }
 
 export type PendingRequestLine = { id: string; seatCode: string; roomName: string };
@@ -41,16 +42,21 @@ export function pendingRequestLines(
 
 /**
  * Whether the Request-a-seat card shows (PRE-02, D109): a member with no seat at all, once the seats and rooms are
- * known, until "Choose a seat" opened a room that is still shown.
+ * known, until "Choose a seat" opened a room that is still shown, and not once the member checked in today (a lobby
+ * check-in, PRE-02). A presence error leaves the card as before.
  */
 export function requestCardOpen(input: {
   seats: Load;
   seatCount: number;
   rooms: Load;
+  presence: Load;
+  /** `checkedInToday`. */
+  today: boolean;
   browsing: boolean;
   shownIsRoom: boolean;
 }): boolean {
   if (input.seats !== "ready" || input.seatCount > 0 || input.rooms !== "ready") return false;
+  if (input.presence === "loading" || input.today) return false;
   return !input.browsing || !input.shownIsRoom;
 }
 

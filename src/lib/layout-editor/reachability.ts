@@ -26,3 +26,8 @@ export function draftWarnings(draft: Draft, specs: ItemSpecLookup): DraftWarning
   if (out.noDoor) out.unreachable = [];
   return out;
 }
+
+/** OQ-289: a lobby has no usable door (no walk entry). Informational like `draftWarnings`; never gates a save. */
+export function lobbyNoDoor(draft: Draft, specs: ItemSpecLookup): boolean {
+  return walkGrid(draftToRoomLayout(draft), specs, draftShapes(draft)).entries.length === 0;
+}
