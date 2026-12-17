@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -82,3 +82,5 @@ VIS-08 and D218 for the butterfly only: the plan records a new decision row and 
 - Done: consult, plan READY (D221 decisions 1–11), implement attempt 1, review PASS (all checks green, 10487 tests); PR https://github.com/mmlabs-online/simap/pull/520.
 - In progress / next: Ming reviews and merges; manual visual check after merge (see PR).
 - Gotchas: tiles are 32 px and name tags sit right above the head, so the butterfly circles in the strip between hair and tag line, not "one tile above" (changed from the ticket). Ran on the session branch claude/practical-archimedes-h49oet, not ticket/GAME-046; board row updated on this branch (lands on main with the merge).
+### 2026-12-17 — claude — MERGED
+- PR #520 merged by Ming (2026-12-17 10:17 UTC). The screenshots and the CLAUDE.md "UI PRs carry screenshots" rule were committed after the merge, so they land in a follow-up PR.
