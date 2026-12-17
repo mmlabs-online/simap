@@ -606,6 +606,8 @@ Holders run their own bulk return / transfer / placement from My Portal (POR-03,
   offers to release the seats and return the devices to inventory in the same step (D34).
 - [ ] Points of a deactivated member (PTS): the ledger and unlocks are kept; while deactivated the member earns and
   spends nothing and is left out of the ranking; reactivation resumes (OQ-141).
+- [ ] An Admin selects members on the Members page (row checkboxes or Select all) to give them cookies in one bulk
+  grant (PTS-15, D217); Managers and Users see no selection.
 - [ ] Every member is an org account (D12). Managers edit simap fields (display name, employee code, group); the
   account itself is managed in Identity.
 - [ ] A member is created on the account's first visit to the org and asked for a display name (D16, D17).
@@ -1509,7 +1511,9 @@ the app, about the events that concern them.
 - [ ] **Points (PTS, OQ-142):** while points are on, a member is notified when a Manager+ grants or reverses their
   points (PTS-03), when their mission claim is approved or rejected (PTS-06) and when they receive kudos (PTS-07);
   each links to My Portal → Cookies. Auto-rule credits (PTS-04), new missions and new claims notify nobody. The text
-  says cookies, not points (D179, PTS-11), e.g. "You received 10 cookies." and "Lan sent you a cookie: +5 cookies.";
+  says cookies, not points (D179, PTS-11), e.g. "Lan sent you a cookie: +5 cookies."; a grant (single or bulk,
+  PTS-03, PTS-15) never names the granter and reads "The system gave you 10 cookies: "<reason>"" (D217; replaces
+  "You received 10 cookies."; a stored payload without the reason reads "The system gave you 10 cookies.");
   the text is rendered from the notification kind and payload, so earlier notifications show the new wording with no
   data change.
 - [ ] **SiLoteri result (GAM-06, D210):** when a draw settles, each member who held a ticket in it gets one
@@ -2706,6 +2710,8 @@ added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211), and a **cookie 
 has just been credited cookies (PTS-14, Ming 2026-12-11: design B, marker in the browser; details OQ-212 to OQ-215).
 2026-12-16: cookies get a third sink, the
 **SiLoteri** lottery (GAM, D210); its ledger sources are excluded from earned totals and the ranking (PTS-01, PTS-08).
+2026-12-17: an Admin **bulk grant** from the Members page (PTS-15, D217; moves "seasonal gifts" out of §10), and every
+manual grant is shown to its recipient as given by **the system**, never by the granter's name (D217, PTS-03).
 In this section "points" is the code and data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
@@ -2749,7 +2755,8 @@ PTS-12 (music costs, Ming 2026-12-10) comes after the first check-in rule schema
 the settings row) and needs PRE-15. PTS-13 (Cookie rules page, D185) comes after PTS-12 and its refund
 work (SIM-196.1), so the page describes the refund rules that actually run. PTS-14 (cookie celebration) is UI only
 and needs PTS-11 (cookie sprite and wording), the BUG-023 What's new pop-up (style and ordering) and the BUG-024
-header balance; it does not depend on PTS-13.
+header balance; it does not depend on PTS-13. PTS-15 (bulk grant, D217) needs PTS-03 and the Members page (MEM-01);
+the D217 sender label (PTS-03) is copy and API shape only and can ship before it.
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -2791,6 +2798,13 @@ header balance; it does not depend on PTS-13.
   and refunds: OQ-204; SiLoteri rows: OQ-273, default never) and a reversal
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
+- [ ] **Sender shown as the system** (D217, Ming 2026-12-17: "Hệ thống đã tặng" instead of the granter's name; every
+  grant, single and bulk (PTS-15), Admin and Manager). Wherever the recipient sees a grant (the NTF-01 notification, their
+  own Cookies history, PTS-05, and the PTS-14 celebration) it reads as given by the system: "The system gave you 5
+  cookies" with the reason, and "From the system" in the history. The member's own history API carries no granter
+  name or id for `grant` rows (OQ-295). The real actor is unchanged everywhere else: the ledger row, the audit row
+  (SYS-03), the Admin's view of a member's history and a Manager's list of their own grants (PTS-05, OQ-144). The
+  Manager per-grant cap and weekly budget (D209) are unchanged. Mission approvals and kudos keep their wording (OQ-294).
 
 **PTS-04 Auto rules** (P1; D160, D164; first check-in rule D180)
 - [ ] **First check-in** (D180, Ming 2026-12-10: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm
@@ -2824,7 +2838,8 @@ header balance; it does not depend on PTS-13.
   (PTS-13, D188) sit two equal shortcut cards: **Monthly ranking** ("Top 10 this month", pixel trophy) and **Cookie
   rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link.
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
-  label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
+  label, reason, and who granted (for missions and kudos; a grant reads "From the system", D217; never who skipped,
+  for a PTS-12 refund). Every tier
   sees only their own history. SiLoteri rows (GAM-03) read "SiLoteri ticket 472 · draw #12", "SiLoteri prize · draw
   #12".
 - [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
@@ -3148,7 +3163,8 @@ check-in time; it shows only the member's own rows, to the member.
     check-in +2" or "Checked in before 09:00 +5". When the work date is not today (UTC+7) the line names the date
     ("on 10 Dec"), never a time;
   - kudos: "Lan sent you 3 cookies" with the kudos reason quoted below in a muted style;
-  - grant: "Minh gave you 5 cookies" with its reason; mission: "Mission approved +20" with the history label of
+  - grant (single or bulk, any granter): "The system gave you 5 cookies" with its reason (D217; replaces "Minh gave
+    you 5 cookies" and "An administrator gave you 5 cookies"); mission: "Mission approved +20" with the history label of
     PTS-05; device returned on time and profile complete: their PTS-05 history labels with the amount.
   More than four lines fold into "and N more" with a **See history** link to My Portal → Cookies (OQ-214). One button,
   **Yay!**, closes it; Esc and the "×" also close it; a backdrop click does nothing (as NTF-02). No auto-close timer.
@@ -3176,6 +3192,52 @@ check-in time; it shows only the member's own rows, to the member.
 - *Out of scope:* a server-side "celebrated" flag or cross-device sync (decision 2), celebrating debits or reversals,
   sounds, a member setting to turn the celebration off, celebrating for other members (no
   public feed, OQ-145), Admin configuration of the effect, and any new API or migration.
+
+**PTS-15 Bulk grant (Admin)** (2026-12-17 from Ming's idea: "tôi muốn thêm bulk action cho member để tôi có thể tặng
+grant cookie chung cho cả ORG"; decided D217, details OQ-291 to OQ-295; needs PTS-03 and MEM-01; moves "seasonal
+gifts" out of §10)
+
+*Problem.* An Admin who wants to give every member cookies at once (a seasonal gift, a thank-you after an office
+move) has to open each member and grant one by one. PTS-15 grants one amount with one reason to many members in one
+step.
+
+*Success signal* (checked by hand, no new analytics, §9): an org-wide gift takes one action instead of one grant per
+member.
+
+- [ ] **Who.** Only an Admin (including the D86 super-admin grant) selects members on the Members page (MEM-01) and
+  runs a bulk grant; a Manager or User gets 422 `not_allowed` and sees no selection checkboxes or bulk action bar.
+  Managers keep single grants within their cap and weekly budget (PTS-03, D209). While points are off the action is
+  hidden and the API answers 409 `points_off` (PTS-02).
+- [ ] **Selecting.** The Admin either ticks members by row checkbox (at most 1,000 per action, as DEV-14) or uses
+  **Select all**, which grants every active member of the org, whatever the list's filter or page; the server
+  resolves "all" when it runs (OQ-293). Pending invitations, deactivated members and members who left or whose removal
+  is pending are never selectable and are never part of "all" (MEM-01, OQ-141). Other Admins and Managers are included
+  (OQ-292).
+- [ ] **One amount, one reason.** A dialog takes one whole positive amount and one required reason (1–200 code points,
+  NFC), and before confirming shows the recipient count and the total ("Give 5 cookies to 42 members, 210 cookies in
+  total"). The amount must be within the Admin per-grant cap (PTS-03, OQ-136), checked per recipient, which with one
+  amount means the whole request: above it 422 `grant_limit`, nothing written. Admin grants have no weekly budget.
+- [ ] **Skip invalid members** (DEV-14 pattern). A selected member the grant cannot apply to is skipped with a reason:
+  the granting Admin themselves (`self_grant`; with **Select all** they are simply left out), a member deactivated or
+  removed since the list was loaded (`inactive`), an unknown id or another org's member (`not_found`, R6). Every other
+  member is granted. The response lists the granted count and the skipped members (id, reason); the dialog shows
+  them.
+- [ ] **Writes.** Each recipient gets one ordinary `grant` ledger row (PTS-01), one audit row (SYS-03, meta carries the
+  bulk request id) and one NTF-01 notification ("The system gave you N cookies" with the reason, D217), all in one
+  transaction (SYS-02). The request carries one browser request id (UUID, D168) used as each row's `ref`; the
+  (org, member, source, ref) key makes a re-send or double click write nothing new for members already granted, and
+  they are reported as granted. Every query is org-scoped (R6); domain refusals are 409/422, never 401/403 (R7).
+- [ ] **What recipients see.** As any grant (D217): "From the system" in the history, "The system gave you N cookies"
+  in the notification and the PTS-14 celebration; never the granting Admin's name. Bulk grants count as earned and
+  in the ranking like single grants (PTS-01, PTS-08; OQ-291).
+- [ ] **UI and copy.** Clean UI kit (D52); selection bar "Give cookies (N)" and **Select all** "Give cookies to all
+  active members (N)"; keyboard-operable, screen-reader labelled, works at 390 px. Words in `src/ui/copy/points.ts`
+  (D36), cookie wording per PTS-11.
+- [ ] **Tests.** Unit tests for the recipient filter and skip reasons (self, inactive, unknown, other org), the cap
+  check, the 1,000 limit and the idempotent re-send; a DB integration test (`pnpm test:db`) for the one-transaction
+  write of ledger, audit and notification rows.
+- *Out of scope:* different amounts per member, scheduled or recurring gifts, bulk reversal, Manager bulk grants,
+  selection by group or room (beyond the list's filter plus checkboxes), and a gift to several orgs at once (R6).
 
 ### GAM — Games (paid in cookies)
 
@@ -3538,7 +3600,8 @@ anything involving money or real lottery data.
   YouTube embed option for the lounge (deferred, not decided, D177, Ming 2026-12-09; it cannot be synced or
   falloff-mixed like library audio and brings YouTube's own terms).
 - Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
-  each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
+  each needing Ming's decision (seasonal gifts, an Admin grant to everyone at once, moved into scope as PTS-15,
+  D217): scheduled or recurring gifts, repeatable or recurring
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
   decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35). An
   Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
@@ -4733,13 +4796,34 @@ Ming on 2026-12-17 ("Accept all defaults"). All lobby questions are closed.
   when a seat is given, so the previous image's inserts, reopens and moves keep `room` correct; the contract migration
   (one release after the lobby API) drops the trigger and makes `room` not null. Alternative: no trigger; the new
   image reads `coalesce(room, seat's room)` until contract.
+- **OQ-291 Bulk grants in earned totals and the ranking (PTS-15, D217).** **Accepted 2026-12-17 (Ming: "Tạo 3 ticket").** Default: a bulk grant is an ordinary `grant`
+  row and counts as earned (PTS-01), as single grants do: an org-wide gift raises every recipient by the same amount
+  (ranking order unchanged among them) but puts members with 0 earned onto the monthly ranking. Alternative: a new
+  ledger source `gift` kept out of earned and the ranking, like SiLoteri rows (needs an expand migration, R2).
+  *Blocks: the bulk grant API ticket.*
+- **OQ-292 Admins and Managers as recipients (PTS-15).** **Accepted 2026-12-17 (Ming: "Tạo 3 ticket").** Default: **Select all** includes every active member except
+  the granting Admin, so other Admins and Managers get the gift too (Admins stay out of the ranking, D187; super-admin
+  grant accounts have no member row and never receive). Alternative: Users only. *Blocks: the bulk grant API ticket.*
+- **OQ-293 Size of a bulk grant (PTS-15).** **Accepted 2026-12-17 (Ming: "Tạo 3 ticket").** Default: ticked members at most 1,000 per action (as DEV-14, 422 above
+  it); **Select all** has no count cap, is resolved on the server and runs in one transaction (orgs are far below
+  1,000 members today). Alternative: the same 1,000 cap for Select all, refused above it. *Blocks: the bulk grant API
+  ticket.*
+- **OQ-294 Mission approvals and the system label (D217).** **Accepted 2026-12-17 (Ming: "Tạo 3 ticket").** Default: D217 covers manual grants only; a mission
+  approval keeps "Mission approved +20" and the approver in the history, and kudos keep the sender's name (they are
+  from a colleague by design, PTS-07). Alternative: mission approvals also read "From the system". *Blocks: the
+  sender label ticket.*
+- **OQ-295 Granter in the member's own history API (D217).** **Accepted 2026-12-17 (Ming: "Tạo 3 ticket").** Default: `GET /api/points/me/history` returns no granter
+  name or id for `grant` rows, so the name is not readable in DevTools either; the Admin member-history and Manager
+  own-grants reads keep the actor. Alternative: keep the field in the API and change only the labels. *Blocks: the
+  sender label ticket.*
 
-New questions get the next free number (OQ-291).
+New questions get the next free number (OQ-296).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Ming's idea (bulk cookie gift, "Hệ thống đã tặng"; D217): new PTS-15 Bulk grant (Admin only, incl. D86): on the Members page tick members (≤ 1,000) or Select all active members of the org; one amount within the Admin per-grant cap and one reason; the granting Admin, inactive and unknown members are skipped with a reason, the rest are granted (DEV-14 pattern); per recipient one `grant` ledger row, audit row and NTF-01 in one transaction, idempotent by request id. Every manual grant (single and bulk, Admin and Manager) now reads to its recipient as "The system gave you N cookies" with the reason and "From the system" in the history; audit, Admin and Manager views keep the real actor; Manager cap and weekly budget unchanged (D209). PTS intro and phases, PTS-03, PTS-05, PTS-14, NTF-01 points bullet, MEM-01 and §10 (seasonal gifts moved out) amended. OQ-291 to OQ-295 opened with PM defaults. |
 | 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
 | 2026-12-17 | Ming's idea (brainstorm): **lobby (sảnh)**, a room where any org member checks in without a seat (D216, Ming: "Ổn, chạy /idea với các phương án gợi ý"). New PRE-16: Admin-set `lobby` flag on Room (many per org, may be a music lounge, no seats in phase 1); check-in for every tier with an active member record, no seat taken, spawn at the nearest door else a free tile, then PRE-09 free movement; *Move room* between a lobby and a seat room (or lobby to lobby) keeps the check-in and pays nothing again; first check-in of the day in a lobby earns points (PTS-04); provider check-in of a seatless member goes to the default lobby; disable, delete or unmark ends lobby check-ins by `system`. Presence gains `room` (expand migration, `seat` optional). §4 Room, Presence and Room position rows, ROO-01, ROO-03, LAY-02, DSH-01, PRE intro and "What it is not", PRE-01 to PRE-06 and PRE phasing amended. OQ-280 to OQ-289 opened (OQ-282 to OQ-285 accepted by Ming). |
 | 2026-12-17 | SiLoteri kiosk as big as the whiteboard (D214, Ming: "nó phải to như Whiteboard để hiển thị số tiền jackpot và count down"): a 2 × 1 standing machine with a large LED showing jackpot and countdown together on two lines; placed kiosks widen to the right. LAY-07 and GAM-04 amended. Ticket SIM-224. |
