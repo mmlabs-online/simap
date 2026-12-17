@@ -62,3 +62,17 @@ describe("myMemberId", () => {
     expect(myMemberId({ c: views.c }, null)).toBe("me");
   });
 });
+
+describe("openTagSeats in a lobby", () => {
+  it("OT1 is empty for a seatless my", () => {
+    const my = { roomId: "L", seatId: null, seatCode: null } as never;
+    expect(
+      openTagSeats({
+        layout: { w: 1, h: 1, floors: [], seats: [], fixtures: [] },
+        seatViews: {},
+        my,
+        roomId: "L",
+      }),
+    ).toEqual([]);
+  });
+});

@@ -23,6 +23,7 @@ describe("whosHereRows status", () => {
       members: [member({ status: "need_help" }), member({ memberId: "m2" })],
       seatViews: {},
       placedCodes: none,
+      lobbyShown: false,
     });
     expect(rows.map((r) => r.status)).toEqual(["need_help", null]);
   });
@@ -34,6 +35,7 @@ describe("whosHereRows", () => {
       members: [member({ memberId: "m2", seatCode: "Z9" }), member({ memberId: "m1" })],
       seatViews: {},
       placedCodes: new Set(["A1"]),
+      lobbyShown: false,
     });
     expect(rows.map((r) => [r.memberId, r.focusable])).toEqual([
       ["m2", false],
@@ -54,6 +56,7 @@ describe("whosHereRows", () => {
       members: [member(), member({ memberId: "m2", seatId: "s2" }), member({ memberId: "m3" })],
       seatViews,
       placedCodes: none,
+      lobbyShown: false,
     });
     expect(rows[0].character).toEqual(character);
     expect(rows[1].character).toEqual(derived("m2"));
@@ -68,6 +71,7 @@ describe("whosHereRows", () => {
       ],
       seatViews: {},
       placedCodes: none,
+      lobbyShown: false,
     });
     expect(rows[0]).toMatchObject({ name: "Nguyễn Thị Ánh", source: "provider", unnamed: false });
     expect(rows[1].unnamed).toBe(true);
@@ -94,6 +98,7 @@ describe("whosHereRows lobby (PRE-16)", () => {
       ],
       seatViews: { s1: { state: "occupied", avatarSeed: "m1", name: "Lee", look: null } },
       placedCodes: new Set(["A1"]),
+      lobbyShown: false,
     });
     expect(rows[0]).toMatchObject({
       name: "Nguyễn Thị Ánh",
@@ -102,5 +107,21 @@ describe("whosHereRows lobby (PRE-16)", () => {
       focusable: false,
     });
     expect(rows[1]).toMatchObject({ seatCode: "A1", lobby: false, focusable: true });
+  });
+});
+
+describe("whosHereRows lobby focus", () => {
+  it("WH1 a lobby row is focusable when lobbyShown, not otherwise; seated rows unchanged", () => {
+    const lobbyRow = member({ seatId: null, seatCode: null });
+    const seatedRow = member({ memberId: "m2" });
+    const rows = (lobbyShown: boolean) =>
+      whosHereRows({
+        members: [lobbyRow, seatedRow],
+        seatViews: {},
+        placedCodes: none,
+        lobbyShown,
+      });
+    expect(rows(true).map((r) => r.focusable)).toEqual([true, false]);
+    expect(rows(false).map((r) => r.focusable)).toEqual([false, false]);
   });
 });

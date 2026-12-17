@@ -99,7 +99,7 @@ export function petRestTile(
   owners?: readonly PetOwner[],
 ): PetTile | null {
   if (!m.who.pet) return null;
-  if (m.rest.kind === "seat") return seatRestTile(rests, m.seatId);
+  if (m.rest.kind === "seat") return m.seatId === null ? null : seatRestTile(rests, m.seatId);
   const others = (owners ?? []).filter((o) => o.who.seed !== m.who.seed);
   const r = offSeatRests([...others, m], grid, rests)[m.who.seed];
   return r ? { x: r.tileX, y: r.tileY, dx: r.dx } : null;

@@ -178,3 +178,10 @@ describe("showSitHere / showBackToSeat", () => {
     expect(showBackToSeat({ ...base, my: null })).toBe(false);
   });
 });
+
+describe("showBackToSeat in a lobby", () => {
+  it("MI1 is false for a seatless my, even when away", () => {
+    const my = { roomId: "L", seatId: null } as never;
+    expect(showBackToSeat({ my, shownRoomId: "L", checkoutShown: true, away: true })).toBe(false);
+  });
+});

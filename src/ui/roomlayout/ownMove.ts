@@ -216,7 +216,9 @@ export function createOwnMove(o: {
         } else if (m && m.walk?.mode !== "out") {
           // Checked out and the room no longer shows the member there: nothing left to walk out.
           const here =
-            i.presence?.[m.seatId] === "present" && i.views[m.seatId]?.avatarSeed === m.who.seed;
+            m.seatId !== null &&
+            i.presence?.[m.seatId] === "present" &&
+            i.views[m.seatId]?.avatarSeed === m.who.seed;
           if (!here) m = null;
         }
       }

@@ -882,6 +882,7 @@ function CheckinPageInner() {
                 thank={thanks.control}
                 status={listStatus}
                 rows={whosHereRows({
+                  lobbyShown: false,
                   members: allMembers ?? [],
                   seatViews: mapView?.seatViews ?? {},
                   placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),

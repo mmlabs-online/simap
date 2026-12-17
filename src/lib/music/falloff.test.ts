@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ItemSpecLookup } from "@/lib/sprites/item-spec";
-import type { Motion } from "@/lib/sprites/move";
+import { atLobby, type Motion } from "@/lib/sprites/move";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import {
   distanceToFootprint,
@@ -167,5 +167,13 @@ describe("finalGain", () => {
     expect(finalGain(-0.5, 1)).toBe(0);
     expect(finalGain(Number.NaN, 1)).toBe(0);
     expect(finalGain(1, Number.NaN)).toBe(0);
+  });
+});
+
+describe("listenerRestTile in a lobby", () => {
+  it("FA1 a lobby motion at home gives its spawn tile", () => {
+    const m = atLobby({ seed: "m1", look: null }, { x: 3, y: 2 });
+    expect(listenerRestTile(m, {}, null)).toEqual({ x: 3, y: 2 });
+    expect(listenerRestTile(null, {}, null)).toBeNull();
   });
 });
