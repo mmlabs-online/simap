@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, art |
@@ -50,3 +50,6 @@ Spec LAY-07 (*SiLoteri kiosk*, footprint), GAM-04 (*Living kiosk*), GAM-03 (*Whe
 - 2026-12-17 — claude — claimed (batch 2026-12-17-1); consults: database-optimizer, ux-architect.
 - 2026-12-17 — claude — plan READY (planner); predicted tier high (db/migrations). Questions Q1–Q4 for Ming with defaults.
 2026-12-17 — claude — batch 2026-12-17-1, attempt 1: consults (database-optimizer, ux-architect) → planner → implementer → reviewer PASS (no 🔴/🟡) + security PASS. Checks: format, typecheck, layers 2478, tests 10175, build, migrate:smoke, test:db 1428, schema:check 667. Tier high: Ming reviews the art and merges.
+
+### 2026-12-17 — batch 2026-12-17-1 — MERGED
+- PR [#502](https://github.com/mmlabs-online/simap/pull/502) squash-merged by Ming (high; High: merged by Ming himself; art approved by merging).
