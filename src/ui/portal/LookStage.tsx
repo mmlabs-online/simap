@@ -1,7 +1,7 @@
 import type { CharacterLook } from "@/lib/sprites/character";
 import { portalCopy } from "../copy/portal";
 import type { Atlas } from "../roomlayout/loadAtlas";
-import { LookGrid } from "./LookGrid";
+import { PoseControls } from "./PoseControls";
 import { PreviewCanvas } from "./PreviewCanvas";
 import { besidePet, petOps, posePreview, poseOfCell, type PoseCell } from "./pixel-look-preview";
 import type { PickerPet } from "./pixel-look-state";
@@ -18,7 +18,7 @@ export type LookStageProps = {
   onPoseChange: (pose: PoseCell) => void;
 };
 
-/** The dotted "A little you" stage: the 3 x 4 preview grid and the selected pose large (4x) and at 1x. Pure view. */
+/** The sticky dotted "A little you" stage: the selected pose large (4x) and at 1x, with the Pose and Facing controls. Pure view. */
 export function LookStage({
   atlas,
   atlasFailed,
@@ -33,7 +33,7 @@ export function LookStage({
   const petBox = atlas && pet ? petOps(atlas.manifest, pet.key, pose) : null;
   const box = charBox ? besidePet(charBox, petBox) : null;
   const label = copy.cell(copy.dirs[pose.dir], copy.poses[pose.anim]);
-  const preview = (scale: 1 | 4) => (
+  const preview = (scale: 1 | 2 | 4) => (
     <PreviewCanvas
       atlas={atlas}
       box={box}
@@ -46,7 +46,7 @@ export function LookStage({
     />
   );
   return (
-    <div className="overflow-hidden rounded-lg border border-divider bg-tile">
+    <div className="sticky top-0 z-10 overflow-hidden rounded-lg border border-divider bg-tile shadow-card [@media(max-height:480px)]:static">
       <div
         className="relative flex flex-col gap-3 p-3"
         style={{
@@ -65,14 +65,15 @@ export function LookStage({
               className="flex items-end justify-between gap-3"
               aria-busy={atlas ? undefined : true}
             >
-              <div className="flex flex-1 justify-center">{preview(4)}</div>
-              <div className="flex flex-col items-center gap-2">{preview(1)}</div>
+              <div className="flex flex-1 justify-center sm:hidden">{preview(2)}</div>
+              <div className="hidden flex-1 justify-center sm:flex">{preview(4)}</div>
+              <div className="hidden flex-col items-center gap-2 sm:flex">{preview(1)}</div>
             </div>
-            <LookGrid atlas={atlas} character={character} selected={pose} onSelect={onPoseChange} />
+            <PoseControls pose={pose} onChange={onPoseChange} />
           </>
         )}
       </div>
-      <p className="border-t border-divider px-3 py-2 text-center text-caption text-text-secondary">
+      <p className="hidden border-t border-divider px-3 py-2 text-center sm:block text-caption text-text-secondary">
         {copy.mapsCaption}
       </p>
     </div>

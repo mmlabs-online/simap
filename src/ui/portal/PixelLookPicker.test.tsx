@@ -76,8 +76,10 @@ describe("PixelLookPicker pets", () => {
 describe("PixelLookPicker", () => {
   it("renders 9 fieldsets with legends in order; swatches named by the org's names (aria-label), not 'Option n of m'", () => {
     const html = render();
-    expect(count(html, /<fieldset/g)).toBe(9);
-    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
+    expect(count(html, /<fieldset/g)).toBe(9 + 2);
+    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)]
+      .map((m) => m[1])
+      .filter((l) => l !== copy.poseLegend && l !== copy.facingLegend);
     expect(legends).toEqual(Object.values(copy.layers));
     expect(html).toContain('aria-label="Skin 2"');
     expect(html).not.toMatch(/ of \d/);
@@ -120,7 +122,9 @@ describe("PixelLookPicker", () => {
     expect(loading).toContain('aria-busy="true"');
     expect(count(loading, /type="radio"/g)).toBe(0);
     const html = render(readyPicker(refs()), { locked: true });
-    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g)!;
+    const radios = html
+      .match(/<input[^>]*type="radio"[^>]*>/g)!
+      .filter((r) => !r.includes('name="look-'));
     expect(radios.length).toBeGreaterThan(0);
     for (const r of radios) expect(r).toContain('disabled=""');
     expect(html.match(/<button[^>]*>/g)!.at(-1)).toContain('disabled=""');
@@ -160,7 +164,7 @@ describe("PixelLookPicker", () => {
     expect(render()).not.toContain(copy.loadFailed);
     expect(render(readyPicker(refs()), { lookFailed: true })).toContain(copy.loadFailed);
     const html = render(readyPicker(refs()), { atlas: realAtlas });
-    expect(html).toContain(`aria-label="${copy.gridLabel}"`);
+    expect(html).toContain(`>${copy.poseLegend}<`);
     expect(html).toContain('aria-labelledby="pixel-look-heading"');
   });
 

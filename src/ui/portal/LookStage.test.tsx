@@ -23,15 +23,17 @@ const render = (p: Partial<LookStageProps> = {}) =>
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 
 describe("LookStage", () => {
-  it("large 4x and 1x canvases labelled with the selected cell; the grid is rendered", () => {
+  it("labelled canvases for the selected cell; Pose and Facing controls instead of the grid", () => {
     const html = render({ pose: { dir: "n", anim: "walk" } });
     const label = copy.cell(copy.dirs.n, copy.poses.walk);
-    for (const scale of [1, 4]) {
+    for (const scale of [1, 2, 4]) {
       expect(html).toContain(`aria-label="${copy.previewLabel(label, scale)}"`);
     }
-    expect(count(html, /role="img"/g)).toBe(2);
-    expect(count(html, /<canvas/g)).toBe(2 + 12);
-    expect(html).toContain(`aria-label="${copy.gridLabel}"`);
+    expect(count(html, /role="img"/g)).toBe(3);
+    expect(count(html, /<canvas/g)).toBe(3);
+    expect(html).toContain(`>${copy.poseLegend}<`);
+    expect(html).toContain(`>${copy.facingLegend}<`);
+    expect(html).not.toContain("Poses and directions");
     expect(html).toContain(copy.stageLabel);
     expect(html).toContain(copy.mapsCaption);
   });
@@ -49,13 +51,18 @@ describe("LookStage", () => {
     const html = render({ atlas: null, atlasFailed: true });
     expect(html).not.toContain("<canvas");
     expect(html).toContain(copy.previewUnavailable);
-    expect(html).not.toContain(copy.gridLabel);
+    expect(html).not.toContain(copy.poseLegend);
   });
 
   it("atlas null (loading): aria-busy placeholders, no canvas", () => {
     const html = render({ atlas: null });
     expect(html).not.toContain("<canvas");
     expect(html).toContain('aria-busy="true"');
+  });
+
+  it("stage is sticky top-0 with an opaque background", () => {
+    const root = /<div class="([^"]*)"/.exec(render())![1];
+    for (const c of ["sticky", "top-0", "bg-tile", "z-10"]) expect(root).toContain(c);
   });
 
   it("tokens: stage on the sprite tile with a divider border, no legacy classes", () => {

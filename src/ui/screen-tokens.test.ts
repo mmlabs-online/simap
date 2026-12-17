@@ -112,7 +112,6 @@ const MIGRATED = [
   "ui/portal/ProfilePhoto.tsx",
   "ui/portal/PixelLookPicker.tsx",
   "ui/portal/LookStage.tsx",
-  "ui/portal/LookGrid.tsx",
   "ui/portal/LookPreview.tsx",
   "ui/roomlayout/RoomMap.tsx",
   "ui/roomlayout/RoomMapSection.tsx",
@@ -265,7 +264,7 @@ describe("migrated management screens", () => {
   it("portal character picker uses pixel tokens", () => {
     const bad =
       /--px-|outline-variant|opacity-\d|(?<![\w-])(?:ring|outline|text|border)-primary(?![\w-])/;
-    for (const f of ["PixelLookPicker", "LookStage", "LookGrid", "LookPreview"]) {
+    for (const f of ["PixelLookPicker", "LookStage", "PoseControls", "LookPreview"]) {
       expect(read(`ui/portal/${f}.tsx`), f).not.toMatch(bad);
     }
     const picker = read("ui/portal/PixelLookPicker.tsx");
@@ -278,7 +277,7 @@ describe("migrated management screens", () => {
       expect(picker, c).toContain(c);
     }
     expect(read("ui/portal/LookStage.tsx")).toContain("bg-tile");
-    expect(read("ui/portal/LookGrid.tsx")).toContain("aria-pressed:border-pixel-primary");
+    expect(read("ui/portal/PoseControls.tsx")).toContain("has-[:checked]:border-workspace-primary");
     for (const f of MIGRATED.filter((m) => m.startsWith("ui/portal/"))) {
       expect(read(f), f).not.toContain("outline-variant");
     }
