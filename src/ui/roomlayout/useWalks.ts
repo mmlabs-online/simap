@@ -81,7 +81,7 @@ export function useWalks({
       others,
     } = splitIntents(step.intents, own.get().ownSeed, new Set(remote.get().keys()));
     if (mine.length > 0) own.presence(mine, { grid, reduced, transition });
-    // Another member standing away from the seat walks out (or moves) from where they stand (GAME-035).
+    // Another member (the remote store is keyed by member id) standing away from the seat walks out (or moves) from where they stand (GAME-035).
     if (away.length > 0) {
       remote.presence(away, { grid, reduced, transition, busy: state.walks.length });
     }

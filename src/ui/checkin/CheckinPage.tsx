@@ -13,7 +13,7 @@ import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
 import { ownRemoteFor } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
-import { positionsBySeat } from "@/lib/sprites/remote";
+import { positionsByMember } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import {
   checkinViewChoice,
@@ -418,7 +418,11 @@ function CheckinPageInner() {
   }, [holding]);
   const remoteNow =
     members && positions.snapshot
-      ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
+      ? positionsByMember(
+          hold.positions,
+          members,
+          (my?.seatId ? mapView?.seatViews[my.seatId]?.avatarSeed : null) ?? null,
+        )
       : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
