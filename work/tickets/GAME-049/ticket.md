@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -62,3 +62,4 @@ Spec VIS-08 *Art*; D224 (Ming: Coat boy pet); D223 as amended (32 x 48 human pet
 - Done: plan READY (Decisions 1-11); attempt 1 review PASS (all checks green, 10618 tests); added to PR https://github.com/mmlabs-online/simap/pull/528 with coat-map.png, coat-preview.png and the 9-row contact sheet.
 - In progress / next: Ming reviews the likeness (D138, AC3) on PR #528; then GAME-048 seeds both boys.
 - Gotchas: reviewer nits for Ming — the fringe strand reads as a dot on the forehead; the bent elbow in Rest S reads like a ring.
+- 2026-12-17 — claude — MERGED: Ming merged PR #528 (verified on GitHub).

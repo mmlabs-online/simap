@@ -2737,8 +2737,8 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
 - [ ] **Name.** The pet's displayed name is the item name, set and renamed by the Admin on Configurations → Characters
   like any item (VIS-06 name rules); members never name a pet (Ming: "Tên thú cưng như tên món đồ, do admin đặt như là
   giá vậy"). Where the name shows: OQ-255.
-- [ ] **Starter set.** An expand-only migration (R2) widens the wardrobe slot list with `pet` and seeds, per org, 7
-  bundled pets (names: OQ-256; default Orange cat, Black cat, Shiba, Corgi; Butterfly, Snake and Snowman added by D218), visible, each priced 500 cookies (D208).
+- [ ] **Starter set.** An expand-only migration (R2) widens the wardrobe slot list with `pet` and seeds, per org, 9
+  bundled pets (names: OQ-256; default Orange cat, Black cat, Shiba, Corgi; Butterfly, Snake and Snowman added by D218; Chibi boy and Coat boy added by D223, D224), visible, each priced 500 cookies (D208).
   Existing orgs and new orgs get the same set (as the VIS-06 seed). The Admin renames, reorders, hides, shows, reprices
   or clears the price (empty = free) like any item (PTS-09). Two releases (R2): today's
   image does not ignore `pet` rows (the wardrobe list fails) or a `pet` look key (the whole stored look is rejected),
@@ -4886,7 +4886,7 @@ by Ming 2026-12-14 (D203).
   the cookie ranking or management screens (D52). The pet's name (the item name) shows only in the picker, the shop
   and the Characters page; no name tag on the map. Alternative: a small pet icon on the member's Online card.
 - **OQ-256 Starter set names and keys (VIS-08).** Default: "Orange cat" (`pet.cat_orange`), "Black cat"
-  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), then "Butterfly" (`pet.butterfly`), "Snake" (`pet.snake`) and "Snowman" (`pet.snowman`) (D218), in that order, visible, 500 cookies each (D208).
+  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), then "Butterfly" (`pet.butterfly`), "Snake" (`pet.snake`) and "Snowman" (`pet.snowman`) (D218), "Chibi boy" (`pet.chibi_boy`) (D223) and "Coat boy" (`pet.coat_boy`) (D224), in that order, visible, 500 cookies each (D208).
   Alternative: other breeds or more pets in the starter set (each adds about 16 frames of drawing and one Ming review).
 
 **SiLoteri (GAM, D210; opened 2026-12-16 with PM defaults; OQ-258, OQ-263, OQ-271 and OQ-274 answered the same day;

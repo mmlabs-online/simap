@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/535 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -53,6 +53,19 @@ Spec VIS-08 *Starter set* and *Buying*; D223 and D224 (Ming: built-in for every 
 - 2026-12-17 Ming: "Có sẵn, 500 cookie"; name "Chibi boy" (D223).
 - 2026-12-17 Ming: Coat boy "Giống Chibi boy" (D224): seeded in this same migration (scope widened from the Chibi boy only).
 
+Waiting for Ming: plan approval (High tier) — approved 2026-12-17
+- 2026-12-17 Ming: "Duyệt plan GAME-048" — Plan approved (DM-1..DM-6 defaults).
+
 ## Handoff
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 this run (implementer×1 69k, reviewer×1 61k, security-ai-generated-code-auditor×1 46k); total 5 with consult and plan.
+- Done: migration 20261217180000_wardrobe_pets_boys.sql plus lib, tests, schema-check and docs; review PASS on attempt 1; security PASS; PR #535.
+- In progress / next: Ming merges; pre-release DB backup; manual shop check.
+- Gotchas: two out-of-plan DB tests had pet counts moved from 7 to 9; schema-check stage 13 also applies the lottery_interval migration.
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 2 (database-optimizer×1 35k, planner×1 94k)
+- Done: consult saved; plan.md READY (migration 20261217180000_wardrobe_pets_boys.sql, per-key backfill, 9-pet seed function, schema-check stage 13, db tests re-run both pet migrations in order).
+- In progress / next: Ming approves the plan (DM-1..DM-6 defaults), then implement → review + security audit → PR.
+- Gotchas: re-check main for a newer migration timestamp before committing; previous image already lists and draws unknown pet keys (no release-order constraint).
 - 2026-12-17 — claude — scope widened to also seed the Coat boy (D224); depends on GAME-049.
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).
