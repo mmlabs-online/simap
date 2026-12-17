@@ -2,7 +2,6 @@ import "server-only";
 import { drawJackpot } from "@/lib/lottery/jackpot";
 import { anchorOnSave } from "@/lib/lottery/schedule";
 import {
-  legacyHoursFor,
   LOTTERY_SETTINGS_COLUMNS,
   LOTTERY_SETTINGS_SELECT,
   lotterySettingsFromRow,
@@ -75,8 +74,8 @@ export async function readLotteryAdmin(db: Db, scope: OrgScope): Promise<Lottery
 
 /**
  * Saves the six settings and writes one audit row with each changed field's old and new value (SYS-03, OQ-279), in
- * one transaction. `intervalMinutes` is the draw interval; it is written
- * to `draw_interval_minutes`, and to the old hours column only when it is an old allowed value (GAM-02 *Migration*).
+ * one transaction. `intervalMinutes` is the draw interval; it is written to `draw_interval_minutes` only. The old
+ * hours column is neither read nor written (GAM-02 *Migration*, SIM-247).
  * Turning SiLoteri on, or changing the interval while it is on, also sets the schedule anchor (GAM-02 *Schedule*).
  * Takes the lottery lock first (the engine's order) and never writes `carried_jackpot`. Turning
  * SiLoteri on while cookies are off is refused before any write. No change = no update and no audit row. The caller
@@ -121,21 +120,19 @@ export async function saveLotterySettings(
     await orgQuery(
       c,
       scope,
-      `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
+      `insert into lottery_settings (org_id, enabled, ticket_price, starting_jackpot,
          show_winner_names, two_digit_prize, updated_by, updated_at, draw_interval_minutes, schedule_anchor_at)
-       select o.org_id, $2, coalesce($3::int, 4), $4, $5, $6, $7, $8::uuid, now(), $9::int, $10::timestamptz
+       select o.org_id, $2, $3, $4, $5, $6, $7::uuid, now(), $8::int, $9::timestamptz
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid
        on conflict (org_id) do update set enabled = excluded.enabled,
-         draw_interval_hours = coalesce($3::int, lottery_settings.draw_interval_hours),
          draw_interval_minutes = excluded.draw_interval_minutes,
-         schedule_anchor_at = coalesce($10::timestamptz, lottery_settings.schedule_anchor_at),
+         schedule_anchor_at = coalesce($9::timestamptz, lottery_settings.schedule_anchor_at),
          ticket_price = excluded.ticket_price,
          starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
          two_digit_prize = excluded.two_digit_prize,
          updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
       [
         put.enabled,
-        legacyHoursFor(put.intervalMinutes),
         put.ticketPrice,
         put.startingJackpot,
         put.showWinnerNames,

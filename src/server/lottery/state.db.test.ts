@@ -67,15 +67,17 @@ describe("readLotteryState (db)", () => {
     expect((await read(o, m)).settings.twoDigitPrize).toBe(250);
   });
 
-  it("settings has intervalHours and intervalMinutes; a minutes-only row gives its minutes", async () => {
+  it("settings has intervalMinutes and no intervalHours; a minutes row gives its minutes; a row with NULL minutes gives 240", async () => {
     const o = newOrg();
     const m = await addMember(pool, o.orgId);
-    expect((await read(o, m)).settings).toMatchObject({ intervalHours: 4, intervalMinutes: 240 });
-    await lotterySettings(pool, o.orgId, { intervalHours: 4, intervalMinutes: 90 });
-    expect((await read(o, m)).settings).toMatchObject({ intervalHours: 4, intervalMinutes: 90 });
+    const s = (await read(o, m)).settings;
+    expect(s).toMatchObject({ intervalMinutes: 240 });
+    expect(s).not.toHaveProperty("intervalHours");
+    await lotterySettings(pool, o.orgId, { intervalMinutes: 90 });
+    expect((await read(o, m)).settings.intervalMinutes).toBe(90);
     const p = newOrg();
-    await lotterySettings(pool, p.orgId, { intervalHours: 6 });
-    expect((await read(p, await addMember(pool, p.orgId))).settings.intervalMinutes).toBe(360);
+    await pool.query("insert into lottery_settings (org_id, enabled) values ($1, true)", [p.orgId]);
+    expect((await read(p, await addMember(pool, p.orgId))).settings.intervalMinutes).toBe(240);
   });
 
   it("selling draw: jackpot = carry + seed + revenue, only the caller's numbers, myRemaining = 500 - count, no cap key", async () => {

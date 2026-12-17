@@ -35,7 +35,6 @@ const lotteryStateFor = (over: Partial<LotteryStateDto>): LotteryStateDto => ({
   enabled: true,
   pointsOn: true,
   settings: {
-    intervalHours: 4,
     intervalMinutes: 240,
     ticketPrice: 5,
     showWinnerNames: false,
@@ -73,7 +72,6 @@ const state = (over: Partial<LotteryStateDto> = {}): LotteryStateDto => ({
   enabled: true,
   pointsOn: true,
   settings: {
-    intervalHours: 4,
     intervalMinutes: 240,
     ticketPrice: 5,
     showWinnerNames: false,
