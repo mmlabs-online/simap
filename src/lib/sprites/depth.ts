@@ -1,7 +1,7 @@
 import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
-import { motionFrame, type Motion } from "./move";
+import { followKey, motionFrame, type Motion } from "./move";
 import { offSeatRests, petFrame, petRestFrame, type PetFrame } from "./pet-follow";
 import {
   isAsleep,
@@ -322,11 +322,11 @@ export function layerPainters(o: {
   for (const m of o.remote ?? []) {
     const frame = motionFrame(m, o.now);
     if (frame) {
-      const f = waving(m.who, frame, m.seatId, m.walk === null);
-      const painter = characterPainter(manifest, `remote:${m.seatId}`, m.who, f, occluders);
+      const f = waving(m.who, frame, m.seatId ?? undefined, m.walk === null);
+      const painter = characterPainter(manifest, `remote:${followKey(m)}`, m.who, f, occluders);
       all.push(painter);
-      follow(`remote:${m.seatId}`, m.who, m.walk, m, { painter, frame: f });
-    } else follow(`remote:${m.seatId}`, m.who, m.walk, m);
+      follow(`remote:${followKey(m)}`, m.who, m.walk, m, { painter, frame: f });
+    } else follow(`remote:${followKey(m)}`, m.who, m.walk, m);
   }
   if (o.own) {
     const f = waving(o.own.who, o.own.frame, o.own.seatId, o.own.resting === true);

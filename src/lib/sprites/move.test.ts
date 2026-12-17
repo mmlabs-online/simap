@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "./layout";
 import {
+  atLobby,
   atSeat,
   isAway,
   motionFrame,
@@ -21,6 +22,7 @@ import {
 import type { MoveIntent } from "./move-input";
 import { petFrame, petRestTile, petTileAt } from "./pet-follow";
 import { seatPetRests } from "./placement";
+import { spawnTile } from "@/lib/presence/spawn";
 import { FADE_MS, MAX_WALK_MS, STEP_MS, TRANSITION_MS, walkFrame, type Intent } from "./walk";
 import { walkGrid, type Tile } from "./walk-path";
 
@@ -862,5 +864,105 @@ describe("pet follows the own walk (GAME-041)", () => {
     const mv = presenceMove(m, { kind: "move", from: "a", to: "b", who: pwho }, pc(T))!;
     const r = rests.b;
     expect(mv.walk!.petTo).toEqual({ x: r.tileX, y: r.tileY, dx: r.dx });
+  });
+});
+
+describe("lobby home (PRE-16)", () => {
+  const lobbyGrid = walkGrid(
+    {
+      w: 8,
+      h: 5,
+      floors: [],
+      seats: [],
+      fixtures: [
+        { id: "d", sprite: "door", x: 0, y: 0, rotation: 0 },
+        { id: "s", sprite: "sofa", x: 6, y: 3, rotation: 0 },
+      ],
+    },
+    registrySpecs,
+  );
+  const lc = (now = T, o: Partial<Ctx> = {}): Ctx => ({ ...ctx(now, o), grid: lobbyGrid });
+  const lw = { seed: "Trần Đức Anh", look: null };
+  const spawn = spawnTile(lobbyGrid, lw.seed)!;
+  const home = atLobby(lw, spawn);
+  const standing = (x: number, y: number): Motion => ({
+    ...home,
+    rest: { kind: "stand", tile: { x, y }, dir: "s" },
+  });
+
+  it("M1 atLobby: no seat, spawn set, rest seat; drawn standing at the spawn tile", () => {
+    expect(home).toMatchObject({ seatId: null, spawn, rest: { kind: "seat" }, walk: null });
+    expect(motionFrame(home, T)).toMatchObject({ x: spawn.x, y: spawn.y, pose: { anim: "stand" } });
+  });
+
+  it("M2 isAway false, ownHiddenSeat and seatLook null for a lobby motion at home and away", () => {
+    for (const m of [home, standing(5, 2)]) {
+      expect(isAway(m)).toBe(false);
+      expect(ownHiddenSeat(m)).toBeNull();
+      expect(seatLook(m)).toBeNull();
+    }
+    expect(restLabel(home)).toEqual({ kind: "room" });
+  });
+
+  it("M3 a lobby seat intent walks to the spawn tile and ends at rest seat (home)", () => {
+    const r = moveTo(standing(5, 2), { kind: "seat" }, lc());
+    expect(r.outcome).toEqual({ ok: true });
+    expect(r.motion.rest).toEqual({ kind: "seat" });
+    expect(r.motion.walk!.path.at(-1)).toEqual(spawn);
+    expect(r.motion.walk!.endPose).toBeNull();
+  });
+
+  it("M4 revalidate: a new grid moves spawn; a blocked rest tile goes home; no spawn tile ends it", () => {
+    const g2 = { ...lobbyGrid, entries: [] };
+    expect(revalidate(home, g2)!.spawn).toEqual(spawnTile(g2, lw.seed));
+    const blocked = {
+      ...lobbyGrid,
+      free: lobbyGrid.free.slice(),
+      blocked: lobbyGrid.blocked.slice(),
+    };
+    blocked.blocked[2 * blocked.w + 5] = 1;
+    blocked.free[2 * blocked.w + 5] = 0;
+    expect(revalidate(standing(5, 2), blocked)!.rest).toEqual({ kind: "seat" });
+    expect(revalidate(home, { ...lobbyGrid, entries: [], free: new Uint8Array(40) })).toBeNull();
+  });
+
+  it("M5 presenceMove lobby in: home at the spawn tile with a fade-in; reduced stands", () => {
+    const m = presenceMove(null, { kind: "in", seat: null, who: lw }, lc())!;
+    expect(m).toMatchObject({ seatId: null, spawn, rest: { kind: "seat" } });
+    expect(m.walk).toMatchObject({ kind: "fade", mode: "in" });
+    expect(m.walk!.path).toEqual([spawn]);
+    const r = presenceMove(null, { kind: "in", seat: null, who: lw }, lc(T, { reduced: true }))!;
+    expect(r.walk).toBeNull();
+  });
+
+  it("M6 presenceMove lobby out: from a stand rest to the nearest entry; at the spawn a fade; reduced gone", () => {
+    const o = presenceMove(standing(5, 2), { kind: "out", seat: null, who: lw }, lc())!;
+    expect(o.walk).toMatchObject({ kind: "walk", mode: "out" });
+    expect(o.walk!.path[0]).toEqual({ x: 5, y: 2 });
+    expect(lobbyGrid.entries).toContainEqual(o.walk!.path.at(-1));
+    const f = presenceMove(home, { kind: "out", seat: null, who: lw }, lc())!;
+    expect(f.walk).toMatchObject({ kind: "fade", mode: "out" });
+    expect(
+      presenceMove(home, { kind: "out", seat: null, who: lw }, lc(T, { reduced: true })),
+    ).toBeNull();
+    const noDoor = { ...lobbyGrid, entries: [] };
+    const nd = presenceMove(
+      standing(5, 2),
+      { kind: "out", seat: null, who: lw },
+      { ...lc(), grid: noDoor },
+    )!;
+    expect(nd.walk).toMatchObject({ kind: "fade", mode: "out" });
+  });
+
+  it("M7 splitIntents: another member's lobby in/out goes to remote; the own member's to own", () => {
+    const other = { seed: "Nguyễn Thị Hằng", look: null };
+    const intents: Intent[] = [
+      { kind: "in", seat: null, who: other },
+      { kind: "out", seat: null, who: lw },
+    ];
+    const s = splitIntents(intents, lw.seed, new Set());
+    expect(s.remote).toEqual([intents[0]]);
+    expect(s.own).toEqual([intents[1]]);
+    expect(s.others).toEqual([]);
   });
 });

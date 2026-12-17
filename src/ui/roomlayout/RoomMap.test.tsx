@@ -185,6 +185,43 @@ describe("RoomMap pets (GAME-042)", () => {
   });
 });
 
+describe("RoomMap lobby characters (PRE-16)", () => {
+  const layout: RoomLayout = {
+    w: 8,
+    h: 6,
+    floors: [],
+    fixtures: [{ id: "d", sprite: "door", x: 0, y: 0, rotation: 0 }],
+    seats: [],
+  };
+  const lobby = [
+    { memberId: "m1", name: "Nguyễn Thị Hằng", who: { seed: "m1", look: null }, status: null },
+    { memberId: "m2", name: "Trần Đức Anh", who: { seed: "m2", look: null }, status: null },
+  ];
+  const presenceView = {
+    roomId: "L",
+    presence: {},
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+    lobby,
+  };
+  const render = (items?: never[]) => {
+    loaded.on = true;
+    return renderToStaticMarkup(
+      <RoomMap layout={layout} seatViews={{}} zoom={1} items={items} presenceView={presenceView} />,
+    );
+  };
+
+  it("RMT1 a follow tag per lobby member once the catalog items are given; none before", () => {
+    const html = render([]);
+    expect(html).toContain('data-follow-tag="m1"');
+    expect(html).toContain('data-follow-tag="m2"');
+    expect(html).toContain("Nguyễn Thị Hằng");
+    expect(render(undefined)).not.toContain("data-follow-tag");
+  });
+});
+
 describe("RoomMap jukebox", () => {
   const base = {
     layout: {

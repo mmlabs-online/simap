@@ -18,7 +18,7 @@ export type WhosHereRow = {
   source: PresenceSource;
   status: PresenceStatus | null;
   character: CharacterLook;
-  /** The seat is drawn on the map, so selecting the row can focus it (never for a lobby row until it is drawn). */
+  /** The seat (or, in a lobby, the character) is drawn on the map, so selecting the row can focus it. */
   focusable: boolean;
 };
 
@@ -40,10 +40,13 @@ export function whosHereRows({
   members,
   seatViews,
   placedCodes,
+  lobbyShown,
 }: {
   members: readonly RoomPresenceMember[];
   seatViews: Readonly<Record<string, SeatView>>;
   placedCodes: ReadonlySet<string>;
+  /** The lobby map is shown, so a lobby row can focus its character (PRE-16). */
+  lobbyShown: boolean;
 }): WhosHereRow[] {
   return members.map((m) => {
     const view = m.seatId === null ? undefined : seatViews[m.seatId];
@@ -61,7 +64,7 @@ export function whosHereRows({
         view && view.avatarSeed === m.memberId ? view : { look: null },
         m.memberId,
       ),
-      focusable: m.seatCode !== null && placedCodes.has(m.seatCode),
+      focusable: m.seatCode === null ? lobbyShown : placedCodes.has(m.seatCode),
     };
   });
 }

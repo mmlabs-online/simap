@@ -76,7 +76,7 @@ export function seatRows<M>({
 
 export type FindTarget =
   | { kind: "seat"; roomCode: string; seatCode: string }
-  | { kind: "lobby"; roomCode: string; name: string };
+  | { kind: "lobby"; roomCode: string; name: string; memberId: string };
 
 /**
  * What choosing a result does: switch room (then focus once the map is there) or focus the seat now. A lobby target

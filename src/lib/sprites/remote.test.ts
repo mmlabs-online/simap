@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { registrySpecs } from "./item-spec";
 import type { RoomLayout } from "./layout";
-import { atSeat, type Motion } from "./move";
+import { spawnTile } from "@/lib/presence/spawn";
+import { atLobby, atSeat, type Motion } from "./move";
 import {
   positionsByMember,
   presenceRemote,
@@ -351,5 +352,78 @@ describe("remote pets (GAME-041)", () => {
   it("no pet in who: no pet fields", () => {
     const m = run({ ma: { x: 5, y: 3, sit: false } }, new Map(), pc()).get("ma")!;
     expect(m.walk).not.toHaveProperty("petFrom");
+  });
+});
+
+describe("lobby characters (PRE-16)", () => {
+  const lobbyGrid = walkGrid(
+    {
+      w: 8,
+      h: 5,
+      floors: [],
+      seats: [],
+      fixtures: [
+        { id: "d", sprite: "door", x: 0, y: 0, rotation: 0 },
+        { id: "s", sprite: "sofa", x: 6, y: 3, rotation: 0 },
+      ],
+    },
+    registrySpecs,
+  );
+  const lc = (over: Partial<Parameters<typeof reconcile>[2]> = {}) => ({
+    ...ctx(over),
+    grid: lobbyGrid,
+  });
+  const who = { seed: "Nguyễn Thị Hằng", look: null };
+  const spawn = spawnTile(lobbyGrid, who.seed)!;
+  const lobbyRoster = new Map([[who.seed, { seatId: null, who }]]);
+  const stand = (x: number, y: number): Motion => ({
+    ...atLobby(who, spawn),
+    rest: { kind: "stand", tile: { x, y }, dir: "s" },
+  });
+
+  it("R1 a seatless roster member with no target gets a home motion at the spawn tile; a running walk-in is kept", () => {
+    const r = reconcile(new Map(), { targets: {}, roster: lobbyRoster }, lc());
+    expect(r.get(who.seed)).toMatchObject({ seatId: null, spawn, rest: { kind: "seat" } });
+    expect(remoteHiddenSeats(r)).toEqual([]);
+    const walking = presenceRemote(new Map(), [{ kind: "in", seat: null, who }], lc());
+    const kept = reconcile(walking, { targets: {}, roster: lobbyRoster }, lc());
+    expect(kept.get(who.seed)).toBe(walking.get(who.seed));
+    expect(kept.get(who.seed)!.walk).not.toBeNull();
+  });
+
+  it("R2 a lobby target walks from the spawn tile; the target removed puts it back home", () => {
+    const home = reconcile(new Map(), { targets: {}, roster: lobbyRoster }, lc());
+    const t = { [who.seed]: { x: 5, y: 2, sit: false } };
+    const moved = reconcile(home, { targets: t, roster: lobbyRoster }, lc());
+    expect(moved.get(who.seed)!.walk!.path[0]).toEqual(spawn);
+    expect(moved.get(who.seed)!.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 2 } });
+    const back = reconcile(moved, { targets: {}, roster: lobbyRoster }, lc({ now: 60_000 }));
+    expect(back.get(who.seed)).toMatchObject({ seatId: null, rest: { kind: "seat" } });
+  });
+
+  it("R3 a lobby out after the position clear walks out from the tile the character stands on", () => {
+    const motions = new Map([[who.seed, stand(5, 2)]]);
+    const out = presenceRemote(motions, [{ kind: "out", seat: null, who }], lc());
+    expect(out.get(who.seed)!.walk).toMatchObject({ mode: "out" });
+    expect(out.get(who.seed)!.walk!.path[0]).toEqual({ x: 5, y: 2 });
+  });
+
+  it("R4 a lobby in gives a home motion with the fade; with no free walker slot it just stands", () => {
+    const m = presenceRemote(new Map(), [{ kind: "in", seat: null, who }], lc());
+    expect(m.get(who.seed)).toMatchObject({ seatId: null, spawn });
+    expect(m.get(who.seed)!.walk).toMatchObject({ kind: "fade", mode: "in" });
+    const full = presenceRemote(
+      new Map(),
+      [{ kind: "in", seat: null, who }],
+      lc({ busy: MAX_WALKERS }),
+    );
+    expect(full.get(who.seed)!.walk).toBeNull();
+  });
+
+  it("R5 room move: a seated motion, then a roster with the member seatless, gives a home motion under the same key", () => {
+    const seated = new Map([[who.seed, atSeat("a", who)]]);
+    const moved = reconcile(seated, { targets: {}, roster: lobbyRoster }, lc());
+    expect([...moved.keys()]).toEqual([who.seed]);
+    expect(moved.get(who.seed)).toMatchObject({ seatId: null, spawn });
   });
 });

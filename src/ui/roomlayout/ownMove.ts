@@ -1,11 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lobbyHome } from "@/lib/presence/home";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import type { MoveIntent, MoveOutcome } from "@/lib/sprites/move-input";
 import {
+  atHome,
+  atLobby,
   atSeat,
   isAway,
   moveTo,
@@ -50,6 +53,10 @@ export type OwnSync = {
   reduced: boolean;
   transition: boolean;
   codes: Readonly<Record<string, string>>;
+  /** The own member id, given while a lobby is shown (PRE-16): the seed of the own character without a seat. */
+  ownMemberId?: string | null;
+  /** The own look when the member is seatless in the shown lobby; null otherwise (no seat, no lobby character). */
+  lobbyWho?: Who | null;
   /** The pets' rest tiles (`DrawList.petRests`): own walks carry the pet along (GAME-041). */
   petRests?: PetRests;
   /** The rest tiles of the render being committed (a ref read when a walk is planned); wins over `petRests`. */
@@ -69,6 +76,10 @@ export const whoOf = (v: SeatView | undefined): Who | null =>
         ...(v.pet ? { pet: v.pet } : {}),
       }
     : null;
+
+/** The motion is the own character's home here: the own seat, or the own lobby character (no seat). */
+const ownsHome = (s: OwnSync | null, m: Motion) =>
+  s !== null && (s.ownSeatId ? m.seatId === s.ownSeatId : !!s.lobbyWho && m.seatId === null);
 
 const destKey = (m: Motion | null) =>
   !m || m.rest.kind === "seat" ? "seat" : `${m.rest.kind}:${m.rest.tile.x},${m.rest.tile.y}`;
@@ -137,12 +148,12 @@ export function createOwnMove(o: {
   // Another tab's destination (OQ-126): shown here, never written back (no ping-pong), never announced.
   const applyRemote = (w: PositionWrite, instant = false) => {
     const c = ctx();
-    if (!motion || !c || !s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
+    if (!motion || !c || !ownsHome(s, motion)) return;
     if (w.kind === "reset") {
       if (destKey(motion) === "seat" && !motion.walk) return;
       said = null;
       announce = false;
-      set(atSeat(motion.seatId, motion.who));
+      set(atHome(motion));
       return;
     }
     if (destKey(motion) === `${w.sit ? "sit" : "stand"}:${w.x},${w.y}`) return;
@@ -201,6 +212,7 @@ export function createOwnMove(o: {
       }
       const v = i.ownSeatId ? i.views[i.ownSeatId] : undefined;
       if (v?.avatarSeed) ownSeed = v.avatarSeed;
+      else if (i.ownSeatId === null && i.ownMemberId) ownSeed = i.ownMemberId;
       let m = motion;
       if (i.grid) {
         if (i.reduced && !wasReduced && m) m = skip(m);
@@ -213,10 +225,17 @@ export function createOwnMove(o: {
             // stands when the presence move arrives) unless the room already shows the member at the new seat.
             if (who && i.presence?.[i.ownSeatId] === "present") m = atSeat(i.ownSeatId, who);
           } else m = revalidate(m, i.grid);
+        } else if (i.lobbyWho) {
+          // PRE-16: a seatless member in a lobby is the character at its spawn tile.
+          const spawn = lobbyHome(i.grid, i.lobbyWho.seed);
+          if (!m || m.seatId !== null) m = spawn ? atLobby(i.lobbyWho, spawn) : null;
+          else m = revalidate(m, i.grid);
         } else if (m && m.walk?.mode !== "out") {
           // Checked out and the room no longer shows the member there: nothing left to walk out.
           const here =
-            i.presence?.[m.seatId] === "present" && i.views[m.seatId]?.avatarSeed === m.who.seed;
+            m.seatId !== null &&
+            i.presence?.[m.seatId] === "present" &&
+            i.views[m.seatId]?.avatarSeed === m.who.seed;
           if (!here) m = null;
         }
       }
@@ -310,7 +329,7 @@ export function createOwnMove(o: {
         }
         return;
       }
-      if (!s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
+      if (!ownsHome(s, motion)) return;
       if (motion.walk || motion.held) {
         queuedRemote = w;
         queuedInstant = instant;
@@ -352,6 +371,8 @@ export function useOwnSync(store: OwnMove, i: OwnSync) {
     store,
     i.roomId,
     i.ownSeatId,
+    i.ownMemberId,
+    i.lobbyWho,
     i.views,
     i.presence,
     i.grid,

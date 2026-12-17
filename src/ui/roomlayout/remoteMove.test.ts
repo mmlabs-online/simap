@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
+import { spawnTile } from "@/lib/presence/spawn";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import { seatPetRests } from "@/lib/sprites/placement";
 import { createRemoteMoves, type RemoteSync } from "./remoteMove";
@@ -209,5 +210,43 @@ describe("remote pets (GAME-041)", () => {
     );
     const w = s.store.get().get("ma")!.walk!;
     expect(w.petTo).toEqual({ x: 5, y: 3, dx: 0 });
+  });
+});
+
+describe("createRemoteMoves lobby (PRE-16)", () => {
+  const lobbyGrid = walkGrid(
+    {
+      w: 9,
+      h: 5,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "d", sprite: "door", x: 0, y: 0, rotation: 0 }],
+    },
+    registrySpecs,
+  );
+  it("RM1 lobby members become home motions at their spawn tile; the own member id is left out", () => {
+    const s = setup();
+    const hang = { seed: "Nguyễn Thị Hằng", look: null };
+    const own = { seed: "Trần Đức Anh", look: null };
+    s.store.sync(
+      s.input({
+        grid: lobbyGrid,
+        presence: {},
+        views: {},
+        targets: {},
+        lobby: new Map([
+          [hang.seed, hang],
+          [own.seed, own],
+        ]),
+        ownMemberId: own.seed,
+      }),
+    );
+    const m = s.store.get();
+    expect([...m.keys()]).toEqual([hang.seed]);
+    expect(m.get(hang.seed)).toMatchObject({
+      seatId: null,
+      spawn: spawnTile(lobbyGrid, hang.seed),
+      rest: { kind: "seat" },
+    });
   });
 });

@@ -27,7 +27,7 @@ export function openTagSeats({
   my: MyPresenceDto | null;
   roomId: string;
 }): string[] {
-  if (!my || my.roomId !== roomId) return [];
+  if (!my || my.seatId === null || my.roomId !== roomId) return [];
   const me = myMemberId(seatViews, my);
   if (me === null) return [];
   return seatOrder(layout.seats)

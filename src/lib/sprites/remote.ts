@@ -1,5 +1,8 @@
 import type { RoomPositionDto } from "@/lib/realtime/positions";
+import { spawnTile } from "@/lib/presence/spawn";
 import {
+  atHome,
+  atLobby,
   atSeat,
   moveTo,
   presenceMove,
@@ -31,7 +34,8 @@ export function positionsByMember(
 }
 
 const running = (m: Motion, now: number) => m.walk !== null && now < m.walk.t0 + m.walk.duration;
-const kept = (m: Motion) => m.rest.kind !== "seat" || m.walk !== null;
+// A lobby character is drawn by no static layer, so it is kept at home too (PRE-16).
+const kept = (m: Motion) => m.rest.kind !== "seat" || m.walk !== null || m.seatId === null;
 const same = (m: Motion, t: RemoteTarget) =>
   m.rest.kind === (t.sit ? "sit" : "stand") && m.rest.tile.x === t.x && m.rest.tile.y === t.y;
 
@@ -48,7 +52,7 @@ export function reconcile(
   prev: ReadonlyMap<string, Motion>,
   input: {
     targets: Readonly<Record<string, RemoteTarget>>;
-    roster: ReadonlyMap<string, { seatId: string; who: Who }>;
+    roster: ReadonlyMap<string, { seatId: string | null; who: Who }>;
     known?: ReadonlySet<string>;
   },
   c: Ctx & { busy: number },
@@ -61,7 +65,11 @@ export function reconcile(
     const entry = input.roster.get(memberId);
     if (!entry) continue;
     const { seatId, who } = entry;
-    const base = prev.get(memberId) ?? null;
+    const before = prev.get(memberId);
+    // A motion of the other kind (seated vs lobby, after a room move) is stale: the member starts at home.
+    const base = before && (before.seatId === null) === (seatId === null) ? before : null;
+    const start = base ?? homeOf(memberId, entry, c.grid);
+    if (!start) continue;
     if (base && same(base, t)) {
       out.set(memberId, base);
       continue;
@@ -70,7 +78,7 @@ export function reconcile(
     const unseen = base === null && input.known !== undefined && !input.known.has(memberId);
     const noSlot = !mine && walking >= MAX_WALKERS;
     const r = moveTo(
-      base ?? atSeat(seatId, who),
+      start,
       t.sit
         ? { kind: "sit", spot: { x: t.x, y: t.y } }
         : { kind: "goto", tile: { x: t.x, y: t.y } },
@@ -89,7 +97,7 @@ export function reconcile(
       next =
         r.outcome.reason === "unreachable" && g.ok && g.kind === (t.sit ? "sit" : "free")
           ? {
-              ...atSeat(seatId, who),
+              ...atHome(start),
               rest: { kind: t.sit ? "sit" : "stand", tile, dir: g.dir ?? "s" },
             }
           : null;
@@ -98,12 +106,34 @@ export function reconcile(
     if (!mine && next.walk && running(next, c.now)) walking += 1;
     out.set(memberId, next);
   }
+  // A lobby member with no target stands at its spawn tile (or keeps the walk it is in).
+  for (const [memberId, entry] of input.roster) {
+    if (entry.seatId !== null || out.has(memberId)) continue;
+    const before = prev.get(memberId);
+    const lobbyMotion = before && before.seatId === null ? before : null;
+    if (lobbyMotion && (lobbyMotion.rest.kind === "seat" || running(lobbyMotion, c.now))) {
+      out.set(memberId, lobbyMotion);
+      continue;
+    }
+    const home = homeOf(memberId, entry, c.grid);
+    if (home) out.set(memberId, home);
+  }
   // A running presence walk (a walk-out or a move to a new seat from where the character stood) belongs to no target.
   for (const [memberId, m] of prev) {
     if (!out.has(memberId) && running(m, c.now) && isPresenceWalk(m)) out.set(memberId, m);
   }
   return out;
 }
+
+const homeOf = (
+  memberId: string,
+  entry: { seatId: string | null; who: Who },
+  grid: WalkGrid,
+): Motion | null => {
+  if (entry.seatId !== null) return atSeat(entry.seatId, entry.who);
+  const spawn = spawnTile(grid, memberId);
+  return spawn ? atLobby(entry.who, spawn) : null;
+};
 
 const isPresenceWalk = (m: Motion) =>
   m.walk !== null && (m.walk.mode === "out" || m.rest.kind === "seat");
@@ -119,7 +149,7 @@ export function presenceRemote(
 ): Map<string, Motion> {
   const out = new Map(motions);
   for (const intent of intents) {
-    if (intent.kind === "in") continue;
+    if (intent.kind === "in" && intent.seat !== null) continue;
     const key = intent.who.seed;
     let walking = c.busy;
     for (const m of out.values()) if (running(m, c.now)) walking += 1;
@@ -171,7 +201,7 @@ export function revalidateRemote(
 
 /** The seats the static layer draws as away: every character away from its seat or walking. */
 export const remoteHiddenSeats = (motions: ReadonlyMap<string, Motion>): string[] =>
-  [...motions.values()].map((m) => m.seatId);
+  [...motions.values()].flatMap((m) => (m.seatId === null ? [] : [m.seatId]));
 
 export const remoteWalking = (motions: ReadonlyMap<string, Motion>): boolean =>
   [...motions.values()].some((m) => m.walk !== null);

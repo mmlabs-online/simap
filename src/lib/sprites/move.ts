@@ -1,3 +1,4 @@
+import { spawnTile } from "@/lib/presence/spawn";
 import { walkDir } from "./avatar";
 import { restPose, type Pose } from "./character";
 import type { MoveIntent, MoveOutcome } from "./move-input";
@@ -19,7 +20,10 @@ import {
 } from "./walk";
 import { findPath, pathTo, walkTarget, type Tile, type WalkGrid } from "./walk-path";
 
-/** Where the own character is, or will be when its walk ends (PRE-09). The seat spot itself is `seat`. */
+/**
+ * Where the own character is, or will be when its walk ends (PRE-09). `seat` = at home: the seat spot, or the spawn
+ * tile in a lobby (PRE-16).
+ */
 export type Rest =
   | { kind: "seat" }
   | { kind: "stand"; tile: Tile; dir: Direction }
@@ -28,7 +32,10 @@ export type Rest =
 export type Motion = {
   /** The member the character is (`who.seed`): the key of remote motions, whatever seat or room they are in. */
   memberId: string;
-  seatId: string;
+  /** Null for a lobby character (PRE-16): its home is `spawn`, there is no seat. */
+  seatId: string | null;
+  /** The lobby spawn tile; set only when `seatId` is null. */
+  spawn?: Tile;
   who: Who;
   rest: Rest;
   walk: ActiveWalk | null;
@@ -61,9 +68,39 @@ export const atSeat = (seatId: string, who: Who): Motion => ({
   stepAt: -Infinity,
 });
 
+/** A lobby character at home: standing at its spawn tile (PRE-16). */
+export const atLobby = (who: Who, spawn: Tile): Motion => ({
+  memberId: who.seed,
+  seatId: null,
+  spawn,
+  who,
+  rest: { kind: "seat" },
+  walk: null,
+  held: null,
+  latched: null,
+  stepAt: -Infinity,
+});
+
+/** The tile of home: the seat spot, or the spawn tile in a lobby. */
+export const homeTile = (m: Motion, g: WalkGrid): Tile | undefined =>
+  m.seatId === null ? m.spawn : g.spots[m.seatId];
+
+/** The motion back at home: `atSeat` or `atLobby` with the same who. */
+export const atHome = (m: Motion): Motion => ({
+  ...m,
+  rest: { kind: "seat" },
+  walk: null,
+  held: null,
+  latched: null,
+  stepAt: -Infinity,
+});
+
+/** The key of a character's follow tag and painter: its seat id, or its member id in a lobby. */
+export const followKey = (m: Motion): string => m.seatId ?? m.memberId;
+
 const seatPose = (m: Motion, g: WalkGrid): Pose | null =>
   m.rest.kind === "seat"
-    ? g.spots[m.seatId]
+    ? m.seatId !== null && g.spots[m.seatId]
       ? restPose(g.spots[m.seatId])
       : null
     : m.rest.kind === "sit"
@@ -107,7 +144,7 @@ function origin(m: Motion, c: Ctx): Origin | null {
       return f > 0 ? { ...base, start: b, prefix: a } : { ...base, start: a, prefix: null };
     }
   }
-  const spot = c.grid.spots[m.seatId];
+  const spot = homeTile(m, c.grid);
   const start = m.rest.kind === "seat" ? spot : m.rest.tile;
   if (!start) return null;
   const pose = seatPose(m, c.grid);
@@ -197,7 +234,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
       return same();
   }
   const o = origin(m, c);
-  const spot = c.grid.spots[m.seatId];
+  const spot = homeTile(m, c.grid);
   if (!o || !spot) return refuse("invalid");
   const dest: Tile =
     intent.kind === "goto"
@@ -218,7 +255,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
   if (intent.kind === "sit" && r.target.kind !== "sit") return refuse("invalid");
   const { path, target } = r;
   const rest: Rest =
-    target.kind === "own_seat"
+    target.kind === "own_seat" || (m.seatId === null && intent.kind === "seat")
       ? { kind: "seat" }
       : target.kind === "sit"
         ? { kind: "sit", tile: dest, dir: target.dir as Direction }
@@ -245,8 +282,8 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
       : same();
   }
   const endPose: Pose | null =
-    target.kind === "own_seat"
-      ? restPose(spot)
+    target.kind === "own_seat" && m.seatId !== null
+      ? restPose(c.grid.spots[m.seatId])
       : target.kind === "sit"
         ? { anim: "sit", dir: target.dir as Direction, frame: 0 }
         : null;
@@ -295,11 +332,12 @@ export const skip = (m: Motion): Motion | null =>
   m.walk?.mode === "out" ? null : m.walk || m.held ? { ...m, walk: null, held: null } : m;
 
 /** Whether the character is somewhere other than its seat ("Sit here" / "Back to my seat" show). */
-export const isAway = (m: Motion | null): boolean => m !== null && m.rest.kind !== "seat";
+export const isAway = (m: Motion | null): boolean =>
+  m !== null && m.seatId !== null && m.rest.kind !== "seat";
 
 /** The seat the static layer draws as away: the character is away from it or walking to or from it. */
 export const ownHiddenSeat = (m: Motion | null): string | null =>
-  m && (isAway(m) || m.walk) ? m.seatId : null;
+  m && m.seatId !== null && (isAway(m) || m.walk) ? m.seatId : null;
 
 /**
  * How the static layer draws the own seat: `vacant` (empty chair, monitor on) while the character is away from it,
@@ -314,12 +352,25 @@ export const seatLook = (m: Motion | null): { seat: string; look: "away" | "vaca
 
 export type RestLabel = { kind: "seat"; seatId: string } | { kind: "room" };
 export const restLabel = (m: Motion): RestLabel =>
-  m.rest.kind === "seat" ? { kind: "seat", seatId: m.seatId } : { kind: "room" };
+  m.rest.kind === "seat" && m.seatId !== null
+    ? { kind: "seat", seatId: m.seatId }
+    : { kind: "room" };
 
 /** Where to draw the own character: the walk, a standing or sitting rest, or null at the seat (the static layer draws it). */
 export function motionFrame(m: Motion, now: number): WalkFrame | null {
   if (m.walk) return walkFrame(m.walk, now);
-  if (m.rest.kind === "seat") return null;
+  if (m.rest.kind === "seat") {
+    return m.seatId === null && m.spawn
+      ? {
+          x: m.spawn.x,
+          y: m.spawn.y,
+          pose: { anim: "stand", dir: "s", frame: 0 },
+          alpha: 1,
+          bob: 0,
+          done: true,
+        }
+      : null;
+  }
   return {
     x: m.rest.tile.x,
     y: m.rest.tile.y,
@@ -332,11 +383,17 @@ export function motionFrame(m: Motion, now: number): WalkFrame | null {
 
 /** A layout change: a rest tile that is no longer allowed goes back to the seat; a missing own spot ends the motion. */
 export function revalidate(m: Motion, grid: WalkGrid): Motion | null {
-  if (!grid.spots[m.seatId]) return null;
-  if (m.rest.kind === "seat") return m;
-  const t = walkTarget(grid, m.rest.tile, { ownSeatId: m.seatId });
-  const ok = t.ok && (m.rest.kind === "sit" ? t.kind === "sit" : t.kind === "free");
-  return ok ? m : atSeat(m.seatId, m.who);
+  let home = m;
+  if (m.seatId === null) {
+    // A lobby character: its spawn tile follows the grid; none left ends the motion.
+    const spawn = spawnTile(grid, m.memberId);
+    if (!spawn) return null;
+    home = { ...m, spawn };
+  } else if (!grid.spots[m.seatId]) return null;
+  if (home.rest.kind === "seat") return home;
+  const t = walkTarget(grid, home.rest.tile, { ownSeatId: home.seatId });
+  const ok = t.ok && (home.rest.kind === "sit" ? t.kind === "sit" : t.kind === "free");
+  return ok ? home : atHome(home);
 }
 
 const fadeOut = (m: Motion, at: Tile, pose: Pose | null, pet: PetTile | null): ActiveWalk => ({
@@ -362,10 +419,12 @@ const fadeOut = (m: Motion, at: Tile, pose: Pose | null, pet: PetTile | null): A
  */
 export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion | null {
   const seat = intent.kind === "move" ? intent.to : intent.seat;
-  const spot = c.grid.spots[seat];
+  // PRE-16: a lobby member (no seat) is at home on its spawn tile.
+  const spawn = seat === null ? spawnTile(c.grid, intent.who.seed) : null;
+  const spot = seat === null ? spawn : c.grid.spots[seat];
   if (intent.kind === "out" && c.reduced) return null;
   if (!spot) return intent.kind === "out" ? null : m;
-  const fresh = atSeat(seat, intent.who);
+  const fresh = seat === null ? atLobby(intent.who, spawn!) : atSeat(seat, intent.who);
   const atRest = !m || (m.rest.kind === "seat" && !m.walk);
   const planned = () => {
     const ws = planWalk(intent, c.grid, c.now, c.transition, c.pets?.rests);
@@ -382,13 +441,14 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
     frame: 0,
   };
   if (intent.kind === "move") {
-    const r = pathTo(c.grid, [o.start], spot, { ownSeatId: seat });
+    const chair = c.grid.spots[seat!];
+    const r = pathTo(c.grid, [o.start], chair, { ownSeatId: seat });
     if (r.path === null) return fresh;
     const w = build(
       { ...m, who: intent.who },
       o,
       r.path,
-      { mode: "move", endPose: restPose(spot), hideSeat: seat },
+      { mode: "move", endPose: restPose(chair), hideSeat: seat },
       c,
       true,
       fresh,
@@ -436,7 +496,9 @@ export function splitIntents(
   const remote: Intent[] = [];
   const others: Intent[] = [];
   for (const i of intents) {
-    const away = (i.kind === "out" || i.kind === "move") && remoteMembers.has(i.who.seed);
+    const away =
+      ((i.kind === "out" || i.kind === "move") && remoteMembers.has(i.who.seed)) ||
+      (i.kind !== "move" && i.seat === null);
     (ownSeed !== null && i.who.seed === ownSeed ? own : away ? remote : others).push(i);
   }
   return { own, remote, others };

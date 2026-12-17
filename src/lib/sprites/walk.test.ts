@@ -948,3 +948,75 @@ describe("pet fields (GAME-041)", () => {
     expect(s.walks[0].petTo).toEqual(restOf("a"));
   });
 });
+
+describe("lobby (PRE-16)", () => {
+  const lobbyLayout = (fixtures: RoomLayout["fixtures"]): RoomLayout => ({
+    w: 8,
+    h: 5,
+    floors: [],
+    seats: [],
+    fixtures,
+  });
+  const door = { id: "d", sprite: "door", x: 0, y: 0, rotation: 0 as const };
+  const withDoor = walkGrid(lobbyLayout([door]), registrySpecs);
+  const noDoor = walkGrid(lobbyLayout([]), registrySpecs);
+  const lw = (seed: string) => ({ seed, look: null });
+  const lobby = (...ids: string[]) => new Map(ids.map((id) => [id, lw(id)]));
+
+  it("W1 a seated-only roster gives identical intents with lobby absent and empty", () => {
+    const first = presenceStep(null, { roomId: "r1", presence: { a: "away" } as P, views: V });
+    const next = { roomId: "r1", presence: { a: "present" } as P, views: V };
+    const plain = presenceStep(first.baseline, next);
+    const empty = presenceStep(first.baseline, { ...next, lobby: new Map() });
+    expect(plain.intents.length).toBe(1);
+    expect(empty.intents).toEqual(plain.intents);
+  });
+
+  it("W2 diffLobby: in for a new id, out for a gone id, seat null; the first answer is a baseline only", () => {
+    const first = presenceStep(null, {
+      roomId: "L",
+      presence: {},
+      views: {},
+      lobby: lobby("Hằng"),
+    });
+    expect(first.intents).toEqual([]);
+    const next = presenceStep(first.baseline, {
+      roomId: "L",
+      presence: {},
+      views: {},
+      lobby: lobby("Đức Anh"),
+    });
+    expect(next.intents).toEqual([
+      { kind: "out", seat: null, who: lw("Hằng") },
+      { kind: "in", seat: null, who: lw("Đức Anh") },
+    ]);
+  });
+
+  it("W3 planWalk lobby in with a door: a fade-in at the spawn tile, standing, no hidden seat", () => {
+    const [w] = planWalk({ kind: "in", seat: null, who: lw("m1") }, withDoor, 0, true);
+    expect(withDoor.entries).toContainEqual(w.path[0]);
+    expect(w).toMatchObject({
+      kind: "fade",
+      mode: "in",
+      hideSeat: null,
+      duration: FADE_MS,
+      startPose: { anim: "stand" },
+    });
+    expect(w.path).toHaveLength(1);
+  });
+
+  it("W4 planWalk lobby in with no door: a fade at a free tile; with no free tile: none", () => {
+    const [w] = planWalk({ kind: "in", seat: null, who: lw("m1") }, noDoor, 0, true);
+    expect(w).toMatchObject({ kind: "fade", mode: "in" });
+    expect(noDoor.free[w.path[0].y * noDoor.w + w.path[0].x]).toBe(1);
+    const full = { ...noDoor, free: new Uint8Array(noDoor.w * noDoor.h) };
+    expect(planWalk({ kind: "in", seat: null, who: lw("m1") }, full, 0, true)).toEqual([]);
+  });
+
+  it("W5 startWalks reduced: no walks for lobby intents", () => {
+    const state = startWalks(NO_WALKS, [{ kind: "in", seat: null, who: lw("m1") }], withDoor, 0, {
+      reduced: true,
+    });
+    expect(state.walks).toEqual([]);
+  });
+});

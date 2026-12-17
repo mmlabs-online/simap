@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
+import { spawnTile } from "@/lib/presence/spawn";
 import { planWalk } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import { seatPetRests } from "@/lib/sprites/placement";
@@ -533,5 +534,73 @@ describe("own pets (GAME-041)", () => {
     s.store.settle();
     s.store.intent({ kind: "seat" });
     expect(s.motion()!.walk!.petTo).toBeUndefined();
+  });
+});
+
+describe("createOwnMove in a lobby (PRE-16)", () => {
+  const lobbyGrid = walkGrid(
+    {
+      w: 9,
+      h: 5,
+      floors: [],
+      seats: [],
+      fixtures: [
+        { id: "d", sprite: "door", x: 0, y: 0, rotation: 0 },
+        { id: "s", sprite: "sofa", x: 6, y: 3, rotation: 0 },
+      ],
+    },
+    registrySpecs,
+  );
+  const lwho = { seed: "Trần Đức Anh", look: null };
+  const spawn = spawnTile(lobbyGrid, lwho.seed)!;
+  const lobby = () =>
+    setup({
+      ownSeatId: null,
+      ownMemberId: lwho.seed,
+      lobbyWho: lwho,
+      views: {},
+      presence: {},
+      grid: lobbyGrid,
+      codes: {},
+    });
+
+  it("O1 sync puts the own character at the spawn tile (ownSeed = the member id); a goto walks and writes a move", () => {
+    const s = lobby();
+    expect(s.motion()).toMatchObject({ seatId: null, spawn, rest: { kind: "seat" } });
+    expect(s.store.get().ownSeed).toBe(lwho.seed);
+    expect(s.store.intent({ kind: "goto", tile: { x: 5, y: 2 } })).toEqual({ ok: true });
+    expect(s.motion()!.walk).not.toBeNull();
+    expect(s.writes).toEqual([{ kind: "move", x: 5, y: 2, sit: false }]);
+  });
+
+  it("O2 walking home writes reset; onAway is never true", () => {
+    const s = lobby();
+    s.store.intent({ kind: "goto", tile: { x: 5, y: 2 } });
+    s.store.intent({ kind: "seat" });
+    expect(s.motion()!.rest).toEqual({ kind: "seat" });
+    expect(s.writes.at(-1)).toEqual({ kind: "reset" });
+    expect(s.away.every((a) => !a)).toBe(true);
+  });
+
+  it("O3 another tab's reset puts the character at the spawn tile; its move is applied", () => {
+    const s = lobby();
+    s.store.adoptRemote({ kind: "move", x: 5, y: 2, sit: false }, { instant: true });
+    expect(s.motion()!.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 2 } });
+    s.store.adoptRemote({ kind: "reset" }, { instant: true });
+    expect(s.motion()).toMatchObject({ seatId: null, rest: { kind: "seat" }, walk: null });
+    expect(s.writes).toEqual([]);
+  });
+
+  it("O4 own presence intents: a fade-in at home; a walk-out from the current tile", () => {
+    const s = lobby();
+    const p = { grid: lobbyGrid, reduced: false, transition: true };
+    s.store.presence([{ kind: "in", seat: null, who: lwho }], p);
+    expect(s.motion()!.walk).toMatchObject({ kind: "fade", mode: "in" });
+    s.store.skip();
+    s.store.intent({ kind: "goto", tile: { x: 5, y: 2 } });
+    s.store.skip();
+    s.store.presence([{ kind: "out", seat: null, who: lwho }], p);
+    expect(s.motion()!.walk).toMatchObject({ mode: "out" });
+    expect(s.motion()!.walk!.path[0]).toEqual({ x: 5, y: 2 });
   });
 });

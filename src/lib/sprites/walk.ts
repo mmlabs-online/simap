@@ -1,4 +1,5 @@
 import { isTypingTarget } from "./move-input";
+import { spawnTile } from "@/lib/presence/spawn";
 import { characterOfView } from "@/lib/character-look/resolve";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import { walkDir } from "./avatar";
@@ -30,17 +31,24 @@ export const TRANSITION_MS = 150;
 /** `pet` is the owner's equipped pet's frame prefix (`SeatView.pet`): it makes the pet follow the walk (GAME-041). */
 export type Who = { seed: string; look: PixelLook | null; character?: CharacterLook; pet?: string };
 
-/** What changed in a room's presence between two answers. */
+/** What changed in a room's presence between two answers. A null seat is a lobby member (PRE-16): `in` and `out` only. */
 export type Intent =
-  | { kind: "in"; seat: string; who: Who }
-  | { kind: "out"; seat: string; who: Who }
+  | { kind: "in"; seat: string | null; who: Who }
+  | { kind: "out"; seat: string | null; who: Who }
   | { kind: "move"; from: string; to: string; who: Who };
 
 type Views = Readonly<Record<string, SeatView>>;
 type Presence = Readonly<Record<string, SeatPresence>>;
 
 /** The last known presence of one room. */
-export type Baseline = { roomId: string; layout?: object; presence: Presence; views: Views };
+export type Baseline = {
+  roomId: string;
+  layout?: object;
+  presence: Presence;
+  views: Views;
+  /** The seatless (lobby) members by member id (PRE-16). */
+  lobby?: ReadonlyMap<string, Who>;
+};
 
 /** One character on the walker layer: a walk along `path`, or a fade at `path[0]`. Times in ms. */
 export type ActiveWalk = {
@@ -117,6 +125,19 @@ export function diffPresence(
   return intents;
 }
 
+/** Lobby members come and go as a plain set (no seat to move between): `out` for ids gone, `in` for new ids. */
+export function diffLobby(
+  prev: ReadonlyMap<string, Who> | undefined,
+  next: ReadonlyMap<string, Who> | undefined,
+): Intent[] {
+  const intents: Intent[] = [];
+  for (const [id, who] of prev ?? [])
+    if (!next?.has(id)) intents.push({ kind: "out", seat: null, who });
+  for (const [id, who] of next ?? [])
+    if (!prev?.has(id)) intents.push({ kind: "in", seat: null, who });
+  return intents;
+}
+
 /**
  * The next baseline and the changes since the previous one. The first answer of a room is only a baseline (a member
  * already checked in is shown seated, PRE-04); an unknown answer (undefined) keeps the baseline; a room or layout change
@@ -124,7 +145,13 @@ export function diffPresence(
  */
 export function presenceStep(
   baseline: Baseline | null,
-  input: { roomId: string; layout?: object; presence: Presence | undefined; views: Views },
+  input: {
+    roomId: string;
+    layout?: object;
+    presence: Presence | undefined;
+    views: Views;
+    lobby?: ReadonlyMap<string, Who>;
+  },
 ): { baseline: Baseline | null; intents: Intent[] } {
   const same =
     baseline !== null && baseline.roomId === input.roomId && baseline.layout === input.layout;
@@ -134,8 +161,14 @@ export function presenceStep(
     layout: input.layout,
     presence: input.presence,
     views: input.views,
+    ...(input.lobby ? { lobby: input.lobby } : {}),
   };
-  return { baseline: next, intents: same ? diffPresence(baseline, next) : [] };
+  return {
+    baseline: next,
+    intents: same
+      ? [...diffPresence(baseline, next), ...diffLobby(baseline.lobby, next.lobby)]
+      : [],
+  };
 }
 
 /** The tile (and pixel offset) a seat's pet rests on, from `buildDrawList`'s `petRests`. */
@@ -231,6 +264,24 @@ export function planWalk(
       ];
     }
     return [fade("out", intent.from, `${base.seed}#out`), fade("in", intent.to, `${base.seed}#in`)];
+  }
+  if (intent.seat === null) {
+    // PRE-16: a lobby character appears at its spawn tile (a door entry whenever the lobby has a door) and leaves from it.
+    const spawn = spawnTile(grid, intent.who.seed);
+    if (!spawn) return [];
+    const path = grid.entries.length > 0 ? findPath(grid, grid.entries, spawn) : null;
+    if (path && path.length >= 2)
+      return [intent.kind === "in" ? walk("in", path, {}) : walk("out", [...path].reverse(), {})];
+    const standing: Pose = { anim: "stand", dir: "s", frame: 0 };
+    return [
+      walk(intent.kind, [spawn], {
+        id: base.seed,
+        kind: "fade",
+        duration: FADE_MS,
+        startPose: standing,
+        endPose: standing,
+      }),
+    ];
   }
   if (!chair(intent.seat)) return [];
   const door = pathFromDoor(grid, intent.seat);
