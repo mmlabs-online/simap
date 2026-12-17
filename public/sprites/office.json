@@ -8749,7 +8749,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "e8a578be12f2",
+    "version": "65fb9dbca8d7",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",

@@ -1,5 +1,6 @@
 import type { BulkAction } from "@/lib/devices/bulk";
 import type { DeviceDto, DeviceRole } from "@/lib/devices/types";
+import type { SeatDto } from "@/lib/seats/types";
 import { devicesCopy } from "../copy/devices";
 import { portalCopy } from "../copy/portal";
 import type { BulkResult } from "../devices/bulk-api";
@@ -83,15 +84,30 @@ export function toBulkTransferBody(
     : { kind: "invalid", message: portalCopy.devices.bulk.pickTarget };
 }
 
+/**
+ * The role for a bulk place, now that the dialog offers no choice: one device on a seat without another primary
+ * becomes primary (a device already on that seat keeps its role); otherwise secondary, so no device is skipped as a
+ * second primary.
+ */
+export function autoBulkRole(seat: SeatDto, ids: readonly string[]): DeviceRole {
+  if (ids.length !== 1) return "secondary";
+  const here = seat.devices.find((d) => d.id === ids[0]);
+  if (here) return here.role;
+  return seat.devices.some((d) => d.role === "primary") ? "secondary" : "primary";
+}
+
 /** `undefined`: nothing chosen. `null`: my inventory. A string: a seat id. */
 export function toBulkPlaceBody(
   target: string | null | undefined,
-  role: DeviceRole,
+  seats: SeatDto[],
+  ids: readonly string[],
 ): BulkBody<{ seatId: string | null; role?: DeviceRole }> {
   if (target === undefined) {
     return { kind: "invalid", message: portalCopy.devices.bulk.pickTarget };
   }
-  return target === null ? { kind: "ok", seatId: null } : { kind: "ok", seatId: target, role };
+  if (target === null) return { kind: "ok", seatId: null };
+  const seat = seats.find((s) => s.id === target);
+  return { kind: "ok", seatId: target, role: seat ? autoBulkRole(seat, ids) : "secondary" };
 }
 
 export const MY_REASONS: Record<string, string> = {

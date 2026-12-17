@@ -90,20 +90,16 @@ export function BulkTransferFields({
   );
 }
 
-/** Props only: "In my inventory" or one of my seats, then the role once a seat is chosen. */
+/** Props only: "In my inventory" or one of my seats. The role is automatic. */
 export function BulkPlaceFields({
   seats,
   target,
-  role,
   onTarget,
-  onRole,
 }: {
   seats: { status: "loading" | "error" | "ready"; seats: SeatDto[]; onRetry: () => void };
   /** `undefined`: nothing chosen. `null`: my inventory. A string: a seat id. */
   target: string | null | undefined;
-  role: DeviceRole;
   onTarget: (target: string | null) => void;
-  onRole: (role: DeviceRole) => void;
 }) {
   const name = useId();
   return (
@@ -158,33 +154,6 @@ export function BulkPlaceFields({
           </div>
         )}
       </div>
-      {typeof target === "string" && (
-        <>
-          <div
-            role="radiogroup"
-            aria-label={devicesCopy.place.role}
-            className="flex flex-col gap-1"
-          >
-            {(["secondary", "primary"] as const).map((r) => (
-              <label
-                key={r}
-                className="flex min-h-control cursor-pointer items-center gap-3 text-label text-text-primary"
-              >
-                <input
-                  type="radio"
-                  className="size-5 flex-none"
-                  name={`${name}-role`}
-                  value={r}
-                  checked={role === r}
-                  onChange={() => onRole(r)}
-                />
-                {devicesCopy.roles[r]}
-              </label>
-            ))}
-          </div>
-          <p className={HINT}>{copy.primaryHint}</p>
-        </>
-      )}
     </>
   );
 }
@@ -287,6 +256,7 @@ export function BulkTransferDialog({
 /** Place or move the selected devices at one of my seats, or back to my inventory. Mounted only while open. */
 export function BulkPlaceDialog({
   count,
+  ids,
   apiFetch,
   seatsApi,
   reloadToken,
@@ -298,11 +268,12 @@ export function BulkPlaceDialog({
   apiFetch: ApiFetch;
   seatsApi: SeatsApi;
   reloadToken: number;
+  /** The selected device ids; the role is chosen from them and the seat. */
+  ids: readonly string[];
   onSubmit: (value: { seatId: string | null; role?: DeviceRole }) => void;
 }) {
   const seats = useMySeats(apiFetch, seatsApi);
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
-  const [role, setRole] = useState<DeviceRole>("secondary");
   const [formError, setFormError] = useState<string | null>(null);
   const { reload } = seats;
   const first = useRef(true);
@@ -327,7 +298,7 @@ export function BulkPlaceDialog({
       onClose={onClose}
       onSubmit={(e) => {
         e.preventDefault();
-        const plan = toBulkPlaceBody(target, role);
+        const plan = toBulkPlaceBody(target, seats.seats, ids);
         if (plan.kind === "invalid") return setFormError(plan.message);
         setFormError(null);
         onSubmit(
@@ -340,12 +311,7 @@ export function BulkPlaceDialog({
       <BulkPlaceFields
         seats={{ status: seats.status, seats: seats.seats, onRetry: () => void seats.reload() }}
         target={target}
-        role={role}
-        onTarget={(t) => {
-          setChosen(t);
-          setRole("secondary");
-        }}
-        onRole={setRole}
+        onTarget={setChosen}
       />
     </EntityFormDialog>
   );

@@ -690,7 +690,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "a9adfaa41876f54c62ef9a5314e0e9b08129d91bce24f8670de444ea8db2df7b"
+    "sha": "3ff9c2d7d4c8f7820b3c06fabebb1a6682afd69927159318f5e6b6b7e06c0243"
   },
   "avatar.hair.2.w": {
     "w": 16,
@@ -699,7 +699,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "df6f0128638bf21c2afb4e3fdb2d97a3b0cc556d5f3465e3e5d470cdcaeb0aa5"
+    "sha": "e347bdf14790f19eb99cb386fc82f8c685727114f45da7b3af7e279f3dc1988e"
   },
   "avatar.hair.2.walk.e.0": {
     "w": 32,
@@ -852,7 +852,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "6f6d82c5b1df6735a645d537d58850ba1ebb05d92f9521d4bc8ec97e39e9776b"
+    "sha": "b1af278dacb6905498112a347eb573c92a1020018fb838abe473c6d3f281866d"
   },
   "avatar.hair.3.w": {
     "w": 16,
@@ -861,7 +861,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "f2010484a70ecb1de0208f1654b1c84e9f1e4f0ad8ef2b08242cfa7d0121844d"
+    "sha": "10c6cf706ad269c04c7221688fc23238b4d0afb6710c6a68ee586618d037fb1a"
   },
   "avatar.hair.3.walk.e.0": {
     "w": 32,
@@ -1068,7 +1068,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "797d4698d172f8f69b5151959549022bb118b830ff5e6ee3ace0c304235de787"
+    "sha": "d99874bd894d9b2eb8e364a113cfbb65b1c0c0a78b2ac5befb7de7460f02f8e7"
   },
   "avatar.hair.5.w": {
     "w": 16,
@@ -1077,7 +1077,7 @@
     "tiles": [1, 1],
     "blocks": false,
     "source": "map",
-    "sha": "b576e1c2f1bfdcb81a91b22993654bba9ef43b7dc6a30b00d1a0a400f96a04d8"
+    "sha": "dfd7087bbfbb168db9038ae9393e59195945af2b4143356c93a4242bcca301e4"
   },
   "avatar.hair.6.e": {
     "w": 16,

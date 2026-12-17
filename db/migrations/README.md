@@ -496,7 +496,15 @@ The app never migrates.
   seat-delete cascade). Previous image (R2): 0.5.4 or later writes `room_id` on every path; `moveSeat` stays within a
   room. Rollback note: never roll the app back below 0.5.4 afterwards (older images fail with 23502); forward-only, the
   undo is a new migration that recreates the function and trigger and drops the not null.
-- Christmas decor items (SIM-250, LAY-07, `20261217200000_map_items_xmas.sql`): no DDL. `map_items_seed` is redefined
+- Lottery interval contract (SIM-247.1, GAM-02, D222, OQ-322, `20261217200000_lottery_interval_contract.sql`): the
+  contract half of SIM-243's `20261217170000_lottery_interval_minutes.sql`. Backfills NULL `draw_interval_minutes` to
+  240, sets default 240 and not null, drops `lottery_settings_interval_check` explicitly, then drops
+  `draw_interval_hours`; `lottery_settings_interval_minutes_check` (1..1440) is kept. One transaction under
+  `lock_timeout` 5 s. Previous image (R2): SIM-247 never names `draw_interval_hours` and reads a NULL minutes as 240.
+  Rollback note: never roll the app back below the SIM-247 image (#539); SIM-245 and older images name the column and
+  fail with 42703. Forward-only, the undo is a new migration that re-adds `draw_interval_hours integer not null
+  default 4`, backfills it from minutes and restores the check.
+- Christmas decor items (SIM-250, LAY-07, `20261217200100_map_items_xmas.sql`): no DDL. `map_items_seed` is redefined
   (the SIM-224 body, kiosk stays 2 x 1) with four more library rows (89 in all): `decor.xmas.santa`,
   `decor.xmas.snowman` and `decor.xmas.snowqueen` (group `decor`, 1 x 1) and `decor.xmas.tree` (group `decor`, 2 x 2,
   fixed size in the app). A backfill adds them once to every org that has a `map_item_catalogs` row. A name clash

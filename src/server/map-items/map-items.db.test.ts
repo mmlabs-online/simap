@@ -371,7 +371,7 @@ describe("map-items (db)", () => {
   });
 
   it("SIM-250 backfill adds the four rows once to an org seeded without them; a second run adds none; a name clash gets (built-in)", async () => {
-    const migration = readFileSync("db/migrations/20261217200000_map_items_xmas.sql", "utf8");
+    const migration = readFileSync("db/migrations/20261217200100_map_items_xmas.sql", "utf8");
     const backfill = migration.slice(
       migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
     );

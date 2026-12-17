@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | db, api |
@@ -56,3 +56,5 @@ Spec GAM-02 *Migration*; OQ-322. Decision D222. R2.
 - Done: step 1 implemented (6cddde72); review PASS attempt 1 (review.md); security review no blocking issues (security-review.md). Checks green incl. `pnpm build`, test:db lottery+points (411), schema:check.
 - In progress / next: PR https://github.com/mmlabs-online/simap/pull/539; Ming runs the NULL-minutes count before deploy, deploys, says "step 1 live"; then create SIM-247.1 from plan `## Split proposal`.
 - Gotchas: a row with NULL minutes and hours ≠ 4 would read 240 — the pre-deploy count query catches it.
+
+- 2026-12-17 Ming: "Đã merge 539". Next: Ming runs the NULL-minutes count, deploys, says "step 1 live"; then SIM-247.1.

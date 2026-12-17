@@ -614,6 +614,24 @@ try {
   const coatSnapshot = JSON.stringify(await petRows(coatOrg, "and builtin_key = 'coat_boy'"));
   const coatOtherSnapshot = JSON.stringify(await petRows(coatOrg, "and builtin_key <> 'coat_boy'"));
 
+  // Stage 14 (SIM-247.1): before lottery_interval_contract. NULL-minute rows (only possible before the contract) and a set value.
+  const INTERVAL_CONTRACT_VERSION = "20261217200000";
+  const stage14Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < INTERVAL_CONTRACT_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage14Lines.push(...(await run(stageDir)));
+  const s14Orgs = [randomUUID(), randomUUID(), randomUUID()];
+  await c.query(`insert into lottery_settings (org_id) values ($1)`, [s14Orgs[0]]);
+  await c.query(`insert into lottery_settings (org_id, draw_interval_hours) values ($1, 6)`, [
+    s14Orgs[1],
+  ]);
+  await c.query(`insert into lottery_settings (org_id, draw_interval_minutes) values ($1, 90)`, [
+    s14Orgs[2],
+  ]);
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
@@ -625,6 +643,7 @@ try {
     ...stage11Lines,
     ...stage12Lines,
     ...stage13Lines,
+    ...stage14Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -672,6 +691,10 @@ try {
   check(
     "1 later run applies wardrobe_pets_boys",
     laterOnly.some((l) => l.includes("wardrobe_pets_boys")),
+  );
+  check(
+    "1 later run applies lottery_interval_contract",
+    laterOnly.some((l) => l.includes("lottery_interval_contract")),
   );
   check(
     "1 later run applies lottery_interval_minutes",
@@ -6228,7 +6251,6 @@ try {
         JSON.stringify(
           [
             "lottery_settings_pkey",
-            "lottery_settings_interval_check",
             "lottery_settings_interval_minutes_check",
             "lottery_settings_price_check",
             "lottery_settings_jackpot_check",
@@ -6331,7 +6353,7 @@ try {
     const setIns = (/** @type {string} */ col, /** @type {number} */ v) =>
       q(`insert into lottery_settings (org_id, ${col}) values ($1, $2)`, [randomUUID(), v]);
     check(
-      "45 settings defaults: off, 4 h, price 10, starting 1000, names on, carried 0",
+      "45 settings defaults: off, 240 min, price 10, starting 1000, names on, carried 0",
       await (async () => {
         const org = randomUUID();
         await c.query("insert into lottery_settings (org_id) values ($1)", [org]);
@@ -6339,24 +6361,18 @@ try {
         await c.query("delete from lottery_settings where org_id = $1", [org]);
         return (
           r.enabled === false &&
-          r.draw_interval_hours === 4 &&
+          !("draw_interval_hours" in r) &&
           r.ticket_price === 10 &&
           r.starting_jackpot === 1000 &&
           r.show_winner_names === true &&
           r.carried_jackpot === 0 &&
           r.updated_by === null &&
-          r.draw_interval_minutes === null &&
+          r.draw_interval_minutes === 240 &&
           r.schedule_anchor_at === null
         );
       })(),
     );
     for (const [col, oks, bads, con] of /** @type {[string, number[], number[], string][]} */ ([
-      [
-        "draw_interval_hours",
-        [1, 2, 3, 4, 6, 8, 12, 24],
-        [0, 5, 7, 25],
-        "lottery_settings_interval_check",
-      ],
       ["draw_interval_minutes", [1, 1440], [0, 1441], "lottery_settings_interval_minutes_check"],
       ["ticket_price", [1, 1000], [0, 1001], "lottery_settings_price_check"],
       ["starting_jackpot", [0, 100000], [-1, 100001], "lottery_settings_jackpot_check"],
@@ -7413,7 +7429,7 @@ try {
     );
   }
 
-  // 48 lottery interval minutes (SIM-243)
+  // 48 lottery interval minutes (SIM-243, SIM-247.1 contract)
   {
     const cols = JSON.stringify(
       (
@@ -7433,23 +7449,21 @@ try {
       cols ===
         JSON.stringify(
           [
-            "lottery_settings.draw_interval_minutes:integer:YES:",
+            "lottery_settings.draw_interval_minutes:integer:NO:240",
             "lottery_settings.schedule_anchor_at:timestamp with time zone:YES:",
           ].sort(),
         ),
     );
     check(
-      "48 stage 12 rows backfilled: minutes = hours x 60, anchor null, hours unchanged",
+      "48 stage 12 rows backfilled: minutes = hours x 60, anchor null",
       await (async () => {
         for (const [org, hours] of s12Orgs) {
           const r = await rows(
-            `select draw_interval_hours, draw_interval_minutes, schedule_anchor_at from lottery_settings
-              where org_id = $1`,
+            `select draw_interval_minutes, schedule_anchor_at from lottery_settings where org_id = $1`,
             [org],
           );
           if (
             r.length !== 1 ||
-            r[0].draw_interval_hours !== hours ||
             r[0].draw_interval_minutes !== hours * 60 ||
             r[0].schedule_anchor_at !== null
           )
@@ -7459,31 +7473,54 @@ try {
       })(),
     );
     check(
+      "48 stage 14 NULL-minute rows got 240; a set value kept",
+      await (async () => {
+        const got = [];
+        for (const org of s14Orgs) {
+          const r = await rows(
+            `select draw_interval_minutes from lottery_settings where org_id = $1`,
+            [org],
+          );
+          got.push(r.length === 1 ? r[0].draw_interval_minutes : null);
+        }
+        return JSON.stringify(got) === JSON.stringify([240, 240, 90]);
+      })(),
+    );
+    check(
+      "48 draw_interval_hours column is gone",
+      (
+        await rows(
+          `select 1 from information_schema.columns
+            where table_schema = current_schema() and table_name = 'lottery_settings'
+              and column_name = 'draw_interval_hours'`,
+        )
+      ).length === 0,
+    );
+    check(
+      "48 lottery_settings_interval_check is gone",
+      (await rows(`select 1 from pg_constraint where conname = 'lottery_settings_interval_check'`))
+        .length === 0,
+    );
+    check(
+      "48 NULL minutes refused (23502)",
+      refused(
+        await tx(
+          q(`insert into lottery_settings (org_id, draw_interval_minutes) values ($1, null)`, [
+            randomUUID(),
+          ]),
+          false,
+        ),
+        "23502",
+        undefined,
+      ),
+    );
+    check(
       "48 lottery_settings_interval_minutes_check is validated",
       (
         await rows(
           `select 1 from pg_constraint where convalidated and conname = 'lottery_settings_interval_minutes_check'`,
         )
       ).length === 1,
-    );
-    check(
-      "48 previous-image upsert still works on a backfilled row",
-      await (async () => {
-        let ok = false;
-        const err = await tx(async () => {
-          const r = await c.query(
-            `insert into lottery_settings (org_id, draw_interval_hours) values ($1, 6)
-             on conflict (org_id) do update set draw_interval_hours = excluded.draw_interval_hours
-             returning draw_interval_hours, draw_interval_minutes`,
-            [s12Orgs[0][0]],
-          );
-          ok =
-            r.rows.length === 1 &&
-            r.rows[0].draw_interval_hours === 6 &&
-            r.rows[0].draw_interval_minutes === 240;
-        }, false);
-        return err === null && ok;
-      })(),
     );
   }
 

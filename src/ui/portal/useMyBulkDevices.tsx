@@ -132,6 +132,7 @@ export function useMyBulkDevices({
         apiFetch={apiFetch}
         seatsApi={seatsApi}
         reloadToken={reloadToken}
+        ids={frozen}
         onSubmit={(v) => void run(() => api.minePlace({ ids: frozen, ...v }), "place")}
       />
     ) : null;

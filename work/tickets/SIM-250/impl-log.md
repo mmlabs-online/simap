@@ -51,3 +51,29 @@ Fixture command (run before touching keys.json or the atlas): a one-off node scr
 ### Scope self-check
 - Could the diff be smaller? No; the larger parts are generated (atlas, snapshots) or the seed body copy.
 - Diff size: see `git diff --stat` (hand-written code is small; tests and generated files dominate).
+
+## Attempt 2 — 2026-12-17 (REWORK)
+
+Both blockers came from origin/main moving (#540, #541, #542). `origin/main` was merged into the branch (no rebase, no force-push).
+
+### Changes
+- Merge conflicts: `public/sprites/office.png/json` took main's version, then re-packed. `officeScene.ts`, `work/backlog.md`, `work/solo-log.md` and `work/runs/vm.jsonl` kept both sides. `db/migrations/README.md` keeps both entries, with SIM-247.1 first and SIM-250 after it.
+- Issue 1: `20261217200000_map_items_xmas.sql` renamed to `20261217200100_map_items_xmas.sql`, which is later than main's newest, `20261217200000_lottery_interval_contract`. References updated in `src/server/map-items/sql-sync.test.ts`, `src/server/map-items/map-items.db.test.ts` and `db/migrations/README.md`. The SQL content is unchanged. Older ticket docs (plan, review) still name the old version, since they are history.
+- Issue 2: `scripts/sprites/fixtures/atlas-before-sim-250.json` regenerated from main's atlas with `frameDigest`. It has 568 frames, so the `568` in `committed-atlas.test.ts` is unchanged. Only the three BUG-043 hair frames differ from the old fixture. Then `pnpm sprites:xmas --export` and `pnpm sprites:pack --keep-atlas public/sprites` gave 572 frames (main's 568 plus the four `decor.xmas.*`), version `65fb9dbca8d7`. `OFFICE_ATLAS_VERSION` and the five `SCENE_PROPS` x/y in `officeScene.ts` were updated from the new `office.json`.
+
+### Checks (actual output summary)
+- format:check: all matched files use the correct format. typecheck: exit 0. check:layers: 2570 files, no violations.
+- test: Test Files 1013 passed | 1 skipped; Tests 10843 passed | 7 skipped. build: exit 0.
+- Local PostgreSQL 16 (system cluster, started and stopped by me, throwaway role and database `simap`):
+  - `pnpm migrate`: applied through 20261217200000_lottery_interval_contract and 20261217200100_map_items_xmas, with no duplicate-version error.
+  - `pnpm schema:check`: "schema check ok". `pnpm migrate:smoke`: "migrate smoke ok".
+  - `pnpm test:db`: Test Files 95 passed; Tests 1595 passed.
+
+### Out-of-plan files
+- Same as attempt 1 (`officeScene.ts` values, `schema-check.mjs` exclusion). Merge brought in main's files unchanged.
+
+### Follow-ups
+- None new.
+
+### Scope self-check
+- Only the two review blockers were addressed. No new features.

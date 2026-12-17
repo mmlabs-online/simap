@@ -68,6 +68,15 @@ export function offeredRoles(d: DeviceDto, seat: SeatDto, tier: Tier): DeviceRol
   return primaryRefusal(d, seat, tier) === null ? ["secondary", "primary"] : ["secondary"];
 }
 
+/**
+ * The role a placement gets, now that the dialog offers no choice: the current role on the device's own seat
+ * (so re-picking it stays a no-op), otherwise primary when the seat allows it (invariant 3), else secondary.
+ */
+export function autoRole(d: DeviceDto, seat: SeatDto, tier: Tier): DeviceRole {
+  if (d.placement?.seatId === seat.id) return d.placement.role;
+  return offeredRoles(d, seat, tier).includes("primary") ? "primary" : "secondary";
+}
+
 export function placeVerb(d: DeviceDto, seat: SeatDto | null): "place" | "move" | "lend" {
   if (seat?.occupant && seat.occupant.id !== d.owner?.id) return "lend";
   return d.placement ? "move" : "place";
@@ -92,12 +101,11 @@ export function planSubmit(
   d: DeviceDto,
   mode: PlaceMode,
   seat: SeatDto | null,
-  role: DeviceRole,
   tier: Tier,
 ): SubmitPlan {
   if (mode === "return") return { kind: "send", body: toPlacementBody(d, null) };
   if (!seat) return { kind: "invalid", message: devicesCopy.place.pickSeat };
-  const chosen = offeredRoles(d, seat, tier).includes(role) ? role : "secondary";
+  const chosen = autoRole(d, seat, tier);
   const decision = decidePlacement({
     tier,
     isOwner: true,

@@ -4,6 +4,7 @@ import type { SeatDto } from "@/lib/seats/types";
 import { apiErrorMessage } from "../copy/api";
 import { devicesCopy } from "../copy/devices";
 import {
+  autoRole,
   lentSeat,
   offeredRoles,
   ownSeats,
@@ -139,11 +140,11 @@ describe("ownSeats and tier (D72)", () => {
     expect(offeredRoles(device(), mine, "user")).toEqual(["secondary", "primary"]);
     expect(primaryRefusal(device(), theirs, "user")).toBe("seat_not_yours");
     expect(primaryRefusal(device(), theirs, "manager")).toBe("owner_not_occupant");
-    expect(planSubmit(device(), "place", mine, "primary", "user")).toMatchObject({
+    expect(planSubmit(device(), "place", mine, "user")).toMatchObject({
       kind: "send",
       body: { role: "primary" },
     });
-    expect(planSubmit(device(), "place", theirs, "secondary", "manager")).toMatchObject({
+    expect(planSubmit(device(), "place", theirs, "manager")).toMatchObject({
       kind: "send",
       body: { seatId: "s2" },
     });
@@ -193,25 +194,47 @@ describe("toPlacementBody", () => {
 
 describe("planSubmit", () => {
   it("needs a seat, detects a no-op, otherwise sends", () => {
-    expect(planSubmit(device(), "place", null, "secondary", "manager")).toEqual({
+    expect(planSubmit(device(), "place", null, "manager")).toEqual({
       kind: "invalid",
       message: devicesCopy.place.pickSeat,
     });
-    expect(planSubmit(placed("s1"), "move", seat(), "secondary", "manager")).toEqual({
+    expect(planSubmit(placed("s1"), "move", seat(), "manager")).toEqual({
       kind: "noop",
     });
-    expect(planSubmit(device(), "place", seat(), "secondary", "manager")).toEqual({
+    expect(planSubmit(device(), "place", seat(), "manager")).toEqual({
       kind: "send",
       body: { seatId: "s1", role: "secondary", expectedSeatId: null },
     });
-    expect(planSubmit(placed("s0"), "return", null, "secondary", "manager")).toEqual({
+    expect(planSubmit(placed("s0"), "return", null, "manager")).toEqual({
       kind: "send",
       body: { seatId: null, expectedSeatId: "s0" },
     });
   });
-  it("a role that is not offered falls back to secondary", () => {
-    expect(planSubmit(device(), "place", seat(), "primary", "manager")).toMatchObject({
+  it("the role is automatic: primary when the seat allows it, else secondary", () => {
+    expect(planSubmit(device(), "place", seat(), "manager")).toMatchObject({
       body: { role: "secondary" },
+    });
+    expect(planSubmit(device(), "place", seat({ occupant: owner }), "manager")).toMatchObject({
+      body: { role: "primary" },
+    });
+  });
+});
+
+describe("autoRole", () => {
+  it("primary on the owner's seat without a primary", () => {
+    expect(autoRole(device(), seat({ occupant: owner }), "manager")).toBe("primary");
+  });
+  it("secondary on an empty seat, a lent seat or a seat that has a primary", () => {
+    expect(autoRole(device(), seat(), "manager")).toBe("secondary");
+    expect(autoRole(device(), seat({ occupant: other }), "manager")).toBe("secondary");
+    const taken = seat({ occupant: owner, devices: [primaryDev("d9")] });
+    expect(autoRole(device(), taken, "manager")).toBe("secondary");
+  });
+  it("the device's own seat keeps its current role, so re-picking it is a no-op", () => {
+    const own = seat({ occupant: owner });
+    expect(autoRole(placed("s1", "secondary"), own, "manager")).toBe("secondary");
+    expect(planSubmit(placed("s1", "secondary"), "move", own, "manager")).toEqual({
+      kind: "noop",
     });
   });
 });

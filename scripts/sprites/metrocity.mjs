@@ -437,8 +437,13 @@ export function deriveSpecs() {
       hair.push({
         at: [r * CELL, s * CELL],
         src: SOURCES.hair,
-        rect: cellRect(DIR_COLUMNS[d] + STAND_SRC, row),
-        steps: [{ keepRects: [[BX, BY, BW, BH]] }, { map, strict: true }],
+        // The source `w` frame 0 of rows 3, 5 and 7 is a copy of `e` (BUG-043): cut `e` and mirror it.
+        rect: cellRect(DIR_COLUMNS[d === "w" ? "e" : d] + STAND_SRC, row),
+        steps: [
+          { keepRects: [[BX, BY, BW, BH]] },
+          { map, strict: true },
+          ...(d === "w" ? [{ mirror: true }] : []),
+        ],
       });
     });
   });

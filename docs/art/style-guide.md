@@ -261,7 +261,7 @@ or `"out": { "export": "<registry key>" }` with one cell and no `at`. Steps run 
 coordinates); `map` targets are `light`/`mid`/`dark` (the index colours) or a `#rrggbb`, and `strict` makes an unmapped
 visible colour an error. `paint` draws a pixel grid at `at`: `.` keeps the pixel, `-` clears it, any other character must
 be a palette key (one character, not `.` or `-`; value `light`/`mid`/`dark` or `#rrggbb`) and writes that colour with alpha 255;
-rows are non-empty and of equal length and the grid must lie inside the cell; errors name the cell, row and column. Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
+rows are non-empty and of equal length and the grid must lie inside the cell; errors name the cell, row and column. `mirror` (value `true`) flips the whole cell horizontally (BUG-043: the `w` hair cells are the mirrored `e` cells). Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
 sprite-map source named `derived` (with `head` for body frames); other layers may use `export`. A missing derived sheet
 only warns in the pack, so commit it. An export key must not also be in the sprite map.
 
