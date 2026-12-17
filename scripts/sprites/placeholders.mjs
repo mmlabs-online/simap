@@ -22,6 +22,7 @@ const TALL = new Set([
   "music",
   "games",
   "counter",
+  "decor",
 ]);
 
 /** Sub-tile canvases by key without direction: [w, h, width of the e/w views]. */
@@ -445,6 +446,30 @@ const DRAW = {
       [w - 10, h - 21, 4, 5, "#e86a5a"],
     ]);
   },
+  decor: (img, w, h, _d, _t, key) => {
+    if (key === "decor.xmas.tree") {
+      // Stacked green tiers over a trunk and a star, on a 2-wide base.
+      rects(img, [
+        [w / 2 - 4, h - 40, 8, 38, "#a86d36"],
+        [w / 2 - 20, h - 62, 40, 24, "#4ea56b"],
+        [w / 2 - 16, h - 88, 32, 28, "#4ea56b"],
+        [w / 2 - 10, h - 112, 20, 26, "#337a4d"],
+        [w / 2 - 3, h - 122, 6, 8, "#f2c14e"],
+      ]);
+      return;
+    }
+    // Figure: a round head over a body, 1 px outline added by the caller.
+    const body =
+      key === "decor.xmas.santa"
+        ? "#d64a52"
+        : key === "decor.xmas.snowqueen"
+          ? "#7d98e3"
+          : "#fbf7f0";
+    rects(img, [
+      [w / 2 - 7, h - 28, 14, 26, body],
+      [w / 2 - 5, h - 40, 10, 10, "#f3e6d0"],
+    ]);
+  },
   circulation: (img, w, h, _d, _t, key) => {
     if (key === "stairs") {
       for (let i = 0; i < 8; i++)
@@ -613,7 +638,7 @@ const DRAW = {
 
 /**
  * @param {string} key frame key
- * @param {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null }} entry
+ * @param {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, headroom?: number }} entry
  * @returns {{ img: Img, anchor: [number, number] }}
  */
 export function drawPlaceholder(key, entry) {
@@ -623,7 +648,7 @@ export function drawPlaceholder(key, entry) {
   let anchor;
   let top = 0;
   if (tiles) {
-    const head = TALL.has(group) ? HEADROOM : 0;
+    const head = entry.headroom ?? (TALL.has(group) ? HEADROOM : 0);
     img = create(tiles[0] * 32, tiles[1] * 32 + head);
     anchor = [0, -head];
     top = head;

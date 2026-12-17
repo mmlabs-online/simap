@@ -504,3 +504,15 @@ The app never migrates.
   Rollback note: never roll the app back below the SIM-247 image (#539); SIM-245 and older images name the column and
   fail with 42703. Forward-only, the undo is a new migration that re-adds `draw_interval_hours integer not null
   default 4`, backfills it from minutes and restores the check.
+- Christmas decor items (SIM-250, LAY-07, `20261217200100_map_items_xmas.sql`): no DDL. `map_items_seed` is redefined
+  (the SIM-224 body, kiosk stays 2 x 1) with four more library rows (89 in all): `decor.xmas.santa`,
+  `decor.xmas.snowman` and `decor.xmas.snowqueen` (group `decor`, 1 x 1) and `decor.xmas.tree` (group `decor`, 2 x 2,
+  fixed size in the app). A backfill adds them once to every org that has a `map_item_catalogs` row. A name clash
+  (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505 and aborts the deploy by design (check
+  production first: `select org_id, count(*) from map_items where device_type_key(name) in ('decor xmas santa',
+  'decor xmas snowman', 'decor xmas snowqueen', 'decor xmas tree', 'decor xmas santa (built-in)', 'decor xmas snowman
+  (built-in)', 'decor xmas snowqueen (built-in)', 'decor xmas tree (built-in)') group by org_id having count(*) > 1`).
+  An Admin-deleted row stays deleted, as for the SIM-178 decor. Expand-only: the previous image ignores the four
+  unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
+  restores the SIM-224 seed body and deletes the four rows (placed fixtures first: the `map_items` row is `on delete
+  restrict`); rolling the app back needs nothing.

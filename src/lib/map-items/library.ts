@@ -15,8 +15,8 @@ export type LibraryItem = {
 };
 
 const DESK_ITEMS: readonly string[] = ["desk.single"];
-/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*). */
-const FIXED_SIZE_FIXTURES: readonly string[] = ["chair.public", KIOSK_KEY];
+/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*, *Decor items*: the Christmas tree). */
+const FIXED_SIZE_FIXTURES: readonly string[] = ["chair.public", KIOSK_KEY, "decor.xmas.tree"];
 const CHAIR_ITEMS: readonly string[] = ["chair.office"];
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

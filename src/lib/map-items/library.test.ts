@@ -38,9 +38,9 @@ describe("map item library", () => {
     expect(REGISTRY["kiosk.lottery"]!.blocks).toBe(true);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (85 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(85);
-    expect(new Set(keys).size).toBe(85);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (89 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(89);
+    expect(new Set(keys).size).toBe(89);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -49,7 +49,7 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(61);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(65);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
@@ -80,6 +80,35 @@ describe("map item library", () => {
     expect([REGISTRY["picture.wall.s"]!.tiles, REGISTRY["picture.wall.s"]!.blocks]).toEqual([
       null,
       false,
+    ]);
+  });
+
+  it("SIM-250 xmas decor: santa/snowman/snowqueen 1x1 resizable, tree 2x2 fixed size; group decor; fixtures; names = mapItemName; order between counter.coffee and door", () => {
+    const want: [string, number, number, boolean][] = [
+      ["decor.xmas.santa", 1, 1, false],
+      ["decor.xmas.snowman", 1, 1, false],
+      ["decor.xmas.snowqueen", 1, 1, false],
+      ["decor.xmas.tree", 2, 2, true],
+    ];
+    for (const [key, w, h, fixedSize] of want) {
+      expect(libraryItem(key), key).toMatchObject({
+        name: mapItemName(key),
+        group: "decor",
+        w,
+        h,
+        kind: "fixture",
+        directional: false,
+        fixedSize,
+      });
+    }
+    const i = keys.indexOf("decor.xmas.santa");
+    expect(keys.slice(i - 1, i + 5)).toEqual([
+      "counter.coffee",
+      "decor.xmas.santa",
+      "decor.xmas.snowman",
+      "decor.xmas.snowqueen",
+      "decor.xmas.tree",
+      "door",
     ]);
   });
 
@@ -117,7 +146,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(85);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(89);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);

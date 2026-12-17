@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 85 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(85);
+  it("registrySpecs matches the library for all 89 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(89);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -77,6 +77,25 @@ describe("registrySpecs", () => {
     expect(registrySpecs("picture.wall")!.rotations).toEqual([0, 90, 180, 270]);
     expect(registrySpecs("counter.coffee")).toMatchObject({ kind: "fixture", directional: false });
     expect(REGISTRY["counter.coffee"]!.blocks).toBe(true);
+  });
+
+  it("SIM-250 specs: the four decor.xmas keys are non-directional fixtures in group decor, furniture layer, blocking, shadowed; tree 2x2, figures 1x1", () => {
+    for (const k of ["santa", "snowman", "snowqueen", "tree"]) {
+      const key = `decor.xmas.${k}`;
+      const tree = k === "tree";
+      expect(registrySpecs(key), key).toMatchObject({
+        kind: "fixture",
+        group: "decor",
+        directional: false,
+        blocks: true,
+        layer: "furniture",
+        w: tree ? 2 : 1,
+        h: tree ? 2 : 1,
+        libraryKey: key,
+      });
+      expect(REGISTRY[key], key).toMatchObject({ layer: "furniture", blocks: true, shadow: true });
+      expect(REGISTRY[key]!.tiles).toEqual(tree ? [2, 2] : [1, 1]);
+    }
   });
 
   it("kind mapping", () => {

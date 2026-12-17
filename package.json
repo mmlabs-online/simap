@@ -22,6 +22,7 @@
     "sprites:recolour": "node scripts/sprites/recolour-atlas.mjs",
     "sprites:cookie": "node scripts/sprites/cookie.mjs",
     "sprites:pets": "node scripts/sprites/pets.mjs",
+    "sprites:xmas": "node scripts/sprites/xmas.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
     "ai-keys:rotate": "node --env-file-if-exists=.env.local db/ai-keys-rotate.js",

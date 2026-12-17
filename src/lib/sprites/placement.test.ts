@@ -1831,6 +1831,44 @@ describe("SIM-178 decor drawing", () => {
   });
 });
 
+describe("SIM-250 xmas decor drawing", () => {
+  it("a tree at (3,4) draws decor.xmas.tree at x 96, y 4*32-64, 64x128 on the furniture layer; its occluder baseY is 6*32; the shadow strip sits at 6*32-1", () => {
+    const list = buildDrawList(
+      room({ fixtures: [place("t", "decor.xmas.tree", 3, 4)] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      {
+        depth: true,
+      },
+    );
+    const op = list.ops.find((o) => o.type === "frame" && o.key === "decor.xmas.tree");
+    expect(op).toMatchObject({ layer: "furniture", x: 96, y: 4 * 32 - 64, w: 64, h: 128 });
+    const occ = list.occluders!.filter(
+      (o) => o.op.type === "frame" && o.op.key === "decor.xmas.tree",
+    );
+    expect(occ.map((o) => o.baseY)).toEqual([6 * 32]);
+    expect(list.ops.find((o) => o.type === "shadow")).toMatchObject({ y: 6 * 32 - 1 });
+  });
+
+  it("a figure at (3,4) draws 32x48 one row of headroom up, baseY 5*32", () => {
+    const list = buildDrawList(
+      room({ fixtures: [place("s", "decor.xmas.santa", 3, 4)] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      {
+        depth: true,
+      },
+    );
+    const op = list.ops.find((o) => o.type === "frame" && o.key === "decor.xmas.santa");
+    expect(op).toMatchObject({ layer: "furniture", x: 96, y: 4 * 32 - 16, w: 32, h: 48 });
+    expect(list.occluders!.map((o) => o.baseY)).toEqual([5 * 32]);
+  });
+});
+
 describe("pets at rest (GAME-040)", () => {
   const seat = { ...place("s1", "desk.single", 4, 3), code: "A1" };
   const peopleViews = (pet?: string): Record<string, SeatView> => ({

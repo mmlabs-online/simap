@@ -274,6 +274,16 @@ describe("SIM-178 decor in the palette", () => {
   });
 });
 
+describe("SIM-250 xmas decor in the palette", () => {
+  it("paletteEntries lists the four keys in group decor", () => {
+    for (const k of ["santa", "snowman", "snowqueen", "tree"]) {
+      const sprite = `decor.xmas.${k}`;
+      const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
+      expect(entry?.group, sprite).toBe("decor");
+    }
+  });
+});
+
 describe("editorPaletteGroups", () => {
   const seatGroup = { group: "Seats", entries: [] };
   const catalog = [{ group: "Plants", entries: [] }];

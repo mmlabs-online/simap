@@ -19,13 +19,14 @@ const ROLE_ORDER: readonly ItemRole[] = ["door", "window", "floor", "furniture"]
 const SIDES: readonly WallSide[] = ["n", "e", "s", "w"];
 
 /**
- * What the model may use an item for, or null when it is not offered (seat and chair kinds, the SiLoteri kiosk, no kind).
+ * What the model may use an item for, or null when it is not offered (seat and chair kinds, the SiLoteri kiosk, seasonal decor.xmas.* items, no kind).
  * This is the first behavioural read of `ItemSpec.group`: it reads the registry group of a library row,
  * never the Admin's `group_name` (the catalog row's group).
  */
 export function itemRole(key: string, spec: ItemSpec): ItemRole | null {
   if (spec.libraryKey !== null) {
     if (key === KIOSK_KEY) return null; // LAY-07: the AI generator never places the kiosk
+    if (key.startsWith("decor.xmas.")) return null; // LAY-07: the AI generator never places seasonal decor (SIM-250)
     if (key === "door") return "door"; // the same test as walk-path.ts: only the sprite `door` is a door
     if (spec.group === "window") return "window";
     if (spec.group === "wall") return "wall"; // the compiler owns walls

@@ -38,6 +38,24 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("kiosk.lottery");
   });
 
+  it("decor.xmas.* items are never offered, even when shown in the palette (SIM-250)", () => {
+    const xmas = ["santa", "snowman", "snowqueen", "tree"].map((k) =>
+      row(
+        `decor.xmas.${k}`,
+        `decor xmas ${k}`,
+        "decor",
+        k === "tree" ? 2 : 1,
+        k === "tree" ? 2 : 1,
+      ),
+    );
+    const b = buildBrief({ items: [...CATALOG, ...xmas], seatSets: SEAT_SETS });
+    for (const r of xmas) {
+      expect(b.items.map((i) => i.key)).not.toContain(r.builtinKey);
+      expect(itemRole(r.builtinKey, registrySpecs(r.builtinKey)!)).toBeNull();
+    }
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("decor.xmas");
+  });
+
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {
     expect(keys("furniture")).toEqual(expect.arrayContaining(["custom.1", "custom.3"]));
     expect(keys("floor")).toContain("custom.2");
