@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T12:07Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/531 |
 
 ## Goal
 Draw seatless lobby members on the room map: a lobby character appears at its spawn tile, walks in from the door and out from its current position, and the seat-only controls are hidden in a lobby (PRE-16). Split from SIM-229.1 (Ming, batch 2026-12-17-8); builds on SIM-229.1's member-keyed realtime layer.
@@ -55,3 +55,8 @@ docs/spec-v1.md PRE-16 *On the map*, *Move room*; PRE-06 (line "in a lobby … f
 - Merge approved (2026-12-17, batch 2026-12-17-9).
 
 ## Handoff
+### 2026-12-17 — claude — DONE
+- Agent calls: 10, tokens ≈760k subagent totals (frontend-developer×1 38k, software-architect×1 77k, planner×1 207k, implementer×2 226k + 24k (sonnet rework), reviewer×2 101k + 28k, security-ai-generated-code-auditor×2 32k + 26k; model per agent file unless noted)
+- Done: lobby members drawn on the map (spawn tile parity with the server, fade-in at the door, walk-out, reduced motion standing), own steering and reset in a lobby, seat-only controls hidden, focus of a lobby character, server `character?` for seatless rows, dev page /dev/roommap-lobby with screenshots. Attempt 1 REWORK (no-literals copy test red on two demo labels), attempt 2 PASS. Security PASS ×2. PR #531.
+- In progress / next: SIM-229.2 (entry points UI), SIM-230 (contract migration after the SIM-228 image is in production).
+- Gotchas: run the FULL `pnpm test` after the last commit (the repo-wide copy test caught demo labels). Follow-ups in review.md (name tag clamp at the map edge, /dev/roommap 500, focus before catalog load, lobby wave pose).
