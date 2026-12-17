@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-245 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T12:09:04Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -40,4 +40,12 @@ Spec §4 LotterySettings; GAM-02 *Migration*; OQ-322. Decision D222. R2.
 ## Notes / answers from Ming
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
 
+- Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 2 (database-optimizer×1 opus 30k; planner×1 opus 58k)
+- Done: consult (consult-database-optimizer.md), plan.md Status READY: one expand migration (two nullable columns, named minutes check, backfill), schema-check stage 12 + section 48, schema.db.test.ts block.
+- In progress / next: Ming approves the plan (M-245) and questions 1–5 (defaults proposed), then `/run SIM-243` implements.
+- Gotchas: schema-check's exact lottery_settings constraint-name list must gain the new name. The planner's rebase warning about SIM-234..236 is stale (they are merged; only the board on main lags).
