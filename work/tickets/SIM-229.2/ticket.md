@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -48,6 +48,7 @@ docs/spec-v1.md PRE-16 *Entry points*, *Setting*; PRE-01, PRE-02, ROO-01, LAY-02
 - Manual: check-in view in dev with a lobby room and a seatless member.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-17, batch 2026-12-17-10): Q1 no secondary "Look for a seat instead" button; Q2 lobbies stay in the dashboard rooms count with a "Lobby" card (no ring); Q3 a seatless member already checked in today skips the request card (PRE-02).
+- Merge approved (2026-12-17, batch 2026-12-17-10).
 
 ## Handoff
