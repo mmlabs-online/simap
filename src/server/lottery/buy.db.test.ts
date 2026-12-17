@@ -124,7 +124,7 @@ async function standAt(m: M, x: number, y: number, presenceId?: string) {
     workDate: workDateUtc7(new Date()),
     layoutVersion: p.layout_version,
     gridKey: "k",
-    presence: { id: presenceId ?? p.id, seatId: m.seat, checkedInAt: p.at },
+    presence: { id: presenceId ?? p.id, roomId, seatId: m.seat, checkedInAt: p.at },
     updatedAt: Date.now(),
   });
 }

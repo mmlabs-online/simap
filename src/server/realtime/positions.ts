@@ -1,4 +1,5 @@
 import "server-only";
+import type { PresenceStamp } from "@/lib/presence/stamp";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { decideMoveRate, type MoveRateDecision } from "@/lib/realtime/position-rate";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
@@ -19,7 +20,7 @@ export type PositionEntry = {
   /** The grid cache key (layout version + seat/seat-set/map-item stamp) the entry was validated against. */
   gridKey: string;
   /** The active presence row at write; a different row means the position is stale. */
-  presence: { id: string; seatId: string; checkedInAt: string };
+  presence: PresenceStamp;
   /** Epoch ms, server clock. */
   updatedAt: number;
 };

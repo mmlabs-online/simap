@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { MentionableMember } from "@/lib/chat/types";
+import { isSeated } from "@/lib/presence/types";
 import { matchesName, seatRows, type FindRow } from "@/lib/find-colleague";
 import type { SeatHit } from "@/lib/search/types";
 import type { ApiFetch } from "@/lib/api/fetch";
@@ -43,7 +44,7 @@ export function useFindColleague(apiFetch: ApiFetch, presenceApi: PresenceApi, q
       const roomIds = [...new Set(mine.map((h) => h.roomId))];
       const rooms = await Promise.all(roomIds.map((id) => presenceApi.room(id)));
       if (rooms.some((r) => !r.ok)) return done("error");
-      const presence = rooms.flatMap((r) => (r.ok ? r.value.members : []));
+      const presence = rooms.flatMap((r) => (r.ok ? r.value.members.filter(isSeated) : []));
       done("ready", seatRows({ members, seatHits: mine, presence }));
     }, DEBOUNCE_MS);
     return () => {

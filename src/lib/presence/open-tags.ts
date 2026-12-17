@@ -7,7 +7,7 @@ export function myMemberId(
   seatViews: Readonly<Record<string, SeatView>>,
   my: MyPresenceDto | null,
 ): string | null {
-  const active = my ? seatViews[my.seatId]?.avatarSeed : null;
+  const active = my?.seatId ? seatViews[my.seatId]?.avatarSeed : null;
   if (active) return active;
   for (const view of Object.values(seatViews)) {
     if (view.state === "mine" && view.avatarSeed) return view.avatarSeed;

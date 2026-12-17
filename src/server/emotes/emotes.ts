@@ -63,7 +63,7 @@ export async function sendEmote(
   const { rows: act } = await orgQuery<{ room_id: string }>(
     db,
     scope,
-    `select s.room_id
+    `select p.room_id
      from ${PRESENCE_FROM}
      where p.org_id = $1 and p.member_id = $2 and ${activeWhere("$3")}
      order by p.checked_in_at desc limit 1`,

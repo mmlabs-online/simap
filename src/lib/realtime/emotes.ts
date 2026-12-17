@@ -1,4 +1,4 @@
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 
 /** PRE-11: the fixed palette, in display order. The strings are the wire ids. */
 export const EMOTES = ["wave", "thumbs_up", "heart", "laugh", "coffee"] as const;
@@ -58,7 +58,7 @@ export type SeatEmote = { emote: Emote; seq: number; startedAt: number };
 /** Seat id to live emote, for members present on the map at a seat of this room. */
 export function emoteSeats(
   live: LiveEmotes,
-  members: readonly Pick<RoomPresenceMember, "memberId" | "seatId">[],
+  members: readonly Pick<SeatedMember, "memberId" | "seatId">[],
   seatIds: ReadonlySet<string>,
   now: number,
 ): Record<string, SeatEmote> {

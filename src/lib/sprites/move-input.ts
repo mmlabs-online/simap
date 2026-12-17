@@ -116,7 +116,7 @@ export function clickAction(a: {
   return { kind: "intent", intent: { kind: "seat" } };
 }
 
-type My = { roomId: string; seatId: string } | null;
+type My = { roomId: string; seatId: string | null } | null;
 
 /** "Sit here" in the member's own checked-in seat's detail, while they are away from it. */
 export function showSitHere(a: {
