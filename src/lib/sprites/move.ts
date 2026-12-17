@@ -26,6 +26,8 @@ export type Rest =
   | { kind: "sit"; tile: Tile; dir: Direction };
 
 export type Motion = {
+  /** The member the character is (`who.seed`): the key of remote motions, whatever seat or room they are in. */
+  memberId: string;
   seatId: string;
   who: Who;
   rest: Rest;
@@ -49,6 +51,7 @@ export type Ctx = {
 };
 
 export const atSeat = (seatId: string, who: Who): Motion => ({
+  memberId: who.seed,
   seatId,
   who,
   rest: { kind: "seat" },
@@ -422,20 +425,18 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
 
 /**
  * Splits presence changes into the member's own (by avatar seed), those of a character that stands away from its seat
- * (a remote motion exists for the seat: it walks out or moves from where it stands, GAME-035) and everyone else's.
+ * (a remote motion exists for the member: it walks out or moves from where it stands, GAME-035) and everyone else's.
  */
 export function splitIntents(
   intents: readonly Intent[],
   ownSeed: string | null,
-  remoteSeats: ReadonlySet<string>,
+  remoteMembers: ReadonlySet<string>,
 ): { own: Intent[]; remote: Intent[]; others: Intent[] } {
   const own: Intent[] = [];
   const remote: Intent[] = [];
   const others: Intent[] = [];
   for (const i of intents) {
-    const away =
-      (i.kind === "out" && remoteSeats.has(i.seat)) ||
-      (i.kind === "move" && remoteSeats.has(i.from));
+    const away = (i.kind === "out" || i.kind === "move") && remoteMembers.has(i.who.seed);
     (ownSeed !== null && i.who.seed === ownSeed ? own : away ? remote : others).push(i);
   }
   return { own, remote, others };

@@ -59,18 +59,25 @@ export function WhosHere({
             const name = row.unnamed ? presenceCopy.unnamed : row.name;
             return (
               <li
-                key={`${row.memberId}:${row.seatCode}`}
+                key={`${row.memberId}:${row.seatCode ?? "lobby"}`}
                 className="flex items-center rounded-lg border border-border bg-surface"
               >
                 <button
                   type="button"
                   disabled={!row.focusable}
-                  aria-label={presenceCopy.focusLabel(
-                    name,
-                    row.seatCode,
-                    row.status ? presenceCopy.status.label[row.status] : null,
-                  )}
-                  onClick={() => onFocus(row.seatCode)}
+                  aria-label={
+                    row.seatCode === null
+                      ? presenceCopy.focusLobbyLabel(
+                          name,
+                          row.status ? presenceCopy.status.label[row.status] : null,
+                        )
+                      : presenceCopy.focusLabel(
+                          name,
+                          row.seatCode,
+                          row.status ? presenceCopy.status.label[row.status] : null,
+                        )
+                  }
+                  onClick={() => row.seatCode !== null && onFocus(row.seatCode)}
                   className="flex min-h-control min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
                   <span className="relative shrink-0">
@@ -86,8 +93,10 @@ export function WhosHere({
                       {name}
                     </span>
                     <span className="text-caption text-text-secondary">
-                      <span className="whitespace-nowrap">{row.seatCode}</span> ·{" "}
-                      <time dateTime={row.checkedInAt}>{row.time}</time>
+                      <span className="whitespace-nowrap">
+                        {row.seatCode ?? presenceCopy.lobby}
+                      </span>{" "}
+                      · <time dateTime={row.checkedInAt}>{row.time}</time>
                       {row.source === "provider" ? (
                         <span className="whitespace-nowrap"> · {presenceCopy.source.provider}</span>
                       ) : null}

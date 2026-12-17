@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  emoteMembers,
   emoteSeats,
   fromSnapshot,
   liveEmotes,
@@ -48,5 +49,14 @@ describe("replacement and seats", () => {
       s1: { emote: "wave", seq: 1, startedAt: 0 },
     });
     expect(emoteSeats(l, members, new Set(["s1"]), 5000)).toEqual({});
+  });
+
+  it("emoteMembers: keyed by member id; a seatless member keeps their emote; expired dropped; not in drawn dropped", () => {
+    const l = fromSnapshot([dto("a", "wave", 1), dto("b", "heart", 2), dto("c", "laugh", 3)], 0);
+    expect(emoteMembers(l, new Set(["a", "b"]), 10)).toEqual({
+      a: { emote: "wave", seq: 1, startedAt: 0 },
+      b: { emote: "heart", seq: 2, startedAt: 0 },
+    });
+    expect(emoteMembers(l, new Set(["a"]), 5000)).toEqual({});
   });
 });

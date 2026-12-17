@@ -1,5 +1,4 @@
 import type { RoomPositionDto } from "@/lib/realtime/positions";
-import type { SeatedMember } from "@/lib/presence/types";
 import {
   atSeat,
   moveTo,
@@ -16,18 +15,17 @@ import { walkTarget, type Tile, type WalkGrid } from "./walk-path";
 /** Where another member's character is (PRE-09 shared positions): a tile, standing or sitting. */
 export type RemoteTarget = { x: number; y: number; sit: boolean };
 
-/** The server's positions by the seat their member is checked in to; the own seat and members not in presence are left out. */
-export function positionsBySeat(
+/** The server's positions by member id; the own member and members not in presence are left out. */
+export function positionsByMember(
   positions: readonly RoomPositionDto[],
-  members: readonly SeatedMember[],
-  ownSeatId: string | null,
+  members: readonly { memberId: string }[],
+  ownMemberId: string | null,
 ): Record<string, RemoteTarget> {
-  const seatOf = new Map(members.map((m) => [m.memberId, m.seatId]));
+  const listed = new Set(members.map((m) => m.memberId));
   const out: Record<string, RemoteTarget> = {};
   for (const p of positions) {
-    const seat = seatOf.get(p.memberId);
-    if (seat === undefined || seat === ownSeatId) continue;
-    out[seat] = { x: p.x, y: p.y, sit: p.sit };
+    if (!listed.has(p.memberId) || p.memberId === ownMemberId) continue;
+    out[p.memberId] = { x: p.x, y: p.y, sit: p.sit };
   }
   return out;
 }
@@ -42,15 +40,15 @@ const same = (m: Motion, t: RemoteTarget) =>
  * restart on a re-read); a new one walks from where the character is (re-routing from the tile being entered), or
  * jumps with reduced motion or when `busy` and the running remote walks already fill `MAX_WALKERS`. A target that is
  * invalid on this grid, or no target, puts the character back at its seat.
- * `known`: the seats this viewer has already seen at rest; a character first seen with a target (a reload, a return to
- * the page) is placed there with no walk, since where it came from is not known. Absent: every seat counts as known.
+ * Everything is keyed by member id, so a motion survives a seat change. `roster`: the members drawn at a seat now.
+ * `known`: the members this viewer has already seen at rest; a character first seen with a target (a reload, a return
+ * to the page) is placed there with no walk, since where it came from is not known. Absent: every member counts as known.
  */
 export function reconcile(
   prev: ReadonlyMap<string, Motion>,
   input: {
     targets: Readonly<Record<string, RemoteTarget>>;
-    present: ReadonlySet<string>;
-    who: (seatId: string) => Who | null;
+    roster: ReadonlyMap<string, { seatId: string; who: Who }>;
     known?: ReadonlySet<string>;
   },
   c: Ctx & { busy: number },
@@ -58,18 +56,18 @@ export function reconcile(
   const out = new Map<string, Motion>();
   let walking = c.busy;
   for (const m of prev.values()) if (running(m, c.now)) walking += 1;
-  for (const seatId of Object.keys(input.targets).sort()) {
-    const t = input.targets[seatId];
-    const who = input.present.has(seatId) ? input.who(seatId) : null;
-    if (!who) continue;
-    const old = prev.get(seatId);
-    const base = old && old.who.seed === who.seed ? old : null;
+  for (const memberId of Object.keys(input.targets).sort()) {
+    const t = input.targets[memberId];
+    const entry = input.roster.get(memberId);
+    if (!entry) continue;
+    const { seatId, who } = entry;
+    const base = prev.get(memberId) ?? null;
     if (base && same(base, t)) {
-      out.set(seatId, base);
+      out.set(memberId, base);
       continue;
     }
     const mine = base !== null && running(base, c.now);
-    const unseen = base === null && input.known !== undefined && !input.known.has(seatId);
+    const unseen = base === null && input.known !== undefined && !input.known.has(memberId);
     const noSlot = !mine && walking >= MAX_WALKERS;
     const r = moveTo(
       base ?? atSeat(seatId, who),
@@ -98,11 +96,11 @@ export function reconcile(
     }
     if (!next || !kept(next)) continue;
     if (!mine && next.walk && running(next, c.now)) walking += 1;
-    out.set(seatId, next);
+    out.set(memberId, next);
   }
   // A running presence walk (a walk-out or a move to a new seat from where the character stood) belongs to no target.
-  for (const [seatId, m] of prev) {
-    if (!out.has(seatId) && running(m, c.now) && isPresenceWalk(m)) out.set(seatId, m);
+  for (const [memberId, m] of prev) {
+    if (!out.has(memberId) && running(m, c.now) && isPresenceWalk(m)) out.set(memberId, m);
   }
   return out;
 }
@@ -112,8 +110,7 @@ const isPresenceWalk = (m: Motion) =>
 
 /**
  * A presence change of a character that stands away from its seat (GAME-035): a check-out walks out from the tile it
- * stands on, a move walks to the new seat from there. The motion is keyed by the seat it ends at (the new seat on a
- * move). Reduced motion or no free walker slot: the end state (the character is gone, or at the new seat).
+ * stands on, a move walks to the new seat from there. The motion is keyed by the member (it keeps its key on a move). Reduced motion or no free walker slot: the end state (the character is gone, or at the new seat).
  */
 export function presenceRemote(
   motions: ReadonlyMap<string, Motion>,
@@ -123,16 +120,15 @@ export function presenceRemote(
   const out = new Map(motions);
   for (const intent of intents) {
     if (intent.kind === "in") continue;
-    const from = intent.kind === "move" ? intent.from : intent.seat;
-    const to = intent.kind === "move" ? intent.to : intent.seat;
+    const key = intent.who.seed;
     let walking = c.busy;
     for (const m of out.values()) if (running(m, c.now)) walking += 1;
-    const next = presenceMove(out.get(from) ?? null, intent, {
+    const next = presenceMove(out.get(key) ?? null, intent, {
       ...c,
       reduced: c.reduced || walking >= MAX_WALKERS,
     });
-    out.delete(from);
-    if (next && kept(next)) out.set(to, next);
+    out.delete(key);
+    if (next && kept(next)) out.set(key, next);
   }
   return out;
 }
@@ -174,9 +170,8 @@ export function revalidateRemote(
 }
 
 /** The seats the static layer draws as away: every character away from its seat or walking. */
-export const remoteHiddenSeats = (motions: ReadonlyMap<string, Motion>): string[] => [
-  ...motions.keys(),
-];
+export const remoteHiddenSeats = (motions: ReadonlyMap<string, Motion>): string[] =>
+  [...motions.values()].map((m) => m.seatId);
 
 export const remoteWalking = (motions: ReadonlyMap<string, Motion>): boolean =>
   [...motions.values()].some((m) => m.walk !== null);

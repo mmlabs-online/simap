@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeatedMember } from "@/lib/presence/types";
-import { ownForeign, ownPosition, ownRemoteFor } from "./own-entry";
+import { ownForeign, ownMemberIdOf, ownPosition, ownRemoteFor } from "./own-entry";
 
 const member = (memberId: string, seatId: string) =>
   ({ memberId, seatId, displayName: memberId, seatCode: seatId }) as unknown as SeatedMember;
@@ -12,12 +12,32 @@ const positions = [
 const mv = { kind: "move", x: 3, y: 4, sit: false } as const;
 
 describe("ownPosition", () => {
-  it("finds the own entry by the member at the own seat", () => {
-    expect(ownPosition(positions, members, "s2")).toEqual({ x: 5, y: 6, sit: true });
+  it("finds the own entry by the member id", () => {
+    expect(ownPosition(positions, members, "m2")).toEqual({ x: 5, y: 6, sit: true });
   });
   it("returns null when the own member has no entry and undefined when the member is not in presence", () => {
-    expect(ownPosition([positions[1]], members, "s1")).toBeNull();
-    expect(ownPosition(positions, members, "s9")).toBeUndefined();
+    expect(ownPosition([positions[1]], members, "m1")).toBeNull();
+    expect(ownPosition(positions, members, "m9")).toBeUndefined();
+  });
+  it("finds the member by id, whatever their seat (seat changed, seatless)", () => {
+    const moved = [member("m1", "s7"), { memberId: "m3", seatId: null }];
+    expect(ownPosition(positions, moved, "m1")).toEqual({ x: 3, y: 4, sit: false });
+    expect(ownPosition([{ memberId: "m3", x: 1, y: 2, sit: false }], moved, "m3")).toEqual({
+      x: 1,
+      y: 2,
+      sit: false,
+    });
+  });
+});
+
+describe("ownMemberIdOf", () => {
+  const seatViews = { s1: { avatarSeed: "m1" }, s2: { avatarSeed: null } };
+  it("chat identity wins; else the own seat view's avatar seed; else null", () => {
+    expect(ownMemberIdOf({ chatMemberId: "mc", seatId: "s1", seatViews })).toBe("mc");
+    expect(ownMemberIdOf({ chatMemberId: null, seatId: "s1", seatViews })).toBe("m1");
+    expect(ownMemberIdOf({ chatMemberId: null, seatId: "s2", seatViews })).toBeNull();
+    expect(ownMemberIdOf({ chatMemberId: null, seatId: null, seatViews })).toBeNull();
+    expect(ownMemberIdOf({ chatMemberId: null, seatId: "s1", seatViews: undefined })).toBeNull();
   });
 });
 
@@ -64,7 +84,7 @@ describe("ownForeign after an adoption", () => {
 describe("ownRemoteFor (BUG-022)", () => {
   const base = {
     steer: true,
-    seatId: "s1",
+    memberId: "m1",
     members,
     positions,
     ack: null,
@@ -74,9 +94,9 @@ describe("ownRemoteFor (BUG-022)", () => {
     expect(ownRemoteFor({ ...base, mapReady: false })).toBeNull();
     expect(ownRemoteFor({ ...base, mapReady: true })).toEqual(mv);
   });
-  it("returns null without steering, a seat or members", () => {
+  it("returns null without steering, a member id or members", () => {
     expect(ownRemoteFor({ ...base, mapReady: true, steer: false })).toBeNull();
-    expect(ownRemoteFor({ ...base, mapReady: true, seatId: null })).toBeNull();
+    expect(ownRemoteFor({ ...base, mapReady: true, memberId: null })).toBeNull();
     expect(ownRemoteFor({ ...base, mapReady: true, members: null })).toBeNull();
   });
 });

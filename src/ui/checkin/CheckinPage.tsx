@@ -11,9 +11,9 @@ import { openTagSeats } from "@/lib/presence/open-tags";
 import { isSeated } from "@/lib/presence/types";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
-import { ownRemoteFor } from "@/lib/realtime/own-entry";
+import { ownMemberIdOf, ownRemoteFor } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
-import { positionsBySeat } from "@/lib/sprites/remote";
+import { positionsByMember } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import {
   checkinViewChoice,
@@ -140,6 +140,11 @@ function CheckinPageInner() {
   const [goodRooms, setGoodRooms] = useState<RoomDto[]>([]);
   // Disabled rooms are not offered in the switcher (ROO-03).
   const offered = useMemo(() => offeredRooms(rooms.rooms), [rooms.rooms]);
+  const lobbies = useMemo(
+    () =>
+      offered.filter((r) => r.lobby).map((r) => ({ roomId: r.id, roomCode: r.code, name: r.name })),
+    [offered],
+  );
   useEffect(() => {
     setGoodRooms((prev) => keepGoodRooms(prev, rooms.status, offered));
   }, [rooms.status, offered]);
@@ -279,6 +284,11 @@ function CheckinPageInner() {
     [map.roomId, roomId, mapView?.layout],
   );
   const focusFound = (t: FindTarget) => {
+    if (t.kind === "lobby") {
+      // A lobby has no seat to focus; centring on the character comes with SIM-229.3.
+      setFoundNote(findColleagueCopy.announceLobby(t.name));
+      return;
+    }
     setFocus((f) => ({ code: t.seatCode, n: (f?.n ?? 0) + 1, flash: true }));
     setFoundNote(findColleagueCopy.announce(t.seatCode, t.roomCode));
   };
@@ -315,14 +325,14 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mySeatId]);
   const roomPresenceData = roomPresence.data;
-  // Seatless (lobby) members are not drawn until SIM-229.1.
-  const members = useMemo(
+  // Every member of the room, seatless (lobby) ones included: the Online tab lists them (PRE-16).
+  const allMembers = useMemo(
     () =>
-      roomPresenceData && roomPresenceData.roomId === roomId
-        ? roomPresenceData.members.filter(isSeated)
-        : null,
+      roomPresenceData && roomPresenceData.roomId === roomId ? roomPresenceData.members : null,
     [roomPresenceData, roomId],
   );
+  // The map draws only seated members until SIM-229.3.
+  const members = useMemo(() => allMembers?.filter(isSeated) ?? null, [allMembers]);
   // Keyed by value so a poll with the same answer does not redraw the map.
   const memberKey = members?.map((m) => `${m.seatId}|${m.memberId}`).join(",") ?? null;
   // A changed room answer (check-in, check-out, move) re-reads the positions that are joined to it.
@@ -416,14 +426,19 @@ function CheckinPageInner() {
     // A new hold asks for a fresh presence answer once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holding]);
+  const ownMemberId = ownMemberIdOf({
+    chatMemberId: chatPanel.view.ownMemberId,
+    seatId: my?.seatId ?? null,
+    seatViews: mapView?.seatViews,
+  });
   const remoteNow =
     members && positions.snapshot
-      ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
+      ? positionsByMember(hold.positions, members, ownMemberId)
       : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
     steer,
-    seatId: my?.seatId ?? null,
+    memberId: ownMemberId,
     members,
     positions: hold.positions,
     mapReady: mapView !== null && mapView !== undefined,
@@ -867,7 +882,7 @@ function CheckinPageInner() {
                 thank={thanks.control}
                 status={listStatus}
                 rows={whosHereRows({
-                  members: members ?? [],
+                  members: allMembers ?? [],
                   seatViews: mapView?.seatViews ?? {},
                   placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
                 })}
@@ -892,6 +907,7 @@ function CheckinPageInner() {
             <FindColleague
               apiFetch={apiFetch}
               presenceApi={presenceApi}
+              lobbies={lobbies}
               atlas={office}
               onFind={onFind}
               announcement={foundNote}
