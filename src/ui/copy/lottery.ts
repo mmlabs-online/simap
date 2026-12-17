@@ -131,6 +131,16 @@ export const lotteryCopy = {
     noMyResults: "You have no results yet.",
     myResultRow: (drawNo: number, time: string) => `Draw #${drawNo} · ${time}`,
     myResultNumber: (n: string) => `Winning number ${n}`,
+    winningLabel: "Winning number",
+    myResultTickets: "Your tickets in this draw",
+    /** The visible tag on a winning ticket chip. */
+    ticketTag: { won: "Jackpot", won_2: "2 digits" },
+    /** Each ticket's outcome for screen readers. */
+    ticketOutcome: {
+      won: (n: string) => `${n}: jackpot ticket`,
+      won_2: (n: string) => `${n}: 2 digits matched, prize`,
+      lost: (n: string) => `${n}: no prize`,
+    },
     won: (prize: number) => `You won ${cookies(prize)}`,
     lost: "No winning ticket",
     showAll: (n: number) => `Show all (${n} more)`,

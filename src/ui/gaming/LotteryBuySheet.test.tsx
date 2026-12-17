@@ -113,6 +113,16 @@ describe("LotteryBuySheetView", () => {
     expect(out).not.toContain(copy.sheet.slipEmpty);
   });
 
+  it("slip chips: digits as aria-hidden balls; a held ticket gets a danger border and its issue line", () => {
+    const out = html({}, { slip: ["007", "042"], issues: [null, "held"], block: null });
+    expect(out).toContain('<span class="sr-only">007</span>');
+    expect(out.match(/aria-hidden="true" class="flex size-7/g)).toHaveLength(6);
+    expect(out.match(/border-danger/g)).toHaveLength(1);
+    expect(out).toContain(
+      `<span class="w-0 min-w-full text-caption text-danger">${copy.buy.issue.held}</span>`,
+    );
+  });
+
   it("Buy aria-disabled + aria-describedby reason for short, cap(3), sales_closed; no reason line when empty", () => {
     const slip = { slip: ["007"], issues: [null] };
     for (const [block, text] of [

@@ -11,7 +11,8 @@ import {
   siLoteriCardVisible,
   splitMyResults,
 } from "@/lib/lottery/panel";
-import type { LotteryStateDto, MyResultDto } from "@/lib/lottery/types";
+import { matchedDigitMask } from "@/lib/lottery/match";
+import type { LotteryStateDto, MyResultDto, TicketResult } from "@/lib/lottery/types";
 import { checkinRoomHref } from "@/lib/room-switcher";
 import { Card } from "../Card";
 import { lotteryCopy } from "../copy/lottery";
@@ -20,6 +21,84 @@ import type { LotterySnapshot, LotteryStatus } from "./useLotteryState";
 import { useServerNow } from "./useServerNow";
 
 const copy = lotteryCopy;
+
+/** The drawn number as three small balls, read as "Winning number 044". */
+function WinningNumber({ number }: { number: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="sr-only">{copy.card.myResultNumber(number)}</span>
+      <span aria-hidden="true" className="text-label">
+        {copy.card.winningLabel}
+      </span>
+      <span aria-hidden="true" className="flex gap-1">
+        {[...number].map((d, k) => (
+          <span
+            key={k}
+            className="flex size-7 items-center justify-center rounded-full bg-pixel-primary text-label font-semibold tabular-nums text-on-action"
+          >
+            {d}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+const outcomeOf = (t: MyResultDto["myTickets"][number]): TicketResult =>
+  t.result ?? (t.won ? "won" : "lost");
+const OUTCOME_ORDER: Record<TicketResult, number> = { won: 0, won_2: 1, lost: 2 };
+const CHIP: Record<TicketResult, string> = {
+  won: "border-pixel-primary bg-success-tint text-text-primary",
+  won_2: "border-warning bg-warning-tint text-text-primary",
+  lost: "border-border text-text-secondary",
+};
+
+/**
+ * The member's tickets of one settled draw: winning tickets first, each with its matching digits filled and a text tag
+ * (Jackpot / 2 digits), so the outcome never rests on colour alone; losing tickets stay plain and muted.
+ */
+function ResultTickets({ result }: { result: MyResultDto }) {
+  const rule = result.matchRule ?? "exact";
+  const tickets = result.myTickets
+    .map((t) => ({ number: t.number, outcome: outcomeOf(t) }))
+    .sort((a, b) => OUTCOME_ORDER[a.outcome] - OUTCOME_ORDER[b.outcome]);
+  return (
+    <ul aria-label={copy.card.myResultTickets} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {tickets.map(({ number, outcome }) => {
+        const mask = outcome === "lost" ? null : matchedDigitMask(number, result.number, rule);
+        return (
+          <li
+            key={number}
+            className={`flex items-center gap-1 rounded-full border-2 py-1 ${mask ? "pr-2 pl-1" : "px-3"} ${CHIP[outcome]}`}
+          >
+            <span className="sr-only">{copy.card.ticketOutcome[outcome](number)}</span>
+            {mask ? (
+              <span aria-hidden="true" className="flex">
+                {[...number].map((d, k) => (
+                  <span
+                    key={k}
+                    className={`flex size-6 items-center justify-center rounded-full text-label tabular-nums ${mask[k] ? "bg-pixel-primary font-semibold text-on-action" : ""}`}
+                  >
+                    {d}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span aria-hidden="true" className="text-label leading-6 tabular-nums">
+                {number}
+              </span>
+            )}
+            {outcome !== "lost" && (
+              <span aria-hidden="true" className="text-caption font-semibold">
+                {copy.card.ticketTag[outcome]}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function MyResults({ rows, serverMs }: { rows: readonly MyResultDto[]; serverMs: number }) {
   const [showAll, setShowAll] = useState(false);
@@ -40,10 +119,8 @@ function MyResults({ rows, serverMs }: { rows: readonly MyResultDto[]; serverMs:
               <span className="text-caption text-text-secondary">
                 {copy.card.myResultRow(r.drawNo, drawTimeLabel(r.drawAt, serverMs))}
               </span>
-              <span className="text-label tabular-nums">{copy.card.myResultNumber(r.number)}</span>
-              <span className="text-label tabular-nums">
-                {r.myTickets.map((t) => t.number).join(", ")}
-              </span>
+              <WinningNumber number={r.number} />
+              <ResultTickets result={r} />
               <span className="text-label font-semibold">
                 {r.prize > 0 ? copy.card.won(r.prize) : copy.card.lost}
               </span>
