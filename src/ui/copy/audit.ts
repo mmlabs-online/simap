@@ -32,6 +32,7 @@ export const auditCopy = {
     "room.delete": "Deleted a room",
     "room.disable": "Disabled a room",
     "room.enable": "Enabled a room",
+    "presence.move_room": "Moved a check-in to another room",
     "access.super_admin": "Support access (mmlabs)",
   } as Record<string, string>,
 } as const;

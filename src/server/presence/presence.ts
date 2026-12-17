@@ -3,7 +3,9 @@ import {
   decideCheckIn,
   decideLobbyCheckIn,
   decideMove,
+  decideMoveRoom,
   decideProviderCheckIn,
+  decideProviderTarget,
   type ActiveRef,
 } from "@/lib/presence/rules";
 import { toStatus } from "@/lib/presence/status";
@@ -15,7 +17,9 @@ import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { beforeCutoff } from "@/lib/points/auto";
 import { grantAuto } from "@/server/points/auto";
+import { signalRoomLocal } from "@/server/realtime";
 import { notifyRoom } from "@/server/realtime/notify";
+import { getPositions, type Positions } from "@/server/realtime/positions";
 import { lobbySpawn } from "./spawn";
 import { ACTIVE_COLUMNS, activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
 
@@ -366,29 +370,79 @@ export async function applyProviderCheckIn(
     if (!locked[0]) return "unknown_member";
     if (locked[0].status !== "active") return "inactive_member";
     const memberId = locked[0].id;
-    const { rows: room } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
+    const { rows: room } = await orgQuery<{
+      id: string;
+      code: string;
+      disabled: boolean;
+      lobby: boolean;
+    }>(
       c,
       scope,
-      `select id, code, disabled_at is not null as disabled from rooms
+      `select id, code, disabled_at is not null as disabled, lobby from rooms
        where org_id = $1 and code = $2 for share`,
       [item.roomCode],
     );
     if (!room[0]) return "unknown_room";
     if (room[0].disabled) return "skip_room_disabled";
     const active = await loadActive(c, scope, memberId, today);
-    const seat = await lowestSeat(c, scope, room[0].id, memberId);
-    const today_ = await todayRow(c, scope, memberId, today);
+    const today_ = active ? undefined : await todayRow(c, scope, memberId, today);
+    let target: {
+      roomId: string;
+      roomCode: string;
+      seat: { id: string; code: string } | null;
+    } | null = null;
+    if (!active && !today_) {
+      // Resolved lazily in the order of `decideProviderTarget`; an active member costs no layout read.
+      const named = room[0];
+      const seat = named.lobby ? undefined : await lowestSeat(c, scope, named.id, memberId);
+      const seatAnywhere =
+        named.lobby || seat
+          ? true
+          : (
+              await orgQuery<{ x: boolean }>(
+                c,
+                scope,
+                "select exists(select 1 from seats where org_id = $1 and occupant_id = $2) as x",
+                [memberId],
+              )
+            ).rows[0]!.x;
+      const kind = decideProviderTarget({
+        namedLobby: named.lobby,
+        lowestSeatId: seat?.id ?? null,
+        seatAnywhere,
+      });
+      if (kind === "named_seat") {
+        target = { roomId: named.id, roomCode: named.code, seat: seat! };
+      } else {
+        let lobby: { id: string; code: string } | undefined =
+          kind === "named_lobby" ? named : undefined;
+        if (kind === "fallback_lobby") {
+          lobby = (
+            await orgQuery<{ id: string; code: string }>(
+              c,
+              scope,
+              `select id, code from rooms where org_id = $1 and lobby and disabled_at is null
+               order by code limit 1 for share`,
+              [],
+            )
+          ).rows[0];
+        }
+        if (lobby && (await lobbySpawn(c, scope, locked[0].sub, lobby.id, memberId)) !== null) {
+          target = { roomId: lobby.id, roomCode: lobby.code, seat: null };
+        }
+      }
+    }
     const decision = decideProviderCheckIn({
       active: ref(active),
       todayRowExists: today_ !== undefined,
-      lowestSeatId: seat?.id ?? null,
+      hasTarget: target !== null,
     });
     if (decision !== "insert") return decision;
     const id = await writeCheckIn(c, scope, {
       reopenId: null,
       memberId,
-      roomId: room[0].id,
-      seatId: seat!.id,
+      roomId: target!.roomId,
+      seatId: target!.seat?.id ?? null,
       today,
       at,
       source: "provider",
@@ -398,9 +452,15 @@ export async function applyProviderCheckIn(
       action: "presence.check_in",
       entity: "presence",
       entityId: id,
-      meta: { room: room[0].code, seat: seat!.code, reopened: false, source: "provider", provider },
+      meta: {
+        room: target!.roomCode,
+        seat: target!.seat?.code ?? null,
+        reopened: false,
+        source: "provider",
+        provider,
+      },
     });
-    await notifyRoom(c, scope, room[0].id, "presence");
+    await notifyRoom(c, scope, target!.roomId, "presence");
     await grantAuto(c, scope, {
       memberId,
       source: "checkin",
@@ -417,6 +477,100 @@ export async function applyProviderCheckIn(
   });
   if (!r.ok) throw new Error("applyProviderCheckIn: unexpected refusal");
   return r.value;
+}
+
+/**
+ * PRE-16 *Move room*: moves the active check-in between a lobby and a seat room (or lobby to lobby) without checking
+ * out. The row keeps its checked-in time and source, no points are paid, and the PRE-09 position is cleared.
+ * Lock order: member, both rooms `for share` (one statement, by id), seat, presence row.
+ */
+export async function moveRoom(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  roomId: string,
+  now: Date = new Date(),
+  access: "member" | "super_admin" = "member",
+  positions: Positions = getPositions(),
+): Promise<Result<MyPresenceDto>> {
+  const today = workDateUtc7(now);
+  let moved: { memberId: string; fromRoomId: string } | null = null;
+  const r = await inTx(db, async (c) => {
+    if (access === "super_admin") throw new Abort(refusal(422, "not_allowed"));
+    const memberId = await lockOwnMember(c, scope, sub, false, true);
+    if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
+    const active0 = await loadActive(c, scope, memberId, today);
+    const ids = [...new Set([roomId, ...(active0 ? [active0.room_id] : [])])];
+    const { rows: rooms } = await orgQuery<{
+      id: string;
+      code: string;
+      lobby: boolean;
+      disabled: boolean;
+    }>(
+      c,
+      scope,
+      `select id, code, lobby, disabled_at is not null as disabled from rooms
+       where org_id = $1 and id = any($2::uuid[]) order by id for share`,
+      [ids],
+    );
+    // A system end (D82) may have committed between the first read and the lock.
+    let active = active0 ? await loadActive(c, scope, memberId, today) : undefined;
+    if (active && !rooms.some((x) => x.id === active!.room_id)) active = undefined;
+    const from = active ? rooms.find((x) => x.id === active!.room_id) : undefined;
+    const to = rooms.find((x) => x.id === roomId);
+    const decision = decideMoveRoom({
+      active: ref(active),
+      activeLobby: from?.lobby ?? false,
+      roomId,
+      target: to ? { lobby: to.lobby, disabled: to.disabled } : null,
+    });
+    if (decision === "same") return toDto(active!);
+    if (decision === "refuse_not_checked_in") throw new Abort(refusal(409, "not_checked_in"));
+    if (decision === "refuse_not_found") throw new Abort(refusal(404, "not_found"));
+    if (decision === "refuse_disabled") throw new Abort(refusal(422, "room_disabled"));
+    if (decision === "refuse_seat_to_seat") {
+      throw new Abort(refusal(409, "already_checked_in", active!.room_code));
+    }
+    let seat: { id: string; code: string } | undefined;
+    if (decision === "to_seat_room") {
+      seat = await lowestSeat(c, scope, roomId, memberId);
+      if (!seat) throw new Abort(refusal(422, "no_seat_in_room"));
+    } else if ((await lobbySpawn(c, scope, sub, roomId, memberId)) === null) {
+      throw new Abort(refusal(409, "lobby_no_space"));
+    }
+    const { rows: upd } = await orgQuery<{ id: string }>(
+      c,
+      scope,
+      `update presence set room_id = $3, seat_id = $4, updated_at = now()
+       where org_id = $1 and id = $2 and checked_out_at is null returning id`,
+      [active!.id, roomId, seat?.id ?? null],
+    );
+    if (!upd[0]) throw new Abort(refusal(409, "not_checked_in"));
+    await writeAudit(c, scope, {
+      actorSub: sub,
+      action: "presence.move_room",
+      entity: "presence",
+      entityId: active!.id,
+      meta: {
+        from: active!.room_code,
+        to: to!.code,
+        fromSeat: active!.seat_code,
+        toSeat: seat?.code ?? null,
+      },
+    });
+    await notifyRoom(c, scope, active!.room_id, "presence");
+    await notifyRoom(c, scope, roomId, "presence");
+    moved = { memberId, fromRoomId: active!.room_id };
+    return toDto((await loadActive(c, scope, memberId, today))!);
+  });
+  if (r.ok && moved) {
+    // After commit (a rollback keeps the position); mirrors `clearAndSignal` in positions.ts.
+    const m: { memberId: string; fromRoomId: string } = moved;
+    const had = positions.store.get(scope.orgId, m.fromRoomId, m.memberId) !== null;
+    positions.store.clear(scope.orgId, m.fromRoomId, m.memberId);
+    if (had) signalRoomLocal(scope.orgId, m.fromRoomId, "positions");
+  }
+  return r;
 }
 
 /** Check out; with nothing open today nothing changes and the answer is still 200. */

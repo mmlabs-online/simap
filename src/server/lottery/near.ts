@@ -1,6 +1,7 @@
 import "server-only";
 import type { Tier } from "@/lib/auth/tier";
 import { isNearKiosk, memberTile } from "@/lib/lottery/near";
+import { spawnTile } from "@/lib/presence/spawn";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { walkGrid } from "@/lib/sprites/walk-path";
@@ -52,12 +53,14 @@ export async function checkKioskReach(
   const active = { id: a.id, roomId: a.room_id, seatId: a.seat_id, checkedInAt: a.checked_in_at };
   const entry = deps.store.get(scope.orgId, kiosk.roomId, memberId);
   let tile = memberTile({ entry, active, layoutVersion: a.layout_version, seatSpot: null });
-  if (!tile && a.seat_id !== null) {
+  if (!tile) {
     const v = await readLayoutRows(c, scope, sub, kiosk.roomId, tier);
-    const spot = v
-      ? walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes).spots[a.seat_id]
-      : undefined;
-    tile = spot ? { x: spot.x, y: spot.y } : null;
+    if (v) {
+      const grid = walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes);
+      // A seatless active row is a lobby member (PRE-16): the client draws them on the spawn tile.
+      const spot = a.seat_id !== null ? grid.spots[a.seat_id] : spawnTile(grid, memberId);
+      tile = spot ? { x: spot.x, y: spot.y } : null;
+    }
   }
   if (!tile || !isNearKiosk(tile, { x: kiosk.tileX, y: kiosk.tileY, w: kiosk.w, h: kiosk.h }))
     return { ok: false, status: 422, code: "too_far" };
