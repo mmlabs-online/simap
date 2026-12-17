@@ -35,7 +35,8 @@ tudocuatui-style deploy. It is not a new product.
 ## 2. Users and roles
 
 Everyone signs in with an **mmlabs Identity** account. simap has no local accounts, no passwords and no self-signup
-(Ming, 2026-11-20).
+(Ming, 2026-11-20): it only hosts the Identity sign-up screens (D53), and an account still needs an org role from
+Identity (invitation, join link or code, or verified email domain; D220) before it sees any org data.
 
 **Organizations (D5).** simap is an Identity app with `org_mode = required` (org-admin-api USR-06a), like calechip:
 - An *organization* (org) is the tenant. Every simap row except global config belongs to exactly one org, and every
@@ -49,6 +50,11 @@ Everyone signs in with an **mmlabs Identity** account. simap has no local accoun
   (Identity invitations, `simap:org:invite`; an inviter cannot grant more than they hold), and Super Admin can also
   add people in the admin portal. The role is chosen when inviting; changing the role of someone already in the org
   is done in the admin portal (Identity v1 has no app-side member management).
+- Joining without one-by-one invites (D220, Ming 2026-12-17: "làm theo cả 3 hướng"): a **bulk email invite** from
+  simap, one Identity invitation per address (AUT-07, now); an org **join link or join code** created by an Admin
+  (AUT-08); and **auto-join by verified email domain** (AUT-09). All three grant at most `simap:user`. AUT-08 and
+  AUT-09 need a new org-admin-api feature (`docs/requests/org-admin-api-org-join.md`); simap builds them only after
+  Identity ships it. The role is always granted by Identity, never by simap (D14, AUT-04, R6).
 - Only Super Admin creates orgs (D10); simap has no "create organization" screen.
 
 **Roles.** Roles come from the token's `org_roles` claim (the roles held in that org only), mapped through simap's role
@@ -68,7 +74,7 @@ no `org_roles` is refused. Role keys registered in org-admin-api (D14):
 |---|---|---|---|
 | Admin | `simap:admin` | Super Admin, admin portal | Everything a Manager can do, plus create/edit/delete rooms and seats and edit layouts. Manages any device in the org. |
 | Manager | `simap:manager` | Invitation (admin) or admin portal | Approves or rejects seat requests. Assigns and removes occupants directly. Manages members, groups/projects and seat tags. Sees the Approvals page. Places, moves and returns any device of the org (D19). |
-| User | `simap:user` | Invitation (admin, manager) or admin portal | Views all rooms, seats and members of the org (members list: OQ-58). Sees only the devices they hold (owner = their member), never the org's device list (D69, DEV-12). Requests an empty seat. Places, edits, transfers and returns own devices (D63). Uses My Portal (POR, D70). |
+| User | `simap:user` | Invitation (admin, manager; single or bulk, AUT-07), join link or code (AUT-08), verified email domain (AUT-09), or admin portal | Views all rooms, seats and members of the org (members list: OQ-58). Sees only the devices they hold (owner = their member), never the org's device list (D69, DEV-12). Requests an empty seat. Places, edits, transfers and returns own devices (D63). Uses My Portal (POR, D70). |
 
 - Every tier has My Portal (POR) for its own seats, devices and profile; Manager and Admin also keep the full Devices
   page (D70).
@@ -228,7 +234,7 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
   orgs or appointing admins.
 - [ ] Admins and managers invite people by email with a role (D11): simap implements the invitation form and the
   `/accept-invitation` page from the contract (fragment token cleared, `Referrer-Policy: no-referrer`, sign-in with
-  exactly the invited address). An inviter never offers a role above their own.
+  exactly the invited address). An inviter never offers a role above their own. Many addresses at once: AUT-07.
 
 **AUT-04 Role assignment**
 - [ ] Each account maps to exactly one simap tier per org: the highest simap role in `org_roles` (OQ-4), or Admin via the D86 super-admin grant.
@@ -247,6 +253,86 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
   with the new `org_id` and reloads all data. Nothing from the previous org stays on screen.
 - [ ] `403 org_access_denied` from Identity (org suspended or access removed) drops the remembered org and goes back to
   the picker.
+- [ ] (With AUT-08) The "not in any organization yet" screen and the picker offer "Have a join code?", which opens
+  `/join`. (With AUT-09) an org the account may join by its verified domain shows in the picker per OQ-316.
+
+Joining without one-by-one invites (D220, Ming 2026-12-17: "làm sao để có link mời mà khi user tạo acc từ link đó
+hoặc nhập mã mời thì sẽ auto có quyền user ở ORG được mời", then "làm theo cả 3 hướng"). AUT-07 is simap-only and
+can be built now. AUT-08 and AUT-09 wait for org-admin-api (`docs/requests/org-admin-api-org-join.md`, not sent
+yet): simap never grants or stores a role, and Identity emails invitation tokens without returning them, so a link
+cannot be built on invitations. Common rules for all three:
+- The role is at most `simap:user` (OQ-305 for AUT-07; fixed for AUT-08 and AUT-09). Roles still come only from
+  `org_roles` (R6, AUT-04); a member row is still created on the first visit (D16).
+- Risk accepted with the feature: anyone who joins as a User sees every room, seat and member of the org (section 2,
+  OQ-58). A leaked link or code is therefore a data exposure; expiry, use limits, domain limits, revoke and the
+  joined list (AUT-08) are the controls, plus removal (MEM-01).
+- Every create, revoke and domain change made from simap is audited (SYS-03), and how each member joined is shown
+  when Identity reports it (OQ-320).
+
+**AUT-07 Bulk email invite** (new; D220; simap only, now)
+- [ ] On the Members page the Invite dialog has a "Many addresses" mode for the same callers as the single form
+  (Admin and Manager, OQ-306). The inviter pastes a list; addresses are split on commas, semicolons, spaces and new
+  lines, `Name <a@b.c>` keeps only the address, case-folded and de-duplicated. At most 200 addresses per batch
+  (OQ-307); more is refused in the dialog before anything is sent.
+- [ ] Role: `simap:user` only (OQ-305); Managers and Admins are still invited one by one with the single form. The UI
+  never offers, and `POST /api/invitations` keeps refusing (422 `role_not_allowed`), a role above the inviter's own.
+- [ ] Before sending, a preview lists each row as *Will invite*, *Invalid address*, *Duplicate*, *Already a member*
+  (an existing member row with that email, active or deactivated) or *Already invited* (a pending simap invitation);
+  the last two are skipped (OQ-308). The inviter confirms with "Send N invitations".
+- [ ] The browser sends one Identity invitation per row with the existing cookie-mode call
+  (`POST /auth/orgs/{org_id}/invitations`, `identityClient.invite`), one at a time with at least 500 ms between calls
+  (OQ-307). After each 201 it records the row with `POST /api/invitations` (as the single form), which writes the
+  pending invitation and one `invitation.create` audit row with meta `{role, batch}` (OQ-309). simap sends no email;
+  Identity does.
+- [ ] A 429 pauses the whole batch for `Retry-After` (shown as "Waiting for Identity…"), then retries that row, up to 3
+  times, then marks it *Rate limited*. A refusal that affects every row (`session_invalid`, `org_invite_unavailable`,
+  `org_access_denied`, `origin_not_allowed`) stops the batch and marks the rest *Not sent*. Any other refusal marks
+  only that row *Refused* with a plain-English reason and continues.
+- [ ] A result list shows one line per address: *Sent* (with expiry), *Sent, not recorded* (Identity accepted, the
+  simap record failed; it shows in Identity's invitations read, D16), *Skipped* (with why), *Refused*, *Rate limited*
+  or *Not sent*. "Retry failed" re-sends only *Rate limited* and *Not sent* rows; "Copy failed addresses" copies them.
+- [ ] Closing or reloading the tab stops the batch; rows already sent stay sent and listed as pending invitations
+  (MEM-01). There is no server-side queue and no stored batch beyond the audit `batch` id.
+- [ ] Addresses are never logged (R3) and are stored only as the existing pending invitation rows.
+
+**AUT-08 Org join link and join code** (new; D220; waits for org-admin-api part A)
+- [ ] Only an Admin creates, lists and revokes join links, on Members → **Join links** (OQ-310). The calls go from
+  the browser to Identity with the Admin's own sign-in (cookie mode, as invitations), so a D86 super-admin grant
+  account, which holds no org role in Identity, cannot use it; simap hides the page for it.
+- [ ] Each join link has a shareable link and a short code (OQ-311), the role `simap:user` (fixed, not editable), an optional label, an expiry (default 7 days, at most 90; no link without expiry), a maximum number of
+  uses (default 50, 1 to 1,000) and optional allowed email domains (OQ-312). At most 20 active join links per org.
+- [ ] The list shows label, link and code (copy buttons, OQ-313), created by, expires, uses / maximum and status
+  (active, expired, used up, revoked). Revoke is immediate and asks for confirmation; people who already joined stay
+  (removing them is MEM-01).
+- [ ] Each join link opens a list of who joined through it (email, joined at), read from Identity, so a leaked link is
+  spotted and the strangers removed. The Members page shows how each member joined (OQ-320).
+- [ ] The link is `<simap origin>/join#<token>`. `/join` clears the fragment at once and is served with
+  `Referrer-Policy: no-referrer` (as `/accept-invitation`, AUT-03). Without a link, `/join` shows a code field
+  (`XXXXX-XXXXX`, case-insensitive, dash optional).
+- [ ] `/join` shows the org name from Identity's preview before anything else and nothing about the org's data. Not
+  signed in: it offers sign-in or sign-up (D53) and keeps the token or code across them the same way as the
+  invitation token. Signed in: "Join <org> as <email>" joins only on that click (D8 pattern), including the app join
+  of AUT-01 if needed; then the token is re-minted for that org and the member is created on the first visit (D16).
+- [ ] An account that already has a simap role in that org sees "You are already in <org>" and enters it; its role
+  never changes. An unknown, expired, revoked or used-up link or code shows one message, "This link or code is not
+  valid. Ask your admin for a new one." A domain mismatch says which domains the link accepts (OQ-315).
+- [ ] Brute force: codes carry about 50 bits and Identity rate-limits preview and redeem (OQ-315); simap shows
+  `Retry-After` and adds no client-side retry loop.
+- [ ] Whether a join waits for Admin approval: OQ-314 (default: no).
+
+**AUT-09 Auto-join by verified email domain** (new; D220; waits for org-admin-api part C)
+- [ ] An Admin lists the org's email domains on Members → **Join links** → *Email domains* (OQ-319): add a domain,
+  see the DNS TXT record Identity asks for, "Verify", remove (cookie-mode Identity calls; not for a D86 grant
+  account, as AUT-08). Identity verifies by DNS only, refuses public webmail
+  domains, matches the exact domain (no subdomains) and lets one org per domain own it for simap (OQ-318). At most 10
+  domains per org.
+- [ ] An account whose verified email is in a verified domain gets `simap:user` in that org from Identity: a new account
+  when it signs up and joins simap; an existing account at its next simap sign-in (OQ-316). It then enters the org as
+  in AUT-06 and its member row is created on the first visit (D16).
+- [ ] An account removed from the org (MEM-01, USR-30) is not re-added by its domain; only an invitation or a join
+  link brings it back (OQ-317). A member deactivated in simap stays deactivated (D34).
+- [ ] An account that already has a simap role in that org is never changed. Removing or failing re-verification of a
+  domain stops future joins; people who joined stay.
 
 ### ROO — Room
 
@@ -612,7 +698,10 @@ Holders run their own bulk return / transfer / placement from My Portal (POR-03,
   account itself is managed in Identity.
 - [ ] A member is created on the account's first visit to the org and asked for a display name (D16, D17).
 - [ ] The Members page also lists the org's pending invitations sent from simap (read-only; no seat can be assigned to
-  them) (D16).
+  them) (D16), bulk ones (AUT-07) included.
+- [ ] (With AUT-08 / AUT-09, D220) Admins see a **Join links** tab (links, codes, email domains, who joined through
+  each) and, when Identity reports it, how each member joined: invitation, join link, email domain or admin portal
+  (OQ-320).
 - [ ] Once Identity offers the app-facing members endpoint, simap syncs the org's members from it so Managers can
   assign people who have not visited yet (D16, later ticket).
 
@@ -1273,6 +1362,12 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   points ledger (which carries the actor); manual grants, reversals, mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
+- [ ] (D220, OQ-309, OQ-320) Joining: each invitation of a bulk batch (AUT-07) is one `invitation.create` row with
+  meta `{role, batch}` (no addresses in meta). Join link create and revoke (`join_link.create`, `join_link.revoke`,
+  meta `{linkId, role, expiresAt, maxUses, domains}`, never the token or code) and email domain add, verify and remove
+  (`email_domain.add` / `.verify` / `.remove`, meta `{domain}`) are recorded by simap after the Identity call succeeds,
+  as invitations are. The join itself happens in Identity, which audits it; simap's `member.create` on first visit adds
+  meta `joinedVia` when Identity's members read reports it.
 - [ ] Admins of the org see an audit-log screen: newest first, filter by actor, entity type and date range,
   paginated (D28).
 - [ ] (LAY-08 phase 3, D203) A room created from a floor plan adds no new audit actions. `room.create` meta
@@ -4954,7 +5049,61 @@ next draws); these are the details left open.
   line with the three jackpot odds (GAM-05); the Cookie rules page links nothing more. Alternative: no odds in the UI,
   or the 2-digit odds too. *Blocks: the Buy sheet ticket.*
 
-New questions get the next free number (OQ-305).
+Joining without one-by-one invites (AUT-07 to AUT-09, D220; opened 2026-12-17). All open, PM defaults. OQ-305 to
+OQ-309 block the AUT-07 ticket; OQ-310 to OQ-320 shape the org-admin-api request
+(`docs/requests/org-admin-api-org-join.md`) and should be answered before Ming sends it.
+
+- **OQ-305 Bulk invite role (AUT-07).** Default: `simap:user` only; Managers and Admins are still invited one by one.
+  Alternative: the single form's picker (any role up to the inviter's own). *Blocks: the bulk invite ticket.*
+- **OQ-306 Who bulk-invites (AUT-07).** Default: the same callers as the single form, Admin and Manager (both hold
+  `simap:org:invite`). Alternative: Admin only. *Blocks: the bulk invite ticket.*
+- **OQ-307 Batch size and pacing (AUT-07).** Default: at most 200 addresses per batch; one call at a time with at least
+  500 ms between calls (a full batch takes about 2 minutes); a 429 pauses the batch for `Retry-After`, up to 3 retries
+  per row. Identity's invitation rate limit is not documented; the request asks for it, and the pacing is tuned once
+  known. Alternative: 50 per batch, or a server-side queue (not possible today: the invite call needs the inviter's
+  Identity cookie). *Blocks: the bulk invite ticket.*
+- **OQ-308 Existing members and pending invitations (AUT-07).** Default: rows matching an existing member (active or
+  deactivated) or a pending simap invitation are skipped and shown as such; the single form still re-sends one.
+  Alternative: re-send to pending invitations too (Identity replaces the old one and emails again).
+  *Blocks: the bulk invite ticket.*
+- **OQ-309 Bulk invite audit (AUT-07).** Default: one `invitation.create` row per sent invitation with meta
+  `{role, batch}` (a random batch id from the browser); no batch summary row. Alternative: also one `invitation.batch`
+  row with the counts. *Blocks: the bulk invite ticket.*
+- **OQ-310 Who creates join links (AUT-08).** Default: Admin only. Alternative: Managers too (still `simap:user`
+  only), which widens who can leak a link. *Shapes the request.*
+- **OQ-311 Link and code form (AUT-08).** Default: one join link object carries both a long link token (at least 128
+  bits, in the URL fragment) and a 10-character code (Crockford base32, about 50 bits, shown `XXXXX-XXXXX`).
+  Alternative: separate link and code objects, or a link only. *Shapes the request.*
+- **OQ-312 Join link limits (AUT-08).** Default: expiry required, default 7 days, at most 90; maximum uses required,
+  default 50, 1 to 1,000; optional allowed email domains (up to 10); at most 20 active join links per org.
+  Alternative: allow "never expires" and unlimited uses. *Shapes the request.*
+- **OQ-313 Showing a link again (AUT-08).** Default: Admins can view and copy an active link and code again from the
+  list (it is meant to be shared). Alternative: shown once at creation, like credentials (Identity keeps only a hash);
+  a lost link is revoked and replaced. *Shapes the request.*
+- **OQ-314 Approval and notice for link joins (AUT-08).** Default: no approval step and no notification; a join is
+  immediate, and the per-link joined list is the record. Alternative: joins wait as pending until an Admin approves
+  (an Identity feature), and/or Admins get an NTF-01 notice per join. *Shapes the request.*
+- **OQ-315 Wrong codes and messages (AUT-08).** Default: Identity answers unknown, expired, revoked and used up with one
+  generic refusal, and rate-limits preview and redeem to 10 failed attempts per 15 minutes per account and per IP
+  (then 429 with `Retry-After`); a domain mismatch on a valid link names the accepted domains. Alternative: separate
+  messages for expired and used up. *Shapes the request.*
+- **OQ-316 Existing accounts and domains (AUT-09).** Default: an existing account in a newly verified domain also joins,
+  at its next simap sign-in, with no click. Alternative: only accounts created after the domain is verified, or an
+  explicit "Join <org>" button in the picker. *Shapes the request.*
+- **OQ-317 Removed accounts (AUT-08, AUT-09).** Default: an account removed from the org (MEM-01, USR-30) is never
+  re-added by its domain, but may come back by a valid join link (an explicit act) or an invitation. Alternative: a
+  removed account is also refused by join links of that org. *Shapes the request.*
+- **OQ-318 Domain verification (AUT-09).** Default: DNS TXT record only, verified and re-checked by Identity; public
+  webmail and disposable domains refused; exact domain, no subdomains; one owner org per (domain, simap).
+  Alternative: staff verify domains by hand in the admin portal. *Shapes the request.*
+- **OQ-319 Who manages domains (AUT-09).** Default: an Admin in simap (Members → Join links → Email domains).
+  Alternative: only Super Admin in the admin portal. *Shapes the request.*
+- **OQ-320 How a member joined (AUT-08, AUT-09, SYS-03).** Default: Identity's members read (USR-29) gains
+  `joined_via` (invitation, join link with id, email domain, staff); simap shows it on the Members page and in the
+  `member.create` / `member.sync` audit meta. simap's own audit records link and domain changes made from simap.
+  Alternative: simap shows only the per-link joined list and nothing per member. *Shapes the request.*
+
+New questions get the next free number (OQ-321).
 
 ## 12. Change log
 
@@ -4962,6 +5111,7 @@ New questions get the next free number (OQ-305).
 |---|---|
 | 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
 | 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |
+| 2026-12-17 | Ming's idea (join an org without one-by-one invites, D220: "làm sao để có link mời …", then "làm theo cả 3 hướng"): new AUT-07 **bulk email invite** (simap only, now: paste up to 200 addresses, role `simap:user`, one Identity invitation per row sent from the browser at a paced rate, per-row results, retry failed), AUT-08 **org join link and join code** (Admin; expiry, max uses, optional email domains, revoke, who-joined list; `/join` page) and AUT-09 **auto-join by verified email domain** (DNS-verified, `simap:user`); AUT-08 and AUT-09 wait for an org-admin-api feature, request drafted in `docs/requests/org-admin-api-org-join.md`. §2 (no self-signup line, invitation bullet, User row), AUT-03, AUT-06, MEM-01 and SYS-03 amended. OQ-305 to OQ-320 opened with PM defaults. |
 | 2026-12-17 | Ming's idea (bulk cookie gift, "Hệ thống đã tặng"; D217): new PTS-15 Bulk grant (Admin only, incl. D86): on the Members page tick members (≤ 1,000) or Select all active members of the org; one amount within the Admin per-grant cap and one reason; the granting Admin, inactive and unknown members are skipped with a reason, the rest are granted (DEV-14 pattern); per recipient one `grant` ledger row, audit row and NTF-01 in one transaction, idempotent by request id. Every manual grant (single and bulk, Admin and Manager) now reads to its recipient as "The system gave you N cookies" with the reason and "From the system" in the history; audit, Admin and Manager views keep the real actor; Manager cap and weekly budget unchanged (D209). PTS intro and phases, PTS-03, PTS-05, PTS-14, NTF-01 points bullet, MEM-01 and §10 (seasonal gifts moved out) amended. OQ-291 to OQ-295 opened with PM defaults. |
 | 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
 | 2026-12-17 | Ming's idea (brainstorm): **lobby (sảnh)**, a room where any org member checks in without a seat (D216, Ming: "Ổn, chạy /idea với các phương án gợi ý"). New PRE-16: Admin-set `lobby` flag on Room (many per org, may be a music lounge, no seats in phase 1); check-in for every tier with an active member record, no seat taken, spawn at the nearest door else a free tile, then PRE-09 free movement; *Move room* between a lobby and a seat room (or lobby to lobby) keeps the check-in and pays nothing again; first check-in of the day in a lobby earns points (PTS-04); provider check-in of a seatless member goes to the default lobby; disable, delete or unmark ends lobby check-ins by `system`. Presence gains `room` (expand migration, `seat` optional). §4 Room, Presence and Room position rows, ROO-01, ROO-03, LAY-02, DSH-01, PRE intro and "What it is not", PRE-01 to PRE-06 and PRE phasing amended. OQ-280 to OQ-289 opened (OQ-282 to OQ-285 accepted by Ming). |
