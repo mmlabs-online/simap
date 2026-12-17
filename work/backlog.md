@@ -323,7 +323,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-043 | Admin-uploaded pets | MERGED | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
 | GAME-044 | Draw the Butterfly, Snake and Snowman pets | MERGED | P2 | M | ui | — | none | 0 | 2026-12-17 |
 | GAME-045 | Seed the Butterfly, Snake and Snowman pets for every org | MERGED | P2 | M | db, security | GAME-044 | plan-approval | 0 | 2026-12-17 |
-| GAME-046 | Make the Butterfly pet fly in circles above its owner's head | REVIEW | P2 | M | ui, ux | GAME-044, GAME-045 | none | 0 | 2026-12-17 |
+| GAME-046 | Make the Butterfly pet fly in circles above its owner's head | DONE | P2 | M | ui, ux | GAME-044, GAME-045 | none | 0 | 2026-12-17 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
