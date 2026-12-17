@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import type { PendingRequestLine } from "@/lib/request-card";
 import { Button } from "../Button";
+import { apiErrorMessage } from "../copy/api";
 import { checkinPopupCopy } from "../copy/checkin-popup";
 import { Icon } from "../Icon";
 
@@ -16,11 +17,15 @@ const DOTS = {
 export type RequestSeatCardProps = {
   name: string | null;
   character: ReactNode;
-  rooms: readonly { code: string; name: string }[];
+  rooms: readonly { id: string; code: string; name: string; lobby: boolean }[];
   selectedCode: string | null;
   pending: readonly PendingRequestLine[];
   onSelect: (code: string) => void;
   onChoose: (code: string) => void;
+  /** Check in to the selected lobby (PRE-16); `busy` and `errorCode` belong to that call. */
+  onCheckInLobby: (roomId: string, code: string) => void;
+  busy: boolean;
+  errorCode: string | null;
 };
 
 /**
@@ -35,6 +40,9 @@ export function RequestSeatCard({
   pending,
   onSelect,
   onChoose,
+  onCheckInLobby,
+  busy,
+  errorCode,
 }: RequestSeatCardProps) {
   const titleId = useId();
   const selectId = useId();
@@ -81,15 +89,39 @@ export function RequestSeatCard({
               >
                 {rooms.map((r) => (
                   <option key={r.code} value={r.code}>
-                    {r.name}
+                    {r.lobby ? checkinPopupCopy.lobbyOption(r.name) : r.name}
                   </option>
                 ))}
               </select>
             </span>
-            <Button variant="pixel" size="lg" icon="chair" onClick={() => onChoose(selected.code)}>
-              {copy.choose}
-              <Icon name="arrow_forward" size={20} />
-            </Button>
+            {errorCode !== null && (
+              <p role="alert" className="text-label font-semibold text-danger">
+                {apiErrorMessage(errorCode)}
+              </p>
+            )}
+            {selected.lobby ? (
+              <Button
+                variant="pixel"
+                size="lg"
+                icon="login"
+                disabled={busy}
+                aria-busy={busy}
+                onClick={() => onCheckInLobby(selected.id, selected.code)}
+              >
+                {copy.checkInLobby}
+                <Icon name="arrow_forward" size={20} />
+              </Button>
+            ) : (
+              <Button
+                variant="pixel"
+                size="lg"
+                icon="chair"
+                onClick={() => onChoose(selected.code)}
+              >
+                {copy.choose}
+                <Icon name="arrow_forward" size={20} />
+              </Button>
+            )}
           </>
         )}
       </section>

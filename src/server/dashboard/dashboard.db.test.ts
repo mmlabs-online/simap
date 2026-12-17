@@ -1,5 +1,6 @@
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { workDateUtc7 } from "@/lib/presence/work-date";
 import {
   addDevice,
   addMember,
@@ -46,6 +47,7 @@ describe("getDashboard (db)", () => {
       occupied: 0,
       devicesPlaced: 0,
       devicesInventory: 0,
+      inLobbies: 0,
     });
     expect(d.rooms).toEqual([]);
     expect(d.roomsTruncated).toBe(false);
@@ -75,6 +77,7 @@ describe("getDashboard (db)", () => {
       occupied: 2,
       devicesPlaced: 3,
       devicesInventory: 1,
+      inLobbies: 0,
     });
   });
 
@@ -105,6 +108,7 @@ describe("getDashboard (db)", () => {
       occupied: 0,
       devicesPlaced: 0,
       devicesInventory: 1,
+      inLobbies: 0,
     });
 
     await run("update seats set occupant_id = $2 where id = $1", [s, m]);
@@ -179,9 +183,78 @@ describe("getDashboard (db)", () => {
       occupied: 1,
       devicesPlaced: 1,
       devicesInventory: 1,
+      inLobbies: 0,
     });
     expect(d.rooms).toHaveLength(1);
     expect(d.deactivatedHolders?.total).toBe(1);
+  });
+
+  describe("inLobbies (PRE-16, OQ-288)", () => {
+    const NOW = new Date();
+    const TODAY = workDateUtc7(NOW);
+    const YESTERDAY = workDateUtc7(new Date(NOW.getTime() - 24 * 3600 * 1000));
+    const lobbyRoom = async (orgId: string, code: string) => {
+      const id = await addRoom(pool, orgId, code);
+      await run("update rooms set lobby = true where id = $1", [id]);
+      return id;
+    };
+    const checkIn = (
+      orgId: string,
+      member: string,
+      room: string,
+      opts: { seat?: string | null; date?: string; out?: boolean } = {},
+    ) =>
+      run(
+        `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, checked_out_at, checked_out_by, source)
+         values ($1, $2, $3, $4, $5::date, now(), ${opts.out ? "now(), 'self'" : "null, null"}, 'self')`,
+        [orgId, member, opts.seat ?? null, room, opts.date ?? TODAY],
+      );
+
+    it("DB1: counts today's seatless check-ins in open lobbies only", async () => {
+      const o = newOrg();
+      const lobby = await lobbyRoom(o.orgId, "L1");
+      const disabledLobby = await lobbyRoom(o.orgId, "L2");
+      await run("update rooms set disabled_at = now(), disabled_by = 'admin' where id = $1", [
+        disabledLobby,
+      ]);
+      const seatRoom = await addRoom(pool, o.orgId, "A");
+      const seat = await addSeat(pool, o.orgId, seatRoom, "A", 1);
+      const [m1, m2, m3, m4, m5, m6, m7] = await Promise.all(
+        Array.from({ length: 7 }, () => addMember(pool, o.orgId)),
+      );
+      await run("update seats set occupant_id = $1 where id = $2", [m2, seat]);
+      await run("update members set status = 'deactivated' where id = $1", [m7]);
+      await checkIn(o.orgId, m1!, lobby);
+      await checkIn(o.orgId, m2!, seatRoom, { seat });
+      await checkIn(o.orgId, m3!, lobby, { out: true });
+      await checkIn(o.orgId, m4!, lobby, { date: YESTERDAY });
+      await checkIn(o.orgId, m5!, disabledLobby);
+      await checkIn(o.orgId, m6!, lobby);
+      await checkIn(o.orgId, m7!, lobby);
+      const d = await getDashboard(pool, o.scope as any, { includeHolders: false }, NOW);
+      expect(d.totals.inLobbies).toBe(2);
+    });
+
+    it("DB2: R6, another org's lobby check-ins are not counted", async () => {
+      const a = newOrg();
+      const b = newOrg();
+      const lobbyB = await lobbyRoom(b.orgId, "L1");
+      await checkIn(b.orgId, await addMember(pool, b.orgId), lobbyB);
+      const d = await getDashboard(pool, a.scope as any, { includeHolders: false }, NOW);
+      expect(d.totals.inLobbies).toBe(0);
+    });
+
+    it("DB3: a lobby adds no seats; it is still a room card", async () => {
+      const o = newOrg();
+      const seatRoom = await addRoom(pool, o.orgId, "A");
+      await addSeat(pool, o.orgId, seatRoom, "A", 1);
+      const before = (await get(o)).totals;
+      await lobbyRoom(o.orgId, "L1");
+      const d = await getDashboard(pool, o.scope as any, { includeHolders: false }, NOW);
+      expect(d.totals.seats).toBe(before.seats);
+      expect(d.totals.occupied).toBe(before.occupied);
+      expect(d.rooms.find((r) => r.code === "L1")?.lobby).toBe(true);
+    });
   });
 
   it("runs begin, set transaction repeatable read read only, reads, commit", async () => {

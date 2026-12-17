@@ -68,6 +68,9 @@ export function createPresenceApi(fetcher: ApiFetch) {
     checkIn: (roomId: string) => call("/api/me/presence", withBody("PUT", { roomId }), presenceOf),
     checkOut: () => call("/api/me/presence", { method: "DELETE" }, presenceOf),
     move: (seatId: string) => call("/api/me/presence", withBody("PATCH", { seatId }), presenceOf),
+    /** PRE-16 *Move room*: moves the active check-in to another room; the same room answers 200 and writes nothing. */
+    moveRoom: (roomId: string) =>
+      call("/api/me/presence/room", withBody("PUT", { roomId }), presenceOf),
     setStatus: (status: PresenceStatus | null) =>
       call("/api/me/presence/status", withBody("PUT", { status }), presenceOf),
     room: (roomId: string) =>

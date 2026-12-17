@@ -8,8 +8,10 @@ import {
   firstRoomInputs,
   hasViewLink,
   initialSelection,
+  moveRoomOutcome,
   popupReducer,
   popupRooms,
+  welcomeRooms,
 } from "./checkin-popup";
 import type { MyPresenceDto } from "./presence/types";
 
@@ -123,6 +125,7 @@ describe("popupRooms", () => {
       activeCheckinRoom: null,
       recentCheckins: recent.map((r) => ({ roomCode: r.roomCode, at: r.lastCheckedInAt })),
       seatRoomCodes: seats.map((s) => s.roomCode),
+      defaultLobbyCode: null,
     });
     expect(first).toEqual({ kind: "room", code: seatRooms[0].code });
     const never = popupRooms({ rooms, seats, recent: [], counts: {} }).seatRooms;
@@ -187,29 +190,154 @@ describe("initialSelection", () => {
 });
 
 describe("buttonAction", () => {
-  const seatRooms = [{ roomId: "r1", code: "A1" }];
-  const input = {
-    presence: "ready",
-    seatCount: 1,
-    active: null,
-    seatRooms,
-    shownCode: "A1",
-  } as const;
-  it("presence loading -> hidden; presence error -> retry; zero seats -> hidden", () => {
-    expect(buttonAction({ ...input, presence: "loading" })).toEqual({ kind: "hidden" });
-    expect(buttonAction({ ...input, presence: "error" })).toEqual({ kind: "retry" });
-    expect(buttonAction({ ...input, seatCount: 0, seatRooms: [] })).toEqual({ kind: "hidden" });
+  const seatRooms = [
+    { roomId: "r1", code: "A1", name: "Phòng A" },
+    { roomId: "r2", code: "B2", name: "Phòng B" },
+  ];
+  const lobbies = [
+    { roomId: "l1", code: "L1", name: "Sảnh chính" },
+    { roomId: "l2", code: "L2", name: "Sảnh phụ" },
+  ];
+  const input = { presence: "ready", active: null, seatRooms, lobbies, shownCode: "A1" } as const;
+  const inLobby = (roomCode = "L1"): MyPresenceDto => ({
+    ...active(),
+    roomId: "l1",
+    roomCode,
+    seatId: null,
+    seatCode: null,
   });
-  it("presence set -> checkout (also when the shown room is another room)", () => {
+  it("BA1: presence loading is hidden", () => {
+    expect(buttonAction({ ...input, presence: "loading" })).toEqual({ kind: "hidden" });
+  });
+  it("BA2: an error in a seat room or a lobby retries; elsewhere it is hidden", () => {
+    expect(buttonAction({ ...input, presence: "error" })).toEqual({ kind: "retry" });
+    expect(buttonAction({ ...input, presence: "error", shownCode: "L1" })).toEqual({
+      kind: "retry",
+    });
+    expect(buttonAction({ ...input, presence: "error", shownCode: "X9" })).toEqual({
+      kind: "hidden",
+    });
+  });
+  it("BA3: not checked in, seat room gives checkin", () => {
+    expect(buttonAction(input)).toEqual({ kind: "checkin", roomId: "r1" });
+  });
+  it("BA4: not checked in, lobby, seatless member gives checkin", () => {
+    expect(buttonAction({ ...input, seatRooms: [], shownCode: "L1" })).toEqual({
+      kind: "checkin",
+      roomId: "l1",
+    });
+  });
+  it("BA5: not checked in, room without own seat is hidden", () => {
+    expect(buttonAction({ ...input, shownCode: "X9" })).toEqual({ kind: "hidden" });
+    expect(buttonAction({ ...input, shownCode: null })).toEqual({ kind: "hidden" });
+    expect(buttonAction({ ...input, seatRooms: [] })).toEqual({ kind: "hidden" });
+  });
+  it("BA6: active in the shown room gives checkout", () => {
     expect(buttonAction({ ...input, active: active() })).toEqual({ kind: "checkout" });
-    expect(buttonAction({ ...input, active: active(), shownCode: "B2" })).toEqual({
+    expect(buttonAction({ ...input, active: inLobby(), shownCode: "L1" })).toEqual({
       kind: "checkout",
     });
   });
-  it("presence null + shown is a seat room -> checkin {roomId}; shown not a seat room or null -> hidden", () => {
-    expect(buttonAction(input)).toEqual({ kind: "checkin", roomId: "r1" });
-    expect(buttonAction({ ...input, shownCode: "B2" })).toEqual({ kind: "hidden" });
-    expect(buttonAction({ ...input, shownCode: null })).toEqual({ kind: "hidden" });
+  it("BA7: active in a lobby, shown seat room with own seat gives move", () => {
+    expect(buttonAction({ ...input, active: inLobby() })).toEqual({
+      kind: "move",
+      roomId: "r1",
+      name: "Phòng A",
+    });
+  });
+  it("BA8: active in a seat room, shown lobby gives move", () => {
+    expect(buttonAction({ ...input, active: active(), shownCode: "L1" })).toEqual({
+      kind: "move",
+      roomId: "l1",
+      name: "Sảnh chính",
+    });
+  });
+  it("BA9: active in a lobby, shown other lobby gives move", () => {
+    expect(buttonAction({ ...input, active: inLobby(), shownCode: "L2" })).toEqual({
+      kind: "move",
+      roomId: "l2",
+      name: "Sảnh phụ",
+    });
+  });
+  it("BA10: seat room to seat room stays checkout; a lobby member in a room without own seat checks out", () => {
+    expect(buttonAction({ ...input, active: active(), shownCode: "B2" })).toEqual({
+      kind: "checkout",
+    });
+    expect(buttonAction({ ...input, active: inLobby(), shownCode: "X9" })).toEqual({
+      kind: "checkout",
+    });
+  });
+});
+
+describe("welcomeRooms", () => {
+  const seatRoom = {
+    roomId: "r1",
+    code: "B2",
+    name: "Phòng B",
+    seatCode: "B2-01",
+    count: null,
+    lastCheckedInAt: null,
+  };
+  const lobbies = [
+    { roomId: "l2", code: "L2", name: "Sảnh phụ" },
+    { roomId: "l1", code: "L1", name: "Sảnh chính" },
+  ];
+  it("WR1: seat rooms first, then lobbies by code", () => {
+    expect(welcomeRooms([seatRoom], lobbies).map((r) => r.code)).toEqual(["B2", "L1", "L2"]);
+  });
+  it("WR2: a lobby row has seatCode null", () => {
+    expect(welcomeRooms([seatRoom], lobbies)[1]).toEqual({
+      roomId: "l1",
+      code: "L1",
+      name: "Sảnh chính",
+      seatCode: null,
+    });
+  });
+  it("WR3: no lobbies gives the seat rooms only", () => {
+    expect(welcomeRooms([seatRoom], [])).toEqual([
+      { roomId: "r1", code: "B2", name: "Phòng B", seatCode: "B2-01" },
+    ]);
+  });
+});
+
+describe("moveRoomOutcome", () => {
+  it("MO1: ok applies, no error", () => {
+    expect(moveRoomOutcome({ ok: true })).toEqual({
+      apply: true,
+      refreshPresence: false,
+      reloadSeats: false,
+      errorCode: null,
+    });
+  });
+  it("MO2: not_checked_in refreshes presence and shows the error", () => {
+    expect(moveRoomOutcome({ ok: false, code: "not_checked_in" })).toEqual({
+      apply: false,
+      refreshPresence: true,
+      reloadSeats: false,
+      errorCode: "not_checked_in",
+    });
+  });
+  it("MO3: already_checked_in refreshes, no error", () => {
+    expect(moveRoomOutcome({ ok: false, code: "already_checked_in" })).toEqual({
+      apply: false,
+      refreshPresence: true,
+      reloadSeats: false,
+      errorCode: null,
+    });
+  });
+  it("MO4: no_seat_in_room reloads seats; lobby_no_space and room_disabled only show the error", () => {
+    expect(moveRoomOutcome({ ok: false, code: "no_seat_in_room" })).toMatchObject({
+      reloadSeats: true,
+      errorCode: "no_seat_in_room",
+    });
+    for (const code of ["lobby_no_space", "room_disabled"]) {
+      expect(moveRoomOutcome({ ok: false, code })).toEqual({
+        apply: false,
+        refreshPresence: false,
+        reloadSeats: false,
+        errorCode: code,
+      });
+    }
   });
 });
 

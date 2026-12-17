@@ -6,6 +6,8 @@ import {
   type DeactivatedHolderDto,
   type HolderSeatRef,
 } from "@/lib/dashboard/types";
+import { workDateUtc7 } from "@/lib/presence/work-date";
+import { PRESENCE_FROM, activeWhere } from "@/server/presence/sql";
 import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { listRooms, type Db } from "@/server/rooms/rooms";
@@ -17,6 +19,7 @@ type TotalsRow = {
   occupied: number;
   devices_placed: number;
   devices_inventory: number;
+  in_lobbies: number;
 };
 
 type HolderRow = {
@@ -34,7 +37,12 @@ const TOTALS_SQL = `select
     (select count(*)::int from seats s join rooms r on r.org_id = s.org_id and r.id = s.room_id
       where s.org_id = $1 and s.occupant_id is not null and ${COUNTED_ROOM_SQL("r")}) as occupied,
     (select count(*)::int from devices where org_id = $1 and seat_id is not null) as devices_placed,
-    (select count(*)::int from devices where org_id = $1 and seat_id is null) as devices_inventory`;
+    (select count(*)::int from devices where org_id = $1 and seat_id is null) as devices_inventory,
+    (select count(distinct p.member_id)::int
+       from ${PRESENCE_FROM}
+       join members m on m.org_id = p.org_id and m.id = p.member_id
+      where p.org_id = $1 and ${activeWhere("$2")} and p.seat_id is null and r.lobby
+        and ${COUNTED_ROOM_SQL("r")} and m.status = 'active') as in_lobbies`;
 
 /** Counts and capped ref lists are correlated subqueries (no join fan-out); each repeats org_id = $1. */
 const HOLDERS_SQL = `select m.id, m.display_name,
@@ -66,16 +74,18 @@ export function getDashboard(
   pool: Db,
   scope: OrgScope,
   opts: { includeHolders: boolean },
+  now: Date = new Date(),
 ): Promise<DashboardDto> {
   return withTx(pool, async (c) => {
     await c.query("set transaction isolation level repeatable read, read only");
-    const t = (await orgQuery<TotalsRow>(c, scope, TOTALS_SQL)).rows[0]!;
+    const t = (await orgQuery<TotalsRow>(c, scope, TOTALS_SQL, [workDateUtc7(now)])).rows[0]!;
     const totals: DashboardTotals = {
       rooms: t.rooms,
       seats: t.seats,
       occupied: t.occupied,
       devicesPlaced: t.devices_placed,
       devicesInventory: t.devices_inventory,
+      inLobbies: t.in_lobbies,
     };
     const rooms = await listRooms(c, scope, "counted");
     let deactivatedHolders: DashboardDto["deactivatedHolders"] = null;

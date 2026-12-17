@@ -20,10 +20,16 @@ export function RequestSeatCardContainer({
   rooms,
   requested,
   onChoose,
+  lobbyCheckIn,
 }: {
   rooms: readonly RoomDto[];
   requested: string | null;
   onChoose: (code: string) => void;
+  lobbyCheckIn: {
+    busy: boolean;
+    errorCode: string | null;
+    onCheckIn: (roomId: string, code: string) => void;
+  };
 }) {
   const apiFetch = useApiFetch();
   const me = useMyCharacter(apiFetch, true);
@@ -55,6 +61,9 @@ export function RequestSeatCardContainer({
       pending={pendingRequestLines(myRequests.status === "ready" ? myRequests.items : [], rooms)}
       onSelect={setPicked}
       onChoose={onChoose}
+      onCheckInLobby={lobbyCheckIn.onCheckIn}
+      busy={lobbyCheckIn.busy}
+      errorCode={lobbyCheckIn.errorCode}
     />
   );
 }
