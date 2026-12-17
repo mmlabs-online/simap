@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BATCH_STOP_CODES,
   BULK_GAP_MS,
+  BULK_MAX_WAIT_S,
   bulkReducer,
   progress,
   runBatch,
@@ -101,6 +102,62 @@ describe("runBatch", () => {
     expect(h.log.filter((l) => l === "sleep:30000")).toHaveLength(3);
     expect(statusOf(h.events, 0).at(-1)).toBe("rateLimited");
     expect(statusOf(h.events, 1).at(-1)).toBe("sent");
+  });
+
+  it("a Retry-After above the cap does not sleep longer than BULK_MAX_WAIT_S", async () => {
+    let n = 0;
+    const h = harness({
+      items: items(3),
+      invite: async () => {
+        n += 1;
+        throw { code: "rate_limited", retryAfterSeconds: 86400 };
+      },
+    });
+    await runBatch(h.deps);
+    const sleeps = h.log.filter((l) => l.startsWith("sleep:")).map((l) => Number(l.slice(6)));
+    expect(sleeps.every((ms) => ms <= BULK_MAX_WAIT_S * 1000)).toBe(true);
+    expect(h.events.some((e) => e.type === "waiting")).toBe(false);
+    expect(h.events).toContainEqual({ type: "stopped", code: "rate_limited" });
+    expect([0, 1, 2].map((k) => statusOf(h.events, k).at(-1))).toEqual([
+      "rateLimited",
+      "notSent",
+      "notSent",
+    ]);
+    expect(n).toBe(1);
+  });
+
+  it("a Retry-After of exactly BULK_MAX_WAIT_S still waits", async () => {
+    let n = 0;
+    const h = harness({
+      items: items(1),
+      invite: async () => {
+        n += 1;
+        if (n === 1) throw { code: "rate_limited", retryAfterSeconds: BULK_MAX_WAIT_S };
+        return { id: "i", expiresAt: "2026-12-30T00:00:00.000Z" };
+      },
+    });
+    await runBatch(h.deps);
+    expect(h.log).toContain("sleep:300000");
+    expect(h.events).toContainEqual({ type: "waiting", key: 0, seconds: BULK_MAX_WAIT_S });
+    expect(statusOf(h.events, 0).at(-1)).toBe("sent");
+  });
+
+  it("an over-cap Retry-After on a retry attempt also stops without waiting", async () => {
+    let n = 0;
+    const h = harness({
+      items: items(2),
+      invite: async () => {
+        n += 1;
+        throw { code: "rate_limited", retryAfterSeconds: n === 1 ? 5 : 5000 };
+      },
+    });
+    await runBatch(h.deps);
+    expect(h.log).toContain("sleep:5000");
+    expect(h.log).not.toContain("sleep:5000000");
+    expect(h.events.filter((e) => e.type === "waiting")).toHaveLength(1);
+    expect(h.events).toContainEqual({ type: "stopped", code: "rate_limited" });
+    expect([0, 1].map((k) => statusOf(h.events, k).at(-1))).toEqual(["rateLimited", "notSent"]);
+    expect(n).toBe(2);
   });
 
   it.each(BATCH_STOP_CODES)("%s stops the batch and marks the rest not sent", async (code) => {

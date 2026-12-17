@@ -5,6 +5,8 @@ import { BULK_ROLE } from "./roles";
 export const BULK_GAP_MS = 500;
 export const BULK_MAX_RETRIES = 3;
 export const RETRY_AFTER_FALLBACK_S = 30;
+/** Longest single wait for one 429; a longer `Retry-After` stops the batch instead of pausing it. */
+export const BULK_MAX_WAIT_S = 300;
 /** A refusal that affects every row: the run stops and the rest is "Not sent". */
 export const BATCH_STOP_CODES: readonly string[] = [
   "session_invalid",
@@ -77,7 +79,8 @@ const codeOf = (e: unknown): { code: string; retryAfterSeconds?: number } => {
 
 /**
  * Sends one invitation at a time, at least `BULK_GAP_MS` after the previous Identity call ended. Each 201 is
- * recorded once. A 429 waits `Retry-After` and retries that row (up to `BULK_MAX_RETRIES`); a batch-wide
+ * recorded once. A 429 waits `Retry-After` and retries that row (up to `BULK_MAX_RETRIES`); a `Retry-After`
+ * above `BULK_MAX_WAIT_S` does not wait: the row is "rate limited" and the batch stops. A batch-wide
  * refusal or an abort marks the rest "not sent". Never logs (addresses stay out of every log, R3).
  */
 export async function runBatch(d: RunDeps): Promise<void> {
@@ -108,6 +111,11 @@ export async function runBatch(d: RunDeps): Promise<void> {
             continue;
           }
           const seconds = retryAfterSeconds ?? RETRY_AFTER_FALLBACK_S;
+          if (seconds > BULK_MAX_WAIT_S) {
+            d.onEvent({ type: "rateLimited", key });
+            d.onEvent({ type: "stopped", code });
+            return rest(i + 1);
+          }
           d.onEvent({ type: "waiting", key, seconds });
           await d.sleep(seconds * 1000, d.signal);
           continue;
