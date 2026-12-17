@@ -737,6 +737,7 @@ function CheckinPageInner() {
       <RequestSeatCardContainer
         rooms={requestCardRooms(offered)}
         requested={requested}
+        lobbyCheckIn={flow.lobbyCheckIn}
         onChoose={(code) => {
           setBrowsing(true);
           router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });

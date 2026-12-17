@@ -10,7 +10,7 @@ export type CheckinButtonProps = {
   onPress: () => void;
 };
 
-/** The floating Check in / Check out / Try again button (PRE-01). Pure; renders nothing when hidden. */
+/** The floating Check in / Move here / Check out / Try again button (PRE-01, PRE-16). Pure; renders nothing when hidden. */
 export function CheckinButton({ action, busy, errorCode, onPress }: CheckinButtonProps) {
   if (action.kind === "hidden") return null;
   const label =
@@ -18,7 +18,9 @@ export function CheckinButton({ action, busy, errorCode, onPress }: CheckinButto
       ? checkinPopupCopy.button.checkOut
       : action.kind === "retry"
         ? checkinPopupCopy.button.retry
-        : checkinPopupCopy.button.checkIn;
+        : action.kind === "move"
+          ? checkinPopupCopy.button.moveHere
+          : checkinPopupCopy.button.checkIn;
   return (
     <span className="pointer-events-auto flex flex-col items-end gap-2 lg:items-stretch">
       {errorCode !== null && (
@@ -26,7 +28,15 @@ export function CheckinButton({ action, busy, errorCode, onPress }: CheckinButto
           {apiErrorMessage(errorCode)}
         </span>
       )}
-      <Button variant="pixel" onClick={onPress} disabled={busy} aria-busy={busy}>
+      <Button
+        variant="pixel"
+        onClick={onPress}
+        disabled={busy}
+        aria-busy={busy}
+        aria-label={
+          action.kind === "move" ? checkinPopupCopy.button.moveHereLabel(action.name) : undefined
+        }
+      >
         {label}
       </Button>
     </span>

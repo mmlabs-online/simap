@@ -7,8 +7,10 @@ import {
   buttonAction,
   checkInOutcome,
   initialSelection,
+  moveRoomOutcome,
   popupReducer,
   popupRooms,
+  welcomeRooms,
 } from "@/lib/checkin-popup";
 import type { RoomDto } from "@/lib/rooms/types";
 import type { SeatDto } from "@/lib/seats/types";
@@ -39,7 +41,16 @@ export function useCheckinFlow(input: {
   /** The URL holds a `?room=`/`?seat=` link to keep (`hasViewLink`). */
   linked: boolean;
   navigate: (code: string) => void;
-}): { popup: CheckinWelcomeProps; button: CheckinButtonProps } {
+}): {
+  popup: CheckinWelcomeProps;
+  button: CheckinButtonProps;
+  /** The request-a-seat card's "Check in to lobby" (PRE-16): same call and celebration as the welcome card. */
+  lobbyCheckIn: {
+    busy: boolean;
+    errorCode: string | null;
+    onCheckIn: (roomId: string, code: string) => void;
+  };
+} {
   const { mySeats, myPresence, presenceApi, shownCode } = input;
   const { ownCheckedIn } = useCookieCelebration();
   const active = myPresence.data?.presence ?? null;
@@ -65,6 +76,10 @@ export function useCheckinFlow(input: {
     if (wantsAuto) dispatch("auto");
     else if (wantsSkip) dispatch("skip");
   }, [wantsAuto, wantsSkip]);
+  const lobbyRows = useMemo(
+    () => input.lobbies.map((l) => ({ roomId: l.roomId, code: l.roomCode, name: l.name })),
+    [input.lobbies],
+  );
   // The card lists seat rooms by name only (D99): no counts, thumbnails or locked rooms.
   const { seatRooms } = useMemo(
     () =>
@@ -77,7 +92,9 @@ export function useCheckinFlow(input: {
     [input.rooms, mySeats.seats, myPresence.data],
   );
 
-  async function checkIn(roomId: string) {
+  const welcome = useMemo(() => welcomeRooms(seatRooms, lobbyRows), [seatRooms, lobbyRows]);
+
+  async function checkIn(roomId: string): Promise<boolean> {
     setBusy(true);
     setError(null);
     const r = await presenceApi.checkIn(roomId);
@@ -89,13 +106,14 @@ export function useCheckinFlow(input: {
     if (outcome.close) dispatch("checkedIn");
     if (r.ok) ownCheckedIn();
     setBusy(false);
+    return r.ok;
   }
 
   const action = buttonAction({
     presence: myPresence.status,
     active,
     seatRooms: seatRooms.map((r) => ({ roomId: r.roomId, code: r.code, name: r.name })),
-    lobbies: input.lobbies.map((l) => ({ roomId: l.roomId, code: l.roomCode, name: l.name })),
+    lobbies: lobbyRows,
     shownCode,
   });
 
@@ -109,6 +127,16 @@ export function useCheckinFlow(input: {
       if (r.ok) myPresence.apply(null);
       else setError(r.code);
       setBusy(false);
+    } else if (action.kind === "move") {
+      setBusy(true);
+      setError(null);
+      const r = await presenceApi.moveRoom(action.roomId);
+      const outcome = moveRoomOutcome(r);
+      if (r.ok) myPresence.apply(r.value);
+      if (outcome.refreshPresence) void myPresence.refresh();
+      if (outcome.reloadSeats) void mySeats.refresh();
+      setError(outcome.errorCode);
+      setBusy(false);
     } else if (action.kind === "retry") {
       void myPresence.reload();
     }
@@ -118,8 +146,8 @@ export function useCheckinFlow(input: {
   return {
     popup: {
       open,
-      seatRooms,
-      selectedCode: picked ?? initialSelection(seatRooms, shownCode),
+      rooms: welcome,
+      selectedCode: picked ?? initialSelection(welcome, shownCode),
       busy,
       errorCode: open ? error : null,
       onSelect: (code) => {
@@ -129,5 +157,13 @@ export function useCheckinFlow(input: {
       onCheckIn: (roomId) => void checkIn(roomId),
     },
     button: { action, busy, errorCode: open ? null : error, onPress: () => void press() },
+    lobbyCheckIn: {
+      busy,
+      errorCode: error,
+      onCheckIn: (roomId, code) =>
+        void checkIn(roomId).then((ok) => {
+          if (ok) input.navigate(code);
+        }),
+    },
   };
 }

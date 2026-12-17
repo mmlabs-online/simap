@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import type { PopupSeatRoom } from "@/lib/checkin-popup";
+import type { WelcomeRoom } from "@/lib/checkin-popup";
 import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { checkinPopupCopy as copy } from "../copy/checkin-popup";
@@ -9,7 +9,8 @@ import { Icon } from "../Icon";
 
 export type CheckinWelcomeProps = {
   open: boolean;
-  seatRooms: readonly PopupSeatRoom[];
+  /** The member's seat rooms, then the open lobbies (PRE-02). */
+  rooms: readonly WelcomeRoom[];
   selectedCode: string | null;
   busy: boolean;
   errorCode: string | null;
@@ -29,7 +30,7 @@ const DOTS = {
 export function CheckinWelcome({
   name,
   character,
-  seatRooms,
+  rooms,
   selectedCode,
   busy,
   errorCode,
@@ -38,7 +39,7 @@ export function CheckinWelcome({
 }: Omit<CheckinWelcomeProps, "open"> & { name: string | null; character: ReactNode }) {
   const titleId = useId();
   const selectId = useId();
-  const selected = seatRooms.find((r) => r.code === selectedCode) ?? seatRooms[0] ?? null;
+  const selected = rooms.find((r) => r.code === selectedCode) ?? rooms[0] ?? null;
 
   return (
     <div className="page-content max-w-none!">
@@ -58,7 +59,9 @@ export function CheckinWelcome({
         </h1>
         {selected && (
           <p className="max-w-md text-label font-normal text-text-secondary">
-            {copy.waiting(selected.name, selected.seatCode)}
+            {selected.seatCode === null
+              ? copy.lobbyLine(selected.name)
+              : copy.waiting(selected.name, selected.seatCode)}
           </p>
         )}
         <label htmlFor={selectId} className="sr-only">
@@ -72,9 +75,9 @@ export function CheckinWelcome({
             onChange={(e) => onSelect(e.target.value)}
             className="min-w-0 flex-1 cursor-pointer bg-transparent text-label text-text-primary outline-none"
           >
-            {seatRooms.map((r) => (
+            {rooms.map((r) => (
               <option key={r.roomId} value={r.code}>
-                {r.name}
+                {r.seatCode === null ? copy.lobbyOption(r.name) : r.name}
               </option>
             ))}
           </select>

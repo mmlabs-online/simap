@@ -37,6 +37,15 @@ describe("presence-api", () => {
     expect(init?.headers).toEqual({ "content-type": "application/json" });
     expect(JSON.parse(init?.body as string)).toEqual({ roomId: "r1" });
   });
+  it("PA1: moveRoom sends PUT /api/me/presence/room with {roomId}; a failure code is read", async () => {
+    const a = fake(() => jsonRes({ presence: null }));
+    await a.api.moveRoom("r2");
+    expect(a.calls[0][0]).toBe("/api/me/presence/room");
+    expect(a.calls[0][1]?.method).toBe("PUT");
+    expect(JSON.parse(a.calls[0][1]?.body as string)).toEqual({ roomId: "r2" });
+    const b = fake(() => jsonRes({ error: { code: "not_checked_in" } }, 409));
+    expect(await b.api.moveRoom("r2")).toEqual({ ok: false, code: "not_checked_in" });
+  });
   it("checkIn 409 returns {code:already_checked_in, room}; 422 returns {code:no_seat_in_room}", async () => {
     const a = fake(() => jsonRes({ error: { code: "already_checked_in", room: "A1" } }, 409));
     expect(await a.api.checkIn("r1")).toEqual({
