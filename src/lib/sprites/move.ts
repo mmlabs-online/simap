@@ -414,6 +414,18 @@ const fadeOut = (m: Motion, at: Tile, pose: Pose | null, pet: PetTile | null): A
 });
 
 /**
+ * SIM-248.1: a lobby appearance or exit (PRE-16) carries the pet on its rest tile beside the spawn. A fade shows it
+ * there with the owner's opacity; a door walk (no free entry) ends there on a walk-in and starts there on a walk-out.
+ */
+function lobbyPet(w: ActiveWalk | null, home: Motion, c: Ctx): ActiveWalk | null {
+  if (!w || !home.who.pet) return w;
+  const rest = petRestTile(home, c.grid, c.pets?.rests, c.pets?.owners);
+  if (!rest) return w;
+  if (w.kind === "fade") return { ...w, petFrom: rest };
+  return w.mode === "in" ? stampPet(w, null, rest) : stampPet(w, rest, null);
+}
+
+/**
  * A presence change of the own seat (PRE-09 shared positions): check-in resets to the seat and walks in; move seat walks from
  * where the character is; check-out walks out from where it is (a fade without a door). Reduced motion: the end state.
  */
@@ -428,7 +440,8 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
   const atRest = !m || (m.rest.kind === "seat" && !m.walk);
   const planned = () => {
     const ws = planWalk(intent, c.grid, c.now, c.transition, c.pets?.rests);
-    return { ...fresh, walk: ws.length ? ws[ws.length - 1] : null };
+    const w = ws.length ? ws[ws.length - 1] : null;
+    return { ...fresh, walk: seat === null ? lobbyPet(w, fresh, c) : w };
   };
   if (intent.kind === "in") return c.reduced ? fresh : planned();
   if (intent.kind === "move" && (c.reduced || atRest)) return c.reduced ? fresh : planned();

@@ -10,7 +10,8 @@ import { LOBBY_LAYOUT, LOBBY_NAMES, lobbyIds } from "./lobby-fixture";
 /**
  * Dev-only lobby map (SIM-229.3, PRE-16): the real map with seatless members at their spawn tiles, one chat bubble
  * and one emote, three members standing away from the door, pets on the first four. "Check in" adds a member (a walk-in),
- * "Check out" removes the first one (a walk-out from where it stands). Fixture data, no API.
+ * "Check out" removes the first one (a walk-out from where it stands), "Check out the newest" removes the last one
+ * (a walk-out from its spawn, SIM-248.1). Fixture data, no API.
  */
 // SIM-248: members 1-4 wear a pet (the second a Butterfly), by index; the fifth has none.
 const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba", "pet.cat_orange"];
@@ -18,7 +19,12 @@ const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba", "pet.cat_orange"];
 const noApi = () => Promise.resolve(new Response(null, { status: 404 }));
 
 export function LobbyDemo() {
-  const ids = useMemo(lobbyIds, []);
+  // SIM-248.1: ordered so the first newcomer spawns at the lower door tile, where its pet rests beside it and not under
+  // its name label (the three members already inside have set positions, so their spawn tiles do not matter).
+  const ids = useMemo(() => {
+    const a = lobbyIds();
+    return [a[0], a[2], a[4], a[1], a[3]];
+  }, []);
   const [zoom, setZoom] = useState<Zoom>(2);
   const [count, setCount] = useState(3);
   const [gone, setGone] = useState(0);
@@ -59,6 +65,14 @@ export function LobbyDemo() {
           onClick={() => setGone((g) => g + 1)}
         >
           {"Check out"}
+        </button>
+        <button
+          type="button"
+          className="rounded border px-2 py-1"
+          disabled={count <= gone}
+          onClick={() => setCount((c) => c - 1)}
+        >
+          {"Check out the newest"}
         </button>
       </div>
       <ApiFetchProvider value={noApi}>
