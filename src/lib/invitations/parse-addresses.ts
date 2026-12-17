@@ -17,20 +17,31 @@ export type ParsedRow = {
 export type ParsedAddresses = { rows: ParsedRow[]; validCount: number; tooMany: boolean };
 
 const QUOTED = /"[^"]*"/g;
-const BRACKET = /<([^<>]*)>/g;
+const BRACKET = /<[^<>]*>/;
 
 function tokensOf(text: string): string[] {
   const out: string[] = [];
   for (const entry of text.replace(QUOTED, " ").split(/[,;\n]/)) {
-    const bracketed = [...entry.matchAll(BRACKET)].map((m) => m[1]!.trim());
-    const parts = bracketed.length > 0 ? bracketed : entry.split(/\s+/);
-    for (const p of parts) if (p !== "") out.push(p);
+    if (!BRACKET.test(entry)) {
+      for (const p of entry.split(/\s+/)) if (p !== "") out.push(p);
+      continue;
+    }
+    for (const piece of entry.split(/(<[^<>]*>)/)) {
+      if (piece.startsWith("<") && piece.endsWith(">")) {
+        const inner = piece.slice(1, -1).trim();
+        if (inner !== "") out.push(inner);
+      } else {
+        // Words outside the brackets are display-name text unless they look like an address.
+        for (const w of piece.split(/\s+/)) if (w.includes("@")) out.push(w);
+      }
+    }
   }
   return out;
 }
 
 /**
- * Splits pasted text on commas, semicolons, spaces and new lines; `Name <a@b.c>` keeps only the address.
+ * Splits pasted text on commas, semicolons, spaces and new lines; `Name <a@b.c>` keeps only the address
+ * (a bare address next to a `<...>` is kept too; other words outside the brackets are display name).
  * Case-folded and de-duplicated (the first occurrence wins). Pure: no I/O, never logs.
  */
 export function parseAddresses(text: string): ParsedAddresses {

@@ -27,6 +27,24 @@ describe("parseAddresses", () => {
     ]);
   });
 
+  it("keeps a bare address next to Name <addr>", () => {
+    expect(emails("Ann <a@x.vn> b@x.vn")).toEqual(["a@x.vn", "b@x.vn"]);
+    expect(emails("b@x.vn Ann <a@x.vn>")).toEqual(["b@x.vn", "a@x.vn"]);
+  });
+
+  it("drops display-name words outside the brackets", () => {
+    expect(emails("Ann Lee <a@x.vn>")).toEqual(["a@x.vn"]);
+    expect(parseAddresses("Ann Lee <a@x.vn>").rows).toHaveLength(1);
+    expect(parseAddresses("<a@x.vn> junk").rows).toHaveLength(1);
+  });
+
+  it("keeps a bare token with @ outside brackets even if invalid", () => {
+    expect(parseAddresses("Ann <a@x.vn> bad@").rows.map((x) => x.status)).toEqual([
+      "valid",
+      "invalid",
+    ]);
+  });
+
   it("flags an invalid address and accepts a Vietnamese local part", () => {
     const r = parseAddresses("nope, nguyễn@x.vn");
     expect(r.rows.map((x) => x.status)).toEqual(["invalid", "valid"]);
