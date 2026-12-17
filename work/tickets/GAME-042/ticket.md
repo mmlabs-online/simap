@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -52,3 +52,4 @@ Spec VIS-08 phase 2; D208 (Ming: "ok" for phase 2).
 - 2026-12-17 — claude — IN_PROGRESS; rebased on GAME-041.1 (PR #506, not merged yet), so this PR carries its commits until #506 merges.
 - 2026-12-17 — claude — REVIEW attempt 1: REWORK (🔴 with reduced motion or failed idle animation, seated pets are drawn on the static canvas and get no button, so they cannot be clicked). Browser check with motion on: all behaviours OK (pet click no walk, floor click walks, seats win, keyboard). Full test suite green. Rework 1 dispatched.
 - 2026-12-17 — claude — REVIEW attempt 2: REWORK. Attempt 1 blocker fixed (static pets clickable with reduced motion, verified in browser). New 🔴 from the skip-unchanged nit: with motion on, pet buttons stay at the old place after zoom (PetHearts.tsx:28-37). Rework 2 (last) dispatched.
+- 2026-12-17 — claude — REVIEW attempt 3: PASS (attempt 2 blocker fixed; browser checked both motion modes, zoom 2↔1, pet click/floor click/seat overlap/keyboard; all checks green, 10339 tests). Tier medium. Agent calls: planner 1, implementer 3, reviewer 3.

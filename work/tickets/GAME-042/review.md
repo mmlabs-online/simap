@@ -178,3 +178,57 @@ None (no trigger paths changed).
 
 ### Follow-ups (out of scope)
 - These are carried over from attempt 1: a repeatable dev page with `RoomMap`, `presenceView`, pets, a `move` handle and an `ApiFetchProvider` stub, and a DOM test environment (Ming decides).
+
+## Attempt 3 — 2026-12-17
+Verdict: PASS
+
+Scope reviewed: rework commit e6d11432 (`src/ui/roomlayout/PetHearts.tsx`, `src/ui/roomlayout/PetHearts.test.tsx`), on top of ccdafd7f, 2af7180b and GAME-041.1 (PR #506).
+
+### Checks (run by reviewer, after the browser run and cleanup)
+- `pnpm format:check`: exit 0, "All matched files use the correct format".
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "2488 files, no violations".
+- `pnpm test` (full): exit 0, "Test Files 983 passed | 1 skipped (984)", "Tests 10339 passed | 7 skipped (10346)" (one more than attempt 2: the new case).
+- `pnpm build`: exit 0.
+- These match the impl-log "Rework 2" claims.
+
+### Attempt 2 blocker (motion on: buttons stay at the old place after a zoom change): fixed
+- Code path: in the zoom commit, `WalkLayer`'s layout effect (`WalkLayer.tsx:254`) draws and calls `onPets` (`WalkLayer.tsx:223`), which sets `store.live` and calls `applyPetBoxes` (`RoomMap.tsx:683-686`), possibly while the `PetHearts` refs are detached (`PetHearts.tsx:113-116`). `PetHearts`'s own layout effect (`PetHearts.tsx:85-87`) runs after it in the same commit (later sibling, `RoomMap.tsx:783`) and calls `applyPetBoxes` again. The skip now compares the box to the element's own inline `left/top/width/height` (`PetHearts.tsx:34-42`), not to the previous `store.boxes`, so a re-attached element that still shows the old box is always rewritten. The stale-`prev` comparison is gone.
+- Regression test: `PetHearts.test.tsx:54-67` (`› applyPetBoxes positions a button attached after the same boxes were applied`). The reviewer ran this case against ccdafd7f's `PetHearts.tsx` (temporary copy, removed afterwards): it FAILS there (style `{}`), and passes on e6d11432.
+- Browser (below): with motion on, after 2 → 1, 1 → 2, a rapid 1 → 2 pair and 15 s idle at zoom 1, every visible button's inline style equals the store's merged box (6 of 6, 0 mismatches each time), and the centres scale by exactly 0.50.
+
+### Attempt 1 fix (static pets clickable with reduced motion): still holds
+- `staticPetTargets` / `mergePetBoxes` (`pet-hit.ts`) and `RoomMap.tsx:682` are unchanged by e6d11432. In the browser with `reducedMotion: reduce`, all 6 pets have visible 32x32 buttons at zoom 2 and 24x24 at zoom 1; a click shows 1 still heart.
+
+### Browser check (reviewer)
+Setup: temporary page `src/app/dev/pettmp42` (`RoomMap` + `presenceView` + 6 seated pets on `DEMO_LAYOUT`, `move` handle with own seat A2, `ApiFetchProvider` stub, zoom 2), `next dev` on 127.0.0.1:3998, Playwright headless Chromium, deviceScaleFactor 1, script `rv3.mjs` in the session scratchpad. Afterwards the page and `.next/dev/types` were deleted and the server stopped; `git status` is clean.
+
+Both modes (motion on and `reducedMotion: reduce`) gave the same results:
+- Zoom 2 → 1: buttons 32 → 24 px, A1 at `16,224` → `4,108`; style equals store on 6 of 6. The screenshot at zoom 1 shows the A1, A2 and B2 buttons centred on the drawn pets. Clicking A1 at the new place shows hearts (motion: 3 with `.pet-heart`; reduced: 1, no animation class), status "Lan's pet is happy", no marker, no `onAwayChange`, no `onSelect`, 0 API calls. The old place now hits the canvas (no pet button).
+- Zoom 1 → 2: the styles return to exactly the zoom-2 load values. A rapid 1 → 2 pair and 15 s at zoom 1: 0 mismatches.
+- Keyboard: Enter and Space on the focused B2 pet each show hearts (3 / 1) and "Chi's pet is happy". Tab order: zoom buttons, region, then the 6 pet buttons.
+- Seat wins on overlap: there is no natural overlap in this layout, so the B3 pet button was moved over seat A1. `elementFromPoint` returns the seat; the click calls `onSelect("A1")` with 0 hearts. A later zoom round trip moved the forced button back to its box (the element-based skip also repairs drift).
+- A floor click beside the A1 pet walks: marker shown, `onAwayChange(true)`. After the walk the own pet's button is at its new place (A2 `208,224` → `16,288`), style equals store, 6 buttons in total.
+- 0 non-Next network requests.
+
+### Acceptance criteria
+- [x] 1. Click, tap or keyboard on a pet shows hearts above it for a short time. Evidence: browser run above in both modes, including after zoom changes; `PetHearts.test.tsx`, `pet-hearts.test.ts` green.
+- [x] 2. Reduced motion respected; no data stored (D78). Evidence: 1 still heart without `.pet-heart` in the browser; 0 requests; e6d11432 adds no fetch or storage.
+- [x] 3. Seat clicks and walking still work as before. Evidence: seat wins on overlap, floor click beside a pet walks, a pet click never walks, in both modes; `RoomMap.test.tsx` and `RoomMapSection.test.tsx` green in the full run.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `pnpm check:layers` green. R4: e6d11432 touches only `PetHearts.tsx`, its test and the impl-log, as the attempt 2 fix instruction asked. R5: checks green; the fix has a regression test that fails on the previous code. R2, R3, R6, R7: not touched.
+
+### Blockers from review agents
+None (no trigger paths changed).
+
+### Nits (do not block)
+- 💭 `PetHearts.tsx:16,29`: `store.boxes` is still written on every call but is no longer read anywhere (`grep` finds no reader). It can be dropped, or its doc comment should say it is for debugging only.
+- 💭 `PetHearts.test.tsx:54-67`: the new case fails on the old code only because the fake `style` is `{}` (`width` is `undefined`, not `""`). A case where the element already shows a stale box A and the store moves to B (the real browser failure) would pin the behaviour more directly.
+- 💭 Carried over from attempt 2: `RoomMap.tsx:682` writes `statics` during render; `PetHearts.tsx:113` ref callback is not stable.
+
+### Follow-ups (out of scope)
+- Carried over: a repeatable dev page with `RoomMap`, `presenceView`, pets, a `move` handle and an `ApiFetchProvider` stub (this review rebuilt one again), and a DOM test environment (Ming decides).
