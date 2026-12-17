@@ -44,7 +44,8 @@ describe("PetHearts (GAME-042)", () => {
         style: e.style,
       } as never);
     }
-    applyPetBoxes(store, new Map([["s1", { left: 5, top: 6, width: 24, height: 24 }]]));
+    store.live = new Map([["s1", { left: 5, top: 6, width: 24, height: 24 }]]);
+    applyPetBoxes(store);
     expect(els.get("s1")?.cls.has("invisible")).toBe(false);
     expect(els.get("s1")?.style).toMatchObject({ left: "5px", top: "6px", width: "24px" });
     expect(els.get("s2")?.cls.has("invisible")).toBe(true);

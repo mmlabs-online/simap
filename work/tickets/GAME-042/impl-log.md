@@ -45,3 +45,26 @@ None (a temporary dev page was created and deleted, not committed).
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Rework 1 — 2026-12-17
+Fixes review attempt 1, Issue 1 (pets drawn on the static canvas had no clickable box under reduced motion or `idleFailed`).
+
+### Files touched
+- `src/lib/sprites/pet-hit.ts`: new pure `staticPetTargets(rests, manifest)` (frame rect from `petOps`, no shadow) and `mergePetBoxes(statics, live)` (one box per seat, live wins). Required because the static layer's pets never reach `WalkLayer`.
+- `src/ui/roomlayout/PetHearts.tsx`: `PetStore` now holds `statics` and `live`; `applyPetBoxes(store)` merges them and skips unchanged style writes (review nit).
+- `src/ui/roomlayout/RoomMap.tsx`: builds the static boxes from `list.petRests` of seats drawn present when idle animation is off (`presenceView` and `!idleEnabled`) and sets `store.statics` on render; `onPets` sets only `store.live`, so `onPets([])` or an own-only report cannot hide the static ones. The `PetHearts` layout effect re-applies on every render, so zoom and list changes update the boxes.
+- Tests: `src/lib/sprites/pet-hit.test.ts` (`staticPetTargets` rect and missing frame; `mergePetBoxes` survives `[]` and own-only, not doubled), `src/ui/roomlayout/PetHearts.test.tsx` (adapted to the new `applyPetBoxes` signature).
+
+### Out-of-plan files
+None. `placement.ts` was not touched; goldens unchanged.
+
+### Browser check (Playwright, headless Chromium, deviceScaleFactor 1, temp page with `RoomMap` + `presenceView` + 3 seated pets, zoom 2)
+- `reducedMotion: reduce`: all 3 pet buttons visible at 32x32; click shows exactly 1 heart, without the `pet-heart` class; gone after 2 s.
+- Motion on: 3 buttons visible at 32x32; click shows 3 hearts with `pet-heart`; gone after 2 s (no regression).
+- Temp page and `.next/dev/types` deleted; dev server stopped. Not committed.
+
+### Checks
+- `pnpm format:check` exit 0; `pnpm typecheck` exit 0; `pnpm check:layers` "2488 files, no violations"; full `pnpm test` exit 0; `pnpm build` exit 0.
+
+### Scope self-check
+Only Issue 1 and the applyPetBoxes nit. Follow-up: none new.

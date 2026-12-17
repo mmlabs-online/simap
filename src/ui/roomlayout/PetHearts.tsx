@@ -2,21 +2,39 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createHearts, heartSpecs, type Bursts } from "@/lib/sprites/pet-hearts";
-import type { ScreenBox } from "@/lib/sprites/pet-hit";
+import { mergePetBoxes, type ScreenBox } from "@/lib/sprites/pet-hit";
 import { petsCopy } from "../copy/pets";
 
-/** What the per-frame callback writes into: the buttons by seat id, and the last known boxes. */
-export type PetStore = { els: Map<string, HTMLElement>; boxes: Map<string, ScreenBox> };
+/**
+ * What the per-frame callback writes into: the buttons by seat id, the boxes of the pets the static canvas draws
+ * (`statics`, set on render), the ones `WalkLayer` reports (`live`) and the merged boxes last applied.
+ */
+export type PetStore = {
+  els: Map<string, HTMLElement>;
+  statics: ReadonlyMap<string, ScreenBox>;
+  live: ReadonlyMap<string, ScreenBox>;
+  boxes: Map<string, ScreenBox>;
+};
 
-export const newPetStore = (): PetStore => ({ els: new Map(), boxes: new Map() });
+export const newPetStore = (): PetStore => ({
+  els: new Map(),
+  statics: new Map(),
+  live: new Map(),
+  boxes: new Map(),
+});
 
 /** Writes the boxes straight to the buttons (no React state per frame); a button with no box is hidden and not focusable. */
-export function applyPetBoxes(store: PetStore, boxes: ReadonlyMap<string, ScreenBox>) {
-  store.boxes = new Map(boxes);
+export function applyPetBoxes(store: PetStore) {
+  const boxes = mergePetBoxes(store.statics, store.live);
+  const prev = store.boxes;
+  store.boxes = boxes;
   for (const [id, el] of store.els) {
     const b = boxes.get(id);
     el.classList.toggle("invisible", !b);
     if (!b) continue;
+    const o = prev.get(id);
+    // Skip unchanged writes (a button that was just mounted has no size yet).
+    if (o && el.style.width !== "" && JSON.stringify(o) === JSON.stringify(b)) continue;
     el.style.left = `${b.left}px`;
     el.style.top = `${b.top}px`;
     el.style.width = `${b.width}px`;
@@ -60,7 +78,7 @@ export function PetHearts({
   );
 
   useLayoutEffect(() => {
-    applyPetBoxes(store, store.boxes);
+    applyPetBoxes(store);
   });
   useEffect(() => {
     const h = hearts.current;

@@ -73,7 +73,7 @@ import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
-import { petHitBox, type PetTarget } from "@/lib/sprites/pet-hit";
+import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
@@ -663,14 +663,26 @@ export function RoomMap({
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
   };
   // GAME-042: the clickable pets' boxes go straight to their buttons, like the follow tags.
-  const onPets = (targets: readonly PetTarget[]) => {
-    const area = canvasSize(list.bounds, effective);
-    applyPetBoxes(
-      petStore.current,
-      new Map(
-        targets.map((t) => [t.seatId, petHitBox(t.rect, list.bounds, effective, area)] as const),
+  // Pets drawn on the static canvas (idle animation off) have no WalkLayer painter, so their boxes come from the
+  // draw list and are merged with what WalkLayer reports; neither hides the other.
+  const boxesOf = (targets: readonly PetTarget[]) =>
+    new Map(
+      targets.map(
+        (t) =>
+          [
+            t.seatId,
+            petHitBox(t.rect, list.bounds, effective, canvasSize(list.bounds, effective)),
+          ] as const,
       ),
     );
+  const staticRests =
+    presenceView && !idleEnabled
+      ? Object.values(list.petRests ?? {}).filter((r) => drawn?.[r.seatId] === "present")
+      : [];
+  petStore.current.statics = boxesOf(staticPetTargets(staticRests, atlas.manifest));
+  const onPets = (targets: readonly PetTarget[]) => {
+    petStore.current.live = boxesOf(targets);
+    applyPetBoxes(petStore.current);
   };
   const ownShown =
     ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");

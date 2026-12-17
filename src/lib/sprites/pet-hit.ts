@@ -2,6 +2,8 @@ import { opsRect, type DepthPainter } from "./depth";
 import type { Rect } from "./placement";
 import type { Zoom } from "./layout";
 import { screenEdge } from "./zoom";
+import { petOps, type PetRest } from "./pet";
+import type { SpriteManifest } from "./types";
 
 /** A pet that can be clicked: its owner's seat id and where its frame is drawn, in room pixels. */
 export type PetTarget = { seatId: string; rect: Rect };
@@ -35,6 +37,30 @@ export function petTargets(
     if (rect) out.set(seatId, rect);
   }
   return [...out].map(([seatId, rect]) => ({ seatId, rect }));
+}
+
+/**
+ * The clickable pets the static canvas draws (idle animation off: reduced motion or `idleFailed`), from the same
+ * `petOps` the static layer paints, without the shadow. A rest whose frame is missing has no target.
+ */
+export function staticPetTargets(rests: readonly PetRest[], manifest: SpriteManifest): PetTarget[] {
+  const out: PetTarget[] = [];
+  for (const rest of rests) {
+    const rect = opsRect(petOps(manifest, rest, false).filter((o) => o.key !== "pet.shadow"));
+    if (rect) out.push({ seatId: rest.seatId, rect });
+  }
+  return out;
+}
+
+/**
+ * The boxes to show: the static layer's pets plus what `WalkLayer` reports. One box per seat, so a pet drawn by both
+ * is not doubled; the live box wins (it is where the walking pet is). An empty live report keeps the static ones.
+ */
+export function mergePetBoxes(
+  statics: ReadonlyMap<string, ScreenBox>,
+  live: ReadonlyMap<string, ScreenBox>,
+): Map<string, ScreenBox> {
+  return new Map([...statics, ...live]);
 }
 
 /**

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DepthPainter } from "./depth";
-import { petHitBox, petTargets } from "./pet-hit";
+import { mergePetBoxes, petHitBox, petTargets, staticPetTargets } from "./pet-hit";
+import type { PetRest } from "./pet";
+import { TILE } from "./placement";
+import type { SpriteManifest } from "./types";
 
 const frame = (key: string, x: number, y: number, w = 16, h = 16) =>
   ({ type: "frame", layer: "overlay", key, tint: null, x, y, w, h }) as never;
@@ -74,5 +77,44 @@ describe("petHitBox (GAME-042)", () => {
     const b = petHitBox({ x: 392, y: 292, w: 8, h: 8 }, origin, 1, area);
     expect(b.left + b.width).toBe(400);
     expect(b.top + b.height).toBe(300);
+  });
+});
+
+describe("staticPetTargets (GAME-042)", () => {
+  const manifest = {
+    frames: {
+      "pet.shiba.sit.s": { w: 16, h: 16, anchor: [-4, -10] },
+      "pet.shadow": { w: 16, h: 6, anchor: [-4, 2] },
+    },
+  } as never as SpriteManifest;
+  const rest = (seatId: string, prefix = "pet.shiba", tileX = 2): PetRest =>
+    ({ seatId, memberId: "m", prefix, x: tileX, y: 3, dir: "s", tileX, tileY: 3, dx: 0 }) as never;
+
+  it("returns the frame rect of the pet without the shadow", () => {
+    const t = staticPetTargets([rest("s1")], manifest);
+    expect(t).toEqual([
+      { seatId: "s1", rect: { x: 2 * TILE - 4, y: 3 * TILE - 10, w: 16, h: 16 } },
+    ]);
+  });
+  it("returns nothing for a missing frame", () => {
+    expect(staticPetTargets([rest("s1", "pet.none")], manifest)).toEqual([]);
+  });
+});
+
+describe("mergePetBoxes (GAME-042)", () => {
+  const b = (left: number) => ({ left, top: 0, width: 24, height: 24 });
+  const statics = new Map([
+    ["s1", b(1)],
+    ["s2", b(2)],
+  ]);
+  it("keeps the static boxes when the live report is empty or only has the own pet", () => {
+    expect([...mergePetBoxes(statics, new Map())]).toEqual([...statics]);
+    const m = mergePetBoxes(statics, new Map([["own", b(9)]]));
+    expect([...m.keys()]).toEqual(["s1", "s2", "own"]);
+  });
+  it("does not double a pet drawn by both layers: one box per seat, live wins", () => {
+    const m = mergePetBoxes(statics, new Map([["s1", b(7)]]));
+    expect(m.size).toBe(2);
+    expect(m.get("s1")).toEqual(b(7));
   });
 });
