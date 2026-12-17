@@ -42,8 +42,10 @@ Spec VIS-08 phase 2; D208 (Ming: "ok" for phase 2).
 - Manual: mouse, touch, keyboard.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-17, batch 2026-12-17-3). Ming: "Duyệt theo mặc định"; Decisions 1–4 take their defaults; push of `ticket/GAME-042` allowed.
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-17 — claude — PLANNING in batch 2026-12-17-3; fast lane (Size S, Gate none): no consult, planner only.
+- 2026-12-17 — claude — plan READY (medium); approved in batch round. Waits for GAME-041.1 to be built first, then rebases on it.
