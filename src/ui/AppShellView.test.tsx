@@ -211,9 +211,9 @@ describe("AppShellView", () => {
       "/checkin",
       "/search",
       "/rooms",
-      "/devices",
       "/members",
       "/portal",
+      "/devices",
       "/approvals",
       "/audit",
       "/configurations",
@@ -770,5 +770,17 @@ describe("AppShellView cookie balance (BUG-024)", () => {
 
   it("large balance uses formatPoints grouping", () => {
     expect(header(shell({ cookieBalance: 12345 }))).toContain(`>${formatPoints(12345)}<`);
+  });
+
+  it("sidebar headings per tier; hidden below md and sr-only in the rail", () => {
+    const headings = (tier: Tier) =>
+      [...render(tier).matchAll(/<p id="nav-section-([a-z]+)"[^>]*>([^<]*)<\/p>/g)].map(
+        (m) => m[2],
+      );
+    expect(headings("user")).toEqual(["Workspace", "Me"]);
+    expect(headings("manager")).toEqual(["Workspace", "Me", "Admin"]);
+    expect(headings("admin")).toEqual(["Workspace", "Me", "Admin"]);
+    const p = /<p id="nav-section-workspace"[^>]*>/.exec(render("user"))![0];
+    expect(p).toContain("hidden md:block md:rail:sr-only");
   });
 });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { isActive, navItemsFor, type NavId } from "@/lib/nav";
+import { isActive, navSectionsFor, type NavId } from "@/lib/nav";
 import type { Session } from "@/lib/session";
 import { AvatarMenu } from "./AvatarMenu";
 import { Button, IconButton } from "./Button";
@@ -98,9 +98,7 @@ export function AppShellView({
   cookieBalance?: number | null;
   children: ReactNode;
 }) {
-  const navItems = session
-    ? navItemsFor(session.tier, { pointsOn }).filter((item) => item.placement === "rail")
-    : [];
+  const sections = session ? navSectionsFor(session.tier, { pointsOn }) : [];
 
   return (
     <div className="flex flex-col-reverse md:flex-row h-dvh w-full overflow-hidden text-text-primary">
@@ -130,29 +128,47 @@ export function AppShellView({
             />
           </div>
           <div className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible">
-            {navItems.map((item) => {
-              if (item.children) return <NavGroup key={item.id} item={item} pathname={pathname} />;
-              const count = badges?.[item.id] ?? 0;
-              const text = badgeText(count);
-              return (
-                <NavLink
-                  key={item.id}
-                  item={item}
-                  label={shellCopy.nav[item.id]}
-                  active={isActive(item, pathname)}
-                  badge={
-                    text === null
-                      ? null
-                      : {
-                          text,
-                          srLabel:
-                            badgeLabels?.[item.id] ??
-                            (shellCopy.badge.byNav[item.id] ?? shellCopy.badge.newDecisions)(count),
-                        }
-                  }
-                />
-              );
-            })}
+            {sections.map((section) => (
+              <div
+                key={section.id}
+                role="group"
+                aria-labelledby={`nav-section-${section.id}`}
+                className="contents md:flex md:flex-col md:gap-1 md:rail:not-first:border-t md:rail:not-first:border-divider md:rail:not-first:pt-1"
+              >
+                <p
+                  id={`nav-section-${section.id}`}
+                  className="hidden md:block md:rail:sr-only px-3 pt-2 text-caption font-semibold uppercase tracking-wide text-text-secondary"
+                >
+                  {shellCopy.navSections[section.id]}
+                </p>
+                {section.items.map((item) => {
+                  if (item.children)
+                    return <NavGroup key={item.id} item={item} pathname={pathname} />;
+                  const count = badges?.[item.id] ?? 0;
+                  const text = badgeText(count);
+                  return (
+                    <NavLink
+                      key={item.id}
+                      item={item}
+                      label={shellCopy.nav[item.id]}
+                      active={isActive(item, pathname)}
+                      badge={
+                        text === null
+                          ? null
+                          : {
+                              text,
+                              srLabel:
+                                badgeLabels?.[item.id] ??
+                                (shellCopy.badge.byNav[item.id] ?? shellCopy.badge.newDecisions)(
+                                  count,
+                                ),
+                            }
+                      }
+                    />
+                  );
+                })}
+              </div>
+            ))}
           </div>
           <div className="hidden md:flex md:mt-auto px-1 pt-2 md:rail:justify-center md:rail:px-0">
             <SidebarToggle />

@@ -154,6 +154,27 @@ export function navItemsFor(tier: Tier, opts: { pointsOn?: boolean } = {}): NavI
   return [...mapped.filter((i) => i.id === "checkin"), ...mapped.filter((i) => i.id !== "checkin")];
 }
 
+export type NavSectionId = "workspace" | "me" | "admin";
+
+/** Sidebar headings (SIM-225): which rail entries sit under which heading. */
+export const NAV_SECTIONS: readonly { id: NavSectionId; items: readonly NavId[] }[] = [
+  { id: "workspace", items: ["dashboard", "checkin", "search", "rooms", "members"] },
+  { id: "me", items: ["portal", "missions"] },
+  { id: "admin", items: ["devices", "approvals", "audit", "configurations"] },
+];
+
+/** The rail entries of `navItemsFor`, grouped under the sidebar headings; empty sections are dropped. */
+export function navSectionsFor(
+  tier: Tier,
+  opts: { pointsOn?: boolean } = {},
+): { id: NavSectionId; items: NavItem[] }[] {
+  const rail = navItemsFor(tier, opts).filter((item) => item.placement === "rail");
+  return NAV_SECTIONS.map((section) => ({
+    id: section.id,
+    items: rail.filter((item) => section.items.includes(item.id)),
+  })).filter((section) => section.items.length > 0);
+}
+
 /** The view at "/": a User lands on check-in, Manager and Admin on the Dashboard (PRE-01, D76). */
 export function homeFor(tier: Tier): "checkin" | "dashboard" {
   return atLeastTier(tier, "manager") ? "dashboard" : "checkin";

@@ -88,6 +88,7 @@ export const shellCopy = {
     toggleTheme: "Toggle light/dark theme",
     profile: "Open my profile",
   },
+  navSections: { workspace: "Workspace", me: "Me", admin: "Admin" },
   /** The labelled organization chip in the header (SIM-225). */
   orgChip: {
     caption: "Organization",
