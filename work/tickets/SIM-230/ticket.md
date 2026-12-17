@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db |
@@ -44,5 +44,7 @@ docs/spec-v1.md PRE-16 *Data* ("Contract steps … follow in a later migration")
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "đã release". Verified: release/0.5.4 (deployed 15:09 UTC, deployment 8636149748 success) contains SIM-228 (#517) and later lobby tickets, so no running image writes presence without `room_id`.
+
+- Plan approved (2026-12-17, batch 2026-12-17-11). High tier: Ming merges the PR.
 
 ## Handoff
