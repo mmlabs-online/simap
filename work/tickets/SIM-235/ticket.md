@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, db, security |
@@ -22,7 +22,7 @@ Spec GAM-03 (D219), §4 LotteryTicket; OQ-301, OQ-302, OQ-303; OQ-257 (500 kept 
 
 ## Scope
 - Pure lib `src/lib/lottery/match.ts` (shared with SIM-236): canonical digit set, multiset match count.
-- Buy on an `any_order` draw stores the ticket sorted with its digit set; a set already held, or two orderings of one set in the same request, is refused 409 `number_taken` (no ledger row written).
+- Buy on an `any_order` draw stores the ticket sorted with its digit set; a set already held, or two orderings of one set in the same request, is refused 422 `number_taken` (spec GAM-03; the ticket first said 409) (no ledger row written).
 - Per-member limit by the draw's match rule: 80 on `any_order`, 500 on `exact`; the remaining count in the state read follows it.
 
 ## Out of scope
