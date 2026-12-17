@@ -25,6 +25,12 @@ export const validateMove = (body: unknown): Validated<{ seatId: string }> => {
   return r.ok ? { ok: true, value: { seatId: r.value } } : r;
 };
 
+/** PRE-16 *Move room*: `{ roomId }` only. */
+export const validateMoveRoom = (body: unknown): Validated<{ roomId: string }> => {
+  const r = only(body, "roomId");
+  return r.ok ? { ok: true, value: { roomId: r.value } } : r;
+};
+
 /** PRE-10: `{ status: <key> | null }` only. Shape errors -> field `body`; a value outside the list -> field `status` (422). */
 export const validateStatus = (body: unknown): Validated<{ status: PresenceStatus | null }> => {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {

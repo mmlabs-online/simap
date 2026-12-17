@@ -4,7 +4,9 @@ import {
   decideCheckOut,
   decideLobbyCheckIn,
   decideMove,
+  decideMoveRoom,
   decideProviderCheckIn,
+  decideProviderTarget,
   isActive,
 } from "./rules";
 
@@ -91,7 +93,7 @@ describe("isActive", () => {
 });
 
 describe("decideProviderCheckIn", () => {
-  const base = { active: null, todayRowExists: false, lowestSeatId: "s1" as string | null };
+  const base = { active: null, todayRowExists: false, hasTarget: true };
   it("active in the same room -> skip_active", () => {
     expect(decideProviderCheckIn({ ...base, active: A })).toBe("skip_active");
   });
@@ -104,10 +106,77 @@ describe("decideProviderCheckIn", () => {
     expect(decideProviderCheckIn({ ...base, todayRowExists: true })).toBe("skip_today_row");
   });
   it("no row today, no seat in the room -> skip_no_seat", () => {
-    expect(decideProviderCheckIn({ ...base, lowestSeatId: null })).toBe("skip_no_seat");
+    expect(decideProviderCheckIn({ ...base, hasTarget: false })).toBe("skip_no_seat");
   });
   it("no row today, seat -> insert", () => {
     expect(decideProviderCheckIn(base)).toBe("insert");
+  });
+});
+
+describe("decideProviderTarget", () => {
+  const base = { namedLobby: false, lowestSeatId: null as string | null, seatAnywhere: false };
+  it("named lobby wins, even with seats elsewhere", () => {
+    expect(decideProviderTarget({ ...base, namedLobby: true, seatAnywhere: true })).toBe(
+      "named_lobby",
+    );
+  });
+  it("a seat in the named room", () => {
+    expect(decideProviderTarget({ ...base, lowestSeatId: "s1", seatAnywhere: true })).toBe(
+      "named_seat",
+    );
+  });
+  it("no seat there but a seat elsewhere -> skip_no_seat", () => {
+    expect(decideProviderTarget({ ...base, seatAnywhere: true })).toBe("skip_no_seat");
+  });
+  it("no seat anywhere -> fallback_lobby", () => {
+    expect(decideProviderTarget(base)).toBe("fallback_lobby");
+  });
+});
+
+describe("decideMoveRoom", () => {
+  const seatActive = { roomId: "R1", seatId: "s1" };
+  const lobbyActive = { roomId: "L1", seatId: null };
+  const seatTarget = { lobby: false, disabled: false };
+  const lobbyTarget = { lobby: true, disabled: false };
+  it("no active -> refuse_not_checked_in, even with a missing or disabled target", () => {
+    const base = { active: null, activeLobby: false, roomId: "X" };
+    expect(decideMoveRoom({ ...base, target: null })).toBe("refuse_not_checked_in");
+    expect(decideMoveRoom({ ...base, target: { lobby: false, disabled: true } })).toBe(
+      "refuse_not_checked_in",
+    );
+  });
+  it("same room -> same, even when the target is disabled", () => {
+    expect(
+      decideMoveRoom({
+        active: lobbyActive,
+        activeLobby: true,
+        roomId: "L1",
+        target: { lobby: true, disabled: true },
+      }),
+    ).toBe("same");
+  });
+  it("missing target -> refuse_not_found; disabled -> refuse_disabled before the type check", () => {
+    const base = { active: seatActive, activeLobby: false, roomId: "R2" };
+    expect(decideMoveRoom({ ...base, target: null })).toBe("refuse_not_found");
+    expect(decideMoveRoom({ ...base, target: { lobby: false, disabled: true } })).toBe(
+      "refuse_disabled",
+    );
+  });
+  it("seat room -> seat room -> refuse_seat_to_seat", () => {
+    expect(
+      decideMoveRoom({ active: seatActive, activeLobby: false, roomId: "R2", target: seatTarget }),
+    ).toBe("refuse_seat_to_seat");
+  });
+  it("lobby -> seat room; seat room -> lobby; lobby -> lobby", () => {
+    expect(
+      decideMoveRoom({ active: lobbyActive, activeLobby: true, roomId: "R2", target: seatTarget }),
+    ).toBe("to_seat_room");
+    expect(
+      decideMoveRoom({ active: seatActive, activeLobby: false, roomId: "L2", target: lobbyTarget }),
+    ).toBe("to_lobby");
+    expect(
+      decideMoveRoom({ active: lobbyActive, activeLobby: true, roomId: "L2", target: lobbyTarget }),
+    ).toBe("to_lobby");
   });
 });
 

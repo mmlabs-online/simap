@@ -42,11 +42,51 @@ export type ProviderCheckInDecision = "skip_active" | "skip_today_row" | "skip_n
 export function decideProviderCheckIn(i: {
   active: ActiveRef | null;
   todayRowExists: boolean;
-  lowestSeatId: string | null;
+  hasTarget: boolean;
 }): ProviderCheckInDecision {
   if (i.active) return "skip_active";
   if (i.todayRowExists) return "skip_today_row";
-  return i.lowestSeatId === null ? "skip_no_seat" : "insert";
+  return i.hasTarget ? "insert" : "skip_no_seat";
+}
+
+export type ProviderTarget = "named_lobby" | "named_seat" | "fallback_lobby" | "skip_no_seat";
+
+/**
+ * PRE-04 / OQ-281: where a provider check-in lands. A named lobby wins, then the member's seat in the named room; with
+ * a seat only elsewhere it is skipped; a member with no seat anywhere goes to the default lobby.
+ */
+export function decideProviderTarget(i: {
+  namedLobby: boolean;
+  lowestSeatId: string | null;
+  seatAnywhere: boolean;
+}): ProviderTarget {
+  if (i.namedLobby) return "named_lobby";
+  if (i.lowestSeatId !== null) return "named_seat";
+  return i.seatAnywhere ? "skip_no_seat" : "fallback_lobby";
+}
+
+export type MoveRoomDecision =
+  | "refuse_not_checked_in"
+  | "same"
+  | "refuse_not_found"
+  | "refuse_disabled"
+  | "refuse_seat_to_seat"
+  | "to_seat_room"
+  | "to_lobby";
+
+/** PRE-16 *Move room*: no check-in, then the current room (idempotent), then the target, then the room types. */
+export function decideMoveRoom(i: {
+  active: ActiveRef | null;
+  activeLobby: boolean;
+  roomId: string;
+  target: { lobby: boolean; disabled: boolean } | null;
+}): MoveRoomDecision {
+  if (!i.active) return "refuse_not_checked_in";
+  if (i.active.roomId === i.roomId) return "same";
+  if (!i.target) return "refuse_not_found";
+  if (i.target.disabled) return "refuse_disabled";
+  if (!i.activeLobby && !i.target.lobby) return "refuse_seat_to_seat";
+  return i.target.lobby ? "to_lobby" : "to_seat_room";
 }
 
 export type MoveDecision = "refuse_not_checked_in" | "refuse_not_yours" | "noop" | "move";
