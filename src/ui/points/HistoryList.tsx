@@ -92,7 +92,7 @@ function HistoryRow({
   onReverse?: (item: PointsHistoryItem) => void;
   member: boolean;
 }) {
-  const granter = granterText(item);
+  const granter = granterText(item, member);
   const date = formatPointsDate(item.date);
   return (
     <li className="min-w-0 border-b border-divider py-3 last:border-b-0">

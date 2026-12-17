@@ -72,7 +72,9 @@ export const notificationsCopy = {
         : `${who} mentioned you${where}.`;
     },
     points_granted: (p) =>
-      p.amount ? `You received ${cookies(p.amount)}.` : "You received cookies.",
+      p.amount
+        ? `The system gave you ${cookies(p.amount)}${p.excerpt ? `: "${p.excerpt}"` : "."}`
+        : "You received cookies.",
     points_reversed: (p) =>
       p.amount
         ? `${cookies(p.amount)} ${Math.abs(p.amount) === 1 ? "was" : "were"} taken back.`

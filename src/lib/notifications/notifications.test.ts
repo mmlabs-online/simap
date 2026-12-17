@@ -319,6 +319,10 @@ describe("points notifications (SIM-146)", () => {
       entityId: E,
       payload: { amount: 20 },
     });
+    expect(pointsGranted(M, E, 20, "Great")).toMatchObject({
+      payload: { amount: 20, excerpt: "Great" },
+    });
+    expect(pointsGranted(M, E, 20, "")).toMatchObject({ payload: { amount: 20 } });
     expect(pointsReversed(M, E, 20)).toMatchObject({
       kind: "points_reversed",
       payload: { amount: 20 },

@@ -155,18 +155,19 @@ export function deviceImportAssigned(
   };
 }
 
-/** NTF-01 / OQ-142: a Manager+ granted points. Entity = the ledger row; payload carries the amount. */
+/** NTF-01 / OQ-142: a Manager+ granted points. Entity = the ledger row; payload carries the amount and the reason (`excerpt`). */
 export function pointsGranted(
   memberId: string,
   ledgerId: string,
   amount: number,
+  reason?: string | null,
 ): NotificationEvent {
   return {
     memberId,
     kind: "points_granted",
     entityType: "points",
     entityId: ledgerId,
-    payload: { amount },
+    payload: reason ? { amount, excerpt: reason } : { amount },
   };
 }
 

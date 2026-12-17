@@ -13,8 +13,11 @@ const kinds = notificationsCopy.kinds;
 
 describe("templates agree in number", () => {
   it("notifications", () => {
-    expect(kinds.points_granted({ amount: 1 })).toBe("You received 1 cookie.");
-    expect(kinds.points_granted({ amount: 10 })).toBe("You received 10 cookies.");
+    expect(kinds.points_granted({ amount: 1 })).toBe("The system gave you 1 cookie.");
+    expect(kinds.points_granted({ amount: 10 })).toBe("The system gave you 10 cookies.");
+    expect(kinds.points_granted({ amount: 10, excerpt: "Well done" })).toBe(
+      'The system gave you 10 cookies: "Well done"',
+    );
     expect(kinds.points_granted({ amount: 0 })).toBe("You received cookies.");
     expect(kinds.points_reversed({ amount: 1 })).toBe("1 cookie was taken back.");
     expect(kinds.points_reversed({ amount: 10 })).toBe("10 cookies were taken back.");

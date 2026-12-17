@@ -50,11 +50,11 @@ describe("celebration lines", () => {
       reason: "Great",
     });
     expect(t(g({ kind: "person", name: "Minh" }))).toEqual({
-      text: "Minh gave you 5 cookies",
+      text: "The system gave you 5 cookies",
       quote: "Great",
     });
-    expect(t(g({ kind: "person", name: null })).text).toBe("An administrator gave you 5 cookies");
-    expect(t(g({ kind: "system" })).text).toBe("You were given 5 cookies");
+    expect(t(g({ kind: "person", name: null })).text).toBe("The system gave you 5 cookies");
+    expect(t(g({ kind: "system" })).text).toBe("The system gave you 5 cookies");
   });
   it("mission", () => {
     expect(t({ kind: "mission", amount: 20, reason: "Survey" })).toEqual({

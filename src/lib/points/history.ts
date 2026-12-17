@@ -28,6 +28,11 @@ export type GrantedItem = PointsHistoryItem & {
   member: { id: string; displayName: string | null };
 };
 
+/** D217: a recipient sees every manual grant as given by the system, so the granter never leaves the server in their own history. */
+export function hideGranterOnGrants(item: PointsHistoryItem): PointsHistoryItem {
+  return item.source === "grant" ? { ...item, actor: null } : item;
+}
+
 export type PointsBalanceDto = {
   month: string;
   spend: number;

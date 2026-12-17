@@ -35,15 +35,7 @@ export function celebrationLineText(
         quote: line.reason,
       };
     case "grant":
-      return {
-        text:
-          line.from.kind === "system"
-            ? copy.grantSystem(line.amount)
-            : line.from.name === null
-              ? copy.grantAdmin(line.amount)
-              : copy.grant(line.from.name, line.amount),
-        quote: line.reason,
-      };
+      return { text: copy.grantSystem(line.amount), quote: line.reason };
     case "mission":
       return { text: copy.mission(line.amount), quote: line.reason };
     case "lottery":

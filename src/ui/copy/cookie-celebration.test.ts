@@ -24,8 +24,6 @@ describe("cookie celebration copy", () => {
       c.onDate("10 Dec"),
       c.kudos("Lan", 1),
       c.kudos(null, 3),
-      c.grant("Minh", 5),
-      c.grantAdmin(1),
       c.grantSystem(2),
       c.mission(20),
       c.lottery(12, 1234),

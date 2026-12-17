@@ -122,6 +122,7 @@ export const pointsCopy = {
     reversesEarlier: "Reverses an earlier entry",
     fromPerson: (name: string) => `From ${name}`,
     fromAdmin: "From an administrator",
+    fromSystem: "From the system",
     reverse: "Reverse",
     reverseLabel: (amount: number, source: string, date: string) =>
       `Reverse ${cookies(amount)}, ${source}, ${date}`,

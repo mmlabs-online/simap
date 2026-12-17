@@ -16,9 +16,7 @@ export const cookieCelebrationCopy = {
       : `First check-in ${amount(first)} and before ${cutoff} ${amount(early)}`,
   onDate: (date: string) => `on ${date}`,
   kudos: (name: string | null, n: number) => `${name ?? "Someone"} sent you ${count(n)}`,
-  grant: (name: string, n: number) => `${name} gave you ${cookies(n)}`,
-  grantAdmin: (n: number) => `An administrator gave you ${cookies(n)}`,
-  grantSystem: (n: number) => `You were given ${cookies(n)}`,
+  grantSystem: (n: number) => `The system gave you ${cookies(n)}`,
   mission: (n: number) => `Mission approved ${amount(n)}`,
   lottery: (drawNo: number | null, n: number) =>
     `SiLoteri draw${drawNo === null ? "" : ` #${drawNo}`} won ${amount(n)}`,

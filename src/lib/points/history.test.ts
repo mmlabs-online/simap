@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { POINTS_DEFAULTS } from "./settings";
-import { toHistoryItem, toPublicSettings, type PointsHistoryRow } from "./history";
+import {
+  hideGranterOnGrants,
+  toHistoryItem,
+  toPublicSettings,
+  type PointsHistoryRow,
+} from "./history";
 
 const row = (o: Partial<PointsHistoryRow> = {}): PointsHistoryRow => ({
   id: "i1",
@@ -53,6 +58,19 @@ describe("toHistoryItem", () => {
     expect(i.actor).toEqual({ displayName: null });
     expect(JSON.stringify(i)).not.toContain("secret");
     expect("ref" in i).toBe(false);
+  });
+});
+
+describe("hideGranterOnGrants", () => {
+  const lan = { displayName: "Lan" };
+  it("drops the actor on grant rows only", () => {
+    const g = { ...toHistoryItem(row({ by_system: false, actor_name: "Lan" })) };
+    expect(g.actor).toEqual(lan);
+    expect(hideGranterOnGrants(g)).toEqual({ ...g, actor: null });
+    for (const source of ["mission", "kudos", "reversal"] as const) {
+      const i = { ...g, source, actor: lan };
+      expect(hideGranterOnGrants(i)).toBe(i);
+    }
   });
 });
 
