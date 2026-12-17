@@ -48,11 +48,13 @@ const bbox = (img: { w: number; h: number; data: Uint8Array }) => {
         [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
   return [x0, x1, y0, y1];
 };
+const HUMAN_PETS = ["chibi_boy", "coat_boy"] as const;
+const isHuman = (k: string) => /^pet\.(chibi_boy|coat_boy)\./.test(k);
 const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 129 keys in OQ-256/D218/D222 order, no .w key", () => {
+  it("PET_KEYS is exactly the 145 keys in OQ-256/D218/D222/D223 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -62,6 +64,7 @@ describe("pet keys", () => {
       "snake",
       "snowman",
       "chibi_boy",
+      "coat_boy",
     ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
@@ -70,14 +73,14 @@ describe("pet keys", () => {
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
     expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
-    expect(PET_KEYS).toHaveLength(129);
+    expect(PET_KEYS).toHaveLength(145);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
   it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS (until GAME-048)", () => {
-    // GAME-048 seeds chibi_boy, adds it to the lib PET_IDS and restores the equality.
+    // GAME-048 seeds both boys, adds them to the lib PET_IDS and restores the equality.
     expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
-    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["chibi_boy"]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["chibi_boy", "coat_boy"]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -91,7 +94,7 @@ describe("pet keys", () => {
         group: "pet",
         dir: null,
         layer: "avatar",
-        tiles: /^pet\.chibi_boy\.(walk|sit)\./.test(k) ? [1, 1] : null,
+        tiles: /^pet\.(chibi_boy|coat_boy)\.(walk|sit)\./.test(k) ? [1, 1] : null,
         blocks: false,
         shadow: false,
         optional: true,
@@ -102,13 +105,9 @@ describe("pet keys", () => {
 });
 
 describe("pet drawings", () => {
-  it("pet cells: chibi_boy walk/sit 32x48, sleep 32x16; every other pet 16x16", () => {
+  it("pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16", () => {
     for (const k of PET_KEYS) {
-      const want = !k.startsWith("pet.chibi_boy.")
-        ? [16, 16]
-        : k.endsWith(".sleep")
-          ? [32, 16]
-          : [32, 48];
+      const want = !isHuman(k) ? [16, 16] : k.endsWith(".sleep") ? [32, 16] : [32, 48];
       expect(cellOf(k), k).toEqual(want);
       const img = buildFrame(k);
       expect([img.w, img.h], k).toEqual(want);
@@ -227,26 +226,79 @@ describe("pet drawings", () => {
     });
   });
 
-  const chibiKeys = petFrameKeys.filter((k) => k.startsWith("pet.chibi_boy."));
-  const standing = chibiKeys.filter((k) => !k.endsWith(".sleep"));
-
-  it("chibi_boy stands upright: visible height > visible width in every walk and sit frame", () => {
-    for (const k of standing) {
-      const [x0, x1, y0, y1] = bbox(buildFrame(k));
-      expect(y1 - y0 + 1, k).toBeGreaterThan(x1 - x0 + 1);
-    }
+  it("PET_BANDS.coat_boy literal", () => {
+    expect(PET_BANDS.coat_boy).toEqual({
+      walk: [36, 40],
+      sit: [36, 42],
+      sleep: [12, 14],
+      walkY1: [47, 47],
+    });
   });
 
-  it("chibi_boy walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 10 rows; y1 is 47", () => {
-    for (const d of ["s", "e", "n"]) {
-      const legs = (i: number) => keyRows(`pet.chibi_boy.walk.${d}.${i}`).slice(38).join("|");
-      expect(legs(1), `${d} 1`).not.toBe(legs(0));
-      expect(legs(3), `${d} 3`).not.toBe(legs(0));
-      expect(legs(3), `${d} 3`).not.toBe(legs(1));
+  for (const id of HUMAN_PETS) {
+    const chibiKeys = petFrameKeys.filter((k) => k.startsWith(`pet.${id}.`));
+    const standing = chibiKeys.filter((k) => !k.endsWith(".sleep"));
+
+    it(`${id} stands upright: visible height > visible width in every walk and sit frame`, () => {
+      for (const k of standing) {
+        const [x0, x1, y0, y1] = bbox(buildFrame(k));
+        expect(y1 - y0 + 1, k).toBeGreaterThan(x1 - x0 + 1);
+      }
+    });
+
+    it(`${id} walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 10 rows; y1 is 47`, () => {
+      for (const d of ["s", "e", "n"]) {
+        const legs = (i: number) => keyRows(`pet.${id}.walk.${d}.${i}`).slice(38).join("|");
+        expect(legs(1), `${d} 1`).not.toBe(legs(0));
+        expect(legs(3), `${d} 3`).not.toBe(legs(0));
+        expect(legs(3), `${d} 3`).not.toBe(legs(1));
+        for (const i of [0, 1, 2, 3])
+          expect(bbox(buildFrame(`pet.${id}.walk.${d}.${i}`))[3]).toBe(47);
+      }
+    });
+
+    it(`${id} sleep: eyes closed (no E or I), y1 is 15, wider than tall`, () => {
+      const rows = keyRows(`pet.${id}.sleep`).join("");
+      expect(rows).not.toContain("E");
+      expect(rows).not.toContain("I");
+      const [x0, x1, y0, y1] = bbox(buildFrame(`pet.${id}.sleep`));
+      expect(y1).toBe(15);
+      expect(x1 - x0 + 1).toBeGreaterThan(y1 - y0 + 1);
+    });
+
+    it(`${id}: every pixel is outlined`, () => {
+      for (const k of chibiKeys) {
+        const rows = keyRows(k);
+        rows.forEach((row, y) =>
+          [...row].forEach((ch, x) => {
+            if (ch === "." || ch === "O" || ch === "R") return;
+            for (const [dx, dy] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
+              const n = rows[y + dy]?.[x + dx];
+              expect(n !== undefined && n !== ".", `${k} ${x},${y} ${ch}`).toBe(true);
+            }
+          }),
+        );
+      }
+    });
+
+    it(`${id} proportions: head is 45-55% of the height; eyes have a highlight I in s and e, none in n`, () => {
+      const rows = keyRows(`pet.${id}.walk.s.0`);
+      const first = rows.findIndex((r) => /[^.]/.test(r));
+      const lastSkin = rows.reduce((acc, r, y) => (r.includes("L") ? y : acc), -1);
+      const share = (lastSkin - first + 1) / (47 - first + 1);
+      expect(share).toBeGreaterThanOrEqual(0.45);
+      expect(share).toBeLessThanOrEqual(0.55);
+      for (const k of [`pet.${id}.walk.s.0`, `pet.${id}.walk.e.0`])
+        expect(keyRows(k).join(""), k).toContain("I");
       for (const i of [0, 1, 2, 3])
-        expect(bbox(buildFrame(`pet.chibi_boy.walk.${d}.${i}`))[3]).toBe(47);
-    }
-  });
+        expect(keyRows(`pet.${id}.walk.n.${i}`).join("")).not.toContain("I");
+    });
+  }
 
   it("chibi_boy sit waves both hands: hand pixels above the jacket", () => {
     const jacket = (rows: string[]) => rows.findIndex((r) => r.includes("W"));
@@ -269,49 +321,47 @@ describe("pet drawings", () => {
         expect(above(keyRows(`pet.chibi_boy.walk.${d}.${i}`)).flat(), `${d} ${i}`).toEqual([]);
   });
 
-  it("chibi_boy sleep: eyes closed (no E or I), y1 is 15, wider than tall", () => {
-    const rows = keyRows("pet.chibi_boy.sleep").join("");
-    expect(rows).not.toContain("E");
-    expect(rows).not.toContain("I");
-    const [x0, x1, y0, y1] = bbox(buildFrame("pet.chibi_boy.sleep"));
-    expect(y1).toBe(15);
-    expect(x1 - x0 + 1).toBeGreaterThan(y1 - y0 + 1);
+  it("coat_boy sit: one hand holds the coat at the chest, the other is in the pocket", () => {
+    const hands = (k: string) =>
+      keyRows(k).flatMap((r, y) => [...r].flatMap((c, x) => (c === "P" ? [[x, y]] : [])));
+    const s = hands("pet.coat_boy.sit.s");
+    expect(s.length).toBeGreaterThan(0);
+    for (const [x] of s) expect(x).toBeLessThan(16);
+    expect(s.some(([, y]) => y <= 35)).toBe(true);
+    expect(hands("pet.coat_boy.sit.e").some(([, y]) => y <= 35)).toBe(true);
+    expect(same(buildFrame("pet.coat_boy.sit.n"), buildFrame("pet.coat_boy.walk.n.0"))).toBe(false);
+    for (const d of ["s", "e", "n"])
+      for (const i of [0, 1, 2, 3])
+        expect(hands(`pet.coat_boy.walk.${d}.${i}`).filter(([, y]) => y <= 35)).toEqual([]);
   });
 
-  it("chibi_boy: every pixel is outlined", () => {
-    for (const k of chibiKeys) {
-      const rows = keyRows(k);
-      rows.forEach((row, y) =>
-        [...row].forEach((ch, x) => {
-          if (ch === "." || ch === "O" || ch === "R") return;
-          for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ]) {
-            const n = rows[y + dy]?.[x + dx];
-            expect(n !== undefined && n !== ".", `${k} ${x},${y} ${ch}`).toBe(true);
-          }
-        }),
-      );
+  it("coat_boy look: blue iris, long beige coat, closed smile", () => {
+    expect(PET_LEGENDS.coat_boy.Y).toBe("#3b7dd4");
+    expect(PET_LEGENDS.coat_boy.C).toBe("#ead9c0");
+    expect(PET_LEGENDS.coat_boy.M).toBe("#a86d36");
+    const rows = keyRows("pet.coat_boy.walk.s.0");
+    const all = rows.join("");
+    for (const c of ["Y", "I", "M", "T"]) expect(all, c).toContain(c);
+    const lastHoodie = rows.reduce((acc, r, y) => (r.includes("G") ? y : acc), -1);
+    const lastCoat = rows.reduce((acc, r, y) => (r.includes("C") ? y : acc), -1);
+    expect(lastCoat).toBeGreaterThan(lastHoodie);
+  });
+
+  it("coat_boy: standing width 18-22 px, centred", () => {
+    for (const k of petFrameKeys.filter(
+      (k) => k.startsWith("pet.coat_boy.") && !k.endsWith(".sleep"),
+    )) {
+      const [x0, x1] = bbox(buildFrame(k));
+      const w = x1 - x0 + 1;
+      if (k.includes(".walk.")) {
+        expect(w, k).toBeGreaterThanOrEqual(18);
+        expect(w, k).toBeLessThanOrEqual(22);
+      } else expect(w, k).toBeLessThanOrEqual(26);
+      expect(Math.abs((x0 + x1) / 2 - 15.5), k).toBeLessThanOrEqual(2);
     }
   });
 
-  it("chibi_boy proportions: head is 45-55% of the height; eyes have a highlight I in s and e, none in n", () => {
-    const rows = keyRows("pet.chibi_boy.walk.s.0");
-    const first = rows.findIndex((r) => /[^.]/.test(r));
-    const lastSkin = rows.reduce((acc, r, y) => (r.includes("L") ? y : acc), -1);
-    const share = (lastSkin - first + 1) / (47 - first + 1);
-    expect(share).toBeGreaterThanOrEqual(0.45);
-    expect(share).toBeLessThanOrEqual(0.55);
-    for (const k of ["pet.chibi_boy.walk.s.0", "pet.chibi_boy.walk.e.0"])
-      expect(keyRows(k).join(""), k).toContain("I");
-    for (const i of [0, 1, 2, 3])
-      expect(keyRows(`pet.chibi_boy.walk.n.${i}`).join("")).not.toContain("I");
-  });
-
-  it("the 8 pets differ in every frame", () => {
+  it("the 9 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -388,17 +438,15 @@ describe("pet export and atlas", () => {
   });
 });
 
-const standingKeys = petFrameKeys.filter(
-  (k) => k.startsWith("pet.chibi_boy.") && !k.endsWith(".sleep"),
-);
+const standingKeys = petFrameKeys.filter((k) => isHuman(k) && !k.endsWith(".sleep"));
 
-describe("chibi_boy in the committed manifest", () => {
+describe.each(HUMAN_PETS)("%s in the committed manifest", (id) => {
   const manifest = JSON.parse(readFileSync("public/sprites/office.json", "utf8")) as SpriteManifest;
   const TILE = 32;
   const rest = {
     seatId: "s1",
     memberId: "m1",
-    prefix: "pet.chibi_boy",
+    prefix: `pet.${id}`,
     x: 3,
     y: 4,
     dir: "s" as const,
@@ -410,7 +458,7 @@ describe("chibi_boy in the committed manifest", () => {
   it("is taller than any character frame", () => {
     for (const [k, f] of Object.entries(manifest.frames))
       if (k.startsWith("avatar.")) expect(f.h, k).toBeLessThanOrEqual(32);
-    for (const k of standingKeys)
+    for (const k of standingKeys.filter((k) => k.startsWith(`pet.${id}.`)))
       expect(bbox(buildFrame(k))[3] - bbox(buildFrame(k))[2] + 1, k).toBeGreaterThanOrEqual(36);
   });
 
@@ -418,21 +466,14 @@ describe("chibi_boy in the committed manifest", () => {
     const [sit] = petOps(manifest, rest, false);
     expect(sit.y + sit.h).toBe(5 * TILE);
     expect(sit.x + sit.w / 2).toBe(3 * TILE + 16);
-    const [walk] = petPoseOps(
-      manifest,
-      "pet.chibi_boy",
-      { anim: "walk", dir: "s", frame: 1 },
-      3,
-      4,
-      0,
-    );
+    const [walk] = petPoseOps(manifest, `pet.${id}`, { anim: "walk", dir: "s", frame: 1 }, 3, 4, 0);
     expect(walk.y + walk.h).toBe(5 * TILE);
     expect(walk.x + walk.w / 2).toBe(3 * TILE + 16);
 
     const painters = petPainters(manifest, rest, true, [], 0);
     const body = painters.find((p) => p.kind === "pet")!;
     const sleep = body.ops[0] as { y: number; h: number };
-    const firstRow = keyRows("pet.chibi_boy.sleep").findIndex((r) => /[^.]/.test(r));
+    const firstRow = keyRows(`pet.${id}.sleep`).findIndex((r) => /[^.]/.test(r));
     const zzz = painters.find((p) => p.kind === "ambient")!;
     const lowest = Math.max(
       ...zzz.ops.map((o) => (o as { y: number; h: number }).y + (o as { h: number }).h),
@@ -446,7 +487,7 @@ describe("chibi_boy in the committed manifest", () => {
   });
 
   it("picker preview box is 48 high with both bottoms aligned", () => {
-    const pet = previewPetOps(manifest, "pet.chibi_boy", { anim: "sit", dir: "s" });
+    const pet = previewPetOps(manifest, `pet.${id}`, { anim: "sit", dir: "s" });
     const box = besidePet({ width: 32, height: 32, ops: [] }, pet);
     expect(box.height).toBe(48);
   });

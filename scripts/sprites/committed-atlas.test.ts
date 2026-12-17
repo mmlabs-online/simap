@@ -473,10 +473,11 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    // GAME-047 adds the 16 chibi_boy frames on top.
-    expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16);
+    // GAME-047 adds the 16 chibi_boy frames, GAME-049 the 16 coat_boy frames, on top.
+    expect(Object.keys(json.frames)).toHaveLength(488 + 48 + 16 + 16);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy)\./);
+      if (!(k in before))
+        expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy|coat_boy)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
@@ -502,9 +503,37 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(536 + 16);
+    expect(Object.keys(json.frames)).toHaveLength(536 + 16 + 16);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(k, k).toMatch(/^pet\.chibi_boy\./);
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.(chibi_boy|coat_boy)\./);
+      if (!(k in before)) expect(PET_KEYS, k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before GAME-049 (552 frames incl. chibi_boy, atlas 1024 x 587).
+  // This ticket adds the 16 coat_boy frames only.
+  it("every pre-GAME-049 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-049.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(552);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(552 + 16);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.coat_boy\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
