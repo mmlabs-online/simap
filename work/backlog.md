@@ -480,6 +480,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | DONE | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
+| SIM-251 | Vertical sofa on the room map (LAY-07, PRE-09) | BACKLOG | P2 | M | ui, db, security | — | plan-approval | 0 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | DONE | P2 | S | ui | — | none | 1 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
