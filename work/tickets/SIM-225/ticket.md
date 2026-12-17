@@ -9,10 +9,10 @@
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T02:12:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/503 |
 
 ## Goal
 Make the Profile tab of My Portal (`/portal`, tab Profile) easy to edit: the character preview stays in view
@@ -118,3 +118,9 @@ asked for one ticket (2026-12-17), not a split, although the work is size L.
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's Profile tab mockup brief.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6, about 611k subagent tokens in total. Per-call in/out splits were not reported. Calls: frontend-developer×1 (78k), ux-architect×1 (33k), planner×1 (166k), implementer×1 (185k), reviewer×1 (107k), security-ai-generated-code-auditor×1 (42k). Each agent ran on the model in its own file; no override.
+- Done: consult, plan (READY, no High path), implement attempt 1, review PASS, security review with no 🔴 or 🟡. Rebased onto origin/main, where tests passed again (10250). Opened PR https://github.com/mmlabs-online/simap/pull/503.
+- In progress / next: Ming's manual pass and decisions (listed in the PR); the AvatarMenu onBlur should-fix is a follow-up.
+- Gotchas: worked on the session branch `claude/vibrant-babbage-isu35h`, not `ticket/SIM-225`. The board row on `main` was not updated, because this session may push only its own branch. The `work/backlog.md` change on the branch was reverted to main's copy, so the PR leaves the board alone.
