@@ -16,7 +16,10 @@ import { TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
-import { walkerOps, type WalkFrame, type Who } from "./walk";
+import { petFrame } from "./pet-follow";
+import { stampPet, walkerOps, type ActiveWalk, type WalkFrame, type Who } from "./walk";
+import { registrySpecs } from "./item-spec";
+import { walkGrid } from "./walk-path";
 import type { Wave } from "./wave";
 
 const manifest = JSON.parse(
@@ -330,5 +333,154 @@ describe("pets (GAME-040)", () => {
   it("an overlap pet ties with its owner and sorts behind it", () => {
     const out = layerPainters({ ...base, pets: [rest({ tileX: 3, dx: 8 })] });
     expect(out.map((p) => p.id)).toEqual(["pet:seat", "seat"]);
+  });
+});
+
+describe("walking and standing pets (GAME-041)", () => {
+  const pwho: Who = { seed: "w1", look: null, pet: "pet.shiba" };
+  const grid = walkGrid({ w: 10, h: 10, floors: [], seats: [], fixtures: [] }, registrySpecs);
+  const walk = (id: string, y: number, w: Who = pwho): ActiveWalk =>
+    stampPet(
+      {
+        id,
+        seed: w.seed,
+        kind: "walk",
+        mode: "move",
+        who: w,
+        path: [0, 1, 2, 3, 4].map((x) => ({ x, y })),
+        t0: 0,
+        duration: 4 * 357,
+        leadMs: 0,
+        tailMs: 0,
+        startPose: null,
+        endPose: null,
+        hideSeat: null,
+      },
+      { x: 0, y },
+      { x: 3, y },
+    );
+  const base = { idle: [], ambient: [], occluders: [], manifest, now: 357 * 2.5, petGrid: grid };
+  const frameOf = (w: ActiveWalk): WalkFrame => ({
+    x: 2.5,
+    y: w.path[0].y,
+    pose: { anim: "walk", dir: "e", frame: 1 },
+    alpha: 1,
+    bob: 0,
+    done: false,
+  });
+  const motion = (
+    seatId: string,
+    w: Who,
+    rest: Motion["rest"],
+    walkM: ActiveWalk | null = null,
+  ): Motion => ({
+    ...atSeat(seatId, w),
+    rest,
+    walk: walkM,
+  });
+
+  it("presence walker with a pet adds petw:<id> at petFrame, before the owner on a baseY tie", () => {
+    const w = walk("w1", 3);
+    const out = layerPainters({
+      ...base,
+      walkers: [{ id: "w1", who: pwho, frame: frameOf(w), walk: w }],
+      own: null,
+    });
+    expect(out.map((p) => p.id)).toEqual(["petw:w1", "w1"]);
+    const f = petFrame(w, base.now)!;
+    expect(out[0].baseY).toBe((f.y + 1) * TILE);
+    expect(out[0].kind).toBe("pet");
+    const pet = out[0].ops.find((o) => o.type === "frame" && o.key !== "pet.shadow");
+    expect(pet).toMatchObject({ key: expect.stringMatching(/^pet\.shiba\.walk\./) });
+  });
+
+  it("remote walking and remote standing pets get painters; seat rest draws none", () => {
+    const w = walk("r", 4);
+    const remote = [
+      motion("s1", pwho, { kind: "seat" }, w),
+      motion("s2", pwho, { kind: "stand", tile: { x: 5, y: 6 }, dir: "s" }),
+      motion("s3", pwho, { kind: "seat" }),
+      motion("s4", { seed: "x", look: null }, { kind: "stand", tile: { x: 7, y: 6 }, dir: "s" }),
+    ];
+    const out = layerPainters({ ...base, walkers: [], own: null, remote });
+    const ids = out.map((p) => p.id);
+    expect(ids).toContain("petw:remote:s1");
+    expect(ids).toContain("petw:remote:s2");
+    expect(ids).not.toContain("petw:remote:s3");
+    expect(ids).not.toContain("petw:remote:s4");
+    const standing = out.find((p) => p.id === "petw:remote:s2")!;
+    expect(standing.baseY).toBe((5 + 1) * TILE);
+  });
+
+  it("own standing at rest: static sit painter on the tile behind", () => {
+    const m = motion("a", pwho, { kind: "stand", tile: { x: 3, y: 3 }, dir: "e" });
+    const frame: WalkFrame = {
+      x: 3,
+      y: 3,
+      pose: { anim: "stand", dir: "e", frame: 0 },
+      alpha: 1,
+      bob: 0,
+      done: true,
+    };
+    const out = layerPainters({
+      ...base,
+      walkers: [],
+      own: { who: pwho, frame, seatId: "a", resting: true, motion: m },
+    });
+    const pet = out.find((p) => p.id === "petw:own")!;
+    expect(pet.baseY).toBe((3 + 1) * TILE);
+    expect(pet.ops.some((o) => o.type === "frame" && o.key === "pet.shiba.sit.e")).toBe(true);
+    const shadow = pet.ops.find((o) => o.type === "frame" && o.key === "pet.shadow") as {
+      x: number;
+    };
+    expect(shadow.x).toBeLessThan(3 * TILE); // drawn on tile 2, one behind the owner facing east
+  });
+
+  it("walking pet is masked by an occluder whose front row is below it", () => {
+    const w = walk("w1", 3);
+    const desk = box(0, 4, 6);
+    const [pet] = layerPainters({
+      ...base,
+      occluders: [desk],
+      walkers: [{ id: "w1", who: pwho, frame: frameOf(w), walk: w }],
+      own: null,
+    });
+    expect(pet.id).toBe("petw:w1");
+    expect(pet.mask).toEqual([desk.op]);
+  });
+
+  it("reduced (no walks): standing owner's pet is the static sit frame; no zzz painter", () => {
+    const m = motion("a", pwho, { kind: "stand", tile: { x: 3, y: 3 }, dir: "s" });
+    const frame: WalkFrame = {
+      x: 3,
+      y: 3,
+      pose: { anim: "stand", dir: "s", frame: 0 },
+      alpha: 1,
+      bob: 0,
+      done: true,
+    };
+    const out = layerPainters({
+      ...base,
+      now: 10 * 60_000,
+      walkers: [],
+      own: { who: pwho, frame, seatId: "a", resting: true, motion: m },
+    });
+    expect(out.map((p) => p.id).sort()).toEqual(["own", "petw:own"]);
+    expect(out.every((p) => p.kind !== "ambient")).toBe(true);
+  });
+
+  it("no pet prefix: no pet painter", () => {
+    const plain: Who = { seed: "w1", look: null };
+    const w = walk("w1", 3, plain);
+    const out = layerPainters({
+      ...base,
+      walkers: [{ id: "w1", who: plain, frame: frameOf(w), walk: w }],
+      own: {
+        who: plain,
+        frame: frameOf(w),
+        motion: motion("a", plain, { kind: "stand", tile: { x: 1, y: 1 }, dir: "s" }),
+      },
+    });
+    expect(out.map((p) => p.id).sort()).toEqual(["own", "w1"]);
   });
 });

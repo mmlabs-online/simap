@@ -12,6 +12,7 @@ import {
 } from "./character";
 import type { SeatView } from "./layout";
 import { TILE, type DrawnPresence, type DrawOp } from "./placement";
+import type { PetRests, PetTile } from "./pet-follow";
 import type { PixelLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
@@ -26,7 +27,8 @@ export const MAX_WALKERS = 8;
 /** One sit<->stand transition frame (VIS-02, GAME-011), played at the chair before a walk out and after a walk in. */
 export const TRANSITION_MS = 150;
 
-export type Who = { seed: string; look: PixelLook | null; character?: CharacterLook };
+/** `pet` is the owner's equipped pet's frame prefix (`SeatView.pet`): it makes the pet follow the walk (GAME-041). */
+export type Who = { seed: string; look: PixelLook | null; character?: CharacterLook; pet?: string };
 
 /** What changed in a room's presence between two answers. */
 export type Intent =
@@ -59,6 +61,13 @@ export type ActiveWalk = {
   endPose: Pose | null;
   /** The seat drawn as away on the static layer until this walk ends. */
   hideSeat: string | null;
+  /**
+   * The owner's pet (GAME-041, client-only, only with `who.pet`): where it starts (on or next to `path[0]`), the rest tile
+   * it ends on, and the ms the owner holds the end pose while the pet walks its bridge to `petTo`. A fade only has `petFrom`.
+   */
+  petFrom?: PetTile;
+  petTo?: PetTile;
+  petTailMs?: number;
 };
 
 export type WalkState = { walks: ActiveWalk[] };
@@ -75,10 +84,10 @@ function present(presence: Presence, views: Views): Map<string, { seat: string; 
   for (const seat of Object.keys(presence).sort()) {
     const seed = isHere(presence, views, seat);
     if (seed !== null) {
-      const { look, character } = views[seat];
+      const { look, character, pet } = views[seat];
       out.set(`${seat}|${seed}`, {
         seat,
-        who: { seed, look, ...(character ? { character } : {}) },
+        who: { seed, look, ...(character ? { character } : {}), ...(pet ? { pet } : {}) },
       });
     }
   }
@@ -129,12 +138,43 @@ export function presenceStep(
   return { baseline: next, intents: same ? diffPresence(baseline, next) : [] };
 }
 
+/** The tile (and pixel offset) a seat's pet rests on, from `buildDrawList`'s `petRests`. */
+export function seatRestTile(rests: PetRests | undefined, seat: string): PetTile | null {
+  const r = rests?.[seat];
+  return r ? { x: r.tileX, y: r.tileY, dx: r.dx } : null;
+}
+
+const near = (a: PetTile, b: PetTile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1;
+
+/**
+ * Gives a walk its pet (GAME-041): `from` is where the pet is now (null or farther than one tile from the walk's first
+ * tile: the first tile, so it never slides across the room), `to` the tile it ends on. The bridge to `to` is added to
+ * `duration` (`petTailMs`) while the owner holds the end pose. No `who.pet`, or not a walk: the walk unchanged.
+ */
+export function stampPet(
+  w: ActiveWalk,
+  from: PetTile | null | undefined,
+  to: PetTile | null | undefined,
+): ActiveWalk {
+  if (!w.who.pet || w.kind !== "walk" || w.path.length < 2) return w;
+  const first = w.path[0];
+  const petFrom = from && near(from, first) ? from : { x: first.x, y: first.y, dx: 0 };
+  const segs = w.path.length - 1;
+  const segMs = (w.duration - w.leadMs - w.tailMs) / segs;
+  const stamped: ActiveWalk = { ...w, petFrom, ...(to ? { petTo: to } : {}) };
+  const petTailMs = petBridge(stamped).length * segMs;
+  return petTailMs > 0
+    ? { ...stamped, petTailMs, duration: w.duration + petTailMs }
+    : { ...stamped, petTailMs: 0 };
+}
+
 /** The animations of one presence change (PRE-07): a walk, or fades when there is no door or path. */
 export function planWalk(
   intent: Intent,
   grid: WalkGrid,
   now: number,
   transition: boolean,
+  rests?: PetRests,
 ): ActiveWalk[] {
   const chair = (seat: string) => grid.spots[seat];
   const rest = (seat: string) => restPose(chair(seat));
@@ -161,26 +201,33 @@ export function planWalk(
     }
     return w;
   };
-  const fade = (mode: "in" | "out", seat: string, id: string): ActiveWalk =>
-    walk(mode, [chair(seat)], {
+  const fade = (mode: "in" | "out", seat: string, id: string): ActiveWalk => {
+    const at = intent.who.pet ? seatRestTile(rests, seat) : null;
+    return walk(mode, [chair(seat)], {
       id,
       kind: "fade",
       duration: FADE_MS,
       startPose: rest(seat),
       endPose: rest(seat),
       hideSeat: mode === "in" ? seat : null,
+      ...(at ? { petFrom: at } : {}),
     });
+  };
 
   if (intent.kind === "move") {
     if (!chair(intent.from) || !chair(intent.to)) return [];
     const path = findPath(grid, [chair(intent.from)], chair(intent.to));
     if (path && path.length > 1) {
       return [
-        walk("move", path, {
-          startPose: rest(intent.from),
-          endPose: rest(intent.to),
-          hideSeat: intent.to,
-        }),
+        stampPet(
+          walk("move", path, {
+            startPose: rest(intent.from),
+            endPose: rest(intent.to),
+            hideSeat: intent.to,
+          }),
+          seatRestTile(rests, intent.from),
+          seatRestTile(rests, intent.to),
+        ),
       ];
     }
     return [fade("out", intent.from, `${base.seed}#out`), fade("in", intent.to, `${base.seed}#in`)];
@@ -189,9 +236,11 @@ export function planWalk(
   const door = pathFromDoor(grid, intent.seat);
   if (!door.ok || door.path.length < 2) return [fade(intent.kind, intent.seat, base.seed)];
   if (intent.kind === "in") {
-    return [walk("in", door.path, { endPose: rest(intent.seat), hideSeat: intent.seat })];
+    const w = walk("in", door.path, { endPose: rest(intent.seat), hideSeat: intent.seat });
+    return [stampPet(w, null, seatRestTile(rests, intent.seat))];
   }
-  return [walk("out", [...door.path].reverse(), { startPose: rest(intent.seat) })];
+  const out = walk("out", [...door.path].reverse(), { startPose: rest(intent.seat) });
+  return [stampPet(out, seatRestTile(rests, intent.seat), null)];
 }
 
 /** Adds the animations of `intents` (replacing a member's running one). Reduced motion shows the end state at once (PRE-07). */
@@ -200,12 +249,12 @@ export function startWalks(
   intents: readonly Intent[],
   grid: WalkGrid,
   now: number,
-  opts: { reduced: boolean; transition?: boolean },
+  opts: { reduced: boolean; transition?: boolean; rests?: PetRests },
 ): WalkState {
   if (opts.reduced) return NO_WALKS;
   let walks = state.walks;
   for (const intent of intents) {
-    const added = planWalk(intent, grid, now, opts.transition === true);
+    const added = planWalk(intent, grid, now, opts.transition === true, opts.rests);
     if (added.length === 0) continue;
     const kept = walks.filter((w) => w.seed !== intent.who.seed);
     if (kept.length + added.length > MAX_WALKERS) continue;
@@ -226,11 +275,84 @@ export type WalkFrame = {
   done: boolean;
 };
 
+export type WalkProgress = {
+  /** `lead` and `tail` are the sit<->stand transitions, `petTail` the pet's bridge while the owner holds the end pose. */
+  phase: "lead" | "walk" | "tail" | "petTail" | "done";
+  /** 0..1 along the owner's walk, the position in segments, the segment index and the fraction in it. */
+  p: number;
+  pos: number;
+  i: number;
+  f: number;
+  /** The pet's index on its path: `pos`, then on along the bridge during `petTail`. */
+  petPos: number;
+};
+
+/** Where a walk is at `now` (shared by the owner, the pet and a re-route); time past the end is clamped. */
+export function walkProgress(walk: ActiveWalk, now: number): WalkProgress {
+  const t = now - walk.t0;
+  const petMs = walk.petTailMs ?? 0;
+  const segments = walk.path.length - 1;
+  const walkMs = walk.duration - walk.leadMs - walk.tailMs - petMs;
+  const p = Math.min(1, Math.max(0, (t - walk.leadMs) / walkMs));
+  const pos = p * segments;
+  const i = Math.min(Math.floor(pos), segments - 1);
+  const phase: WalkProgress["phase"] =
+    walk.leadMs > 0 && t < walk.leadMs
+      ? "lead"
+      : walk.duration <= 0 || t >= walk.duration
+        ? "done"
+        : petMs > 0 && t >= walk.duration - petMs
+          ? "petTail"
+          : walk.tailMs > 0 && t >= walk.leadMs + walkMs
+            ? "tail"
+            : "walk";
+  const segMs = walkMs / segments;
+  const petPos =
+    phase === "petTail"
+      ? segments + (t - (walk.duration - petMs)) / segMs
+      : phase === "done"
+        ? segments + petMs / segMs
+        : pos;
+  return { phase, p, pos, i, f: pos - i, petPos };
+}
+
+const bridges = new WeakMap<ActiveWalk, readonly PetTile[]>();
+
+/**
+ * The tiles the pet walks after `path[len-2]` to reach `petTo` (GAME-041): none when it is already there, `[petTo]` when
+ * `petTo` is next to it, `[path[len-1], petTo]` when it is next to the owner's last tile, else none (`petTo` is dropped).
+ */
+export function petBridge(w: ActiveWalk): readonly PetTile[] {
+  const hit = bridges.get(w);
+  if (hit) return hit;
+  const to = w.petTo;
+  const segs = w.path.length - 1;
+  let out: readonly PetTile[] = [];
+  if (to && segs >= 1) {
+    const last = w.path[segs];
+    const prev = w.path[segs - 1];
+    if (to.x === prev.x && to.y === prev.y && (to.dx ?? 0) === 0) out = [];
+    else if (near(to, prev)) out = [to];
+    else if (near(to, last)) out = [{ x: last.x, y: last.y, dx: 0 }, to];
+  }
+  bridges.set(w, out);
+  return out;
+}
+
+/** The pet's k-th tile on `[petFrom, ...path.slice(0, -1), ...bridge]` (clamped to its last), without building the list. */
+export function petNode(w: ActiveWalk, k: number): PetTile {
+  const segs = w.path.length - 1;
+  if (k <= 0) return w.petFrom ?? w.path[0];
+  if (k <= segs) return w.path[k - 1];
+  const bridge = petBridge(w);
+  return bridge.length === 0 ? w.path[segs - 1] : bridge[Math.min(k - segs, bridge.length) - 1];
+}
+
 /** Where one character is at `now`; time past the end is clamped (a hidden tab). */
 export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
   const t = now - walk.t0;
-  const done = walk.duration <= 0 || t >= walk.duration;
   if (walk.kind === "fade") {
+    const done = walk.duration <= 0 || t >= walk.duration;
     const p = walk.duration <= 0 ? 1 : Math.min(1, Math.max(0, t / walk.duration));
     const at = walk.path[0];
     return {
@@ -251,21 +373,17 @@ export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
     bob: 0,
     done: false,
   });
-  if (walk.leadMs > 0 && t < walk.leadMs) return trans(walk.path[0], walk.startPose);
-  if (walk.tailMs > 0 && !done && t >= walk.duration - walk.tailMs)
-    return trans(walk.path[segments], walk.endPose);
-  const walkMs = walk.duration - walk.leadMs - walk.tailMs;
-  const p = Math.min(1, Math.max(0, (t - walk.leadMs) / walkMs));
-  const pos = p * segments;
-  const i = Math.min(Math.floor(pos), segments - 1);
+  const { phase, p, pos, i, f } = walkProgress(walk, now);
+  if (phase === "lead") return trans(walk.path[0], walk.startPose);
+  if (phase === "tail") return trans(walk.path[segments], walk.endPose);
+  const done = phase === "done";
   const a = walk.path[i];
   const b = walk.path[i + 1];
-  const f = pos - i;
   const dir = walkDir(a, b);
   const stand: Pose = { anim: "stand", dir, frame: 0 };
   let pose: Pose = { anim: "walk", dir, frame: Math.floor(pos * WALK_FRAMES + 0.5) % WALK_FRAMES };
   if (p <= 0 && walk.leadMs === 0) pose = walk.startPose ?? stand;
-  if (done) pose = walk.endPose ?? stand;
+  if (done || phase === "petTail") pose = walk.endPose ?? stand;
   return {
     x: a.x + (b.x - a.x) * f,
     y: a.y + (b.y - a.y) * f,

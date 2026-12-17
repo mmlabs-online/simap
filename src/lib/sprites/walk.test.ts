@@ -10,7 +10,7 @@ import {
   type Pose,
 } from "./character";
 import type { RoomLayout, Rotation, SeatView } from "./layout";
-import { buildDrawList } from "./placement";
+import { buildDrawList, seatPetRests } from "./placement";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import {
@@ -19,6 +19,12 @@ import {
   FADE_MS,
   hiddenSeats,
   isSkipEvent,
+  petBridge,
+  petNode,
+  planWalk,
+  stampPet,
+  walkProgress,
+  type ActiveWalk,
   MAX_WALK_MS,
   MAX_WALKERS,
   NO_WALKS,
@@ -744,5 +750,201 @@ describe("desk-only and chair-only seats", () => {
     expect(mv.path[0]).toMatchObject({ x: g.spots.a.x, y: g.spots.a.y });
     expect(mv.path.at(-1)).toMatchObject({ x: g.spots.c.x, y: g.spots.c.y });
     expect(mv).toMatchObject({ mode: "move", hideSeat: "c" });
+  });
+});
+
+describe("walkProgress", () => {
+  const base = (over: Partial<ActiveWalk> = {}): ActiveWalk => ({
+    id: "w",
+    seed: "w",
+    kind: "walk",
+    mode: "move",
+    who: who("w"),
+    path: [0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })),
+    t0: 1000,
+    duration: 4 * 100 + 150 + 150,
+    leadMs: 150,
+    tailMs: 150,
+    startPose: null,
+    endPose: null,
+    hideSeat: null,
+    ...over,
+  });
+  const at = (w: ActiveWalk, ms: number) => walkProgress(w, w.t0 + ms).phase;
+
+  it("without petTailMs the phase boundaries equal the old walkFrame ones", () => {
+    const w = base();
+    expect(at(w, 149)).toBe("lead");
+    expect(at(w, 150)).toBe("walk");
+    expect(at(w, 549)).toBe("walk");
+    expect(at(w, 550)).toBe("tail");
+    expect(at(w, 699)).toBe("tail");
+    expect(at(w, 700)).toBe("done");
+    expect(walkFrame(w, w.t0 + 549).pose.anim).toBe("walk");
+    expect(walkFrame(w, w.t0 + 550).pose.anim).toBe("trans");
+    expect(walkFrame(w, w.t0 + 700).done).toBe(true);
+  });
+
+  it("petTailMs: walk ends at leadMs + walkMs, then tail, then petTail, done at duration", () => {
+    const w = base({ petTailMs: 200, duration: 900 });
+    expect(at(w, 549)).toBe("walk");
+    expect(at(w, 550)).toBe("tail");
+    expect(at(w, 699)).toBe("tail");
+    expect(at(w, 700)).toBe("petTail");
+    expect(at(w, 899)).toBe("petTail");
+    expect(at(w, 900)).toBe("done");
+    expect(walkProgress(w, w.t0 + 800).petPos).toBeCloseTo(4 + 100 / 100);
+    expect(walkProgress(w, w.t0 + 900).petPos).toBeCloseTo(4 + 2);
+  });
+
+  it("capped walk: segMs = walkMs / segments", () => {
+    const w = base({ leadMs: 0, tailMs: 0, duration: 2000 });
+    expect(walkProgress(w, w.t0 + 500)).toMatchObject({ pos: 1, i: 1, f: 0 });
+    expect(walkProgress(w, w.t0 + 750).pos).toBeCloseTo(1.5);
+  });
+
+  it("owner holds endPose at the path end, done false, during petTail", () => {
+    const end = { anim: "sit", dir: "n", frame: 0 } as const;
+    const w = base({ petTailMs: 200, duration: 900, endPose: end });
+    expect(walkFrame(w, w.t0 + 800)).toMatchObject({ x: 4, y: 0, pose: end, done: false });
+    expect(walkFrame(w, w.t0 + 900).done).toBe(true);
+  });
+});
+
+describe("pet fields (GAME-041)", () => {
+  const pw = (seed: string) => ({ seed, look: null, pet: "pet.cat_orange" });
+  const pv = (seed: string): SeatView => ({ ...view(seed), pet: "pet.cat_orange" });
+  const g = () => gridOf(layout());
+  const seatRests = () =>
+    seatPetRests(
+      [
+        { seatId: "a", memberId: "m1", prefix: "pet.cat_orange", x: 4, y: 2, dir: "n" },
+        { seatId: "b", memberId: "m2", prefix: "pet.cat_orange", x: 1, y: 4, dir: "s" },
+      ],
+      g(),
+    );
+  const plan = (intent: Intent, rests = seatRests(), transition = false) =>
+    planWalk(intent, g(), T0, transition, rests);
+  const restOf = (seat: string) => {
+    const r = seatRests()[seat];
+    return { x: r.tileX, y: r.tileY, dx: r.dx };
+  };
+
+  it("who.pet comes from SeatView.pet; absent without a pet", () => {
+    const next = { presence: { a: "present" } as P, views: { a: pv("m1") } };
+    const [withPet] = diffPresence({ presence: {}, views: next.views }, next);
+    expect(withPet).toMatchObject({ kind: "in", who: { pet: "pet.cat_orange" } });
+    const plain = { presence: next.presence, views: views({ a: "m1" }) };
+    const [noPet] = diffPresence({ presence: {}, views: plain.views }, plain);
+    expect(noPet.who).not.toHaveProperty("pet");
+  });
+
+  it("in: petFrom = door tile, petTo = seat rest, petTailMs = bridge x segMs", () => {
+    const [w] = plan({ kind: "in", seat: "b", who: pw("m2") });
+    expect(w.petFrom).toEqual({ ...w.path[0], dx: 0 });
+    expect(w.petTo).toEqual(restOf("b"));
+    const segMs = (w.duration - (w.petTailMs ?? 0)) / (w.path.length - 1);
+    expect(w.petTailMs).toBeCloseTo(petBridge(w).length * segMs);
+    expect(petBridge(w)).toHaveLength(2);
+    const [a] = plan({ kind: "in", seat: "a", who: pw("m1") });
+    expect(petBridge(a)).toHaveLength(0);
+    expect(a.petTailMs).toBe(0);
+    expect(w.duration).toBeCloseTo(
+      Math.min(MAX_WALK_MS, STEP_MS * (w.path.length - 1)) + (w.petTailMs ?? 0),
+    );
+  });
+
+  it("out: petFrom = seat rest, no petTo, petTailMs 0", () => {
+    const [w] = plan({ kind: "out", seat: "a", who: pw("m1") });
+    expect(w.petFrom).toEqual(restOf("a"));
+    expect(w.petTo).toBeUndefined();
+    expect(w.petTailMs).toBe(0);
+  });
+
+  it("move: petFrom = rests[from], petTo = rests[to]", () => {
+    const [w] = plan({ kind: "move", from: "a", to: "b", who: pw("m1") });
+    expect(w.petFrom).toEqual(restOf("a"));
+    expect(w.petTo).toEqual(restOf("b"));
+  });
+
+  it("no who.pet: no pet fields and duration unchanged", () => {
+    const [w] = plan({ kind: "in", seat: "a", who: who("m1") });
+    expect(w).not.toHaveProperty("petFrom");
+    expect(w).not.toHaveProperty("petTo");
+    expect(w).not.toHaveProperty("petTailMs");
+    expect(w.duration).toBe(Math.min(MAX_WALK_MS, STEP_MS * (w.path.length - 1)));
+  });
+
+  it("seat without a rest entry: petFrom = path[0], no petTo", () => {
+    const [w] = plan({ kind: "in", seat: "a", who: pw("m1") }, {});
+    expect(w.petFrom).toEqual({ ...w.path[0], dx: 0 });
+    expect(w.petTo).toBeUndefined();
+    expect(w.petTailMs).toBe(0);
+  });
+
+  it("fade in/out: petFrom = the seat rest tile", () => {
+    const noDoor = gridOf(layout({ fixtures: [] }));
+    for (const kind of ["in", "out"] as const) {
+      const [w] = planWalk({ kind, seat: "a", who: pw("m1") }, noDoor, T0, false, seatRests());
+      expect(w).toMatchObject({ kind: "fade", petFrom: restOf("a") });
+    }
+  });
+
+  it("stampPet: a petFrom farther than one tile from path[0] becomes path[0]", () => {
+    const [w] = plan({ kind: "in", seat: "a", who: pw("m1") });
+    const far = stampPet(w, { x: 6, y: 4, dx: 0 }, null);
+    expect(far.petFrom).toEqual({ ...w.path[0], dx: 0 });
+    const next = stampPet(w, { x: w.path[0].x, y: w.path[0].y + 1, dx: 0 }, null);
+    expect(next.petFrom).toMatchObject({ y: w.path[0].y + 1 });
+  });
+
+  it("petBridge: none at path[len-2], [to] when adjacent, via the owner's last tile when two apart", () => {
+    const path = [0, 1, 2, 3].map((x) => ({ x, y: 0 }));
+    const w = (to: { x: number; y: number; dx?: number }): ActiveWalk => ({
+      id: "p",
+      seed: "p",
+      kind: "walk",
+      mode: "move",
+      who: pw("p"),
+      path,
+      t0: 0,
+      duration: 300,
+      leadMs: 0,
+      tailMs: 0,
+      startPose: null,
+      endPose: null,
+      hideSeat: null,
+      petFrom: path[0],
+      petTo: to,
+    });
+    expect(petBridge(w({ x: 2, y: 0 }))).toEqual([]);
+    expect(petBridge(w({ x: 2, y: 1 }))).toEqual([{ x: 2, y: 1 }]);
+    expect(petBridge(w({ x: 3, y: 0, dx: 8 }))).toEqual([{ x: 3, y: 0, dx: 8 }]);
+    expect(petBridge(w({ x: 4, y: 0 }))).toEqual([
+      { x: 3, y: 0, dx: 0 },
+      { x: 4, y: 0 },
+    ]);
+    expect(petBridge(w({ x: 6, y: 3 }))).toEqual([]);
+    expect(petNode(w({ x: 4, y: 0 }), 0)).toEqual({ x: 0, y: 0 });
+    expect(petNode(w({ x: 4, y: 0 }), 1)).toEqual({ x: 0, y: 0 });
+    expect(petNode(w({ x: 4, y: 0 }), 3)).toEqual({ x: 2, y: 0 });
+    expect(petNode(w({ x: 4, y: 0 }), 5)).toEqual({ x: 4, y: 0 });
+    expect(petNode(w({ x: 4, y: 0 }), 9)).toEqual({ x: 4, y: 0 });
+  });
+
+  it("startWalks: reduced motion is NO_WALKS (no pet state)", () => {
+    const s = startWalks(NO_WALKS, [{ kind: "in", seat: "a", who: pw("m1") }], g(), T0, {
+      reduced: true,
+      rests: seatRests(),
+    });
+    expect(s).toEqual(NO_WALKS);
+  });
+
+  it("startWalks passes the rests to the planner", () => {
+    const s = startWalks(NO_WALKS, [{ kind: "in", seat: "a", who: pw("m1") }], g(), T0, {
+      reduced: false,
+      rests: seatRests(),
+    });
+    expect(s.walks[0].petTo).toEqual(restOf("a"));
   });
 });

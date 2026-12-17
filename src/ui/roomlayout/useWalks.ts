@@ -15,6 +15,7 @@ import {
   type WalkState,
 } from "@/lib/sprites/walk";
 import { splitIntents } from "@/lib/sprites/move";
+import type { PetRests } from "@/lib/sprites/pet-follow";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import type { OwnMove } from "./ownMove";
 
@@ -29,6 +30,10 @@ type Input = {
   transition: boolean;
   /** The own character's controller: it owns every walk of the member's own seat (GAME-028). */
   own: OwnMove;
+  /** The pets' rest tiles (`DrawList.petRests`): a presence walk carries the pet along (GAME-041). */
+  petRests?: PetRests;
+  /** The rest tiles of the render being committed (a ref); read when a presence walk is planned, wins over `petRests`. */
+  getPetRests?: () => PetRests | undefined;
   ownWalking: boolean;
   /** Other members' characters (GAME-032): Esc ends their walks too. */
   remote: {
@@ -56,6 +61,8 @@ export function useWalks({
   reduced,
   transition,
   own,
+  petRests,
+  getPetRests,
   ownWalking,
   remote,
   remoteWalking,
@@ -79,7 +86,13 @@ export function useWalks({
       remote.presence(away, { grid, reduced, transition, busy: state.walks.length });
     }
     if (others.length > 0) {
-      setState((s) => startWalks(s, others, grid, performance.now(), { reduced, transition }));
+      setState((s) =>
+        startWalks(s, others, grid, performance.now(), {
+          reduced,
+          transition,
+          rests: getPetRests?.() ?? petRests,
+        }),
+      );
     }
     // A walk starts only from a change of the answer; the grid, views and motion setting are read as of that change.
     // eslint-disable-next-line react-hooks/exhaustive-deps

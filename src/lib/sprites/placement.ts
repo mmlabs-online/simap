@@ -29,7 +29,7 @@ import type {
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { Occluder } from "./depth";
 import { petOps, restTiles, type PetRest, type RestAnchor } from "./pet";
-import { walkGrid } from "./walk-path";
+import { walkGrid, type WalkGrid } from "./walk-path";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
 import { wavingPose } from "./wave";
@@ -111,6 +111,20 @@ export type AmbientItem = {
   baseY: number;
 } & ({ kind: "frames"; keys: string[] } | { kind: "pulse"; w: number; h: number });
 
+/** The rest tiles of the pets of the seats in `anchors` (OQ-253), by seat id: the pet's anchor plus the tile and offset. */
+export function seatPetRests(
+  anchors: readonly RestAnchor[],
+  grid: Pick<WalkGrid, "w" | "h" | "free">,
+): Record<string, PetRest> {
+  const tiles = restTiles(anchors, (x, y) => grid.free[y * grid.w + x] === 1, grid);
+  return Object.fromEntries(
+    anchors.map((a) => {
+      const t = tiles[a.seatId];
+      return [a.seatId, { ...a, tileX: t.tile.x, tileY: t.tile.y, dx: t.dx }];
+    }),
+  );
+}
+
 export type DrawList = {
   ops: DrawOp[];
   bounds: Rect;
@@ -122,6 +136,8 @@ export type DrawList = {
   ambient?: AmbientItem[];
   /** Only when `art.pets` and `art.idle` are on: the resting pets of present members, drawn by the overlay canvas (GAME-040). */
   pets?: PetRest[];
+  /** Only when a seat has a pet and `art.pets` is on: the rest tile of every occupied seat whose member has a pet, present or not (GAME-041: walks end there). */
+  petRests?: Readonly<Record<string, PetRest>>;
   /** Only when `art.depth` is on: the furniture that may hide a character, with its depth line (GAME-029). */
   occluders?: Occluder[];
   /** Only when `art.depth` is on: the ops drawn again over character pixels (mine outline, seat state frames). */
@@ -750,23 +766,21 @@ export function buildDrawList(
     art.pets === true
       ? seatItems.filter((s) => seatViews[s.id]?.pet && seatViews[s.id]?.avatarSeed != null)
       : [];
-  const restOf = new Map<string, PetRest>();
-  if (withPet.length > 0) {
-    const grid = walkGrid(layout, specs, art.shapes);
-    const anchors: RestAnchor[] = withPet.map((s) => ({
-      seatId: s.id,
-      memberId: seatViews[s.id].avatarSeed!,
-      prefix: seatViews[s.id].pet!,
-      x: s.chairX,
-      y: s.chairY,
-      dir: s.dir,
-    }));
-    const tiles = restTiles(anchors, (x, y) => grid.free[y * grid.w + x] === 1, grid);
-    for (const a of anchors) {
-      const t = tiles[a.seatId];
-      restOf.set(a.seatId, { ...a, tileX: t.tile.x, tileY: t.tile.y, dx: t.dx });
-    }
-  }
+  const petRests =
+    withPet.length > 0
+      ? seatPetRests(
+          withPet.map((s) => ({
+            seatId: s.id,
+            memberId: seatViews[s.id].avatarSeed!,
+            prefix: seatViews[s.id].pet!,
+            x: s.chairX,
+            y: s.chairY,
+            dir: s.dir,
+          })),
+          walkGrid(layout, specs, art.shapes),
+        )
+      : {};
+  const restOf = new Map(Object.entries(petRests));
   /** Static pets (reduced motion, idle off), drawn in the row-sorted furniture loop: behind the owner on a tie. */
   const petStatic: { row: number; ops: DrawOp[] }[] = [];
   const idlePets: PetRest[] = [];
@@ -1019,6 +1033,7 @@ export function buildDrawList(
     ...(art.idle ? { idle } : {}),
     ...(art.ambient ? { ambient } : {}),
     ...(art.pets && art.idle ? { pets: idlePets } : {}),
+    ...(withPet.length > 0 ? { petRests } : {}),
     ...(art.depth ? { occluders, top } : {}),
     ...(art.jukebox ? { jukebox: jukeboxBox } : {}),
     ...(art.kiosk ? { kiosk: kioskBox } : {}),

@@ -4,6 +4,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import type { Motion } from "@/lib/sprites/move";
+import type { PetRests } from "@/lib/sprites/pet-follow";
 import {
   presenceRemote,
   reconcile,
@@ -27,6 +28,15 @@ export type RemoteSync = {
   transition: boolean;
   /** Walks already running on the layer (presence walks): they share the walker budget. */
   busy: number;
+  /** The pets' rest tiles (`DrawList.petRests`): remote walks carry the pet along (GAME-041). */
+  petRests?: PetRests;
+  /** The rest tiles of the render being committed (a ref read when a walk is planned); wins over `petRests`. */
+  getPetRests?: () => PetRests | undefined;
+};
+
+const restsOf = (s: Pick<RemoteSync, "petRests" | "getPetRests"> | null | undefined) => {
+  const rests = s?.getPetRests?.() ?? s?.petRests;
+  return rests ? { pets: { rests } } : {};
 };
 
 type Motions = ReadonlyMap<string, Motion>;
@@ -51,7 +61,15 @@ export function createRemoteMoves(o: { now: () => number }) {
     subs.forEach((f) => f());
   };
   const ctx = () =>
-    s?.grid ? { grid: s.grid, now: o.now(), reduced: s.reduced, transition: s.transition } : null;
+    s?.grid
+      ? {
+          grid: s.grid,
+          now: o.now(),
+          reduced: s.reduced,
+          transition: s.transition,
+          ...restsOf(s),
+        }
+      : null;
 
   return {
     subscribe(f: () => void) {
@@ -90,6 +108,7 @@ export function createRemoteMoves(o: { now: () => number }) {
             reduced: i.reduced,
             transition: i.transition,
             busy: i.busy,
+            ...restsOf(i),
           },
         ),
       );
@@ -102,7 +121,13 @@ export function createRemoteMoves(o: { now: () => number }) {
       intents: readonly Intent[],
       p: { grid: WalkGrid; reduced: boolean; transition: boolean; busy: number },
     ) {
-      set(presenceRemote(motions, intents, { ...p, now: o.now() }));
+      set(
+        presenceRemote(motions, intents, {
+          ...p,
+          now: o.now(),
+          ...restsOf(s),
+        }),
+      );
     },
     settle() {
       const c = ctx();
@@ -129,5 +154,16 @@ export function useRemoteSync(store: RemoteMoves, i: RemoteSync) {
     store.sync(i);
     // `i` is a fresh object every render; its parts are the dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, i.roomId, i.targets, i.presence, i.views, i.grid, i.reduced, i.transition, i.busy]);
+  }, [
+    store,
+    i.roomId,
+    i.targets,
+    i.presence,
+    i.views,
+    i.grid,
+    i.reduced,
+    i.transition,
+    i.busy,
+    i.petRests,
+  ]);
 }

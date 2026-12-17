@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import { walkGrid } from "@/lib/sprites/walk-path";
+import { seatPetRests } from "@/lib/sprites/placement";
 import { createRemoteMoves, type RemoteSync } from "./remoteMove";
 
 const desk = (id: string, x: number, y: number) => ({
@@ -151,5 +152,22 @@ describe("createRemoteMoves", () => {
     s.store.sync(s.input({ roomId: "r2", targets: null }));
     s.store.sync(s.input({ roomId: "r2" }));
     expect(s.store.get().get("a")!.walk).toBeNull();
+  });
+});
+
+describe("remote pets (GAME-041)", () => {
+  it("sync with petRests: remote walks get pet fields", () => {
+    const pet = "pet.cat_orange";
+    const s = setup();
+    const petRests = seatPetRests(
+      [{ seatId: "a", memberId: "ma", prefix: pet, x: 4, y: 2, dir: "n" }],
+      grid,
+    );
+    const views = { a: { ...view("ma"), pet }, b: view("mb") };
+    s.store.sync(s.input({ targets: {}, views, petRests }));
+    s.store.sync(s.input({ views, petRests }));
+    const w = s.store.get().get("a")!.walk!;
+    expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
+    expect(w.petTo).toEqual({ x: 5, y: 2, dx: 0 });
   });
 });

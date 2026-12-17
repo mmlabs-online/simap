@@ -12,6 +12,8 @@ import {
   settleRemote,
   skipRemote,
 } from "./remote";
+import { petFrame, petRestTile } from "./pet-follow";
+import { seatPetRests } from "./placement";
 import { MAX_WALKERS, STEP_MS } from "./walk";
 import { findPath, walkGrid } from "./walk-path";
 
@@ -293,5 +295,64 @@ describe("presenceRemote (GAME-035)", () => {
       at({ now: 100_100 }),
     );
     expect(r.size).toBe(0);
+  });
+});
+
+describe("remote pets (GAME-041)", () => {
+  const pet = "pet.cat_orange";
+  const pwhos: Record<string, { seed: string; look: null; pet: string }> = {
+    a: { ...whos.a, pet },
+    b: { ...whos.b, pet },
+    c: { ...whos.c, pet },
+  };
+  const rests = seatPetRests(
+    [
+      { seatId: "a", memberId: "ma", prefix: pet, x: 4, y: 2, dir: "n" },
+      { seatId: "b", memberId: "mb", prefix: pet, x: 1, y: 4, dir: "s" },
+    ],
+    grid,
+  );
+  const pc = (over: Partial<Parameters<typeof reconcile>[2]> = {}) => ({
+    ...ctx(over),
+    pets: { rests },
+  });
+  const runP = (
+    targets: Record<string, { x: number; y: number; sit: boolean }>,
+    prev: Map<string, Motion> = new Map(),
+    c = pc(),
+    known?: ReadonlySet<string>,
+  ) => reconcile(prev, { targets, present, who: (s) => pwhos[s] ?? null, known }, c);
+
+  it("remote walk carries petFrom/petTo from Ctx.pets", () => {
+    const m = runP({ a: { x: 5, y: 3, sit: false } }).get("a")!;
+    const w = m.walk!;
+    expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
+    expect(w.petTo).toEqual(petRestTile(m, grid, rests));
+    expect(w.petTo).toMatchObject({ x: expect.any(Number) });
+    expect(petFrame(w, w.t0)).toMatchObject({ x: 3, y: 2 });
+  });
+
+  it("re-target mid-walk is continuous", () => {
+    const first = runP({ a: { x: 5, y: 3, sit: false } });
+    const now = 1000 + Math.round(STEP_MS * 1.5);
+    const next = runP({ a: { x: 3, y: 2, sit: false } }, first, pc({ now })).get("a")!;
+    const before = petFrame(first.get("a")!.walk!, now)!;
+    const after = petFrame(next.walk!, now)!;
+    expect(Math.hypot(before.x - after.x, before.y - after.y)).toBeLessThan(1e-9);
+  });
+
+  it("unseen or no walker slot: no walk; the pet rest moves with the owner", () => {
+    const targets = { a: { x: 5, y: 3, sit: false } };
+    const unseen = runP(targets, new Map(), pc(), new Set()).get("a")!;
+    expect(unseen.walk).toBeNull();
+    expect(petRestTile(unseen, grid, rests)).toEqual({ x: 5, y: 2, dx: 0 });
+    const full = runP(targets, new Map(), pc({ busy: MAX_WALKERS })).get("a")!;
+    expect(full.walk).toBeNull();
+    expect(full.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 3 } });
+  });
+
+  it("no pet in who: no pet fields", () => {
+    const m = run({ a: { x: 5, y: 3, sit: false } }, new Map(), pc()).get("a")!;
+    expect(m.walk).not.toHaveProperty("petFrom");
   });
 });
