@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T15:15:45Z |
 | PR | — |
 
 ## Goal
@@ -44,7 +44,7 @@ Spec GAM-04, GAM-05, GAM-06 (D219), NTF-01, PTS-05, PTS-13, PTS-14; OQ-298, OQ-3
 ## Notes / answers from Ming
 - 2026-12-17 Rule change (D219): "tôi muốn mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"; follow-ups: prize fixed and Admin-configurable, minted (not from the jackpot); one ticket per digit set; multiset matching; old draws keep the exact rule. OQ-296 to OQ-304 accepted with their defaults ("Duyệt mặc định"), incl. 80 tickets per member on `any_order` draws.
 
-- Waiting for Ming: split approval (plan covers SIM-238.1; history + celebration proposed as SIM-238.2).
+- 2026-12-17 Split declined (Ming: "Làm gộp một PR"): one ticket and one PR, including the cookie history label and PTS-14 celebration (with the per-row server field).
 
 ## Handoff
 
