@@ -31,7 +31,7 @@ async function endWhere(
 ): Promise<void> {
   const { rows } = await orgQuery<{
     id: string;
-    seat_id: string;
+    seat_id: string | null;
     member_id: string;
     room_id: string;
   }>(
@@ -39,10 +39,9 @@ async function endWhere(
     scope,
     `update presence p
      set checked_out_at = greatest($2::timestamptz, p.checked_in_at), checked_out_by = 'system', status_key = null, updated_at = now()
-       from seats s
-     where p.org_id = $1 and s.org_id = p.org_id and s.id = p.seat_id and ${cond}
+     where p.org_id = $1 and ${cond}
        and p.work_date = $3::date and p.checked_out_at is null
-     returning p.id, p.seat_id, p.member_id, s.room_id`,
+     returning p.id, p.seat_id, p.member_id, p.room_id`,
     [now.toISOString(), workDateUtc7(now), ...params],
   );
   for (const r of rows) {
@@ -94,13 +93,4 @@ export const endPresenceForRoom = (
   roomId: string,
   reason: EndReason,
   now: Date = new Date(),
-) =>
-  endWhere(
-    c,
-    scope,
-    actorSub,
-    "p.seat_id in (select x.id from seats x where x.org_id = $1 and x.room_id = $4)",
-    [roomId],
-    reason,
-    now,
-  );
+) => endWhere(c, scope, actorSub, "p.room_id = $4", [roomId], reason, now);

@@ -32,14 +32,14 @@ export async function checkKioskReach(
 ): Promise<ReachResult> {
   const { rows } = await orgQuery<{
     id: string;
-    seat_id: string;
+    seat_id: string | null;
     room_id: string;
     layout_version: number;
     checked_in_at: string;
   }>(
     c,
     scope,
-    `select p.id, p.seat_id, s.room_id, r.layout_version, ${CHECKED_IN_AT} as checked_in_at
+    `select p.id, p.seat_id, p.room_id, r.layout_version, ${CHECKED_IN_AT} as checked_in_at
      from ${PRESENCE_FROM}
      where p.org_id = $1 and p.member_id = $2 and ${activeWhere("$3")}
      order by p.checked_in_at desc limit 1`,
@@ -49,10 +49,10 @@ export async function checkKioskReach(
   if (!a) return { ok: false, status: 409, code: "not_checked_in" };
   if (a.room_id !== kiosk.roomId) return { ok: false, status: 422, code: "not_checked_in_here" };
 
-  const active = { id: a.id, seatId: a.seat_id, checkedInAt: a.checked_in_at };
+  const active = { id: a.id, roomId: a.room_id, seatId: a.seat_id, checkedInAt: a.checked_in_at };
   const entry = deps.store.get(scope.orgId, kiosk.roomId, memberId);
   let tile = memberTile({ entry, active, layoutVersion: a.layout_version, seatSpot: null });
-  if (!tile) {
+  if (!tile && a.seat_id !== null) {
     const v = await readLayoutRows(c, scope, sub, kiosk.roomId, tier);
     const spot = v
       ? walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes).spots[a.seat_id]

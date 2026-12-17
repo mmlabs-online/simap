@@ -5,8 +5,9 @@ export type PresenceSource = "self" | "provider";
 export type MyPresenceDto = {
   roomId: string;
   roomCode: string;
-  seatId: string;
-  seatCode: string;
+  /** Null for a lobby check-in (PRE-16). */
+  seatId: string | null;
+  seatCode: string | null;
   checkedInAt: string;
   source: PresenceSource;
   /** PRE-10: the member's status while checked in; null = none. */
@@ -22,12 +23,18 @@ export type MyPresenceResponse = {
 export type RoomPresenceMember = {
   memberId: string;
   displayName: string;
-  seatId: string;
-  seatCode: string;
+  /** Null for a lobby check-in (PRE-16). */
+  seatId: string | null;
+  seatCode: string | null;
   checkedInAt: string;
   source: PresenceSource;
   status: PresenceStatus | null;
 };
+
+/** A room presence member with a seat; a lobby member has none (PRE-16). */
+export type SeatedMember = RoomPresenceMember & { seatId: string; seatCode: string };
+
+export const isSeated = (m: RoomPresenceMember): m is SeatedMember => m.seatId !== null;
 
 export type RoomPresenceResponse = {
   roomId: string;

@@ -1,5 +1,5 @@
 import type { RoomPositionDto } from "@/lib/realtime/positions";
-import type { RoomPresenceMember } from "@/lib/presence/types";
+import type { SeatedMember } from "@/lib/presence/types";
 import {
   atSeat,
   moveTo,
@@ -19,7 +19,7 @@ export type RemoteTarget = { x: number; y: number; sit: boolean };
 /** The server's positions by the seat their member is checked in to; the own seat and members not in presence are left out. */
 export function positionsBySeat(
   positions: readonly RoomPositionDto[],
-  members: readonly RoomPresenceMember[],
+  members: readonly SeatedMember[],
   ownSeatId: string | null,
 ): Record<string, RemoteTarget> {
   const seatOf = new Map(members.map((m) => [m.memberId, m.seatId]));

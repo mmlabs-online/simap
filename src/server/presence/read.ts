@@ -27,12 +27,12 @@ export async function listRoomPresence(
   const { rows } = await orgQuery(
     db,
     scope,
-    `select m.id as member_id, m.display_name, s.id as seat_id, s.code as seat_code,
+    `select m.id as member_id, m.display_name, p.seat_id, s.code as seat_code,
             ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key
      from ${PRESENCE_FROM}
        join members m on m.org_id = p.org_id and m.id = p.member_id
-     where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'
-     order by p.checked_in_at, s.code`,
+     where p.org_id = $1 and p.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'
+     order by p.checked_in_at, s.code nulls last`,
     [roomId, today],
   );
   return {

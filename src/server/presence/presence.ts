@@ -58,9 +58,9 @@ async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Resul
 
 type ActiveRow = {
   id: string;
-  seat_id: string;
+  seat_id: string | null;
   room_id: string;
-  seat_code: string;
+  seat_code: string | null;
   room_code: string;
   checked_in_at: string;
   source: MyPresenceDto["source"];
@@ -342,27 +342,27 @@ export function checkOut(
   const today = workDateUtc7(now);
   return inTx(db, async (c) => {
     const memberId = await lockOwnMember(c, scope, sub, false);
-    const { rows } = await orgQuery<{ id: string; seat_id: string }>(
+    const { rows } = await orgQuery<{ id: string; seat_id: string | null; room_id: string }>(
       c,
       scope,
       `update presence
        set checked_out_at = greatest($3::timestamptz, checked_in_at), checked_out_by = 'self', status_key = null, updated_at = now()
        where org_id = $1 and member_id = $2 and work_date = $4::date and checked_out_at is null
-       returning id, seat_id`,
+       returning id, seat_id, room_id`,
       [memberId, now.toISOString(), today],
     );
     if (rows[0]) {
       const { rows: codes } = await orgQuery<{
-        seat_code: string;
+        seat_code: string | null;
         room_code: string;
         room_id: string;
       }>(
         c,
         scope,
-        `select s.code as seat_code, r.code as room_code, r.id as room_id from seats s
-         join rooms r on r.org_id = s.org_id and r.id = s.room_id
-         where s.org_id = $1 and s.id = $2`,
-        [rows[0].seat_id],
+        `select s.code as seat_code, r.code as room_code, r.id as room_id from rooms r
+         left join seats s on s.org_id = r.org_id and s.id = $3
+         where r.org_id = $1 and r.id = $2`,
+        [rows[0].room_id, rows[0].seat_id],
       );
       await writeAudit(c, scope, {
         actorSub: sub,
@@ -398,7 +398,7 @@ export function moveSeat(
   return inTx(db, async (c) => {
     const memberId = await lockOwnMember(c, scope, sub, false);
     const active = await loadActive(c, scope, memberId, today);
-    if (!active) throw new Abort(refusal(409, "not_checked_in"));
+    if (!active || active.seat_id === null) throw new Abort(refusal(409, "not_checked_in"));
     const { rows: lockedRoom } = await orgQuery<{ disabled: boolean }>(
       c,
       scope,
@@ -466,11 +466,11 @@ export function setPresenceStatus(
     const { rows } = await orgQuery<{ room_id: string }>(
       c,
       scope,
-      `update presence p set status_key = $4, updated_at = now()
-         from seats s
-       where p.org_id = $1 and p.member_id = $2 and s.org_id = p.org_id and s.id = p.seat_id
-         and ${activeWhere("$3")}
-       returning s.room_id`,
+      `update presence t set status_key = $4, updated_at = now()
+       where t.org_id = $1 and t.id in (
+         select p.id from ${PRESENCE_FROM}
+         where p.org_id = $1 and p.member_id = $2 and ${activeWhere("$3")})
+       returning t.room_id`,
       [memberId, today, status],
     );
     if (!rows[0]) throw new Abort(refusal(409, "not_checked_in"));

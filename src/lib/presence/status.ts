@@ -1,4 +1,4 @@
-import type { RoomPresenceMember } from "./types";
+import type { SeatedMember } from "./types";
 
 /** PRE-10 / D172: the fixed status keys (no free text). Order = order in the picker. */
 export const PRESENCE_STATUSES = ["busy", "in_call", "chill", "need_help"] as const;
@@ -13,7 +13,7 @@ export const toStatus = (raw: unknown): PresenceStatus | null =>
 
 /** Seat id -> status for the members that have one. */
 export function statusBySeat(
-  members: readonly Pick<RoomPresenceMember, "seatId" | "status">[],
+  members: readonly Pick<SeatedMember, "seatId" | "status">[],
 ): Record<string, PresenceStatus> {
   const out: Record<string, PresenceStatus> = {};
   for (const m of members) if (m.status) out[m.seatId] = m.status;
@@ -21,7 +21,7 @@ export function statusBySeat(
 }
 
 /** Changes when a seat's status changes (redraw key; kept apart from the member key so positions are not re-read). */
-export const statusKey = (members: readonly Pick<RoomPresenceMember, "seatId" | "status">[]) =>
+export const statusKey = (members: readonly Pick<SeatedMember, "seatId" | "status">[]) =>
   members
     .filter((m) => m.status)
     .map((m) => `${m.seatId}:${m.status}`)

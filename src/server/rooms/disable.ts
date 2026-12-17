@@ -7,7 +7,7 @@ import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
-import { activeWhere } from "@/server/presence/sql";
+import { activeWhere, PRESENCE_FROM } from "@/server/presence/sql";
 import { stopRoomMusic } from "@/server/music/playback";
 import { notifyRoom } from "@/server/realtime/notify";
 import { inTx, loadRoom, type Db, type Result } from "./rooms";
@@ -33,8 +33,8 @@ async function impactOf(c: Query, scope: OrgScope, id: string): Promise<DisableI
          where d.org_id = $1 and ds.room_id = $2) as devices,
        (select count(*)::int from seat_requests q join seats qs on qs.org_id = q.org_id and qs.id = q.seat_id
          where q.org_id = $1 and q.status = 'pending' and qs.room_id = $2) as pending,
-       (select count(*)::int from presence p join seats s on s.org_id = p.org_id and s.id = p.seat_id
-         where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")}) as check_ins
+       (select count(*)::int from ${PRESENCE_FROM}
+         where p.org_id = $1 and p.room_id = $2 and ${activeWhere("$3")}) as check_ins
      from seats s where s.org_id = $1 and s.room_id = $2`,
     [id, workDateUtc7(new Date())],
   );
