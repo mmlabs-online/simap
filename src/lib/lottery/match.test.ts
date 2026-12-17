@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { canonicalDigits, canonicalNumber, digitSetMatches, matchCount } from "./match";
+import {
+  canonicalDigits,
+  canonicalNumber,
+  digitSetMatches,
+  matchCount,
+  matchedDigitMask,
+} from "./match";
 
 describe("match", () => {
   it("canonicalDigits sorts, keeps leading zeros", () => {
@@ -61,5 +67,16 @@ describe("match", () => {
     }
     expect(three).toBe(5140);
     expect(two).toBe(124_470);
+  });
+});
+
+describe("matchedDigitMask", () => {
+  it("any_order marks the multiset overlap; exact marks all digits only on equal numbers", () => {
+    expect(matchedDigitMask("014", "044", "any_order")).toEqual([true, false, true]);
+    expect(matchedDigitMask("440", "044", "any_order")).toEqual([true, true, true]);
+    expect(matchedDigitMask("444", "044", "any_order")).toEqual([true, true, false]);
+    expect(matchedDigitMask("125", "044", "any_order")).toEqual([false, false, false]);
+    expect(matchedDigitMask("044", "044", "exact")).toEqual([true, true, true]);
+    expect(matchedDigitMask("440", "044", "exact")).toEqual([false, false, false]);
   });
 });
