@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | [#502](https://github.com/mmlabs-online/simap/pull/502) |
 
 ## Goal
 The jackpot and the countdown are readable on the map at a glance: the kiosk is as big as the whiteboard and its large LED shows both (Ming: "Thay đổi Kiosk bán vé, nó phải to như Whiteboard để hiển thị số tiền jacbot và count down").
