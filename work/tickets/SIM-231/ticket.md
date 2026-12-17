@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T06:37:26Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/508 |
 
 ## Goal
 A member who receives a manual cookie grant sees it as given by the system ("The system gave you N cookies"), never
@@ -64,3 +64,10 @@ the granter's name; the real actor stays recorded for Admins, Managers and the a
 
 ## Handoff
 - 2026-12-17 (orchestrator): review attempt 1 was PASS, but security-review.md 🟡 shows AC5 not met in the UI (shared `granterText` makes the Admin member-history dialog read "From the system"). Sent back as attempt 2 for that one fix.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6 (planner×1 sonnet, implementer×2, reviewer×2 sonnet, security-ai-generated-code-auditor×1).
+- Done: own history hides the granter on grant rows; "From the system" / "The system gave you N cookies" copy; reason in the grant notification payload; Admin view keeps the granter (attempt 2, from the security review 🟡). PR #508, base of the stack SIM-231 → SIM-232 → SIM-233.
+- In progress / next: SIM-232 stacked on this branch.
+- Gotchas: test:db runs locally against a throwaway Postgres on 127.0.0.1:5433.
+
