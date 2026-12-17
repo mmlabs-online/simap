@@ -1661,7 +1661,7 @@ delete tracks (amends OQ-154 / D174 "hide, never delete"). Ming accepted every d
 raised the per-file limit to 15 MB (OQ-152).
 D216 (Ming, 2026-12-17 brainstorm: "Ổn, chạy /idea với các phương án gợi ý") adds the **lobby** (PRE-16): an
 Admin-marked room with no seats where any member checks in without a seat. It amends PRE-01 to PRE-06 (cross-referenced
-there) and the "no hot-desking" wording below; its open points are OQ-280 to OQ-289.
+there) and the "no hot-desking" wording below; its open points OQ-280 to OQ-290 are all accepted.
 Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -4698,15 +4698,16 @@ confirmed by Ming)**
   audit row per draw. *Blocks: the settings and engine tickets.*
 
 Lobby (PRE-16, D216; opened 2026-12-17). OQ-282 to OQ-285 were suggested in the brainstorm and accepted by Ming
-("Ổn, chạy /idea với các phương án gợi ý"); the others are PM defaults still open.
+("Ổn, chạy /idea với các phương án gợi ý"); OQ-280, OQ-281, OQ-286 to OQ-290 were accepted with their defaults by
+Ming on 2026-12-17 ("Accept all defaults"). All lobby questions are closed.
 
-- **OQ-280 Seats and lobbies.** Default: a lobby has no seats in phase 1. Marking a room with any seat as lobby is
+- **OQ-280 Seats and lobbies.** **Accepted 2026-12-17 (Ming).** Default: a lobby has no seats in phase 1. Marking a room with any seat as lobby is
   409 `room_has_seats` (the Admin removes or moves the seats first); placing a seat in a lobby (layout save, SEA-01,
   ROO-04 import, LAY-08 output) is 422 `lobby_no_seats`; the editor hides seat sets for a lobby. Alternative: a room
-  with seats may also be a lobby (seat holders sit, others stand). *Blocks: the migration and API tickets.*
-- **OQ-281 Provider check-in without a seat.** Default: a seatless member's provider check-in (PRE-04) goes to the
+  with seats may also be a lobby (seat holders sit, others stand).
+- **OQ-281 Provider check-in without a seat.** **Accepted 2026-12-17 (Ming).** Default: a seatless member's provider check-in (PRE-04) goes to the
   org's default lobby, the first open lobby by room code; with no open lobby it is skipped as today. Alternative: an
-  Admin-chosen default lobby (a new setting), or never check a seatless member in. *Blocks: the API ticket.*
+  Admin-chosen default lobby (a new setting), or never check a seatless member in.
 - **OQ-282 Lobby headcount cap.** **Accepted 2026-12-17 (Ming).** Default: no cap. Alternative: an Admin-set cap per
   lobby, 409 `lobby_full`.
 - **OQ-283 Who is in the lobby.** **Accepted 2026-12-17 (Ming).** Default: no Manager or Admin list beyond the map
@@ -4715,24 +4716,31 @@ Lobby (PRE-16, D216; opened 2026-12-17). OQ-282 to OQ-285 were suggested in the 
   check in to a lobby instead of their seat room. Alternative: lobbies only for seatless members.
 - **OQ-285 Lobby art.** **Accepted 2026-12-17 (Ming).** Default: no new sprite; a lobby is a room flag and its look
   comes from the MapItem catalog (door, sofa, `chair.public`, plants). Alternative: a "Lobby" sign item.
-- **OQ-286 Which moves.** Default: *Move room* allows lobby → seat room, seat room → lobby and lobby → lobby; seat
+- **OQ-286 Which moves.** **Accepted 2026-12-17 (Ming).** Default: *Move room* allows lobby → seat room, seat room → lobby and lobby → lobby; seat
   room → another seat room stays 409 `already_checked_in` (PRE-03 unchanged). Alternative: lobby ↔ seat room only.
-  *Blocks: the API ticket.*
-- **OQ-287 Unmarking a lobby in use.** Default: unmarking ends its active check-ins, checked out by `system`, audited,
-  like ROO-03. Alternative: refuse with 409 `lobby_in_use` while anyone is checked in. *Blocks: the API ticket.*
-- **OQ-288 Dashboard count.** Default: one "In lobbies now" number across the org's open lobbies, every tier that sees
+ 
+- **OQ-287 Unmarking a lobby in use.** **Accepted 2026-12-17 (Ming).** Default: unmarking ends its active check-ins, checked out by `system`, audited,
+  like ROO-03. Alternative: refuse with 409 `lobby_in_use` while anyone is checked in.
+- **OQ-288 Dashboard count.** **Accepted 2026-12-17 (Ming).** Default: one "In lobbies now" number across the org's open lobbies, every tier that sees
   the Dashboard, computed at page load, no names, no per-lobby history, not in CSV (D78 kept: a live head count like
-  the Online tab). Alternative: a small per-lobby list of counts. *Blocks: the UI ticket.*
-- **OQ-289 Lobby with nowhere to stand.** Default: check-in or move into a lobby with no door and no free walkable
+  the Online tab). Alternative: a small per-lobby list of counts.
+- **OQ-289 Lobby with nowhere to stand.** **Accepted 2026-12-17 (Ming).** Default: check-in or move into a lobby with no door and no free walkable
   tile is 409 `lobby_no_space`; the layout editor warns (never blocks a save, as PRE-07) when a lobby has no door.
-  Alternative: allow it and draw the character with a fade-in at the room centre. *Blocks: the API ticket.*
+  Alternative: allow it and draw the character with a fade-in at the room centre.
 
-New questions get the next free number (OQ-290).
+- **OQ-290 Keeping `room` in step during the expand window.** **Accepted 2026-12-17 (Ming).** Default: the expand
+  migration adds a `before insert or update of seat_id` trigger on Presence that sets `room` from the seat's room
+  when a seat is given, so the previous image's inserts, reopens and moves keep `room` correct; the contract migration
+  (one release after the lobby API) drops the trigger and makes `room` not null. Alternative: no trigger; the new
+  image reads `coalesce(room, seat's room)` until contract.
+
+New questions get the next free number (OQ-291).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | Lobby open questions closed (D216, Ming: "Accept all defaults"): OQ-280, OQ-281 and OQ-286 to OQ-289 accepted with their defaults; OQ-290 (trigger keeps Presence `room` in step with the seat during the expand window, dropped at contract) opened and accepted. |
 | 2026-12-17 | Ming's idea (brainstorm): **lobby (sảnh)**, a room where any org member checks in without a seat (D216, Ming: "Ổn, chạy /idea với các phương án gợi ý"). New PRE-16: Admin-set `lobby` flag on Room (many per org, may be a music lounge, no seats in phase 1); check-in for every tier with an active member record, no seat taken, spawn at the nearest door else a free tile, then PRE-09 free movement; *Move room* between a lobby and a seat room (or lobby to lobby) keeps the check-in and pays nothing again; first check-in of the day in a lobby earns points (PTS-04); provider check-in of a seatless member goes to the default lobby; disable, delete or unmark ends lobby check-ins by `system`. Presence gains `room` (expand migration, `seat` optional). §4 Room, Presence and Room position rows, ROO-01, ROO-03, LAY-02, DSH-01, PRE intro and "What it is not", PRE-01 to PRE-06 and PRE phasing amended. OQ-280 to OQ-289 opened (OQ-282 to OQ-285 accepted by Ming). |
 | 2026-12-17 | SiLoteri kiosk as big as the whiteboard (D214, Ming: "nó phải to như Whiteboard để hiển thị số tiền jackpot và count down"): a 2 × 1 standing machine with a large LED showing jackpot and countdown together on two lines; placed kiosks widen to the right. LAY-07 and GAM-04 amended. Ticket SIM-224. |
 | 2026-12-16 | SiLoteri kiosk panel drops the "Just for fun" line (D213, Ming: "bỏ 2 dòng text này"), and no SHA-256 hash, salt or "how to check" is shown anywhere in the UI (Ming: "ẩn tất cả SHA hash khỏi UI k để user thấy"); the disclaimer stays on the My Portal card; the API is unchanged. GAM-05 amended. Ticket SIM-223.1. |
