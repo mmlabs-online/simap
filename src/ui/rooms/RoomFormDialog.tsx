@@ -22,12 +22,15 @@ export function RoomFormDialog({
   open,
   room,
   api,
+  canMarkLobby,
   onClose,
   onDone,
 }: {
   open: boolean;
   room: RoomDto | null;
   api: RoomsApi;
+  /** Admin only (PRE-16): shows the Lobby switch in edit mode. */
+  canMarkLobby: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -37,6 +40,7 @@ export function RoomFormDialog({
       key={room?.id ?? "new"}
       room={room}
       api={api}
+      canMarkLobby={canMarkLobby}
       onClose={onClose}
       onDone={onDone}
     />
@@ -46,11 +50,13 @@ export function RoomFormDialog({
 function RoomFormInner({
   room,
   api,
+  canMarkLobby,
   onClose,
   onDone,
 }: {
   room: RoomDto | null;
   api: RoomsApi;
+  canMarkLobby: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -135,6 +141,16 @@ function RoomFormInner({
             onChange={(e) => set("musicLounge", e.target.checked)}
           />
           <p className="text-label text-text-secondary">{roomsCopy.musicLoungeHint}</p>
+          {canMarkLobby && (
+            <>
+              <DialogCheckbox
+                label={roomsCopy.fields.lobby}
+                checked={form.lobby}
+                onChange={(e) => set("lobby", e.target.checked)}
+              />
+              <p className="text-label text-text-secondary">{roomsCopy.lobbyHint}</p>
+            </>
+          )}
         </>
       )}
     </EntityFormDialog>

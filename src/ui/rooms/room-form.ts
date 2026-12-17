@@ -13,6 +13,7 @@ export type RoomForm = {
   description: string;
   floor: string;
   musicLounge: boolean;
+  lobby: boolean;
 };
 
 /** Q22: the code input uppercases as the user types; trimming is the validator's job. */
@@ -24,6 +25,7 @@ export const emptyForm = (): RoomForm => ({
   description: "",
   floor: "",
   musicLounge: false,
+  lobby: false,
 });
 
 export const formFromRoom = (room: RoomDto): RoomForm => ({
@@ -32,6 +34,7 @@ export const formFromRoom = (room: RoomDto): RoomForm => ({
   description: room.description ?? "",
   floor: room.floor ?? "",
   musicLounge: room.musicLounge,
+  lobby: room.lobby,
 });
 
 export function fieldMessage(field: string): string {
@@ -67,9 +70,14 @@ export function toPatchBody(form: RoomForm, room: RoomDto): PatchResult {
         : form[f].trim() === original[f];
     if (!same) changed[f] = form[f];
   }
-  const flag = form.musicLounge !== room.musicLounge;
-  if (Object.keys(changed).length === 0 && !flag) return { kind: "unchanged" };
-  const v = validateRoomPatch(flag ? { ...changed, musicLounge: form.musicLounge } : changed);
+  const flags = {
+    ...(form.musicLounge !== room.musicLounge ? { musicLounge: form.musicLounge } : {}),
+    ...(form.lobby !== room.lobby ? { lobby: form.lobby } : {}),
+  };
+  if (Object.keys(changed).length === 0 && Object.keys(flags).length === 0) {
+    return { kind: "unchanged" };
+  }
+  const v = validateRoomPatch({ ...changed, ...flags });
   return v.ok ? { kind: "ok", body: v.value } : { kind: "invalid", message: fieldMessage(v.field) };
 }
 

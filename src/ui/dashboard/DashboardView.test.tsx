@@ -7,7 +7,7 @@ import { SessionProvider } from "../session";
 import { DashboardView, type DashboardViewProps } from "./DashboardView";
 
 const base: DashboardDto = {
-  totals: { rooms: 2, seats: 8, occupied: 2, devicesPlaced: 5, devicesInventory: 3 },
+  totals: { rooms: 2, seats: 8, occupied: 2, devicesPlaced: 5, devicesInventory: 3, inLobbies: 4 },
   rooms: [
     {
       id: "1",
@@ -65,9 +65,26 @@ describe("DashboardView", () => {
     expect(html).toContain(">3<");
     expect(html).toContain(`>${copy.percent(25)}<`);
   });
+  it("DV1: the In lobbies now tile shows the number", () => {
+    const html = render();
+    expect(html).toContain(copy.tiles.inLobbies);
+    expect(html).toContain(">4<");
+  });
+  it("DV2: zero lobby check-ins shows 0, not a dash", () => {
+    const html = withData({ totals: { ...base.totals, inLobbies: 0 } });
+    expect(html).toContain(copy.tiles.inLobbies);
+    expect(html).toContain(">0<");
+  });
   it("ready with zero seats shows 0%", () => {
     const html = withData({
-      totals: { rooms: 0, seats: 0, occupied: 0, devicesPlaced: 0, devicesInventory: 0 },
+      totals: {
+        rooms: 0,
+        seats: 0,
+        occupied: 0,
+        devicesPlaced: 0,
+        devicesInventory: 0,
+        inLobbies: 0,
+      },
       rooms: [],
     });
     expect(html).toContain(`>${copy.percent(0)}<`);

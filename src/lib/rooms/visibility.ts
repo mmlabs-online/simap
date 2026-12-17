@@ -18,3 +18,11 @@ export function hasSeatInRoom(
 ): boolean {
   return roomCode !== null && seats.some((s) => s.roomCode === roomCode);
 }
+
+/** PRE-16, D216: the org's default lobby, the first open lobby by room code; null when there is none. */
+export function defaultLobby<T extends { code: string; lobby?: boolean; disabled?: boolean }>(
+  rooms: readonly T[],
+): T | null {
+  const open = rooms.filter((r) => r.lobby === true && r.disabled !== true);
+  return open.sort((a, b) => a.code.localeCompare(b.code))[0] ?? null;
+}

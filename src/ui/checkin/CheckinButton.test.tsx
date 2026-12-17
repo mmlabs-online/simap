@@ -18,6 +18,15 @@ describe("CheckinButton", () => {
     expect(html).not.toContain("px-card");
     expect(html).toContain('data-variant="pixel"');
   });
+  it("CB1: move shows the visible text Move here", () => {
+    expect(render({ kind: "move", roomId: "r", name: "Phòng A" })).toContain(">Move here<");
+  });
+  it("CB2: move has the accessible name 'Move here: <name>'", () => {
+    expect(render({ kind: "move", roomId: "r", name: "Phòng A" })).toContain(
+      'aria-label="Move here: Phòng A"',
+    );
+    expect(render({ kind: "checkout" })).not.toContain("aria-label");
+  });
   it("error text is a role=alert with the API message", () => {
     const html = render({ kind: "checkout" }, false, "unavailable");
     expect(html).toContain('role="alert"');

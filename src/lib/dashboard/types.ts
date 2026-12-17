@@ -12,6 +12,8 @@ export type DashboardTotals = {
   devicesPlaced: number;
   /** Devices without a seat. */
   devicesInventory: number;
+  /** Members with an active lobby check-in in open lobbies (DSH-01, OQ-288). A head count; never in the CSV. */
+  inLobbies: number;
 };
 
 export type HolderSeatRef = { id: string; code: string; roomId: string; roomCode: string };

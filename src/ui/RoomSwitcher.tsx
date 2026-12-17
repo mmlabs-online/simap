@@ -7,6 +7,10 @@ import { shellCopy } from "./copy/shell";
 
 const copy = shellCopy.roomSwitcher;
 
+/** PRE-01: a lobby carries the text "(Lobby)", never colour alone. */
+const optionLabel = (r: Pick<RoomDto, "code" | "name" | "lobby">) =>
+  r.lobby ? copy.lobbyOption(r.code, r.name) : copy.option(r.code, r.name);
+
 /** The open list of the picker: one option per room, the active one selected, or the no-match row. */
 export function RoomPickerOptions({
   rooms,
@@ -47,7 +51,7 @@ export function RoomPickerOptions({
           onClick={() => onPick?.(r.code)}
           className={`flex min-h-control cursor-pointer items-center px-3 text-label text-text-primary${i === active ? " bg-canvas" : ""}${r.code === current ? " font-semibold" : ""}`}
         >
-          {copy.option(r.code, r.name)}
+          {optionLabel(r)}
         </li>
       ))}
     </ul>
@@ -99,7 +103,7 @@ export function RoomSwitcherView({
         autoComplete="off"
         disabled={rooms.length === 0}
         placeholder={copy.placeholder}
-        value={query ?? (currentRoom ? copy.option(currentRoom.code, currentRoom.name) : "")}
+        value={query ?? (currentRoom ? optionLabel(currentRoom) : "")}
         onFocus={(e) => {
           setOpen(true);
           if (query === null) e.currentTarget.select();

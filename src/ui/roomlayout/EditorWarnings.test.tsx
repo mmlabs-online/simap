@@ -41,4 +41,17 @@ describe("EditorWarnings", () => {
       renderToStaticMarkup(<EditorWarnings noDoor={false} unreachable={[]} hiddenSets={[]} />),
     ).toBe("");
   });
+
+  it("EW1: noDoorLobby shows a role=status with the lobby text", () => {
+    const html = renderToStaticMarkup(
+      <EditorWarnings noDoor={false} unreachable={[]} noDoorLobby />,
+    );
+    expect(html).toContain('role="status"');
+    expect(html).toContain("This lobby has no usable door");
+  });
+  it("EW2: noDoorLobby false and nothing else renders nothing", () => {
+    expect(
+      renderToStaticMarkup(<EditorWarnings noDoor={false} unreachable={[]} noDoorLobby={false} />),
+    ).toBe("");
+  });
 });

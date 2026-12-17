@@ -103,6 +103,7 @@ export const shellCopy = {
     placeholder: "Select a room",
     noMatch: "No rooms match",
     option: (code: string, name: string) => `${code} - ${name}`,
+    lobbyOption: (code: string, name: string) => `${code} - ${name} (Lobby)`,
   },
   signedOut: {
     title: "Signed out",
