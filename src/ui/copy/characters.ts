@@ -63,14 +63,19 @@ export const charactersCopy = {
       outfit: "outfit",
       headwear: "headwear",
       face: "face",
+      pet: "pet",
     } satisfies Record<UploadSlot, string>,
     titleCreate: (slot: string) => `Upload a ${slot} item`,
     titleReplace: (name: string) => `Replace the sheet of ${name}`,
     keepsNote:
       "Replace keeps the slot, the name, the hair mode and whether the item is recolourable.",
+    keepsNotePet:
+      "Replace keeps the slot and the name. A pet has no hair mode and is never recolourable.",
     template: "Download the template",
     templateHint: (w: number, h: number) =>
       `PNG, exactly ${w} × ${h} pixels, at most ${SHEET_KB} KB, transparent background. Draw in every cell marked as required; the w column is optional (it mirrors e).`,
+    templateHintPet: (w: number, h: number) =>
+      `PNG, exactly ${w} × ${h} pixels, at most ${SHEET_KB} KB, transparent background. Draw the pet in all 16 cells, feet at the bottom centre of each cell. There is no w column: the right-facing frames are mirrored for left. Do not use the template's index colours.`,
     fileLabel: "Sheet (PNG)",
     choose: "Choose a file",
     noFile: "No file chosen",
@@ -102,6 +107,23 @@ export const charactersCopy = {
       unchecked:
         "This browser could not read the pixels, so the item cannot be shown on the sample character.",
       hairHint: "Shown with full hair until you choose how the hair is drawn.",
+    },
+    pet: {
+      heading: "Your pet",
+      caption: (scale: number) => `Every frame, ${scale}x`,
+      poses: {
+        walk0: "Walk 1",
+        walk1: "Walk 2",
+        walk2: "Walk 3",
+        walk3: "Walk 4",
+        sit: "Sit",
+        sleep: "Sleep",
+      },
+      dirs: {
+        s: "Facing down",
+        e: "Facing right",
+        n: "Facing up",
+      },
     },
     previewAlt: (scale: number) => `Your sheet, ${scale}x`,
     nameLabel: "Name",
@@ -135,6 +157,10 @@ export const charactersCopy = {
         `The sheet must be ${w} × ${h} pixels${got ? `; yours is ${got}` : ""}.`,
       missingFrame: (list: string) =>
         `These required frames are empty: ${list}. Draw something in every required cell; the w column is optional.`,
+      missingFramePet: (list: string) =>
+        `These required frames are empty: ${list}. Draw the pet in all 16 cells.`,
+      indexNotAllowed: (list: string) =>
+        `These cells use the template's index colours: ${list}. A pet is never recolourable, so repaint those pixels in other colours.`,
       background: (list: string) =>
         `These cells have no transparent pixel: ${list}. Clear the background around the drawing.`,
       noIndex:

@@ -1,13 +1,25 @@
-// Cell layout of the wardrobe slot templates (VIS-07). A deliberate copy of the geometry in
+// Cell layout of the wardrobe slot templates (VIS-07, pets VIS-08 phase 2). A deliberate copy of the geometry in
 // scripts/sprites/template.mjs (lib cannot import scripts); wardrobe-template.test.ts locks them together.
 import type { UploadSlot } from "@/lib/sprites/wardrobe";
 
-export const WARDROBE_TEMPLATE_CELL = 32;
-export const WARDROBE_TEMPLATE_PAD = 4;
-export const WARDROBE_TEMPLATE_LABEL = 8;
-const PX = WARDROBE_TEMPLATE_CELL + 2 * WARDROBE_TEMPLATE_PAD;
-const PY = WARDROBE_TEMPLATE_LABEL + WARDROBE_TEMPLATE_CELL + 2 * WARDROBE_TEMPLATE_PAD;
 const DIRS = ["s", "e", "n", "w"] as const;
+
+type Geometry = {
+  cell: number;
+  /** Cell offset inside its pitch box. */
+  padX: number;
+  padY: number;
+  pitchX: number;
+  pitchY: number;
+};
+
+/** Body and head slots: 32 px cells, 40 x 48 pitch (4 px pad, 8 px label row). */
+const CHARACTER_GEOMETRY: Geometry = { cell: 32, padX: 4, padY: 12, pitchX: 40, pitchY: 48 };
+/** Pets: 16 px cells; the 32 px pitch leaves room for labels such as `walk.s.0` (31 px wide). */
+const PET_GEOMETRY: Geometry = { cell: 16, padX: 8, padY: 12, pitchX: 32, pitchY: 32 };
+
+/** Where a pet's feet stand in its 16 x 16 cell: bottom centre, the anchor of the starter pet frames. */
+export const PET_SHEET_ANCHOR: [number, number] = [8, 16];
 
 const BODY_ROWS: ((d: string) => string)[] = [
   (d) => `stand.${d}`,
@@ -18,12 +30,18 @@ const BODY_ROWS: ((d: string) => string)[] = [
   (d) => `sit.${d}`,
   (d) => `type.${d}.1`,
 ];
-const ROWS: Record<UploadSlot, ((d: string) => string)[]> = {
+const ROWS: Record<Exclude<UploadSlot, "pet">, ((d: string) => string)[]> = {
   top: BODY_ROWS,
   outfit: BODY_ROWS,
   headwear: [(d) => d],
   face: [(d) => d],
 };
+
+/** Pet cells in order, four per row: walk s / e / n frames 0-3, then sit s, e, n and sleep (no `w`: mirrored from `e`). */
+const PET_GRID: string[][] = [
+  ["s", "e", "n"].map((d) => [0, 1, 2, 3].map((n) => `walk.${d}.${n}`)),
+  [["sit.s", "sit.e", "sit.n", "sleep"]],
+].flat();
 
 export type WardrobeTemplateCell = {
   suffix: string;
@@ -44,23 +62,18 @@ export function wardrobeTemplate(slot: UploadSlot): {
   height: number;
   cells: WardrobeTemplateCell[];
 } {
-  const rows = ROWS[slot];
+  const g = slot === "pet" ? PET_GEOMETRY : CHARACTER_GEOMETRY;
+  const grid = slot === "pet" ? PET_GRID : ROWS[slot].map((f) => DIRS.map((d) => f(d)));
   const cells: WardrobeTemplateCell[] = [];
-  rows.forEach((f, r) =>
-    DIRS.forEach((d, c) => {
-      const suffix = f(d);
+  grid.forEach((row, r) =>
+    row.forEach((suffix, c) => {
       cells.push({
         suffix,
         label: suffix,
-        rect: [
-          c * PX + WARDROBE_TEMPLATE_PAD,
-          r * PY + WARDROBE_TEMPLATE_LABEL + WARDROBE_TEMPLATE_PAD,
-          WARDROBE_TEMPLATE_CELL,
-          WARDROBE_TEMPLATE_CELL,
-        ],
+        rect: [c * g.pitchX + g.padX, r * g.pitchY + g.padY, g.cell, g.cell],
         required: isRequired(suffix),
       });
     }),
   );
-  return { width: DIRS.length * PX, height: rows.length * PY, cells };
+  return { width: grid[0].length * g.pitchX, height: grid.length * g.pitchY, cells };
 }

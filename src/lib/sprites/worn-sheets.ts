@@ -7,9 +7,12 @@ export type WornRef = { id: string; version: number; slot: UploadSlot };
 
 /**
  * The uploaded sheets worn by `looks`, deduped by id and version and sorted. A top and an outfit are both the top
- * layer (`top`); the pants part of an outfit is the same key, so it adds nothing. Builtin items and null looks add none.
+ * layer (`top`); the pants part of an outfit is the same key, so it adds nothing. `pets` are pet draw keys (`pet.u-<id>-<ver>`); builtin pets and null looks add none.
  */
-export function uploadedRefsOf(looks: Iterable<CharacterLook | null | undefined>): WornRef[] {
+export function uploadedRefsOf(
+  looks: Iterable<CharacterLook | null | undefined>,
+  pets: Iterable<string | null | undefined> = [],
+): WornRef[] {
   const seen = new Map<string, WornRef>();
   const add = (key: string | null | undefined, slot: UploadSlot) => {
     const p = key ? parseUploadedItemKey(key) : null;
@@ -21,6 +24,7 @@ export function uploadedRefsOf(looks: Iterable<CharacterLook | null | undefined>
     add(look.face, "face");
     add(look.headwear?.item, "headwear");
   }
+  for (const pet of pets) if (pet?.startsWith("pet.")) add(pet.slice(4), "pet");
   return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, r]) => r);
 }
 

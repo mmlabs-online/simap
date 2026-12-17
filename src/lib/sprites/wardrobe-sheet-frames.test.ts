@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { resolveCharacter, type CharacterLook } from "./character";
 import type { SpriteManifest } from "./types";
-import { wardrobeTemplate } from "./wardrobe-template";
+import { PET_SHEET_ANCHOR, wardrobeTemplate } from "./wardrobe-template";
 import { presentCells, sheetFrames } from "./wardrobe-sheet-frames";
 
 const base = JSON.parse(
@@ -84,5 +84,27 @@ describe("sheetFrames", () => {
     expect(walk.ops.find((o) => o.slot === "top")!.key).toBe(`${K}.walk.e.2`);
     const type = resolveCharacter(look, { anim: "type", dir: "s", frame: 1 }, m);
     expect(type.ops.find((o) => o.slot === "top")!.key).toBe(`${K}.type.s.1`);
+  });
+});
+
+describe("sheetFrames pet", () => {
+  const all = new Set(wardrobeTemplate("pet").cells.map((c) => c.suffix));
+
+  it("16 x 16 frames keyed <prefix>.<suffix> with anchor [8,16]; absent cells omitted", () => {
+    const P = "pet.u-x-1";
+    const f = sheetFrames("pet", P, base, all);
+    expect(Object.keys(f)).toHaveLength(16);
+    const sit = wardrobeTemplate("pet").cells.find((c) => c.suffix === "sit.s")!.rect;
+    expect(f[`${P}.sit.s`]).toMatchObject({ x: sit[0], y: sit[1], w: 16, h: 16, anchor: [8, 16] });
+    const some = sheetFrames("pet", P, base, new Set(["sleep"]));
+    expect(Object.keys(some)).toEqual([`${P}.sleep`]);
+  });
+
+  it("PET_SHEET_ANCHOR equals the anchor of every builtin pet.* frame in public/sprites/office.json", () => {
+    const pets = Object.entries(base.frames).filter(
+      ([k]) => k.startsWith("pet.") && k !== "pet.shadow",
+    );
+    expect(pets.length).toBeGreaterThan(0);
+    for (const [k, fr] of pets) expect(fr.anchor, k).toEqual(PET_SHEET_ANCHOR);
   });
 });

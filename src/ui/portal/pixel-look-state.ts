@@ -58,14 +58,16 @@ export type Offer = {
 };
 export type Offered = Record<PixelLookKey, Offer[]>;
 
-/** The uploaded sheets the picker draws: every offered top, outfit, headwear and face with a sheet, worn hidden rows included. */
+/** The uploaded sheets the picker draws: every offered top, outfit, headwear, face and pet with a sheet, worn hidden rows included. */
 export function pickerSheetRefs(s: PickerState): WornRef[] {
   if (!s.dtos) return [];
   const list = offered(s.dtos, s.saved, s.shop);
-  const rows = (["top", "outfit", "headwear", "face"] as const).flatMap(
+  const rows = (["top", "outfit", "headwear", "face", "pet"] as const).flatMap(
     (k) => s.dtos!.items.items[k],
   );
-  const wanted = new Set([...list.top, ...list.headwear, ...list.face].map((o) => o.id));
+  const wanted = new Set(
+    [...list.top, ...list.headwear, ...list.face, ...list.pet].map((o) => o.id),
+  );
   return rows.flatMap((i) =>
     wanted.has(i.id) && i.imageVersion !== null && isUploadSlot(i.slot)
       ? [{ id: i.id, version: i.imageVersion, slot: i.slot }]

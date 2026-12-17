@@ -137,7 +137,7 @@ export function sheetPixels(
   for (const c of tpl.cells) {
     if (!c.required || o.skip?.includes(c.label)) continue;
     const full = o.fill?.includes(c.label);
-    paint(c.rect, full ? 32 : 4, o.index ? INDEX_COLOURS[0] : [200, 30, 30]);
+    paint(c.rect, full ? c.rect[2] : 4, o.index ? INDEX_COLOURS[0] : [200, 30, 30]);
   }
   return { width: tpl.width, height: tpl.height, data };
 }

@@ -118,6 +118,7 @@ export const API_ERROR_CODES = [
   "missing_frame",
   "background_not_transparent",
   "no_index_colours",
+  "index_colours_not_allowed",
   "licence_not_confirmed",
   "audio_invalid",
   "audio_too_large",

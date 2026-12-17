@@ -21,6 +21,17 @@ describe("wornLayers", () => {
     expect(atlas.sources?.get(key)).toBe(image);
   });
 
+  it("merges a ready pet sheet as pet.u-<id>-<ver>.* frames mapped to its image", () => {
+    const petPresent = new Set(wardrobeTemplate("pet").cells.map((c) => c.suffix));
+    const atlas = wornLayers(base, [{ id: ID, version: 2, slot: "pet" }], () => ({
+      image,
+      present: petPresent,
+    }));
+    const key = `pet.${uploadedItemKey(ID, 2)}.sit.s`;
+    expect(atlas.manifest.frames[key]).toMatchObject({ w: 16, h: 16, anchor: [8, 16] });
+    expect(atlas.sources?.get(key)).toBe(image);
+  });
+
   it("loading, failed and unknown entries add none and return the same atlas", () => {
     for (const v of ["loading", "failed", null] as const) {
       expect(wornLayers(base, [ref], () => v)).toBe(base);

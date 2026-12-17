@@ -2,7 +2,7 @@
 // image. Pure lib. The cell geometry is the template's (wardrobe-template.ts); anchors come from the base atlas.
 import type { SpriteFrame, SpriteManifest } from "./types";
 import type { UploadSlot } from "./wardrobe";
-import { wardrobeTemplate } from "./wardrobe-template";
+import { PET_SHEET_ANCHOR, wardrobeTemplate } from "./wardrobe-template";
 
 const DEFAULT_HEAD_ANCHOR: [number, number] = [8, 1];
 
@@ -34,7 +34,7 @@ const baseAnchor = (base: SpriteManifest, key: string): [number, number] | null 
 /**
  * The frames of a sheet laid out by the template, keyed `<keyPrefix>.<suffix>`; cells not in `present` are omitted
  * (so an empty `w` falls back to the mirrored `e`). Top and outfit: the whole 32 x 32 cell with the anchor of the base
- * body frame. Headwear and face: the cell cropped at the base head anchor, so the head layers line up.
+ * body frame. Pet: the whole 16 x 16 cell, feet at the bottom centre like the starter pets. Headwear and face: the cell cropped at the base head anchor, so the head layers line up.
  */
 export function sheetFrames(
   slot: UploadSlot,
@@ -47,7 +47,17 @@ export function sheetFrames(
   for (const { suffix, rect } of wardrobeTemplate(slot).cells) {
     if (!present.has(suffix)) continue;
     const [rx, ry, rw, rh] = rect;
-    if (head) {
+    if (slot === "pet") {
+      out[`${keyPrefix}.${suffix}`] = {
+        x: rx,
+        y: ry,
+        w: rw,
+        h: rh,
+        anchor: [...PET_SHEET_ANCHOR],
+        tiles: [1, 1],
+        blocks: false,
+      };
+    } else if (head) {
       const [ox, oy] = baseAnchor(base, `avatar.head.${suffix}`) ?? DEFAULT_HEAD_ANCHOR;
       out[`${keyPrefix}.${suffix}`] = {
         x: rx + ox,

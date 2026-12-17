@@ -1,7 +1,7 @@
 import { isUploadSlot, type UploadSlot, type WardrobeItemDto } from "@/lib/wardrobe/types";
 import { canPreviewItem } from "./characters-state";
 
-/** What the sheet store is asked to load for the selected item; null for builtin items and items that cannot be previewed. */
+/** What the sheet store is asked to load for the selected item (pets included); null for builtin items and items that cannot be previewed. */
 export function sheetTarget(
   item: WardrobeItemDto | null,
   generations: ReadonlyMap<string, number>,
