@@ -170,4 +170,34 @@ describe("remote pets (GAME-041)", () => {
     expect(w.petFrom).toEqual({ x: 3, y: 2, dx: 0 });
     expect(w.petTo).toEqual({ x: 5, y: 2, dx: 0 });
   });
+
+  it("sync with getPetOwners: a remote walk to a sofa spot gets petTo = the OQ-253 tile", () => {
+    const pet = "pet.cat_orange";
+    const sofaGrid = walkGrid(
+      {
+        ...layout,
+        fixtures: [...layout.fixtures, { id: "s", sprite: "sofa", x: 6, y: 3, rotation: 0 }],
+      },
+      registrySpecs,
+    );
+    const s = setup();
+    const views = { a: { ...view("ma"), pet }, b: view("mb") };
+    const owners = () => [
+      {
+        who: { seed: "ma", look: null, pet },
+        rest: { kind: "sit" as const, tile: { x: 6, y: 3 }, dir: "s" as const },
+      },
+    ];
+    s.store.sync(s.input({ targets: {}, views, grid: sofaGrid, getPetOwners: owners }));
+    s.store.sync(
+      s.input({
+        targets: { a: { x: 6, y: 3, sit: true } },
+        views,
+        grid: sofaGrid,
+        getPetOwners: owners,
+      }),
+    );
+    const w = s.store.get().get("a")!.walk!;
+    expect(w.petTo).toEqual({ x: 5, y: 3, dx: 0 });
+  });
 });

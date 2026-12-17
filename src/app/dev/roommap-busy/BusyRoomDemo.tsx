@@ -6,6 +6,7 @@ import { registrySpecs } from "@/lib/sprites/item-spec";
 import { atSeat, type Motion } from "@/lib/sprites/move";
 import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
+import { offSeatRests, offSeatSleepers, restingPets } from "@/lib/sprites/pet-follow";
 import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
 import { paintRoom } from "@/ui/roomlayout/paint";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
@@ -86,6 +87,30 @@ export function BusyRoomDemo() {
     return { ...m, rest: { kind: "stand", tile, dir: "s" } };
   }, [spots]);
 
+  // Three sofa sitters with pets (GAME-041.1): the off-seat allocator and the sleeping pets are part of the measurement.
+  const sitters = useMemo<Motion[]>(
+    () =>
+      Object.values(grid.sitSpots)
+        .slice(0, 3)
+        .map((spot, n) => ({
+          ...atSeat(`sofa-${n}`, {
+            seed: `sofa-${n}`,
+            look: null,
+            pet: `pet.${PET_IDS[(n + 1) % PET_IDS.length]}`,
+          }),
+          rest: { kind: "sit", tile: { x: spot.x, y: spot.y }, dir: spot.dir },
+        })),
+    [grid],
+  );
+  const offSeat = useMemo(
+    () => offSeatRests(own ? [own, ...sitters] : sitters, grid, list?.petRests),
+    [own, sitters, grid, list],
+  );
+  const pets = useMemo(
+    () => restingPets(list?.pets, offSeatSleepers(sitters, offSeat)),
+    [list, sitters, offSeat],
+  );
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !atlas || !list) return;
@@ -146,10 +171,11 @@ export function BusyRoomDemo() {
             own={own}
             onOwnSettle={() => {}}
             onOwnFrame={() => {}}
-            remote={[]}
+            remote={sitters}
             onRemoteSettle={() => {}}
             idle={list.idle ?? []}
-            pets={list.pets ?? []}
+            pets={pets}
+            offSeat={offSeat}
             petGrid={grid}
             ambient={list.ambient ?? []}
             occluders={list.occluders ?? []}

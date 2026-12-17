@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  OVERLAP_DX,
   PET_SLEEP_MS,
   nextSince,
   petKey,
@@ -272,5 +273,55 @@ describe("petPoseOps (GAME-041)", () => {
       dx: 0,
     };
     expect(petOps(manifest, rest, false)[1]).toEqual(still);
+  });
+});
+
+describe("restTiles options (GAME-041.1)", () => {
+  const a = [anchor("a", 4, 4, "s", "m1"), anchor("b", 4, 6, "s", "m2")];
+
+  it("without opts the result equals today's for every existing case", () => {
+    const free = (x: number, y: number) => !(x === 5 && y === 4);
+    expect(restTiles(a, free, size, {})).toEqual(restTiles(a, free, size));
+    expect(restTiles(a, allFree, size, { reserved: new Set(), order: undefined })).toEqual(
+      restTiles(a, allFree, size),
+    );
+  });
+
+  it("a reserved tile is skipped like a taken one; all candidates reserved: overlap", () => {
+    const one = [anchor("a", 4, 4)];
+    expect(tileOf(restTiles(one, allFree, size, { reserved: new Set(["5,4"]) }), "a")).toEqual({
+      x: 3,
+      y: 4,
+    });
+    const all = restTiles(one, allFree, size, { reserved: new Set(["5,4", "3,4", "4,3"]) });
+    expect(all.a).toEqual({ tile: { x: 4, y: 4 }, dx: OVERLAP_DX.s, overlap: true });
+  });
+
+  it("order replaces sideTiles per anchor; member-id order still decides a shared candidate", () => {
+    const behindFirst = (x: RestAnchor) => [sideTiles(x.dir)[2], sideTiles(x.dir)[0]];
+    const r = restTiles([anchor("a", 4, 4)], allFree, size, { order: behindFirst });
+    expect(tileOf(r, "a")).toEqual({ x: 4, y: 3 });
+    // Two anchors share the candidate (4,3): the lower member id takes it.
+    const two = [anchor("hi", 4, 4, "s", "m2"), anchor("lo", 3, 3, "w", "m1")];
+    const t = restTiles(two, allFree, size, {
+      order: () => [
+        { dx: 1, dy: -1 },
+        { dx: 0, dy: 1 },
+      ],
+    });
+    expect(tileOf(t, "lo")).toEqual({ x: 4, y: 2 });
+    expect(tileOf(t, "hi")).toEqual({ x: 5, y: 3 });
+  });
+});
+
+describe("sleep keys (GAME-041.1)", () => {
+  it("sofa key spot:6,3|m1 and seat key a|m1 are distinct: moving sofa -> seat restarts the timer", () => {
+    const sofa = petKey("spot:6,3", "m1");
+    const seat = petKey("a", "m1");
+    expect(sofa).not.toBe(seat);
+    const prev = nextSince(new Map(), [sofa], 100);
+    const next = nextSince(prev, [seat], 90_000);
+    expect(next.get(seat)).toBe(90_000);
+    expect(next.has(sofa)).toBe(false);
   });
 });

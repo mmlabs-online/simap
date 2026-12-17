@@ -2,8 +2,19 @@ import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "./layout";
 import { atSeat, type Motion } from "./move";
-import { OVERLAP_DX } from "./pet";
-import { petFrame, petRestFrame, petRestTile, petTileAt, type PetRests } from "./pet-follow";
+import { OVERLAP_DX, isAsleep, nextSince, petKey } from "./pet";
+import {
+  NO_PET_RESTS,
+  offSeatRests,
+  offSeatSleepers,
+  petFrame,
+  petRestFrame,
+  petRestTile,
+  petTileAt,
+  restingPets,
+  type PetOwner,
+  type PetRests,
+} from "./pet-follow";
 import { seatPetRests } from "./placement";
 import {
   MAX_WALK_MS,
@@ -265,17 +276,25 @@ describe("petRestTile", () => {
     expect(petRestTile(stand(7, 1, "w"), grid, rests)).toEqual({ x: 8, y: 1, dx: 0 });
   });
 
-  it("behind blocked or outside the room: owner tile + OVERLAP_DX", () => {
-    expect(petRestTile(stand(4, 3, "s"), grid, rests)).toEqual({ x: 4, y: 3, dx: OVERLAP_DX.s });
-    expect(petRestTile(stand(8, 1, "w"), grid, rests)).toEqual({ x: 8, y: 1, dx: OVERLAP_DX.w });
+  it("behind blocked or outside the room: the left, then the right tile; all three blocked: overlap", () => {
+    // GAME-041 interim was { x: 4, y: 3, dx: 8 } and { x: 8, y: 1, dx: 8 } (owner tile + OVERLAP_DX).
+    expect(petRestTile(stand(4, 3, "s"), grid, rests)).toEqual({ x: 5, y: 3, dx: 0 });
+    expect(petRestTile(stand(8, 1, "w"), grid, rests)).toEqual({ x: 8, y: 2, dx: 0 });
+    const boxed = { w: 3, h: 3, free: new Uint8Array(9) };
+    expect(petRestTile(stand(1, 1, "s"), boxed, undefined)).toEqual({
+      x: 1,
+      y: 1,
+      dx: OVERLAP_DX.s,
+    });
   });
 
-  it("sit: spot tile + OVERLAP_DX", () => {
+  it("sit: the OQ-253 order around the spot", () => {
+    // GAME-041 interim was { x: 6, y: 3, dx: 8 }; the left tile (7,3) is the other sofa spot, so the right tile wins.
     const m: Motion = {
       ...atSeat("a", who),
       rest: { kind: "sit", tile: { x: 6, y: 3 }, dir: "s" },
     };
-    expect(petRestTile(m, grid, rests)).toEqual({ x: 6, y: 3, dx: OVERLAP_DX.s });
+    expect(petRestTile(m, grid, rests)).toEqual({ x: 5, y: 3, dx: 0 });
   });
 
   it("seat: rests[seatId]; missing: null; no pet: null", () => {
@@ -285,8 +304,11 @@ describe("petRestTile", () => {
   });
 
   it("petRestFrame: a static sit frame facing the owner; none at the seat", () => {
-    expect(petRestFrame(atSeat("a", who), grid)).toBeNull();
-    expect(petRestFrame(stand(7, 1, "e"), grid)).toMatchObject({
+    const m = stand(7, 1, "e");
+    const rest = offSeatRests([m], grid, rests)[who.seed];
+    expect(petRestFrame(atSeat("a", who), rest)).toBeNull();
+    expect(petRestFrame(m, undefined)).toBeNull();
+    expect(petRestFrame(m, rest)).toMatchObject({
       x: 6,
       y: 1,
       pose: { anim: "sit", dir: "e" },
@@ -319,5 +341,277 @@ describe("petTileAt", () => {
   it("walk-phase progress is exact: the tile of the pet's segment start", () => {
     const p = walkProgress(w, w.t0 + TRANSITION_MS + 3.2 * STEP_MS);
     expect(p.i).toBe(3);
+  });
+});
+
+describe("offSeatRests (GAME-041.1)", () => {
+  const open = (w: number, h: number, blocked: [number, number][] = []) => {
+    const free = new Uint8Array(w * h).fill(1);
+    for (const [x, y] of blocked) free[y * w + x] = 0;
+    return { w, h, free };
+  };
+  const owner = (
+    seed: string,
+    rest: PetOwner["rest"],
+    prefix: string | null = "pet.shiba",
+  ): PetOwner => ({ who: { seed, look: null, ...(prefix ? { pet: prefix } : {}) }, rest });
+  const st = (x: number, y: number, dir: "n" | "s" | "e" | "w") =>
+    ({ kind: "stand", tile: { x, y }, dir }) as const;
+  const sit = (x: number, y: number, dir: "n" | "s" | "e" | "w") =>
+    ({ kind: "sit", tile: { x, y }, dir }) as const;
+  const at = (r: Record<string, { tileX: number; tileY: number; dx: number }>, id: string) => [
+    r[id].tileX,
+    r[id].tileY,
+    r[id].dx,
+  ];
+
+  it("standing: behind first; behind blocked -> left; left blocked -> right; all blocked -> overlap (4 facings)", () => {
+    // behind, left, right per facing, then the overlap offset
+    const cases = {
+      s: { behind: [5, 4], left: [6, 5], right: [4, 5] },
+      n: { behind: [5, 6], left: [4, 5], right: [6, 5] },
+      e: { behind: [4, 5], left: [5, 4], right: [5, 6] },
+      w: { behind: [6, 5], left: [5, 6], right: [5, 4] },
+    } as const;
+    for (const d of ["s", "n", "e", "w"] as const) {
+      const c = cases[d];
+      const o = [owner("m1", st(5, 5, d))];
+      expect(at(offSeatRests(o, open(11, 11), {}), "m1")).toEqual([...c.behind, 0]);
+      expect(at(offSeatRests(o, open(11, 11, [[...c.behind]]), {}), "m1")).toEqual([...c.left, 0]);
+      expect(at(offSeatRests(o, open(11, 11, [[...c.behind], [...c.left]]), {}), "m1")).toEqual([
+        ...c.right,
+        0,
+      ]);
+      expect(
+        at(offSeatRests(o, open(11, 11, [[...c.behind], [...c.left], [...c.right]]), {}), "m1"),
+      ).toEqual([5, 5, OVERLAP_DX[d]]);
+    }
+  });
+
+  it("seat rest tiles are reserved; the seat rests object is not mutated", () => {
+    const seatRests: PetRests = {
+      a: {
+        seatId: "a",
+        memberId: "z",
+        prefix: pet,
+        x: 1,
+        y: 1,
+        dir: "s",
+        tileX: 5,
+        tileY: 4,
+        dx: 0,
+      },
+    };
+    const before = JSON.stringify(seatRests);
+    const r = offSeatRests([owner("m1", st(5, 5, "s"))], open(11, 11), seatRests);
+    expect(at(r, "m1")).toEqual([6, 5, 0]);
+    expect(JSON.stringify(seatRests)).toBe(before);
+  });
+
+  it("an overlap seat rest (dx != 0) reserves nothing", () => {
+    const seatRests: PetRests = {
+      a: {
+        seatId: "a",
+        memberId: "z",
+        prefix: pet,
+        x: 5,
+        y: 4,
+        dir: "s",
+        tileX: 5,
+        tileY: 4,
+        dx: 8,
+      },
+    };
+    expect(at(offSeatRests([owner("m1", st(5, 5, "s"))], open(11, 11), seatRests), "m1")).toEqual([
+      5, 4, 0,
+    ]);
+  });
+
+  it("two owners with the same first candidate: the lower id wins; shuffled input gives the same result", () => {
+    // Both stand facing s on one tile column apart: m1 at (5,5) and m2 at (5,6) -> m2's behind is m1's tile (taken).
+    // Two owners facing each other share the candidate (5,5)? Use e/w: (4,5) facing e and (6,5) facing w share (5,5) as behind.
+    const a = owner("m2", st(4, 5, "w"));
+    const b = owner("m1", st(6, 5, "e"));
+    const g = open(11, 11);
+    const r1 = offSeatRests([a, b], g, {});
+    const r2 = offSeatRests([b, a], g, {});
+    expect(r1).toEqual(r2);
+    expect(at(r1, "m1")).toEqual([5, 5, 0]);
+    expect(at(r1, "m2")).not.toEqual([5, 5, 0]);
+    expect(at(r1, "m2")).toEqual([4, 6, 0]);
+  });
+
+  it("owner tiles count as taken: a pet never sits on another off-seat owner's tile", () => {
+    const r = offSeatRests(
+      [owner("m1", st(5, 5, "s")), owner("m2", st(5, 4, "n"))],
+      open(11, 11),
+      {},
+    );
+    expect(at(r, "m1")).not.toEqual([5, 4, 0]);
+    expect(at(r, "m2")).not.toEqual([5, 5, 0]);
+  });
+
+  it("no two non-overlap pets share a tile, and none is on a reserved tile (seeded fuzz)", () => {
+    let seed = 12345;
+    const rnd = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % n;
+    };
+    const dirs = ["n", "s", "e", "w"] as const;
+    for (let i = 0; i < 200; i++) {
+      const blocked: [number, number][] = Array.from({ length: rnd(12) }, () => [rnd(6), rnd(6)]);
+      const g = open(6, 6, blocked);
+      const owners = Array.from({ length: 1 + rnd(8) }, (_, k) =>
+        owner(`m${k}`, (rnd(2) ? st : sit)(rnd(6), rnd(6), dirs[rnd(4)])),
+      );
+      const seatRests: PetRests = Object.fromEntries(
+        Array.from({ length: rnd(4) }, (_, k) => [
+          `s${k}`,
+          {
+            seatId: `s${k}`,
+            memberId: `z${k}`,
+            prefix: pet,
+            x: 0,
+            y: 0,
+            dir: "s" as const,
+            tileX: rnd(6),
+            tileY: rnd(6),
+            dx: 0,
+          },
+        ]),
+      );
+      const reserved = new Set(Object.values(seatRests).map((r) => `${r.tileX},${r.tileY}`));
+      const r = offSeatRests(owners, g, seatRests);
+      const seen = new Set<string>();
+      for (const p of Object.values(r)) {
+        if (p.dx !== 0) continue;
+        const k = `${p.tileX},${p.tileY}`;
+        expect(seen.has(k)).toBe(false);
+        expect(reserved.has(k)).toBe(false);
+        seen.add(k);
+      }
+    }
+  });
+
+  describe("sofas and public chairs", () => {
+    const room = (fixtures: RoomLayout["fixtures"]) =>
+      walkGrid({ w: 10, h: 6, floors: [], seats: [], fixtures }, registrySpecs);
+    const sofa = (id: string, x: number, y: number) => ({
+      id,
+      sprite: "sofa",
+      x,
+      y,
+      rotation: 0 as const,
+    });
+
+    it("sofa end spots: (6,3) -> (5,3), (7,3) -> (8,3)", () => {
+      const g = room([sofa("s", 6, 3)]);
+      const r = offSeatRests([owner("m1", sit(6, 3, "s")), owner("m2", sit(7, 3, "s"))], g, {});
+      expect(at(r, "m1")).toEqual([5, 3, 0]);
+      expect(at(r, "m2")).toEqual([8, 3, 0]);
+    });
+
+    it("sofa middle spot with a wall behind: overlap with OVERLAP_DX.s", () => {
+      const g = room([sofa("a", 2, 3), sofa("b", 4, 3), sofa("c", 2, 2), sofa("d", 4, 2)]);
+      const r = offSeatRests([owner("m1", sit(3, 3, "s"))], g, {});
+      expect(at(r, "m1")).toEqual([3, 3, OVERLAP_DX.s]);
+    });
+
+    it("1-deep sofa with a free tile behind: an inner spot takes the behind tile (literal OQ-253)", () => {
+      const g = room([sofa("a", 2, 3), sofa("b", 4, 3)]);
+      expect(at(offSeatRests([owner("m1", sit(3, 3, "s"))], g, {}), "m1")).toEqual([3, 2, 0]);
+    });
+
+    it("public chair facing e: left = north tile, then south, then west (behind)", () => {
+      const o = [owner("m1", sit(5, 5, "e"))];
+      expect(at(offSeatRests(o, open(11, 11), {}), "m1")).toEqual([5, 4, 0]);
+      expect(at(offSeatRests(o, open(11, 11, [[5, 4]]), {}), "m1")).toEqual([5, 6, 0]);
+      expect(
+        at(
+          offSeatRests(
+            o,
+            open(11, 11, [
+              [5, 4],
+              [5, 6],
+            ]),
+            {},
+          ),
+          "m1",
+        ),
+      ).toEqual([4, 5, 0]);
+    });
+  });
+
+  it("owners at the seat, or without a pet, are ignored; no owners: {}", () => {
+    const g = open(11, 11);
+    expect(offSeatRests([], g, {})).toEqual({});
+    expect(offSeatRests([owner("m1", { kind: "seat" })], g, {})).toEqual({});
+    expect(offSeatRests([owner("m1", st(5, 5, "s"), null)], g, {})).toEqual({});
+  });
+
+  it("keys: sit -> seatId spot:x,y, stand -> stand:x,y; memberId = who.seed; prefix = who.pet", () => {
+    const r = offSeatRests(
+      [owner("m1", sit(3, 3, "s")), owner("m2", st(7, 7, "s"), "pet.cat_orange")],
+      open(11, 11),
+      {},
+    );
+    expect(r.m1).toMatchObject({ seatId: "spot:3,3", memberId: "m1", prefix: "pet.shiba" });
+    expect(r.m2).toMatchObject({ seatId: "stand:7,7", memberId: "m2", prefix: "pet.cat_orange" });
+  });
+
+  it("petRestTile with owners equals offSeatRests with m replacing its own entry; seat rest unchanged", () => {
+    const g = open(11, 11);
+    const others = [owner("m0", st(5, 5, "s"))];
+    const m: Motion = { ...atSeat("a", { seed: "m1", look: null, pet }), rest: st(5, 6, "n") };
+    const all = offSeatRests([...others, m, owner("m1", st(0, 0, "s"))].slice(0, 2), g, {});
+    expect(petRestTile(m, g, {}, [...others, owner("m1", st(0, 0, "s"))])).toEqual({
+      x: all.m1.tileX,
+      y: all.m1.tileY,
+      dx: all.m1.dx,
+    });
+    expect(petRestTile(atSeat("a", who), grid, rests, others)).toEqual({ x: 3, y: 2, dx: 0 });
+  });
+});
+
+describe("offSeatSleepers and restingPets (GAME-041.1)", () => {
+  const g = { w: 11, h: 11, free: new Uint8Array(121).fill(1) };
+  const mot = (seed: string, rest: Motion["rest"], walkM: ActiveWalk | null = null): Motion => ({
+    ...atSeat(seed, { seed, look: null, pet }),
+    rest,
+    walk: walkM,
+  });
+
+  it("only sit rests with walk === null; a standing owner, a walking owner and a seat rest give none", () => {
+    const sitter = mot("m1", { kind: "sit", tile: { x: 3, y: 3 }, dir: "s" });
+    const walking = mot("m2", { kind: "sit", tile: { x: 6, y: 6 }, dir: "s" }, mk(line(3)));
+    const standing = mot("m3", { kind: "stand", tile: { x: 8, y: 8 }, dir: "s" });
+    const seated = mot("m4", { kind: "seat" });
+    const all = [sitter, walking, standing, seated];
+    const off = offSeatRests(all, g, {});
+    expect(offSeatSleepers(all, off).map((r) => r.memberId)).toEqual(["m1"]);
+  });
+
+  it("restingPets: idle off returns NO_PET_RESTS and drops sleepers; empty gives NO_PET_RESTS; else seat pets then sleepers", () => {
+    const seatPet = Object.values(rests)[0];
+    const sleeper = { ...seatPet, seatId: "spot:3,3", memberId: "m1" };
+    expect(restingPets(undefined, [sleeper])).toBe(NO_PET_RESTS);
+    expect(restingPets([], [])).toBe(NO_PET_RESTS);
+    expect(restingPets([seatPet], [])).toEqual([seatPet]);
+    expect(restingPets([seatPet], [sleeper])).toEqual([seatPet, sleeper]);
+  });
+
+  it("sleep timeline: the timer starts when drawn seated, wakes on stand-up and restarts on sitting again", () => {
+    const sitter = mot("m1", { kind: "sit", tile: { x: 3, y: 3 }, dir: "s" });
+    const keys = (ms: Motion[]) =>
+      offSeatSleepers(ms, offSeatRests(ms, g, {})).map((r) => petKey(r.seatId, r.memberId));
+    let since = nextSince(new Map(), keys([sitter]), 1000);
+    const probe = (now: number) => isAsleep(since, { seatId: "spot:3,3", memberId: "m1" }, now);
+    expect(probe(1000 + 59_999)).toBe(false);
+    expect(probe(1000 + 60_000)).toBe(true);
+    since = nextSince(since, keys([{ ...sitter, walk: mk(line(3)) }]), 70_000);
+    expect(probe(70_001)).toBe(false);
+    since = nextSince(since, keys([sitter]), 80_000);
+    expect(probe(80_000 + 59_999)).toBe(false);
+    expect(probe(80_000 + 60_000)).toBe(true);
   });
 });

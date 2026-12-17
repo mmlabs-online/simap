@@ -16,7 +16,7 @@ import { TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
-import { petFrame } from "./pet-follow";
+import { offSeatRests, offSeatSleepers, petFrame } from "./pet-follow";
 import { stampPet, walkerOps, type ActiveWalk, type WalkFrame, type Who } from "./walk";
 import { registrySpecs } from "./item-spec";
 import { walkGrid } from "./walk-path";
@@ -482,5 +482,128 @@ describe("walking and standing pets (GAME-041)", () => {
       },
     });
     expect(out.map((p) => p.id).sort()).toEqual(["own", "w1"]);
+  });
+});
+
+describe("off-seat rests (GAME-041.1)", () => {
+  const pwho: Who = { seed: "m1", look: null, pet: "pet.shiba" };
+  const grid = walkGrid({ w: 10, h: 10, floors: [], seats: [], fixtures: [] }, registrySpecs);
+  const base = {
+    idle: [],
+    ambient: [],
+    occluders: [],
+    manifest,
+    now: 0,
+    petGrid: grid,
+    walkers: [],
+    own: null,
+  };
+  const rm = (seatId: string, rest: Motion["rest"], w: Who = pwho): Motion => ({
+    ...atSeat(seatId, w),
+    rest,
+  });
+  const sofa = rm("s1", { kind: "sit", tile: { x: 3, y: 3 }, dir: "s" });
+  const standing = rm(
+    "s2",
+    { kind: "stand", tile: { x: 6, y: 6 }, dir: "s" },
+    {
+      ...pwho,
+      seed: "m2",
+    },
+  );
+  const frameKey = (p: { ops: readonly { type: string; key?: string }[] }) =>
+    p.ops.find((o) => o.type === "frame" && o.key !== "pet.shadow")?.key;
+
+  it("a resting remote standing owner's pet is drawn at offSeat[seed]", () => {
+    const offSeat = offSeatRests([standing], grid, {});
+    const forced = { ...offSeat.m2, tileX: 9, tileY: 9 };
+    const out = layerPainters({ ...base, remote: [standing], offSeat: { m2: forced } });
+    const p = out.find((x) => x.id === "petw:remote:s2")!;
+    expect(p.baseY).toBe(10 * TILE);
+  });
+
+  it("a sofa rest that is in pets: drawn once, as pet:spot:x,y (no petw: painter for it)", () => {
+    const offSeat = offSeatRests([sofa], grid, {});
+    const pets = offSeatSleepers([sofa], offSeat);
+    const out = layerPainters({ ...base, remote: [sofa], offSeat, pets });
+    const ids = out.map((p) => p.id);
+    expect(ids).toContain("pet:spot:3,3");
+    expect(ids.filter((i) => i.startsWith("petw:"))).toEqual([]);
+  });
+
+  it("sofa pet with since older than 60 s: sleep frame plus zzz:spot:x,y; with a fresh since: sit, no zzz", () => {
+    const offSeat = offSeatRests([sofa], grid, {});
+    const pets = offSeatSleepers([sofa], offSeat);
+    const key = petKey("spot:3,3", "m1");
+    const asleep = layerPainters({
+      ...base,
+      remote: [sofa],
+      offSeat,
+      pets,
+      since: new Map([[key, 0]]),
+      now: PET_SLEEP_MS,
+    });
+    expect(asleep.map((p) => p.id)).toContain("zzz:spot:3,3");
+    expect(frameKey(asleep.find((p) => p.id === "pet:spot:3,3")!)).toBe("pet.shiba.sleep");
+    const awake = layerPainters({
+      ...base,
+      remote: [sofa],
+      offSeat,
+      pets,
+      since: new Map([[key, PET_SLEEP_MS]]),
+      now: PET_SLEEP_MS,
+    });
+    expect(awake.map((p) => p.id)).not.toContain("zzz:spot:3,3");
+    expect(frameKey(awake.find((p) => p.id === "pet:spot:3,3")!)).toBe("pet.shiba.sit.s");
+  });
+
+  it("once the owner walks the pet:spot: painter is gone and the walking pet is drawn", () => {
+    const w: ActiveWalk = {
+      id: "w",
+      seed: "m1",
+      kind: "walk",
+      mode: "move",
+      who: pwho,
+      path: [3, 4, 5].map((x) => ({ x, y: 3 })),
+      t0: 0,
+      duration: 2 * 357,
+      leadMs: 0,
+      tailMs: 0,
+      startPose: null,
+      endPose: null,
+      hideSeat: null,
+    };
+    const walking = { ...sofa, walk: stampPet(w, { x: 3, y: 3 }, { x: 4, y: 3 }) };
+    const offSeat = offSeatRests([walking], grid, {});
+    const pets = offSeatSleepers([walking], offSeat);
+    expect(pets).toEqual([]);
+    const ids = layerPainters({ ...base, remote: [walking], offSeat, pets, now: 100 }).map(
+      (p) => p.id,
+    );
+    expect(ids).not.toContain("pet:spot:3,3");
+    expect(ids).toContain("petw:remote:s1");
+  });
+
+  it("standing owner's pet: static sit, no zzz, even when since holds a 70 s old time for its key", () => {
+    const offSeat = offSeatRests([standing], grid, {});
+    const out = layerPainters({
+      ...base,
+      remote: [standing],
+      offSeat,
+      since: new Map([[petKey("stand:6,6", "m2"), 0]]),
+      now: 70_000,
+    });
+    const p = out.find((x) => x.id === "petw:remote:s2")!;
+    expect(frameKey(p)).toBe("pet.shiba.sit.s");
+    expect(out.some((x) => x.id.startsWith("zzz:"))).toBe(false);
+  });
+
+  it("reduced (no pets input): a sofa owner's pet is the static sit frame on its OQ-253 tile; no zzz", () => {
+    const offSeat = offSeatRests([sofa], grid, {});
+    const out = layerPainters({ ...base, remote: [sofa], offSeat, now: 5 * PET_SLEEP_MS });
+    const p = out.find((x) => x.id === "petw:remote:s1")!;
+    expect(frameKey(p)).toBe("pet.shiba.sit.s");
+    expect(p.baseY).toBe((offSeat.m1.tileY + 1) * TILE);
+    expect(out.some((x) => x.id.startsWith("zzz:"))).toBe(false);
   });
 });

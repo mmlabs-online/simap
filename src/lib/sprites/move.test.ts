@@ -691,11 +691,12 @@ describe("pet follows the own walk (GAME-041)", () => {
   });
 
   it("petTailMs is in duration; settle returns m before the owner's end; a chained step starts at the owner's end", () => {
-    // From the seat spot one step south: the tile behind is the (blocked) spot, so the pet overlaps with a 1-tile bridge.
+    // From the seat spot one step south: the tile behind is the (blocked) spot, so the pet ends on a side tile, 2 steps away.
+    // GAME-041 interim: petTailMs was STEP_MS (an overlap, 1 step); it is now 2 * STEP_MS.
     const m = go({ ...atSeat("a", pwho), held: null }, step("s"), pc(T)).motion;
     const w = m.walk!;
-    expect(w.petTailMs).toBeCloseTo(STEP_MS);
-    expect(w.duration).toBeCloseTo(w.leadMs + STEP_MS + w.tailMs + STEP_MS);
+    expect(w.petTailMs).toBeCloseTo(2 * STEP_MS);
+    expect(w.duration).toBeCloseTo(w.leadMs + STEP_MS + w.tailMs + 2 * STEP_MS);
     // No held key: the owner holds the end pose until the bridge is done (Q2).
     const idle = { ...m, held: null };
     expect(settle(idle, pc(w.t0 + w.duration - 1))).toBe(idle);
@@ -734,6 +735,14 @@ describe("pet follows the own walk (GAME-041)", () => {
     it.each([
       ["seat", (p: boolean) => ({ ...atSeat("a", p ? pwho : who) }), "e" as const],
       ["sofa", sofa, "n" as const],
+      [
+        "standing past a reserved behind tile",
+        (p: boolean) => ({
+          ...atSeat("a", p ? pwho : who),
+          rest: { kind: "stand" as const, tile: { x: 3, y: 2 }, dir: "s" as const },
+        }),
+        "s" as const,
+      ],
     ])(
       "the chained step t0 values are identical with and without a pet, from a %s",
       (_n, start, dir) => {
@@ -743,6 +752,7 @@ describe("pet follows the own walk (GAME-041)", () => {
         expect(withPet.t0s.length).toBeGreaterThanOrEqual(2);
         // The pet really has a bridge on the first step, and the chain started before it ended.
         expect(withPet.tails[0]).toBeGreaterThan(0);
+        if (_n.startsWith("standing")) expect(withPet.tails).toContain(2 * STEP_MS);
       },
     );
 
@@ -769,6 +779,55 @@ describe("pet follows the own walk (GAME-041)", () => {
       );
       expect(worst).toBeLessThanOrEqual(bound + 0.5);
     });
+  });
+
+  it("a step whose behind tile is a reserved seat pet tile: petTo is the left tile, bridge 2 steps (petTailMs = 2 x segMs)", () => {
+    // Seat a's pet rests on (3,2). Stepping south from (3,2) ends on (3,3) facing s: behind is (3,2), reserved, so left (4,3).
+    const m = go(standP(3, 2), step("s"), pc(T)).motion;
+    const w = m.walk!;
+    expect(w.petTo).toEqual({ x: 4, y: 3, dx: 0 });
+    expect(w.petTailMs).toBeCloseTo(2 * STEP_MS);
+  });
+
+  it("build stamps petTo from Ctx.pets.owners: another owner (lower id) holds the behind tile -> petTo = next candidate", () => {
+    // The owner ends on (4,4) facing e (behind (3,4)); the lower-id owner at (2,4) facing w has the same behind tile.
+    const lower = {
+      who: { seed: "a0", look: null, pet },
+      rest: { kind: "stand", tile: { x: 2, y: 4 }, dir: "w" },
+    } as const;
+    const alone = go(standP(3, 4, "e"), step("e"), pc(T)).motion;
+    expect(alone.walk!.petTo).toEqual({ x: 3, y: 4, dx: 0 });
+    const withOwner = go(
+      standP(3, 4, "e"),
+      step("e"),
+      pc(T, { pets: { rests, owners: [lower] } }),
+    ).motion;
+    expect(withOwner.walk!.petTo).toEqual({ x: 4, y: 3, dx: 0 });
+  });
+
+  it("a sit destination: petTo is the OQ-253 tile around the spot (not the overlap)", () => {
+    const m = go(standP(5, 3), goto(6, 3), pc(T)).motion;
+    expect(m.walk!.petTo).toEqual({ x: 5, y: 3, dx: 0 });
+  });
+
+  it("continuity across a chain whose first step has a 2-step bridge (16 ms samples; 0.5 tile allowance only at the hand-over)", () => {
+    const c0 = pc(T);
+    const m1 = go({ ...standP(3, 2), held: null }, step("s"), c0).motion;
+    const held = { ...m1, held: "s" as const };
+    const w = m1.walk!;
+    expect(w.petTailMs).toBeCloseTo(2 * STEP_MS);
+    const at = w.t0 + w.duration - w.petTailMs!;
+    const c1 = pc(at);
+    const m2 = settle(held, c1)!;
+    expect(m2.walk!.t0).toBe(at);
+    const { worst, bound } = maxJump(
+      [
+        { m: held, from: T, c: c0 },
+        { m: m2, from: at, c: c1 },
+      ],
+      m2.walk!.t0 + m2.walk!.duration,
+    );
+    expect(worst).toBeLessThanOrEqual(bound + 0.5);
   });
 
   it("no who.pet: built walks have no pet fields; durations unchanged", () => {
