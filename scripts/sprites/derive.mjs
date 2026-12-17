@@ -1,14 +1,14 @@
 // Derive step (VIS-03): cuts cells out of source sheets, masks them, maps their colours to the index colours and
 // writes a derived sheet (assets/art/derived/) or one export PNG (assets/art/export/). Node built-ins only.
 // Steps: clear, keepRects, keepColours, dropColours, map, shift, paint (pixel grid: `.` keeps, `-` clears, a palette
-// letter writes its colour; GAME-006). Derive files: assets/art/derive/*.json (format in docs/art/style-guide.md section 8b). CLI: `pnpm sprites:derive [file...]`.
+// letter writes its colour; GAME-006), mirror (flips the whole cell horizontally, value `true`; BUG-043). Derive files: assets/art/derive/*.json (format in docs/art/style-guide.md section 8b). CLI: `pnpm sprites:derive [file...]`.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { INDEX } from "./palette.mjs";
 import { ROOT, exportAnchor, loadRegistry } from "./pack.mjs";
 import { decodePng, encodePng } from "./png.mjs";
-import { blit, clearRect, create, crop } from "./raster.mjs";
+import { blit, clearRect, create, crop, flipX } from "./raster.mjs";
 
 export { INDEX };
 
@@ -16,7 +16,16 @@ export { INDEX };
 /** @typedef {[number, number, number, number]} Rect */
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const STEPS = ["clear", "keepRects", "keepColours", "dropColours", "map", "shift", "paint"];
+const STEPS = [
+  "clear",
+  "keepRects",
+  "keepColours",
+  "dropColours",
+  "map",
+  "shift",
+  "paint",
+  "mirror",
+];
 
 /** @param {unknown} r @returns {r is Rect} */
 const isRect = (r) =>
@@ -103,6 +112,9 @@ export function applyStep(img, step, cellIndex) {
     const src = { w: img.w, h: img.h, data: img.data.slice() };
     img.data.fill(0);
     for (const r of v) blit(img, crop(src, ...r), r[0], r[1]);
+  } else if (name === "mirror") {
+    if (v !== true) throw new Error(`mirror: value must be true, got ${JSON.stringify(v)}`);
+    img.data.set(flipX(img).data);
   } else if (name === "keepColours" || name === "dropColours") {
     if (!Array.isArray(v) || !v.every((h) => typeof h === "string" && HEX.test(h)))
       throw new Error(`${name}: needs a list of #rrggbb`);
