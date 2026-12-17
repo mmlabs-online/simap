@@ -452,6 +452,34 @@ describe("committed atlas", () => {
     }
   });
 
+  // Fixture generated once from the committed atlas (origin/main) before GAME-044 with `frameDigest` of pack.mjs over
+  // every frame (work/tickets/GAME-044/impl-log.md, Commands). This ticket adds the 48 butterfly, snake and snowman frames only.
+  it("every pre-GAME-044 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-044.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(488);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(488 + 48);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman)\./);
+      if (!(k in before)) expect(PET_KEYS, k).toContain(k);
+    }
+  });
+
   it("the 4 wave frames are 32x32 with the stand anchor (body head = stand head); only pixels inside WAVE_RECT differ from stand.s, and the frames and stand all differ there", () => {
     expect(WAVE_KEYS).toHaveLength(4);
     const px = (f: Frame, x: number, y: number) => {

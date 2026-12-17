@@ -8,8 +8,8 @@ function build(): Record<string, any> {
   const frames: Record<string, unknown> = {};
   FRAME_KEYS.forEach((key, i) => {
     frames[key] = {
-      x: i * 2,
-      y: 0,
+      x: (i % 500) * 2,
+      y: Math.floor(i / 500) * 2,
       w: 1,
       h: 1,
       anchor: [0, 0],

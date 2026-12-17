@@ -416,14 +416,14 @@ table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wo
 SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
 gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).
 
-### Pets (GAME-038)
+### Pets (GAME-038, GAME-044)
 
-The 4 starter pets (VIS-08) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 7 pets (VIS-08; D218 adds the butterfly, snake and snowman) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
-- Ids and order (OQ-256): `cat_orange`, `cat_black`, `shiba`, `corgi`.
+- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
   (section 8 sub-tile rule): feet at the bottom centre of the tile.
 - Frames (OQ-252): `pet.<id>.walk.{s,e,n}.{0..3}` (frame 0 doubles as standing), `pet.<id>.sit.{s,e,n}`,
@@ -431,6 +431,15 @@ The 4 starter pets (VIS-08) are pixel grids in `scripts/sprites/pets.mjs`, run b
 - Palette: section 3 colours only, outline `#2a3140` (black cat: light rim `#8b95a7`, see below), never an index grey. A pet is never recoloured (VIS-08).
   Orange cat `#c98a4b` `#a86d36` `#f3e6d0` (Gingerbread/Plaid); black cat `#3a4250` `#262b33` `#4a515d` with a
   `#8b95a7` rim so it reads on dark floors (Ming, D138), eyes `#f2c14e`; Shiba `#d29a62` `#b98450` `#fbf7f0`; Corgi `#c98a4b` `#a86d36` `#fbf7f0`; ear and nose `#e8b8a0`.
+  Butterfly (GAME-044): wings `#38bdf8`, shade `#7d98e3`, spots `#f2c14e`, body `#a86d36`. Snake: back `#4ea56b`, spots
+  `#337a4d`, highlight `#7cc893`, belly `#f3e6d0`, blush `#e8b8a0`, tongue `#d64a52`. Snowman: snow `#fbf7f0`, shade
+  `#d2d8e0`, outline `#2a3140` (needed on the light panel), scarf and hat band `#e86a5a`, hat `#5a7bd6` (dark `#4462b5`),
+  carrot `#f59e0b`, arms `#a86d36`.
+- The butterfly, snake and snowman have their own full-frame grids (no legs). Butterfly: wings open, half, closed, half over
+  the walk frames; walk frames float 2-3 px above row 15 over the shadow (lowest pixel on row 12 or 13); sit and sleep touch
+  row 15. Snake: the body wave shifts in each walk frame. Snowman: hops by squash and stretch only, the base always on row 15.
+- Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
+  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6; snowman walk 12-14, sit 12, sleep 10.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.
