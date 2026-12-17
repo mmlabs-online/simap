@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | S |
 | Areas | db, api |
@@ -11,7 +11,7 @@
 | Needs Ming | SIM-243 to SIM-245 deployed and live (no image that reads draw_interval_hours still runs) |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T16:15:43Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -41,4 +41,12 @@ Spec GAM-02 *Migration*; OQ-322. Decision D222. R2.
 
 - 2026-12-17 Ming: "Đã deploy, chạy SIM-247" — SIM-243 to SIM-245 (and the rest of main up to #538) are deployed; the Needs Ming condition is met.
 
+- Waiting for Ming: plan approval (High tier) — M-248.
+
 ## Handoff
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 opus 40k; api-platform-engineer×1 opus 37k; planner×1 opus 105k)
+- Done: consults; plan.md READY for step 1 (app-only: stop reading/writing draw_interval_hours, drop public intervalHours); step 2 (contract migration) proposed as SIM-247.1 with full SQL and tests.
+- In progress / next: Ming answers plan questions 1–5 (M-248); then implement step 1.
+- Gotchas: dropping the column in the same deploy as the app change would break settle/state/admin save on the running image (42703).
