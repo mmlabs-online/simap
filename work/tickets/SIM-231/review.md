@@ -30,3 +30,32 @@ None
 
 ### Follow-ups (out of scope)
 - Ming verification after merge: grant as Admin and as Manager on the hosted app; check the recipient's notification, Cookies history and celebration read as the system.
+
+## Attempt 2 — 2026-12-17
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`, `pnpm typecheck`, `pnpm check:layers` — exit 0.
+- `pnpm test` — exit 0 (all green).
+- `DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres pnpm test:db src/server/points/history.db.test.ts src/server/points/grants.db.test.ts` — 2 files, 18 tests passed.
+
+### Attempt 2 fix (security-review AC5)
+- `granterText(item, member = false)` in `src/ui/points/history-format.ts`: "From the system" for grants only when `member`; the Admin view keeps "From <name>" / "From an administrator". `HistoryRow` passes `member` (`HistoryList.tsx:95`). Only `PointsTabView.tsx:54` uses `variant="member"` (the member's own view; the server already nulls the actor there).
+- Tests: `history-format.test.ts › granterText` (both modes) and `HistoryList.test.tsx › grant granter: Admin view shows the real granter, member view shows the system` pass.
+
+### Acceptance criteria
+- [x] AC1 own history carries no granter on grant rows: `hideGranterOnGrants` applied in `listOwnHistory`; db test passes.
+- [x] AC2 own Cookies history shows "From the system": member-mode `granterText` tests.
+- [x] AC3 celebration "The system gave you N cookies": `celebration-lines.test.ts`.
+- [x] AC4 notification text and payload excerpt: `cookie-copy.test.ts`, `notifications.test.ts`, `grants.db.test.ts`.
+- [x] AC5 Admin history, Manager own-grants, ledger actor and audit keep the real granter: Admin render test shows "From Lan"; db tests green.
+
+### Issues
+None. Scope: no new out-of-plan files; `HistoryList.test.tsx` justified in impl-log. No High paths. No rule violations.
+
+### Nits
+- `pnpm build` not run.
+- Reversal rows in own history still carry the reverser's name in raw JSON (out of scope, follow-up per security-review).
+
+### Ming verification after merge
+Grant as Admin and as Manager on the hosted app; check the recipient's notification, Cookies history and celebration read as the system.
