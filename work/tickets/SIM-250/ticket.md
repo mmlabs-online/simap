@@ -11,8 +11,8 @@
 | Needs Ming | M-249 |
 | Attempts | 1 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T17:02:25Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/544 |
 
 ## Goal
 Admins can place a Christmas decor set on the room map from the layout editor: a big tree, a snowman, Santa and a
@@ -85,3 +85,9 @@ Plan approved (2026-12-17): Ming "Approve SIM-250 plan" — defaults D-1–D-5 a
 - Done: renumbered from SIM-248 (ID taken on main by the lobby pets ticket); consults saved; plan.md READY with defaults D-1–D-5.
 - In progress / next: Ming approves the plan (M-249) or changes D-1–D-5; then /run SIM-250 implements.
 - Gotchas: the 64 x 128 tree needs a registry `headroom` field or the pack rejects it; the new seed body must be copied from 20261217100000_lottery_kiosk_wide.sql (not SIM-178); atlas tests have hard-coded frame totals in nine places.
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6, tokens ~412k total (implementer×2 opus 154k + 37k, reviewer×2 opus 94k + 39k, security-ai-generated-code-auditor×2 opus 51k + 36k).
+- Done: attempt 1 implemented; review REWORK (migration version clashed with SIM-247.1 #541, atlas stale after BUG-043 #542); attempt 2 merged origin/main, renamed the migration to 20261217200100, regenerated the fixture and re-packed; review PASS; security: no findings both attempts. PR #544 opened.
+- In progress / next: Ming reviews and merges #544 (CI test:db must be green); before deploy run the name-clash pre-check; after deploy look at the items in a real room.
+- Gotchas: the atlas, keys.json and committed-atlas totals are shared by every art ticket, so another art merge means a re-pack; migration versions must be checked against main right before the PR.
