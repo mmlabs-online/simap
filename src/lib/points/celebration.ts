@@ -1,4 +1,9 @@
-import { POINTS_PAGE_MAX, type PointsHistoryItem } from "@/lib/points/history";
+import {
+  POINTS_PAGE_MAX,
+  lotteryPrizeParts,
+  type LotteryPrizeParts,
+  type PointsHistoryItem,
+} from "@/lib/points/history";
 import type { PointsSource } from "@/lib/points/sources";
 
 /** Credits worth a celebration (PTS-14, OQ-212). Explicit: `EARNING_SOURCES` includes `reversal`. */
@@ -34,7 +39,12 @@ export type CelebrationLine =
     }
   | { kind: "kudos" | "grant"; amount: number; from: CelebrationFrom; reason: string | null }
   | { kind: "mission"; amount: number; reason: string | null }
-  | { kind: "lottery"; amount: number; drawNo: number | null }
+  | {
+      kind: "lottery";
+      amount: number;
+      drawNo: number | null;
+      parts: LotteryPrizeParts | null;
+    }
   | { kind: "auto"; source: "device_return_on_time" | "profile_complete"; amount: number };
 
 export type CelebrationResult =
@@ -100,7 +110,12 @@ export function selectCelebration(input: {
     } else if (c.source === "mission") {
       lines.push({ kind: "mission", amount: c.amount, reason: c.reason });
     } else if (c.source === "lottery_prize") {
-      lines.push({ kind: "lottery", amount: c.amount, drawNo: c.lottery?.drawNo ?? null });
+      lines.push({
+        kind: "lottery",
+        amount: c.amount,
+        drawNo: c.lottery?.drawNo ?? null,
+        parts: lotteryPrizeParts(c),
+      });
     } else if (c.source === "device_return_on_time" || c.source === "profile_complete") {
       lines.push({ kind: "auto", source: c.source, amount: c.amount });
     }

@@ -1,6 +1,6 @@
 /** GAM-03 / GAM-05 digit-set helpers for `any_order` draws (D219). Pure; numbers are 0..999. */
 
-function digitsOf(n: number): string[] {
+export function digitsOf(n: number): string[] {
   return String(n).padStart(3, "0").split("");
 }
 

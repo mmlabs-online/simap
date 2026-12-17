@@ -303,6 +303,18 @@ describe("lotteryRules", () => {
       expect(await b.api.lotteryRules()).toMatchObject({ ok: true, value: { on: null } });
     }
   });
+  it("readLotteryRule reads twoDigitPrize (absent or bad -> 0)", async () => {
+    const withPrize = (v: unknown) =>
+      fake(() =>
+        jsonRes(body({ settings: { intervalMinutes: 90, ticketPrice: 10, twoDigitPrize: v } })),
+      ).api.lotteryRules();
+    expect(await withPrize(100)).toMatchObject({ value: { on: { twoDigitPrize: 100 } } });
+    expect(await withPrize(0)).toMatchObject({ value: { on: { twoDigitPrize: 0 } } });
+    expect(await withPrize("100")).toMatchObject({ value: { on: { twoDigitPrize: 0 } } });
+    expect(await fake(() => jsonRes(body())).api.lotteryRules()).toMatchObject({
+      value: { on: { twoDigitPrize: 0 } },
+    });
+  });
   it("falls back to hours x 60 when the server sends no minutes", async () => {
     const a = fake(() =>
       jsonRes(body({ settings: { intervalHours: 6, ticketPrice: 10, showWinnerNames: false } })),

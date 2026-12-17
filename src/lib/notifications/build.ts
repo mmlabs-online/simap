@@ -317,6 +317,20 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
     payload.drawNo = p.drawNo;
   }
   if (typeof p.number === "string" && /^\d{3}$/.test(p.number)) payload.number = p.number;
+  if (
+    typeof p.twoDigitCount === "number" &&
+    Number.isSafeInteger(p.twoDigitCount) &&
+    p.twoDigitCount > 0
+  ) {
+    payload.twoDigitCount = p.twoDigitCount;
+  }
+  if (
+    typeof p.twoDigitAmount === "number" &&
+    Number.isSafeInteger(p.twoDigitAmount) &&
+    p.twoDigitAmount > 0
+  ) {
+    payload.twoDigitAmount = p.twoDigitAmount;
+  }
   return {
     id: r.id,
     kind: r.kind,

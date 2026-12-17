@@ -11,11 +11,13 @@ import {
   siLoteriCardVisible,
   splitMyResults,
 } from "@/lib/lottery/panel";
+import { prizeParts, ruleOf } from "@/lib/lottery/ticket-outcome";
 import type { LotteryStateDto, MyResultDto } from "@/lib/lottery/types";
 import { checkinRoomHref } from "@/lib/room-switcher";
 import { Card } from "../Card";
 import { lotteryCopy } from "../copy/lottery";
-import { DrawCountdown, JackpotBlock, MyTickets } from "./LotteryParts";
+import { DrawCountdown, JackpotBlock, MyTickets, RuleLine } from "./LotteryParts";
+import { SettledTicketBalls } from "./LotteryPanelParts";
 import type { LotterySnapshot, LotteryStatus } from "./useLotteryState";
 import { useServerNow } from "./useServerNow";
 
@@ -41,11 +43,12 @@ function MyResults({ rows, serverMs }: { rows: readonly MyResultDto[]; serverMs:
                 {copy.card.myResultRow(r.drawNo, drawTimeLabel(r.drawAt, serverMs))}
               </span>
               <span className="text-label tabular-nums">{copy.card.myResultNumber(r.number)}</span>
-              <span className="text-label tabular-nums">
-                {r.myTickets.map((t) => t.number).join(", ")}
-              </span>
+              {ruleOf(r) === "exact" && (
+                <span className="text-caption text-text-secondary">{copy.results.exact}</span>
+              )}
+              <SettledTicketBalls tickets={r.myTickets} drawn={r.number} rule={ruleOf(r)} />
               <span className="text-label font-semibold">
-                {r.prize > 0 ? copy.card.won(r.prize) : copy.card.lost}
+                {r.prize > 0 ? copy.card.won(prizeParts(r)) : copy.card.lost}
               </span>
             </li>
           ))}
@@ -88,6 +91,7 @@ export function SiLoteriCardView({
         <p className="text-caption text-text-secondary">{copy.fun}</p>
         {mode === "closed" && <p className="text-body font-semibold">{copy.closed}</p>}
         {draw && <JackpotBlock draw={draw} />}
+        {draw && <RuleLine draw={draw} />}
         {mode === "open" && draw && (
           <DrawCountdown
             draw={draw}

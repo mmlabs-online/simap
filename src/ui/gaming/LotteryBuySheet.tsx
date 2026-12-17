@@ -9,7 +9,7 @@ import { lotteryCopy } from "../copy/lottery";
 import type { PointsMemberApi } from "../points/points-member-api";
 import { DigitRow, PickBalls } from "./BallPicker";
 import { LotteryDialog } from "./LotteryDialog";
-import { DrawCountdown, JackpotBlock } from "./LotteryParts";
+import { DrawCountdown, JackpotBlock, RuleLine } from "./LotteryParts";
 import type { LotteryApi } from "./lottery-api";
 import type { LotterySnapshot } from "./useLotteryState";
 import { useLotteryBuy, type LotteryBuy } from "./useLotteryBuy";
@@ -18,9 +18,13 @@ import { useServerNow } from "./useServerNow";
 const copy = lotteryCopy;
 
 /** The reason the Buy button is disabled, as visible text. */
-export function blockText(block: LotteryBuy["block"], remaining: number): string | null {
+export function blockText(
+  block: LotteryBuy["block"],
+  remaining: number,
+  cap: number,
+): string | null {
   if (block === null) return null;
-  return block === "cap" ? copy.buy.block.cap(remaining) : copy.buy.block[block];
+  return block === "cap" ? copy.buy.block.cap(remaining, cap) : copy.buy.block[block];
 }
 
 const gateText = (gate: BuyGate | null): string | null =>
@@ -38,9 +42,9 @@ export type LotteryBuySheetViewProps = {
 };
 
 const DIGIT_ROWS = [
-  [0, copy.sheet.digits.hundreds],
-  [1, copy.sheet.digits.tens],
-  [2, copy.sheet.digits.units],
+  [0, copy.sheet.digits.first],
+  [1, copy.sheet.digits.second],
+  [2, copy.sheet.digits.third],
 ] as const;
 
 /** The SiLoteri Buy sheet (GAM-05): a Vietlott Max 3D-style picker, a ticket slip and the Buy button. Pure view. */
@@ -109,7 +113,8 @@ export function LotteryBuySheetView(p: LotteryBuySheetViewProps) {
   const b = buy!;
   const complete = pickNumber(b.pick) !== null;
   const gateReason = gateText(p.gate);
-  const reason = gateReason ?? (b.block === "empty" ? null : blockText(b.block, b.remaining));
+  const reason =
+    gateReason ?? (b.block === "empty" ? null : blockText(b.block, b.remaining, b.cap));
   const disabled = gateReason !== null || b.block !== null || b.busy;
 
   const footer = (
@@ -153,6 +158,10 @@ export function LotteryBuySheetView(p: LotteryBuySheetViewProps) {
     <LotteryDialog open size="lg" title={copy.sheet.title} onClose={p.onClose} footer={footer}>
       {header}
       <PickBalls pick={b.pick} />
+      <RuleLine draw={draw!} />
+      {b.rule === "any_order" && (
+        <p className="text-caption text-text-secondary">{copy.sheet.odds}</p>
+      )}
       <div className="flex flex-col gap-3">
         {DIGIT_ROWS.map(([pos, label]) => (
           <DigitRow
@@ -180,7 +189,9 @@ export function LotteryBuySheetView(p: LotteryBuySheetViewProps) {
       </div>
       {b.addIssue && (
         <p role="alert" className="text-label text-danger">
-          {copy.sheet.refused[b.addIssue]}
+          {b.addIssue.reason === "same"
+            ? copy.sheet.refused.same(b.addIssue.as, b.addIssue.held)
+            : copy.sheet.refused[b.addIssue.reason]}
         </p>
       )}
       <section className="flex flex-col gap-2">
@@ -228,7 +239,6 @@ function SellingSheet(p: LotteryBuySheetProps & { snapshot: LotterySnapshot; ser
     lotteryApi: p.lotteryApi,
     pointsApi: p.pointsApi,
     selling,
-    maxTickets: state.maxTicketsPerMember,
     phase: drawPhase(selling, p.serverMs, state.settling),
     refresh: p.refresh,
   });

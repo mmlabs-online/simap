@@ -84,8 +84,23 @@ describe("lottery line text", () => {
       kind: "lottery",
       amount: 1234,
       drawNo,
+      parts: null,
     });
     expect(t(l(12))).toEqual({ text: "SiLoteri draw #12 won +1,234", quote: null });
     expect(t(l(null)).text).toBe("SiLoteri draw won +1,234");
+  });
+
+  it("with 2-digit parts: 2-digit only, both, and the singular ticket", () => {
+    const l = (amount: number, jackpot: number, n: number): CelebrationLine => ({
+      kind: "lottery",
+      amount,
+      drawNo: 12,
+      parts: { jackpot, twoDigitCount: n, twoDigitAmount: amount - jackpot },
+    });
+    expect(t(l(300, 0, 3)).text).toBe("SiLoteri draw #12: 2 digits × 3 tickets +300");
+    expect(t(l(1534, 1234, 3)).text).toBe(
+      "SiLoteri draw #12: jackpot +1,234, 2 digits × 3 tickets +300",
+    );
+    expect(t(l(100, 0, 1)).text).toBe("SiLoteri draw #12: 2 digits × 1 ticket +100");
   });
 });

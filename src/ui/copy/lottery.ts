@@ -1,10 +1,15 @@
 import type { BuyBlock } from "@/lib/lottery/picker";
 import type { BuyGateReason } from "@/lib/lottery/panel";
+import { KIOSK_BUBBLE_CHARS } from "@/lib/lottery/kiosk-view";
+import type { MatchRule, ResultDto, TicketResult } from "@/lib/lottery/types";
 import { apiErrorMessage } from "./api";
 import { cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const spaced = (digits: string) => digits.split("").join(" ");
+const num = (n: number) => n.toLocaleString("en-US");
+const tickets = (n: number) => `${n} ${plural(n, "ticket", "tickets")}`;
 
 const BUY_ERRORS: Record<string, string> = {
   too_far: "Walk up to the kiosk to buy.",
@@ -28,11 +33,33 @@ export const lotteryCopy = {
     buyLabel: "Buy SiLoteri tickets",
     /** The prize bubble over a winner's character (GAM-04). */
     prize: (cookies: number): string => `+${cookies.toLocaleString("en-US")} cookies!`,
-    /** The result bubble over the kiosk: "Draw #12: 4 7 2", then the winner count (names hidden) or the names. */
-    result: (drawNo: number, number: string, winners: string[] | null, count: number): string => {
-      const head = `Draw #${drawNo}: ${number.split("").join(" ")}`;
-      if (winners !== null) return winners.length > 0 ? `${head} · ${winners.join(", ")}` : head;
-      return count > 0 ? `${head} · ${count} ${plural(count, "winner", "winners")}` : head;
+    /**
+     * The result bubble over the kiosk: "Draw #12: 4 7 2", then the jackpot winner count (names hidden) or the names; on
+     * an `any_order` draw "Any order wins" and, while the 2-digit prize is on, the 2-digit ticket count (a count only,
+     * never names, OQ-300). "Any order wins" is dropped first when the text exceeds the bubble cap.
+     */
+    result: (r: ResultDto): string => {
+      const head = `Draw #${r.drawNo}: ${spaced(r.number)}`;
+      const jackpot =
+        r.winners !== null
+          ? r.winners.length > 0
+            ? r.winners.join(", ")
+            : null
+          : r.winningTicketCount > 0
+            ? `${r.winningTicketCount} ${plural(r.winningTicketCount, "winner", "winners")}`
+            : null;
+      const anyOrder = r.matchRule === "any_order";
+      const count = r.twoDigitTicketCount ?? 0;
+      const two =
+        anyOrder && (r.twoDigitPrize ?? 0) > 0 && count > 0
+          ? `${count} ${plural(count, "ticket", "tickets")} matched 2 digits`
+          : null;
+      const join = (withRule: boolean) =>
+        [head, jackpot, withRule && anyOrder ? "Any order wins" : null, two]
+          .filter((x): x is string => x !== null)
+          .join(" · ");
+      const full = join(true);
+      return full.length > KIOSK_BUBBLE_CHARS ? join(false) : full;
     },
   },
   title: "SiLoteri",
@@ -59,6 +86,23 @@ export const lotteryCopy = {
     "5min": "Draw in 5 minutes.",
     "1min": "Draw in 1 minute.",
   },
+  /** The rule line under the jackpot (GAM-05, OQ-298); the 2-digit part only while its prize is above 0 (OQ-296). */
+  rule: {
+    line: (rule: MatchRule, twoDigitPrize: number): string =>
+      rule === "exact"
+        ? "This draw: exact order"
+        : twoDigitPrize > 0
+          ? `Match all 3 digits in any order: share the jackpot. Match 2: +${num(twoDigitPrize)} cookies.`
+          : "Match all 3 digits in any order: share the jackpot.",
+  },
+  /** The ticket outcome badges (text, never colour only). */
+  badge: { jackpot: "Jackpot", twoDigits: "2 digits" },
+  ticketSr: (number: string, outcome: TicketResult): string =>
+    outcome === "won"
+      ? `${spaced(number)}, jackpot`
+      : outcome === "won_2"
+        ? `${spaced(number)}, 2 digits`
+        : spaced(number),
   announceResult: (drawNo: number, number: string) =>
     `Draw #${drawNo}: ${number.split("").join(" ")}`,
   gate: {
@@ -86,10 +130,12 @@ export const lotteryCopy = {
       sales_closed: "Sales for this draw are closed.",
       empty: "Add at least one ticket.",
       invalid: "Fix the highlighted numbers.",
-      cap: (remaining: number) =>
-        `You can buy ${remaining} more ${plural(remaining, "ticket", "tickets")} in this draw.`,
+      cap: (remaining: number, cap: number) =>
+        remaining > 0
+          ? `You can buy ${remaining} more ${plural(remaining, "ticket", "tickets")} in this draw.`
+          : `You can hold at most ${cap} tickets in this draw.`,
       short: "You do not have enough cookies.",
-    } satisfies Record<BuyBlock, string | ((remaining: number) => string)>,
+    } satisfies Record<BuyBlock, string | ((remaining: number, cap: number) => string)>,
     /** Lists the numbers up to 10 tickets, else the count. */
     success: (numbers: string[], charged: number) =>
       numbers.length <= 10
@@ -97,10 +143,12 @@ export const lotteryCopy = {
         : `Bought ${numbers.length} tickets for ${cookies(charged)}.`,
     movedToNext: (drawNo: number) =>
       `Sales for this draw closed. Your numbers now go to draw #${drawNo}.`,
-    capRemaining: (remaining: number) =>
-      remaining > 0
-        ? `You can hold at most 500 tickets in one draw. You can buy ${remaining} more.`
-        : "You can hold at most 500 tickets in one draw.",
+    capRemaining: (remaining: number, cap?: number) => {
+      const limit = cap === undefined ? "the ticket limit" : `at most ${cap} tickets`;
+      return remaining > 0
+        ? `You can hold ${limit} in one draw. You can buy ${remaining} more.`
+        : `You can hold ${limit} in one draw.`;
+    },
     unknown: "The result is not known. Press Buy again to retry safely.",
     /** The message for a refusal code: the specific line, else the shared API message. */
     errorFor: (code: string): string => BUY_ERRORS[code] ?? apiErrorMessage(code),
@@ -108,7 +156,9 @@ export const lotteryCopy = {
   /** The Buy sheet (GAM-05). */
   sheet: {
     title: "Buy SiLoteri tickets",
-    digits: { hundreds: "Hundreds", tens: "Tens", units: "Units" },
+    digits: { first: "1st digit", second: "2nd digit", third: "3rd digit" },
+    /** Under the balls (OQ-304): the three jackpot odds on an `any_order` draw. */
+    odds: "Three different digits: 6 in 1,000 for the jackpot. A pair: 3 in 1,000. Three of a kind: 1 in 1,000.",
     /** "Your number: 0 4 blank": an unset digit reads as "blank". */
     yourNumber: (pick: readonly (number | null)[]): string =>
       `Your number: ${pick.map((d) => (d === null ? "blank" : String(d))).join(" ")}`,
@@ -117,6 +167,9 @@ export const lotteryCopy = {
     refused: {
       held: "You already hold this number.",
       duplicate: "This number is already on your slip.",
+      /** `any_order`: the same digits in another order are the same ticket (581 = 158, OQ-303). */
+      same: (as: string, held: boolean): string =>
+        held ? `Same as ${spaced(as)}, which you already hold.` : `Same as ${spaced(as)}.`,
     },
     slipTitle: "Your tickets",
     slipEmpty: "Add a ticket to start your slip.",
@@ -131,7 +184,14 @@ export const lotteryCopy = {
     noMyResults: "You have no results yet.",
     myResultRow: (drawNo: number, time: string) => `Draw #${drawNo} · ${time}`,
     myResultNumber: (n: string) => `Winning number ${n}`,
-    won: (prize: number) => `You won ${cookies(prize)}`,
+    won: (p: { jackpot: number; twoDigitCount: number; twoDigitAmount: number }): string => {
+      const total = cookies(p.jackpot + p.twoDigitAmount);
+      if (p.twoDigitCount <= 0) return `You won ${total}`;
+      const two = `2 digits × ${tickets(p.twoDigitCount)} ${num(p.twoDigitAmount)}`;
+      return p.jackpot > 0
+        ? `You won ${total} (jackpot ${num(p.jackpot)} + ${two})`
+        : `You won ${total} (2 digits × ${tickets(p.twoDigitCount)})`;
+    },
     lost: "No winning ticket",
     showAll: (n: number) => `Show all (${n} more)`,
     showFewer: "Show fewer",
@@ -140,7 +200,11 @@ export const lotteryCopy = {
     title: "Last results",
     empty: "No draws have settled yet.",
     row: (drawNo: number, time: string) => `Draw #${drawNo} · ${time}`,
-    number: (n: string) => `Number ${n}`,
+    number: (n: string) => `Number ${spaced(n)}`,
+    /** `any_order` result with a 2-digit prize: a count only, never names (OQ-300). */
+    twoDigit: (count: number, prize: number) =>
+      `${count} ${plural(count, "ticket", "tickets")} matched 2 digits · ${cookies(prize)} each`,
+    exact: "Exact order",
     winners: (names: string[]) => `Winners: ${names.join(", ")}`,
     winnerCount: (n: number) =>
       n === 0 ? "No winning tickets" : `${n} winning ${plural(n, "ticket", "tickets")}`,

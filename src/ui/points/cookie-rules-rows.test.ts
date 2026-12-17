@@ -188,6 +188,17 @@ describe("lottery row (OQ-276)", () => {
     expect(r.amount).toEqual({ kind: "price", n: 10 });
     expect(r.details.join(" ")).toContain("A draw every 6 hours");
     expect(r.details.join(" ")).toContain("not earnings");
+    // No 2-digit prize given (older payload): the jackpot clause alone.
+    expect(r.details.join(" ")).toContain("share the jackpot.");
+    expect(r.details.join(" ")).not.toContain("match exactly 2");
+    const two = (
+      buildCookieRules(base, null, [], { ...lot, twoDigitPrize: 100 }) as CookieRules
+    ).costs
+      .find((x) => x.key === "lottery")!
+      .details.join(" ");
+    expect(two).toContain(
+      "Match all 3 digits in any order to share the jackpot; match exactly 2 to win 100 cookies.",
+    );
     const text = (intervalMinutes: number) =>
       (buildCookieRules(base, null, [], { ...lot, intervalMinutes }) as CookieRules).costs
         .find((x) => x.key === "lottery")!

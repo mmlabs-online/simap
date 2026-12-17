@@ -5,6 +5,7 @@ import { bubbleText } from "@/lib/chat/bubbles";
 import { serverNowMs, type ServerClock } from "@/lib/lottery/clock";
 import { boardPixels, facePixels, LED_COLOURS } from "@/lib/lottery/led";
 import {
+  KIOSK_BUBBLE_CHARS,
   kioskTicking,
   kioskView,
   kioskViewKey,
@@ -159,9 +160,7 @@ function Display({ list, zoom, reduced, data, kiosk }: Props & { kiosk: Rect }) 
   );
 
   const r = view.bubble;
-  const text = r
-    ? bubbleText(lotteryCopy.kiosk.result(r.drawNo, r.number, r.winners, r.winningTicketCount))
-    : "";
+  const text = r ? bubbleText(lotteryCopy.kiosk.result(r), KIOSK_BUBBLE_CHARS) : "";
   const width = bubbleWidth(text);
   const area = canvasSize(bounds, zoom);
   const bubbleLeft = Math.max(0, Math.min(art.left + art.width / 2 - width / 2, area.w - width));

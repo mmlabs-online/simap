@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { ResultDto } from "@/lib/lottery/types";
 import { lotteryState, result } from "@/ui/gaming/lottery-fixtures";
 import type { DrawList } from "@/lib/sprites/placement";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
@@ -17,7 +18,12 @@ const list = (kiosk: { x: number; y: number } | null, over: Partial<DrawList> = 
 /** Data whose server clock reads `serverMs` right now. */
 const data = (
   serverMs: number,
-  o: { moment?: boolean; names?: string[] | null; count?: number } = {},
+  o: {
+    moment?: boolean;
+    names?: string[] | null;
+    count?: number;
+    over?: Partial<ResultDto>;
+  } = {},
 ): KioskDisplayData => ({
   state: lotteryState({
     results: [
@@ -25,13 +31,19 @@ const data = (
         ...res,
         winners: o.names === undefined ? null : o.names,
         winningTicketCount: o.count ?? 1,
+        ...o.over,
       },
     ],
   }),
   clock: { serverMs, atPerf: performance.now() },
   moment: o.moment
     ? {
-        result: { ...res, winners: o.names ?? null, winningTicketCount: o.count ?? 1 },
+        result: {
+          ...res,
+          winners: o.names ?? null,
+          winningTicketCount: o.count ?? 1,
+          ...o.over,
+        },
         t0: SETTLED,
       }
     : null,
@@ -71,6 +83,17 @@ describe("KioskDisplay", () => {
     expect(html(data(at, { moment: true, count: 2 }))).toContain("2 winners");
     expect(html(data(at, { moment: true, names: ["An", "Bình"], count: 2 }))).toContain(
       "Draw #12: 4 7 2 · An, Bình",
+    );
+  });
+
+  it("any_order bubble: 'Draw #12: 4 7 2 · Any order wins · 8 tickets matched 2 digits'; exact unchanged", () => {
+    const at = SETTLED + 5000;
+    const any = { matchRule: "any_order" as const, twoDigitPrize: 100, twoDigitTicketCount: 8 };
+    expect(html(data(at, { moment: true, count: 0, over: any }))).toContain(
+      "Draw #12: 4 7 2 · Any order wins · 8 tickets matched 2 digits<",
+    );
+    expect(html(data(at, { moment: true, count: 0, over: { matchRule: "exact" } }))).toContain(
+      "Draw #12: 4 7 2<",
     );
   });
 

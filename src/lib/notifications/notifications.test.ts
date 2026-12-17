@@ -196,6 +196,17 @@ describe("toNotificationDto", () => {
     read_at: null,
     created_at: "2026-12-03T10:00:00.000000Z",
   };
+  it("toNotificationDto keeps positive safe-integer twoDigitCount / twoDigitAmount, drops bad values", () => {
+    const dto = (payload: Record<string, unknown>) =>
+      toNotificationDto({ ...base, kind: "lottery_result", payload } as never).payload;
+    expect(dto({ twoDigitCount: 3, twoDigitAmount: 300 })).toEqual({
+      twoDigitCount: 3,
+      twoDigitAmount: 300,
+    });
+    for (const bad of [0, -1, 1.5, "3", Number.MAX_SAFE_INTEGER + 1]) {
+      expect(dto({ twoDigitCount: bad, twoDigitAmount: bad })).toEqual({});
+    }
+  });
   it("drops unknown payload keys and keeps diacritic codes unchanged; null readAt", () => {
     const d = toNotificationDto({
       ...base,

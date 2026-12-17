@@ -4,6 +4,8 @@ import {
   hideGranterOnGrants,
   toHistoryItem,
   toPublicSettings,
+  lotteryPrizeParts,
+  type PointsHistoryItem,
   type PointsHistoryRow,
 } from "./history";
 
@@ -135,10 +137,67 @@ describe("toHistoryItem lottery", () => {
     expect(
       toHistoryItem(row({ source: "lottery_prize", lottery_draw_no: 12, lottery_number: null }))
         .lottery,
-    ).toEqual({ drawNo: 12, number: null });
+    ).toEqual({ drawNo: 12, number: null, jackpotShare: null, twoDigitCount: null });
+  });
+  it("toHistoryItem maps lottery_jackpot_share / lottery_two_digit_count on prize rows only", () => {
+    const prize = toHistoryItem(
+      row({
+        source: "lottery_prize",
+        lottery_draw_no: 12,
+        lottery_jackpot_share: 1234,
+        lottery_two_digit_count: 3,
+      }),
+    );
+    expect(prize.lottery).toEqual({
+      drawNo: 12,
+      number: null,
+      jackpotShare: 1234,
+      twoDigitCount: 3,
+    });
+    const ticket = toHistoryItem(
+      row({
+        source: "lottery_ticket",
+        lottery_draw_no: 12,
+        lottery_number: 7,
+        lottery_two_digit_count: 3,
+      }),
+    );
+    expect(ticket.lottery).toEqual({ drawNo: 12, number: "007" });
   });
   it("null for other sources and when the columns are absent", () => {
     expect(toHistoryItem(row()).lottery).toBeNull();
     expect(toHistoryItem(row({ lottery_draw_no: null })).lottery).toBeNull();
+  });
+});
+
+describe("lotteryPrizeParts", () => {
+  const item = (
+    amount: number,
+    lottery: PointsHistoryItem["lottery"],
+    source: PointsHistoryItem["source"] = "lottery_prize",
+  ) => ({ source, amount, lottery });
+  const l = (jackpotShare: unknown, twoDigitCount: unknown) =>
+    ({ drawNo: 12, number: null, jackpotShare, twoDigitCount }) as PointsHistoryItem["lottery"];
+  it("both parts, and 2-digit only (jackpot 0)", () => {
+    expect(lotteryPrizeParts(item(1534, l(1234, 3)))).toEqual({
+      jackpot: 1234,
+      twoDigitCount: 3,
+      twoDigitAmount: 300,
+    });
+    expect(lotteryPrizeParts(item(300, l(0, 3)))).toEqual({
+      jackpot: 0,
+      twoDigitCount: 3,
+      twoDigitAmount: 300,
+    });
+  });
+  it("null for jackpot only, other sources and bad or missing values", () => {
+    expect(lotteryPrizeParts(item(1234, l(1234, 0)))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(0, 3), "lottery_ticket"))).toBeNull();
+    expect(lotteryPrizeParts(item(300, null))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(null, null)))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(-1, 3)))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(0, 1.5)))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(300, 3)))).toBeNull();
+    expect(lotteryPrizeParts(item(300, l(400, 3)))).toBeNull();
   });
 });

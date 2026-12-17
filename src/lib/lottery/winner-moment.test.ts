@@ -100,3 +100,35 @@ describe("phaseDelay", () => {
     expect(phaseDelay(mo, mo.t0 + ROLL_MS + 5, false)).toBe(0);
   });
 });
+
+describe("2-digit winners (D219, OQ-300)", () => {
+  it("a result with twoDigitTicketCount > 0 and no jackpot winners gives no seats and no effects", () => {
+    const withTwo = (winners: string[] | null) =>
+      ({
+        t0: 1_000_000,
+        result: {
+          id: "d1",
+          prizePerTicket: 0,
+          winningTicketCount: 0,
+          twoDigitTicketCount: 8,
+          twoDigitPrize: 100,
+          matchRule: "any_order",
+          winners,
+        } as ResultDto,
+      }) satisfies KioskMoment;
+    for (const winners of [[], null]) {
+      const mo = withTwo(winners);
+      expect(winnerSeats(mo.result, [m("An", "s1")], seatIds)).toEqual({});
+      expect(
+        winnerEffects({
+          moment: mo,
+          phase: "bubble",
+          reduced: false,
+          members: [m("An", "s1")],
+          seatIds,
+          prize: (c) => `+${c} cookies!`,
+        }),
+      ).toEqual({ bubbles: {}, confetti: {} });
+    }
+  });
+});

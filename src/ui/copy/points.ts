@@ -114,7 +114,18 @@ export const pointsCopy = {
     otherSource: "Other",
     lotteryTicket: (number: string, drawNo: number) =>
       `SiLoteri ticket ${number} · draw #${drawNo}`,
-    lotteryPrize: (drawNo: number) => `SiLoteri prize · draw #${drawNo}`,
+    /** PTS-05 (D219): a prize row with 2-digit tickets names its parts. */
+    lotteryPrize: (
+      drawNo: number,
+      parts?: { jackpot: number; twoDigitCount: number; twoDigitAmount: number } | null,
+    ) => {
+      const base = `SiLoteri prize · draw #${drawNo}`;
+      if (!parts) return base;
+      const tickets = `${parts.twoDigitCount} ${parts.twoDigitCount === 1 ? "ticket" : "tickets"}`;
+      return parts.jackpot > 0
+        ? `${base} (jackpot ${cookieNumber(parts.jackpot)} + 2 digits × ${tickets} ${cookieNumber(parts.twoDigitAmount)})`
+        : `${base} (2 digits × ${tickets})`;
+    },
     title: "History",
     zone: "(UTC+7)",
     empty: "No cookies yet. Cookies you earn or receive will show up here.",

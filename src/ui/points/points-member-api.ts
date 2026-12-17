@@ -191,7 +191,11 @@ export function readLotteryRule(b: unknown): { on: LotteryRule | null } | undefi
       ? (s.intervalHours as number) * 60
       : undefined;
   if (intervalMinutes === undefined) return undefined;
-  return { on: { intervalMinutes, ticketPrice: s.ticketPrice as number } };
+  const twoDigitPrize =
+    Number.isInteger(s.twoDigitPrize) && (s.twoDigitPrize as number) > 0
+      ? (s.twoDigitPrize as number)
+      : 0;
+  return { on: { intervalMinutes, ticketPrice: s.ticketPrice as number, twoDigitPrize } };
 }
 
 const readBulkPreview = (b: unknown): BulkGrantPreview | undefined =>

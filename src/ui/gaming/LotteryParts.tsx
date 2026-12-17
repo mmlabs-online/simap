@@ -2,10 +2,12 @@
 
 import { drawTimeLabel, formatCountdown } from "@/lib/lottery/clock";
 import type { DrawPhase, TicketGroup } from "@/lib/lottery/panel";
+import { ruleOf } from "@/lib/lottery/ticket-outcome";
 import type { ResultDto, UnsettledDrawDto } from "@/lib/lottery/types";
 import { CLIP } from "../clip";
 import { cookies } from "../copy/cookies";
 import { lotteryCopy } from "../copy/lottery";
+import { BALL_CHIP } from "./BallPicker";
 
 const copy = lotteryCopy;
 
@@ -18,6 +20,15 @@ export function JackpotBlock({ draw }: { draw: UnsettledDrawDto }) {
         {draw.jackpotPending ? copy.jackpotPending(draw.drawNo - 1) : cookies(draw.jackpot)}
       </p>
     </section>
+  );
+}
+
+/** The rule line of a draw (GAM-05, OQ-298): the same text on the panel, the Buy sheet and the card. */
+export function RuleLine({ draw }: { draw: UnsettledDrawDto }) {
+  return (
+    <p className="text-caption text-text-secondary">
+      {copy.rule.line(ruleOf(draw), draw.twoDigitPrize ?? 0)}
+    </p>
   );
 }
 
@@ -84,16 +95,31 @@ export function MyTickets({ groups }: { groups: TicketGroup[] }) {
 
 function ResultRow({ r, serverMs }: { r: ResultDto; serverMs: number }) {
   const time = drawTimeLabel(r.drawAt, serverMs);
+  const anyOrder = ruleOf(r) === "any_order";
+  const twoDigit = r.twoDigitPrize ?? 0;
   return (
     <li className="flex min-h-11 flex-col items-start gap-1 border-b border-border px-4 py-3 last:border-b-0">
       <span className="text-caption text-text-secondary">{copy.results.row(r.drawNo, time)}</span>
-      <span className="text-body font-semibold tabular-nums">{copy.results.number(r.number)}</span>
+      <span className="sr-only">{copy.results.number(r.number)}</span>
+      <span aria-hidden="true" className="flex gap-1">
+        {r.number.split("").map((d, i) => (
+          <span key={i} className={BALL_CHIP}>
+            {d}
+          </span>
+        ))}
+      </span>
       <span className={`text-label ${CLIP}`}>
         {r.winners !== null && r.winners.length > 0
           ? copy.results.winners(r.winners)
           : copy.results.winnerCount(r.winningTicketCount)}
         {r.winningTicketCount > 0 ? ` · ${copy.results.prize(r.prizePerTicket)}` : ""}
       </span>
+      {anyOrder && twoDigit > 0 && (r.twoDigitTicketCount ?? 0) > 0 && (
+        <span className="text-label text-text-secondary">
+          {copy.results.twoDigit(r.twoDigitTicketCount ?? 0, twoDigit)}
+        </span>
+      )}
+      {!anyOrder && <span className="text-caption text-text-secondary">{copy.results.exact}</span>}
     </li>
   );
 }

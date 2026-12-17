@@ -166,7 +166,7 @@ export const apiCopy = {
     no_kiosk: "The SiLoteri kiosk is closed.",
     too_far: "Walk up to the kiosk to buy.",
     number_taken: "You already hold that number in this draw.",
-    ticket_cap: "You can hold at most 500 tickets in one draw.",
+    ticket_cap: "You have reached the ticket limit for this draw.",
     draw_closed: "Sales for this draw have closed. Tickets now go to the next draw.",
     not_enough_points: "You do not have enough cookies for this item.",
     already_unlocked: "You already own this item.",

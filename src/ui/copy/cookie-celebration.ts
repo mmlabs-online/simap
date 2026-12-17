@@ -18,8 +18,19 @@ export const cookieCelebrationCopy = {
   kudos: (name: string | null, n: number) => `${name ?? "Someone"} sent you ${count(n)}`,
   grantSystem: (n: number) => `The system gave you ${cookies(n)}`,
   mission: (n: number) => `Mission approved ${amount(n)}`,
-  lottery: (drawNo: number | null, n: number) =>
-    `SiLoteri draw${drawNo === null ? "" : ` #${drawNo}`} won ${amount(n)}`,
+  /** PTS-14 (D219): a row holding 2-digit prizes names the tickets; otherwise "won +N". */
+  lottery: (
+    drawNo: number | null,
+    n: number,
+    parts?: { jackpot: number; twoDigitCount: number; twoDigitAmount: number } | null,
+  ) => {
+    const head = `SiLoteri draw${drawNo === null ? "" : ` #${drawNo}`}`;
+    if (!parts) return `${head} won ${amount(n)}`;
+    const two = `2 digits × ${parts.twoDigitCount} ${parts.twoDigitCount === 1 ? "ticket" : "tickets"} ${amount(parts.twoDigitAmount)}`;
+    return parts.jackpot > 0
+      ? `${head}: jackpot ${amount(parts.jackpot)}, ${two}`
+      : `${head}: ${two}`;
+  },
   auto: (label: string, n: number) => `${label} ${amount(n)}`,
   more: (n: number) => `and ${n} more`,
   seeHistory: "See history",
