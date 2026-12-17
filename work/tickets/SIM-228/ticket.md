@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T08:32Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/517 |
 
 ## Goal
 Let any org member check in to a lobby without a seat and move between a lobby and their seat room without checking out, with the Admin lobby flag and its guards (PRE-16).
@@ -56,3 +56,9 @@ docs/spec-v1.md PRE-16 *Setting*, *Check in*, *Move room*; PRE-03, PRE-04, PRE-0
 - Plan approved (2026-12-17, batch 2026-12-17-6). Ming: "Approve with defaults": split — this ticket covers the lobby flag, seat refusal, unmark ends check-ins, lobby check-in and the spawn tile; Move room, provider lobby fallback and kiosk spawn fallback moved to SIM-228.2.
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 6, tokens ≈ 517k total (api-platform-engineer×1 54k, database-optimizer×1 50k, planner×1 147k, implementer×1 118k, reviewer×1 80k, security-ai-generated-code-auditor×1 68k; subagent totals as reported)
+- Done: slice 1 (lobby flag, seat refusal, unmark ends check-ins, lobby check-in, spawn tile). Reviewer PASS, security PASS (3 🟢). PR #517 (tier medium).
+- In progress / next: Ming merges PR #517; then SIM-228.2 (Move room, provider fallback, kiosk spawn fallback).
+- Gotchas: DB consult misread `lobby_no_space` as a headcount cap (corrected: no free tile, OQ-289); `disable.db.test.ts` needs a superuser role locally.
