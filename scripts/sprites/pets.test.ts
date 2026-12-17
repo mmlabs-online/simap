@@ -11,6 +11,7 @@ import { crop } from "./raster.mjs";
 import {
   OUTLINE,
   PET_IDS,
+  PET_BANDS,
   PET_KEYS,
   PET_LEGENDS,
   SHADOW_COLOUR,
@@ -45,20 +46,31 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 65 keys in OQ-256 order, no .w key", () => {
-    expect(PET_IDS).toEqual(["cat_orange", "cat_black", "shiba", "corgi"]);
+  it("PET_KEYS is exactly the 113 keys in OQ-256/D218 order, no .w key", () => {
+    expect(PET_IDS).toEqual([
+      "cat_orange",
+      "cat_black",
+      "shiba",
+      "corgi",
+      "butterfly",
+      "snake",
+      "snowman",
+    ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
       ...["s", "e", "n"].map((d) => `pet.${id}.sit.${d}`),
       `pet.${id}.sleep`,
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
-    expect(PET_KEYS).toHaveLength(65);
+    expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
+    expect(PET_KEYS).toHaveLength(113);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; PET_IDS matches wardrobe.ts", () => {
-    expect([...LIB_PET_IDS]).toEqual(PET_IDS);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS (until GAME-045)", () => {
+    // GAME-045 adds the last three to the lib PET_IDS and the seed, and restores the equality.
+    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["butterfly", "snake", "snowman"]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -107,16 +119,50 @@ describe("pet drawings", () => {
     }
   });
 
-  it("visible height and feet on the bottom row; s/n frames centred within 2 px", () => {
+  it("the 4 starter pets keep their literal bands", () => {
+    for (const id of ["cat_orange", "cat_black", "shiba", "corgi"] as const)
+      expect(PET_BANDS[id], id).toEqual({
+        walk: [10, 14],
+        sit: [8, 14],
+        sleep: [5, 12],
+        walkY1: [15, 15],
+      });
+  });
+
+  it("visible height and bottom row per pet; s/n frames centred within 2 px", () => {
     for (const k of petFrameKeys) {
       const img = buildFrame(k);
       const [x0, x1, y0, y1] = bbox(img);
       const h = y1 - y0 + 1;
-      const [lo, hi] = k.includes(".walk.") ? [10, 14] : k.includes(".sit.") ? [8, 14] : [5, 12];
+      const band = PET_BANDS[k.split(".")[1] as keyof typeof PET_BANDS];
+      const walk = k.includes(".walk.");
+      const [lo, hi] = walk ? band.walk : k.includes(".sit.") ? band.sit : band.sleep;
       expect(h, k).toBeGreaterThanOrEqual(lo);
       expect(h, k).toBeLessThanOrEqual(hi);
-      expect(y1, k).toBe(15);
+      if (walk) {
+        expect(y1, k).toBeGreaterThanOrEqual(band.walkY1[0]);
+        expect(y1, k).toBeLessThanOrEqual(band.walkY1[1]);
+      } else expect(y1, k).toBe(15);
       if (/\.(s|n)(\.\d)?$/.test(k)) expect(Math.abs(x0 + x1 + 1 - 16), k).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("butterfly walk frames are lifted 2-3 px (y1 is 12 or 13); sit and sleep touch row 15", () => {
+    for (const k of petFrameKeys.filter((x) => x.startsWith("pet.butterfly."))) {
+      const y1 = bbox(buildFrame(k))[3];
+      if (k.includes(".walk.")) expect([12, 13], k).toContain(y1);
+      else expect(y1, k).toBe(15);
+    }
+  });
+
+  it("snowman walk frames keep the base on row 15; frames 1-3 differ from frame 0 in height or width (squash/stretch)", () => {
+    for (const d of ["s", "e", "n"]) {
+      const size = (i: number) => {
+        const [x0, x1, y0, y1] = bbox(buildFrame(`pet.snowman.walk.${d}.${i}`));
+        expect(y1, `${d} ${i}`).toBe(15);
+        return [x1 - x0, y1 - y0].join("x");
+      };
+      for (const i of [1, 2, 3]) expect(size(i), `${d} ${i}`).not.toBe(size(0));
     }
   });
 
@@ -129,7 +175,7 @@ describe("pet drawings", () => {
       }
   });
 
-  it("the 4 pets differ in every frame", () => {
+  it("the 7 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -207,7 +253,7 @@ describe("contact sheet", () => {
     expect(px(1, sheet.h - 2)).toBe("#202a3a");
     expect(
       Buffer.compare(
-        readFileSync("work/tickets/GAME-038/contact-pets.png"),
+        readFileSync("work/tickets/GAME-044/contact-pets.png"),
         Buffer.from(encodePng(sheet)),
       ),
     ).toBe(0);

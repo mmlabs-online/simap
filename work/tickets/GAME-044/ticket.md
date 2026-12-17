@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/511 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -49,7 +49,16 @@ Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Mi
 - Manual (Ming): contact sheet review, on light and dark backgrounds.
 
 ## Notes / answers from Ming
+- 2026-12-17 Ming (D138 review of `work/tickets/GAME-044/contact-pets.png`, PR #511): "Duyệt hình" — contact sheet approved as drawn (attempt 1); plan Decisions 1–5 keep their defaults.
 - 2026-12-17 Ming: "tôi muốn tạo pet là con bươm bớm, con rắn, con người tuyết như ảnh"; chose built-in pets for every org at 500 cookies (D218).
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from Ming's request (D218).
+- 2026-12-17 — claude — PLANNING: consult frontend-developer; plan READY (medium, no High path, Gate none). Defaults for Decisions 1–5 taken; Ming can change them at the contact-sheet review (D138).
+- 2026-12-17 — claude — REVIEW attempt 1: PASS (all checks green, 10385 tests; 488 pre-GAME-044 frames unchanged; R4 clean). Art findings for Ming: butterfly smallest and weakest (closed-wing dot, side stick, sleep like a leaf); snake front/back reads as a blob; snowman clearest. Waiting for Ming's contact-sheet answer (D138, AC3) before merge.
+### 2026-12-17 — claude — DONE
+- Agent calls: 4 (frontend-developer×1 60k, planner×1 55k, implementer×1 102k, reviewer×1 63k).
+- Done: PR #511 opened (tier medium). Claim cleared.
+- Next: Ming reviews `contact-pets.png` (D138, AC3) and answers in the ticket before merge; a redraw request goes back as a rework on this branch. Then GAME-045.
+- Gotchas: any other atlas repack before merge forces re-running the fixture and the pack (and bumps `OFFICE_ATLAS_VERSION`).
+- 2026-12-17 — claude — Ming approved the contact sheet ("Duyệt hình"); AC3 met. PR #511 ready for Ming to merge.

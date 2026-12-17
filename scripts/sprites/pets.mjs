@@ -1,4 +1,4 @@
-// GAME-038: the 4 starter pets (VIS-08, OQ-251/252/256), pixel grids in code, 16 x 16 px cells (D138).
+// GAME-038, GAME-044: the 4 starter pets and the butterfly, snake and snowman (VIS-08, D218, OQ-251/252/256), pixel grids in code, 16 x 16 px cells (D138).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -8,8 +8,16 @@ import { drawText } from "./font.mjs";
 import { encodePng } from "./png.mjs";
 import { blit, create, fillRect, flipX, rgba, scaleNearest } from "./raster.mjs";
 
-/** Same ids and order as PET_IDS in src/lib/sprites/wardrobe.ts (pets.test.ts checks it). */
-export const PET_IDS = ["cat_orange", "cat_black", "shiba", "corgi"];
+/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-045 seeds the last three (D218). */
+export const PET_IDS = [
+  "cat_orange",
+  "cat_black",
+  "shiba",
+  "corgi",
+  "butterfly",
+  "snake",
+  "snowman",
+];
 
 const SIZE = 16;
 export const OUTLINE = "#2a3140";
@@ -59,10 +67,43 @@ export const PET_LEGENDS = {
     N: OUTLINE,
     T: "#e8b8a0",
   },
+  // GAME-044 (D218): never recolourable, section 3 colours only. O outline, B wings, S wing shade, L spots, T body.
+  butterfly: { O: OUTLINE, B: "#38bdf8", S: "#7d98e3", L: "#f2c14e", E: OUTLINE, T: "#a86d36" },
+  // O outline, B back, S spot and shade, H highlight, L cream belly, E eye, N tongue, T blush.
+  snake: {
+    O: OUTLINE,
+    B: "#4ea56b",
+    S: "#337a4d",
+    H: "#7cc893",
+    L: "#f3e6d0",
+    E: OUTLINE,
+    N: "#d64a52",
+    T: "#e8b8a0",
+  },
+  // O outline, B snow, S shade, E eye and buttons, N carrot, R scarf and hat band, H hat, J hat shade, A stick arms.
+  snowman: {
+    O: OUTLINE,
+    B: "#fbf7f0",
+    S: "#d2d8e0",
+    E: OUTLINE,
+    N: "#f59e0b",
+    R: "#e86a5a",
+    H: "#5a7bd6",
+    J: "#4462b5",
+    A: "#a86d36",
+  },
 };
 
 /** Which drawing a pet uses: the two cats share their geometry. */
-const SHAPE = { cat_orange: "cat", cat_black: "cat", shiba: "shiba", corgi: "corgi" };
+const SHAPE = {
+  cat_orange: "cat",
+  cat_black: "cat",
+  shiba: "shiba",
+  corgi: "corgi",
+  butterfly: "butterfly",
+  snake: "snake",
+  snowman: "snowman",
+};
 
 // Shared sit and sleep bodies (below each pet's own head rows). Rows are right-padded with "." to 16.
 const SIT_BODY_S = [
@@ -337,8 +378,303 @@ const GAIT_FRONT = [
   ],
 ];
 
+// ---- GAME-044 (D218): Butterfly, Snake and Snowman. Own full-frame grids, no legs, no SHAPES, no bottomAlign. ----
+
+/** Rows (any count) ending on row `y1` of a 16-row grid. @param {string[]} rows @param {number} y1 */
+function at(rows, y1) {
+  const top = y1 + 1 - rows.length;
+  return [...Array(top).fill("."), ...rows, ...Array(SIZE - 1 - y1).fill(".")].map(pad);
+}
+
+/** The back view: the face letters are plain wings or snow. @param {string[]} rows @param {Record<string, string>} map */
+const back = (rows, map) => rows.map((r) => [...r].map((c) => map[c] ?? c).join(""));
+
+// Butterfly: wings open, half, closed, half; the body bobs 1 px, always lifted 2-3 px over its shadow.
+const BF_S = {
+  open: [
+    "......O..O......",
+    ".OOOO..TT..OOOO.",
+    "OBBBBO.TT.OBBBBO",
+    "OBLLBBOTTOBBLLBO",
+    "OBLLBSOTTOSBLLBO",
+    ".OBBSBOTTOBSBBO.",
+    "..OSSO.TT.OSSO..",
+    "...OO..TT..OO...",
+  ],
+  half: [
+    "......O..O......",
+    "...OO..TT..OO...",
+    "..OBBO.TT.OBBO..",
+    "..OBLBOTTOBLBO..",
+    "..OBSBOTTOBSBO..",
+    "...OSO.TT.OSO...",
+    "....O..TT..O....",
+  ],
+  closed: [
+    "......O..O......",
+    ".......TT.......",
+    "......OBBO......",
+    ".....OBLLBO.....",
+    ".....OBSSBO.....",
+    "......OSSO......",
+    ".......OO.......",
+  ],
+};
+const BF_E = {
+  open: [
+    "..........O.O...",
+    ".........TTE....",
+    "...OOOO..TT.....",
+    "..OBBBBOOTT.....",
+    ".OBLLBBSOTT.....",
+    ".OBLLBSSOT......",
+    "..OBBSSO.T......",
+    "...OOOO.........",
+  ],
+  half: [
+    "..........O.O...",
+    ".........TTE....",
+    ".....OOO.TT.....",
+    "....OBBBOTT.....",
+    "....OBLBOTT.....",
+    "....OBSBOT......",
+    ".....OSO.T......",
+    "......O.........",
+  ],
+  closed: [
+    "..........O.O...",
+    ".........TTE....",
+    ".......OOT......",
+    "......OBBTT.....",
+    "......OLBTT.....",
+    "......OSBT......",
+    ".......OST......",
+    "........O.......",
+  ],
+};
+const BF_SIT = {
+  s: [...BF_S.closed, "......O..O......"],
+  e: BF_E.closed,
+  n: [...back(BF_S.closed, { L: "S", T: "B" }), "......O..O......"],
+};
+const BF_SLEEP = [
+  "....OOOOO.......",
+  "..OOBBBBBOO.O.O.",
+  ".OBBLLBSSBOTTE..",
+  "..OOSSSSSOOTT...",
+  "....OOOOO..O....",
+];
+// walk frame -> [shape, lowest row]: 12 or 13, the shadow stays on rows 13-15.
+const BF_GAIT = [
+  ["open", 12],
+  ["half", 13],
+  ["closed", 12],
+  ["half", 13],
+];
+
+// Snake head blocks (side view cols 8-15) and the front view; the body of the side view is a drawn ribbon.
+const SN_HEAD_E = [".OOOO...", "OBHHBO..", "OBBEBO..", "OBTBBO..", "BBBBBONN", "OOOOOO.."];
+const SN_HEAD_S = [
+  "......OOOO......",
+  ".....OBHHBO.....",
+  "....OBBHHBBO....",
+  "....OEBBBBEO....",
+  "....OBTNNTBO....",
+  ".....OBBBBO.....",
+];
+// Front/back body under the head, per walk frame: the tail curves right, centre, left, centre.
+const SN_TAIL_S = [
+  [".....OBLLBO.....", "......OBLLBO....", ".......OOOOO...."],
+  [".....OBLLBO.....", ".....OBLLBO.....", "......OOOO......"],
+  [".....OBLLBO.....", "....OBLLBO......", ".....OOOOO......"],
+  [".....OBLLBO.....", ".....OBLLBO.....", ".....OOOOOO....."],
+];
+
+/** The side-view body ribbon (cols 0-7, rows 0-6), `phase` shifts the wave. @param {number} phase */
+function snakeBodyE(phase) {
+  const g = Array.from({ length: 8 }, () => Array(8).fill("."));
+  for (let x = 0; x < 8; x++) {
+    const cy = 4 + Math.round(Math.sin(x * 0.95 + phase));
+    const t = x < 2 ? 0 : 1;
+    for (let y = cy - t - 1; y <= cy + t + 1; y++) {
+      const edge = y === cy - t - 1 || y === cy + t + 1;
+      g[y][x] = edge ? "O" : y === cy + t ? "L" : x % 3 === 1 && y === cy ? "S" : "B";
+    }
+  }
+  return g.map((r) => r.join(""));
+}
+const SN_PHASE = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2];
+/** @param {number} frame */
+function snakeWalkE(frame) {
+  const body = snakeBodyE(SN_PHASE[frame]);
+  const rows = body.map((r, y) => r + (SN_HEAD_E[y] ?? "........"));
+  // A neck: the head's left outline opens where the body meets it.
+  return rows.map((r, y) =>
+    y >= 2 && y <= 5 && r[7] !== "." && r[8] === "O" ? r.slice(0, 8) + "B" + r.slice(9) : r,
+  );
+}
+const SN_SIT_BODY = [
+  "....OBBBBBBO....",
+  "..OOBSLLLLSBOO..",
+  ".OBBBLLLLLLBBBO.",
+  ".OOOOOOOOOOOOOO.",
+];
+const SN_SIT_E = [
+  "........OOOO....",
+  ".......OBHHBO...",
+  ".......OBBEBO...",
+  ".......OBTBBONN.",
+  "......OOBBBBOO..",
+  "....OOBSBBBBBO..",
+  "..OOBBLLLLBSBBO.",
+  ".OBBLLLLLLLLBBO.",
+  ".OOOOOOOOOOOOOO.",
+];
+const SN_SLEEP = [
+  "......OOOO......",
+  ".....OBHHBO.....",
+  ".....OBEEBTO....",
+  ".OOOOOBBBBBOOO..",
+  "OBSBLLLLLLLBSBO.",
+  ".OOOOOOOOOOOOOO.",
+];
+
+// Snowman, 13 rows standing. Squash drops a row and widens the base; stretch adds a body row (at most 14 tall).
+const SM_S = [
+  ".....OOOOOO.....",
+  ".....OHHHHO.....",
+  "...OOORRRROOO...",
+  "....OBBBBBBO....",
+  "....OBEBBEBO....",
+  "....OBBNNBBO....",
+  "...ORRRRRRRRO...",
+  "...OBBBBBBBSO...",
+  ".A.OBBBEEBBBO.A.",
+  "..AOBBBBBBBSOA..",
+  "..OBBBBEEBBBBSO.",
+  "..OBBBBBBBBBBSO.",
+  "...OOOOOOOOOO...",
+];
+const SM_E = [
+  "......OOOOOO....",
+  "......OHHHHO....",
+  "....OOORRRROOO..",
+  "....OBBBBBBO....",
+  "....OBBBBEBO....",
+  "....OBBBBBBNNN..",
+  "..RRRRRRRRRRO...",
+  "..RRBBBBBBBBO...",
+  "...OBBBEEBBBO.A.",
+  "...OBBBBBBBSOA..",
+  "..OBBBBEEBBBBO..",
+  "..OBBBBBBBBBSO..",
+  "...OOOOOOOOOO...",
+];
+/** @param {string[]} rows */
+const SM_STRETCH = (rows) => [...rows.slice(0, 8), rows[7], ...rows.slice(8)];
+/** One pixel wider on each side. @param {string} x */
+function widen(x) {
+  const c = [...x];
+  const a = x.search(/[^.]/);
+  const b = x.length - 1 - [...x].reverse().findIndex((ch) => ch !== ".");
+  c[a - 1] = x[a];
+  c[a] = x[a + 1];
+  c[b + 1] = x[b];
+  c[b] = x[b - 1];
+  return c.join("");
+}
+/** One row shorter (the arm row) and a wider base. @param {string[]} rows */
+const SM_SQUASH = (rows) =>
+  rows.filter((_, i) => i !== 9).map((x, i, a) => (i >= a.length - 3 ? widen(x) : x));
+const SM_SIT_S = [
+  ...SM_S.slice(0, 8),
+  "..AOBBBEEBBBOA..",
+  "..AOBBBBBBBBOA..",
+  "..OBBBBEEBBBBSO.",
+  "...OOOOOOOOOO...",
+];
+const SM_SLEEP = [
+  "....OOOOOO......",
+  "....OHHHHO......",
+  "..OOORRRROOOO...",
+  "..OBBBBBBBBBO...",
+  "..OBEEBBEEBNNN..",
+  ".ORRRRRRRRRRO...",
+  ".OBBBBBBBBBBBO..",
+  "AOBBBBBEEBBBSO..",
+  ".OBBBBBBBBBBBSO.",
+  "..OOOOOOOOOOOO..",
+];
+
+/** @param {string} id @param {string} anim @param {string} dir @param {number} frame */
+function fullRows(id, anim, dir, frame) {
+  if (id === "butterfly") {
+    if (anim === "walk") {
+      const [shape, y1] = BF_GAIT[frame];
+      const set =
+        dir === "e"
+          ? BF_E
+          : dir === "s"
+            ? BF_S
+            : {
+                ...BF_S,
+                open: back(BF_S.open, { L: "S" }),
+                half: back(BF_S.half, { L: "S" }),
+                closed: back(BF_S.closed, { L: "S" }),
+              };
+      return at(set[shape], y1);
+    }
+    if (anim === "sit") return at(BF_SIT[dir], 15);
+    return at(BF_SLEEP, 15);
+  }
+  if (id === "snake") {
+    if (anim === "walk") {
+      if (dir === "e") return at(snakeWalkE(frame), 15);
+      const head = dir === "s" ? SN_HEAD_S : back(SN_HEAD_S, { E: "B", T: "B", N: "B" });
+      const tail = SN_TAIL_S[frame];
+      return at([...head, ...(dir === "s" ? tail : back(tail, { L: "S" }))], 15);
+    }
+    if (anim === "sit") {
+      if (dir === "e") return at(SN_SIT_E, 15);
+      const head = dir === "s" ? SN_HEAD_S : back(SN_HEAD_S, { E: "B", T: "B", N: "B" });
+      const body = dir === "s" ? SN_SIT_BODY : back(SN_SIT_BODY, { L: "S" });
+      return at([...head, ...body], 15);
+    }
+    return at(SN_SLEEP, 15);
+  }
+  const base = dir === "e" ? SM_E : dir === "s" ? SM_S : back(SM_S, { E: "B", N: "B" });
+  if (anim === "walk")
+    return at([base, SM_SQUASH(base), SM_STRETCH(base), SM_SQUASH(base)][frame], 15);
+  if (anim === "sit")
+    return at(
+      dir === "e"
+        ? [...SM_E.slice(0, 8), ...SM_SIT_S.slice(8)]
+        : dir === "s"
+          ? SM_SIT_S
+          : back(SM_SIT_S, { E: "B" }),
+      15,
+    );
+  return at(SM_SLEEP, 15);
+}
+
+/**
+ * Allowed visible height [lo, hi] per animation and the allowed lowest opaque row `y1` of walk frames, per pet.
+ * Every sit and sleep frame touches row 15. The 4 starter pets are pinned as literals in pets.test.ts too.
+ */
+export const PET_BANDS = {
+  cat_orange: { walk: [10, 14], sit: [8, 14], sleep: [5, 12], walkY1: [15, 15] },
+  cat_black: { walk: [10, 14], sit: [8, 14], sleep: [5, 12], walkY1: [15, 15] },
+  shiba: { walk: [10, 14], sit: [8, 14], sleep: [5, 12], walkY1: [15, 15] },
+  corgi: { walk: [10, 14], sit: [8, 14], sleep: [5, 12], walkY1: [15, 15] },
+  butterfly: { walk: [7, 8], sit: [8, 8], sleep: [5, 5], walkY1: [12, 13] },
+  snake: { walk: [8, 9], sit: [9, 10], sleep: [6, 6], walkY1: [15, 15] },
+  snowman: { walk: [12, 14], sit: [12, 12], sleep: [10, 10], walkY1: [15, 15] },
+};
+
 /** All 16 rows of a pet frame (rows of 16 letters and dots). @param {string} id @param {string} anim @param {string} dir @param {number} frame */
 export function gridRows(id, anim, dir, frame) {
+  if (id === "butterfly" || id === "snake" || id === "snowman")
+    return fullRows(id, anim, dir, frame);
   const shape = SHAPES[SHAPE[id]];
   if (anim === "walk") {
     const view = shape[dir];

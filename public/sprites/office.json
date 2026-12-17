@@ -4991,8 +4991,8 @@
       "blocks": false
     },
     "device.other": {
-      "x": 821,
-      "y": 527,
+      "x": 617,
+      "y": 544,
       "w": 14,
       "h": 12,
       "anchor": [
@@ -5021,8 +5021,8 @@
       "blocks": false
     },
     "device.phone": {
-      "x": 836,
-      "y": 527,
+      "x": 632,
+      "y": 544,
       "w": 8,
       "h": 12,
       "anchor": [
@@ -5441,8 +5441,8 @@
       "blocks": false
     },
     "fx.steam.0": {
-      "x": 845,
-      "y": 527,
+      "x": 641,
+      "y": 544,
       "w": 8,
       "h": 10,
       "anchor": [
@@ -5456,8 +5456,8 @@
       "blocks": false
     },
     "fx.steam.1": {
-      "x": 854,
-      "y": 527,
+      "x": 650,
+      "y": 544,
       "w": 8,
       "h": 10,
       "anchor": [
@@ -5471,8 +5471,8 @@
       "blocks": false
     },
     "fx.steam.2": {
-      "x": 863,
-      "y": 527,
+      "x": 659,
+      "y": 544,
       "w": 8,
       "h": 10,
       "anchor": [
@@ -5635,7 +5635,7 @@
       ],
       "blocks": true
     },
-    "pet.cat_black.sit.e": {
+    "pet.butterfly.sit.e": {
       "x": 653,
       "y": 508,
       "w": 16,
@@ -5650,7 +5650,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.sit.n": {
+    "pet.butterfly.sit.n": {
       "x": 670,
       "y": 508,
       "w": 16,
@@ -5665,7 +5665,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.sit.s": {
+    "pet.butterfly.sit.s": {
       "x": 687,
       "y": 508,
       "w": 16,
@@ -5680,7 +5680,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.sleep": {
+    "pet.butterfly.sleep": {
       "x": 704,
       "y": 508,
       "w": 16,
@@ -5695,7 +5695,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.e.0": {
+    "pet.butterfly.walk.e.0": {
       "x": 721,
       "y": 508,
       "w": 16,
@@ -5710,7 +5710,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.e.1": {
+    "pet.butterfly.walk.e.1": {
       "x": 738,
       "y": 508,
       "w": 16,
@@ -5725,7 +5725,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.e.2": {
+    "pet.butterfly.walk.e.2": {
       "x": 755,
       "y": 508,
       "w": 16,
@@ -5740,7 +5740,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.e.3": {
+    "pet.butterfly.walk.e.3": {
       "x": 772,
       "y": 508,
       "w": 16,
@@ -5755,7 +5755,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.n.0": {
+    "pet.butterfly.walk.n.0": {
       "x": 789,
       "y": 508,
       "w": 16,
@@ -5770,7 +5770,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.n.1": {
+    "pet.butterfly.walk.n.1": {
       "x": 806,
       "y": 508,
       "w": 16,
@@ -5785,7 +5785,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.n.2": {
+    "pet.butterfly.walk.n.2": {
       "x": 823,
       "y": 508,
       "w": 16,
@@ -5800,7 +5800,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.n.3": {
+    "pet.butterfly.walk.n.3": {
       "x": 840,
       "y": 508,
       "w": 16,
@@ -5815,7 +5815,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.s.0": {
+    "pet.butterfly.walk.s.0": {
       "x": 857,
       "y": 508,
       "w": 16,
@@ -5830,7 +5830,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.s.1": {
+    "pet.butterfly.walk.s.1": {
       "x": 874,
       "y": 508,
       "w": 16,
@@ -5845,7 +5845,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.s.2": {
+    "pet.butterfly.walk.s.2": {
       "x": 891,
       "y": 508,
       "w": 16,
@@ -5860,7 +5860,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_black.walk.s.3": {
+    "pet.butterfly.walk.s.3": {
       "x": 908,
       "y": 508,
       "w": 16,
@@ -5875,7 +5875,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.sit.e": {
+    "pet.cat_black.sit.e": {
       "x": 925,
       "y": 508,
       "w": 16,
@@ -5890,7 +5890,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.sit.n": {
+    "pet.cat_black.sit.n": {
       "x": 942,
       "y": 508,
       "w": 16,
@@ -5905,7 +5905,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.sit.s": {
+    "pet.cat_black.sit.s": {
       "x": 959,
       "y": 508,
       "w": 16,
@@ -5920,7 +5920,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.sleep": {
+    "pet.cat_black.sleep": {
       "x": 976,
       "y": 508,
       "w": 16,
@@ -5935,7 +5935,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.e.0": {
+    "pet.cat_black.walk.e.0": {
       "x": 993,
       "y": 508,
       "w": 16,
@@ -5950,7 +5950,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.e.1": {
+    "pet.cat_black.walk.e.1": {
       "x": 0,
       "y": 527,
       "w": 16,
@@ -5965,7 +5965,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.e.2": {
+    "pet.cat_black.walk.e.2": {
       "x": 17,
       "y": 527,
       "w": 16,
@@ -5980,7 +5980,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.e.3": {
+    "pet.cat_black.walk.e.3": {
       "x": 34,
       "y": 527,
       "w": 16,
@@ -5995,7 +5995,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.n.0": {
+    "pet.cat_black.walk.n.0": {
       "x": 51,
       "y": 527,
       "w": 16,
@@ -6010,7 +6010,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.n.1": {
+    "pet.cat_black.walk.n.1": {
       "x": 68,
       "y": 527,
       "w": 16,
@@ -6025,7 +6025,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.n.2": {
+    "pet.cat_black.walk.n.2": {
       "x": 85,
       "y": 527,
       "w": 16,
@@ -6040,7 +6040,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.n.3": {
+    "pet.cat_black.walk.n.3": {
       "x": 102,
       "y": 527,
       "w": 16,
@@ -6055,7 +6055,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.s.0": {
+    "pet.cat_black.walk.s.0": {
       "x": 119,
       "y": 527,
       "w": 16,
@@ -6070,7 +6070,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.s.1": {
+    "pet.cat_black.walk.s.1": {
       "x": 136,
       "y": 527,
       "w": 16,
@@ -6085,7 +6085,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.s.2": {
+    "pet.cat_black.walk.s.2": {
       "x": 153,
       "y": 527,
       "w": 16,
@@ -6100,7 +6100,7 @@
       ],
       "blocks": false
     },
-    "pet.cat_orange.walk.s.3": {
+    "pet.cat_black.walk.s.3": {
       "x": 170,
       "y": 527,
       "w": 16,
@@ -6115,7 +6115,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.sit.e": {
+    "pet.cat_orange.sit.e": {
       "x": 187,
       "y": 527,
       "w": 16,
@@ -6130,7 +6130,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.sit.n": {
+    "pet.cat_orange.sit.n": {
       "x": 204,
       "y": 527,
       "w": 16,
@@ -6145,7 +6145,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.sit.s": {
+    "pet.cat_orange.sit.s": {
       "x": 221,
       "y": 527,
       "w": 16,
@@ -6160,7 +6160,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.sleep": {
+    "pet.cat_orange.sleep": {
       "x": 238,
       "y": 527,
       "w": 16,
@@ -6175,7 +6175,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.e.0": {
+    "pet.cat_orange.walk.e.0": {
       "x": 255,
       "y": 527,
       "w": 16,
@@ -6190,7 +6190,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.e.1": {
+    "pet.cat_orange.walk.e.1": {
       "x": 272,
       "y": 527,
       "w": 16,
@@ -6205,7 +6205,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.e.2": {
+    "pet.cat_orange.walk.e.2": {
       "x": 289,
       "y": 527,
       "w": 16,
@@ -6220,7 +6220,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.e.3": {
+    "pet.cat_orange.walk.e.3": {
       "x": 306,
       "y": 527,
       "w": 16,
@@ -6235,7 +6235,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.n.0": {
+    "pet.cat_orange.walk.n.0": {
       "x": 323,
       "y": 527,
       "w": 16,
@@ -6250,7 +6250,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.n.1": {
+    "pet.cat_orange.walk.n.1": {
       "x": 340,
       "y": 527,
       "w": 16,
@@ -6265,7 +6265,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.n.2": {
+    "pet.cat_orange.walk.n.2": {
       "x": 357,
       "y": 527,
       "w": 16,
@@ -6280,7 +6280,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.n.3": {
+    "pet.cat_orange.walk.n.3": {
       "x": 374,
       "y": 527,
       "w": 16,
@@ -6295,7 +6295,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.s.0": {
+    "pet.cat_orange.walk.s.0": {
       "x": 391,
       "y": 527,
       "w": 16,
@@ -6310,7 +6310,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.s.1": {
+    "pet.cat_orange.walk.s.1": {
       "x": 408,
       "y": 527,
       "w": 16,
@@ -6325,7 +6325,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.s.2": {
+    "pet.cat_orange.walk.s.2": {
       "x": 425,
       "y": 527,
       "w": 16,
@@ -6340,7 +6340,7 @@
       ],
       "blocks": false
     },
-    "pet.corgi.walk.s.3": {
+    "pet.cat_orange.walk.s.3": {
       "x": 442,
       "y": 527,
       "w": 16,
@@ -6355,7 +6355,7 @@
       ],
       "blocks": false
     },
-    "pet.shadow": {
+    "pet.corgi.sit.e": {
       "x": 459,
       "y": 527,
       "w": 16,
@@ -6370,7 +6370,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.sit.e": {
+    "pet.corgi.sit.n": {
       "x": 476,
       "y": 527,
       "w": 16,
@@ -6385,7 +6385,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.sit.n": {
+    "pet.corgi.sit.s": {
       "x": 493,
       "y": 527,
       "w": 16,
@@ -6400,7 +6400,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.sit.s": {
+    "pet.corgi.sleep": {
       "x": 510,
       "y": 527,
       "w": 16,
@@ -6415,7 +6415,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.sleep": {
+    "pet.corgi.walk.e.0": {
       "x": 527,
       "y": 527,
       "w": 16,
@@ -6430,7 +6430,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.e.0": {
+    "pet.corgi.walk.e.1": {
       "x": 544,
       "y": 527,
       "w": 16,
@@ -6445,7 +6445,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.e.1": {
+    "pet.corgi.walk.e.2": {
       "x": 561,
       "y": 527,
       "w": 16,
@@ -6460,7 +6460,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.e.2": {
+    "pet.corgi.walk.e.3": {
       "x": 578,
       "y": 527,
       "w": 16,
@@ -6475,7 +6475,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.e.3": {
+    "pet.corgi.walk.n.0": {
       "x": 595,
       "y": 527,
       "w": 16,
@@ -6490,7 +6490,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.n.0": {
+    "pet.corgi.walk.n.1": {
       "x": 612,
       "y": 527,
       "w": 16,
@@ -6505,7 +6505,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.n.1": {
+    "pet.corgi.walk.n.2": {
       "x": 629,
       "y": 527,
       "w": 16,
@@ -6520,7 +6520,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.n.2": {
+    "pet.corgi.walk.n.3": {
       "x": 646,
       "y": 527,
       "w": 16,
@@ -6535,7 +6535,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.n.3": {
+    "pet.corgi.walk.s.0": {
       "x": 663,
       "y": 527,
       "w": 16,
@@ -6550,7 +6550,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.s.0": {
+    "pet.corgi.walk.s.1": {
       "x": 680,
       "y": 527,
       "w": 16,
@@ -6565,7 +6565,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.s.1": {
+    "pet.corgi.walk.s.2": {
       "x": 697,
       "y": 527,
       "w": 16,
@@ -6580,7 +6580,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.s.2": {
+    "pet.corgi.walk.s.3": {
       "x": 714,
       "y": 527,
       "w": 16,
@@ -6595,7 +6595,7 @@
       ],
       "blocks": false
     },
-    "pet.shiba.walk.s.3": {
+    "pet.shadow": {
       "x": 731,
       "y": 527,
       "w": 16,
@@ -6610,9 +6610,729 @@
       ],
       "blocks": false
     },
-    "picture.wall.e": {
+    "pet.shiba.sit.e": {
+      "x": 748,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.sit.n": {
       "x": 765,
       "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.sit.s": {
+      "x": 782,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.sleep": {
+      "x": 799,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.e.0": {
+      "x": 816,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.e.1": {
+      "x": 833,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.e.2": {
+      "x": 850,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.e.3": {
+      "x": 867,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.n.0": {
+      "x": 884,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.n.1": {
+      "x": 901,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.n.2": {
+      "x": 918,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.n.3": {
+      "x": 935,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.s.0": {
+      "x": 952,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.s.1": {
+      "x": 969,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.s.2": {
+      "x": 986,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.shiba.walk.s.3": {
+      "x": 1003,
+      "y": 527,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.sit.e": {
+      "x": 0,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.sit.n": {
+      "x": 17,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.sit.s": {
+      "x": 34,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.sleep": {
+      "x": 51,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.e.0": {
+      "x": 68,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.e.1": {
+      "x": 85,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.e.2": {
+      "x": 102,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.e.3": {
+      "x": 119,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.n.0": {
+      "x": 136,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.n.1": {
+      "x": 153,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.n.2": {
+      "x": 170,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.n.3": {
+      "x": 187,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.s.0": {
+      "x": 204,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.s.1": {
+      "x": 221,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.s.2": {
+      "x": 238,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snake.walk.s.3": {
+      "x": 255,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.sit.e": {
+      "x": 272,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.sit.n": {
+      "x": 289,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.sit.s": {
+      "x": 306,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.sleep": {
+      "x": 323,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.e.0": {
+      "x": 340,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.e.1": {
+      "x": 357,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.e.2": {
+      "x": 374,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.e.3": {
+      "x": 391,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.n.0": {
+      "x": 408,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.n.1": {
+      "x": 425,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.n.2": {
+      "x": 442,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.n.3": {
+      "x": 459,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.s.0": {
+      "x": 476,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.s.1": {
+      "x": 493,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.s.2": {
+      "x": 510,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "pet.snowman.walk.s.3": {
+      "x": 527,
+      "y": 544,
+      "w": 16,
+      "h": 16,
+      "anchor": [
+        8,
+        16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "picture.wall.e": {
+      "x": 561,
+      "y": 544,
       "w": 8,
       "h": 14,
       "anchor": [
@@ -6626,8 +7346,8 @@
       "blocks": false
     },
     "picture.wall.n": {
-      "x": 774,
-      "y": 527,
+      "x": 570,
+      "y": 544,
       "w": 18,
       "h": 14,
       "anchor": [
@@ -6641,8 +7361,8 @@
       "blocks": false
     },
     "picture.wall.s": {
-      "x": 793,
-      "y": 527,
+      "x": 589,
+      "y": 544,
       "w": 18,
       "h": 14,
       "anchor": [
@@ -6656,8 +7376,8 @@
       "blocks": false
     },
     "picture.wall.w": {
-      "x": 812,
-      "y": 527,
+      "x": 608,
+      "y": 544,
       "w": 8,
       "h": 14,
       "anchor": [
@@ -6731,8 +7451,8 @@
       "blocks": true
     },
     "prop.keyboard": {
-      "x": 881,
-      "y": 527,
+      "x": 677,
+      "y": 544,
       "w": 18,
       "h": 8,
       "anchor": [
@@ -6746,8 +7466,8 @@
       "blocks": false
     },
     "prop.mouse": {
-      "x": 872,
-      "y": 527,
+      "x": 668,
+      "y": 544,
       "w": 8,
       "h": 10,
       "anchor": [
@@ -6939,8 +7659,8 @@
       "blocks": true
     },
     "state.cannot": {
-      "x": 748,
-      "y": 527,
+      "x": 544,
+      "y": 544,
       "w": 16,
       "h": 16,
       "anchor": [
@@ -7489,7 +8209,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "d8e281af82f4",
+    "version": "9ce870882dfa",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
@@ -7857,6 +8577,22 @@
       "lamp.floor": "placeholder",
       "marker.blocked": "placeholder",
       "partition.glass": "placeholder",
+      "pet.butterfly.sit.e": "export",
+      "pet.butterfly.sit.n": "export",
+      "pet.butterfly.sit.s": "export",
+      "pet.butterfly.sleep": "export",
+      "pet.butterfly.walk.e.0": "export",
+      "pet.butterfly.walk.e.1": "export",
+      "pet.butterfly.walk.e.2": "export",
+      "pet.butterfly.walk.e.3": "export",
+      "pet.butterfly.walk.n.0": "export",
+      "pet.butterfly.walk.n.1": "export",
+      "pet.butterfly.walk.n.2": "export",
+      "pet.butterfly.walk.n.3": "export",
+      "pet.butterfly.walk.s.0": "export",
+      "pet.butterfly.walk.s.1": "export",
+      "pet.butterfly.walk.s.2": "export",
+      "pet.butterfly.walk.s.3": "export",
       "pet.cat_black.sit.e": "export",
       "pet.cat_black.sit.n": "export",
       "pet.cat_black.sit.s": "export",
@@ -7922,6 +8658,38 @@
       "pet.shiba.walk.s.1": "export",
       "pet.shiba.walk.s.2": "export",
       "pet.shiba.walk.s.3": "export",
+      "pet.snake.sit.e": "export",
+      "pet.snake.sit.n": "export",
+      "pet.snake.sit.s": "export",
+      "pet.snake.sleep": "export",
+      "pet.snake.walk.e.0": "export",
+      "pet.snake.walk.e.1": "export",
+      "pet.snake.walk.e.2": "export",
+      "pet.snake.walk.e.3": "export",
+      "pet.snake.walk.n.0": "export",
+      "pet.snake.walk.n.1": "export",
+      "pet.snake.walk.n.2": "export",
+      "pet.snake.walk.n.3": "export",
+      "pet.snake.walk.s.0": "export",
+      "pet.snake.walk.s.1": "export",
+      "pet.snake.walk.s.2": "export",
+      "pet.snake.walk.s.3": "export",
+      "pet.snowman.sit.e": "export",
+      "pet.snowman.sit.n": "export",
+      "pet.snowman.sit.s": "export",
+      "pet.snowman.sleep": "export",
+      "pet.snowman.walk.e.0": "export",
+      "pet.snowman.walk.e.1": "export",
+      "pet.snowman.walk.e.2": "export",
+      "pet.snowman.walk.e.3": "export",
+      "pet.snowman.walk.n.0": "export",
+      "pet.snowman.walk.n.1": "export",
+      "pet.snowman.walk.n.2": "export",
+      "pet.snowman.walk.n.3": "export",
+      "pet.snowman.walk.s.0": "export",
+      "pet.snowman.walk.s.1": "export",
+      "pet.snowman.walk.s.2": "export",
+      "pet.snowman.walk.s.3": "export",
       "picture.wall.e": "placeholder",
       "picture.wall.n": "placeholder",
       "picture.wall.s": "placeholder",
