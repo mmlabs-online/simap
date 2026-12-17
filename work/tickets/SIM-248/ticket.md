@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | claude@2026-12-17T16:46Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/543 |
 
 ## Goal
 A lobby member's pet is drawn and follows them on the map, as a seated member's pet does, so the lobby looks like any room.
