@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-249 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-17T17:02:25Z |
 | PR | — |
 
 ## Goal
@@ -75,6 +75,7 @@ Snow Queen, using the art already drawn by `scripts/sprites/xmas.mjs`.
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-17): Ming "Approve SIM-250 plan" — defaults D-1–D-5 accepted (tree 2 × 2, group `decor`, not offered to the AI generator, tree fixed size, `headroom` registry field).
 
 ## Handoff
 2026-12-17 — /ticket — BACKLOG; created from the Christmas decor art solo (2026-12-17). First filed as SIM-248, renumbered: that ID was taken on main by the lobby pets ticket.
