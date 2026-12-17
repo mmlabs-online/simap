@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T14:48:55Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/534 |
 
 ## Goal
 The kiosk and panel stay calm and accessible when draws run every few minutes.
@@ -41,3 +41,9 @@ Spec GAM-04, GAM-05; OQ-323, OQ-324. Decision D222.
 - 2026-12-17 (D222): "thêm 1 ticket, cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật". OQ-321 to OQ-327 accepted with their defaults ("Duyệt mặc định D222").
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 64k; implementer×1 opus 62k; reviewer×1 opus 47k)
+- Done: blink window min(5 min, interval/5), interval-aware screen-reader cues, moment tests, dev page /dev/kiosk, screenshots + GIF. Review attempt 1 PASS. PR https://github.com/mmlabs-online/simap/pull/534.
+- In progress / next: Ming merges #534. SIM-247 (contract) waits until SIM-243..245 are live in production.
+- Gotchas: src/server/identity/verify.test.ts "happy path" is flaky at second boundaries (pre-existing).
