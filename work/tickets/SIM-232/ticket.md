@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security |
@@ -75,4 +75,4 @@ with per-member skip reasons, so an org-wide gift is one action.
 - Done: Admin-only bulk grant POST + preview GET on /api/points/grants/bulk; set-based one-transaction writes; idempotent by requestId. PR #510 stacked on SIM-231 (#508).
 - In progress / next: SIM-233 stacked on this branch.
 - Gotchas: two security 🟡 (cap before replay; `all` re-send can include new members) left as follow-ups for Ming. `pnpm build` fails in a worktree with a symlinked node_modules; build verified from the main checkout.
-
+- 2026-12-17: stacked PR merged into its base branch; the code reached main via #513.

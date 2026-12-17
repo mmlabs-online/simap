@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -61,4 +61,4 @@ who was granted and who was skipped.
 - Done: Members page checkbox column, bulk bar, BulkGrantDialog with confirm line and result view; Admin-only gate. PR #512 stacked on SIM-232 (#510).
 - In progress / next: Ming merges #508 → #510 → #512.
 - Gotchas: bar is not sticky (asked Ming); screenshots taken with a mocked API in dev mode.
-
+- 2026-12-17: stacked PR merged into its base branch; the code reached main via #513.
