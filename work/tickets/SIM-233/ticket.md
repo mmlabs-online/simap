@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T06:52:45Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/512 |
 
 ## Goal
 On the Members page an Admin ticks members or uses Select all, enters one amount and one reason, confirms, and sees
@@ -55,3 +55,10 @@ who was granted and who was skipped.
 - 2026-12-17: "Chọn nhiều + cả org", Admin only (D217).
 
 ## Handoff
+
+### 2026-12-17 — claude — DONE
+- Agent calls: 5 (frontend-developer×1, ux-architect×1, planner×1, implementer×1, reviewer×1).
+- Done: Members page checkbox column, bulk bar, BulkGrantDialog with confirm line and result view; Admin-only gate. PR #512 stacked on SIM-232 (#510).
+- In progress / next: Ming merges #508 → #510 → #512.
+- Gotchas: bar is not sticky (asked Ming); screenshots taken with a mocked API in dev mode.
+
