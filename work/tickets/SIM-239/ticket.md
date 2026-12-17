@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T09:15:37Z |
+| Claimed by | |
 | PR | — |
 
 ## Goal
@@ -49,7 +49,14 @@ Spec AUT-07 (D220); OQ-305 to OQ-309 (accepted 2026-12-17); AUT-03 (invitation f
 - Manual (Ming): paste ~10 addresses, check emails arrive and the pending list.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-17 Ming: "làm theo cả 3 hướng"; "Duyệt mặc định" (OQ-305 to OQ-320, D220).
 
 ## Handoff
 - 2026-12-17 — claude — BACKLOG; created from /idea (D220).
+
+### 2026-12-17 — claude — BLOCKED
+- Agent calls: 3 (api-platform-engineer×1, frontend-developer×1, planner×1 ~83k)
+- Done: consults saved; plan.md READY (no blocking questions, 8 decisions with defaults, optional 2-PR split).
+- In progress / next: Ming approves the plan (M-224), then implement → review (reviewer + security auditor) → PR.
+- Gotchas: Invite dialog lives in `src/ui/invitations/`; no migration (batch only in audit meta); ~600 non-test lines.
