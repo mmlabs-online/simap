@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
@@ -50,5 +50,8 @@ docs/spec-v1.md PRE-16 *On the map*, *Move room*; PRE-06 (line "in a lobby … f
 
 ## Notes / answers from Ming
 - 2026-12-17 — created from the SIM-229.1 split (batch 2026-12-17-8, Q1 default); Q2 (AC wording), Q3 (lobby look field), Q4 (no pets) per default.
+
+- Plan approved (2026-12-17, batch 2026-12-17-9): Q1 one PR in 4 ordered commits; Q2 walk-in shows as a fade-in at the door tile (visible step through the door = follow-up if wanted).
+- Merge approved (2026-12-17, batch 2026-12-17-9).
 
 ## Handoff
