@@ -91,8 +91,8 @@ const seatless = async (orgId: string, member: string, room: string, day = TODAY
 const seated = async (orgId: string, member: string, seat: string) =>
   (
     await one(
-      `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-       values ($1, $2, $3, $4::date, now(), 'self') returning id`,
+      `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+       values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), $4::date, now(), 'self') returning id`,
       [orgId, member, seat, TODAY],
     )
   ).id as string;

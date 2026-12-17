@@ -64,8 +64,8 @@ async function occupiedRoom() {
   const secondary = await addDevice(pool, o.orgId, m1, seat1, "secondary");
   const request = await addPendingRequest(pool, o.orgId, seat2, m2);
   await pool.query(
-    `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-     values ($1, $2, $3, $4::date, now(), 'self')`,
+    `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+     values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $3), $4::date, now(), 'self')`,
     [o.orgId, m1, seat1, workDateUtc7(new Date())],
   );
   await pool.query(

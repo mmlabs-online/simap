@@ -648,6 +648,10 @@ try {
     laterOnly.some((l) => l.includes("lobby_expand")),
   );
   check(
+    "1 later run applies lobby_contract_check, lobby_contract",
+    ["lobby_contract_check", "lobby_contract"].every((n) => laterOnly.some((l) => l.includes(n))),
+  );
+  check(
     "1 stage 9: presence rows before lobby_expand get room_id from their seat",
     lobbyBefore.length === 3 &&
       (
@@ -1849,8 +1853,8 @@ try {
     /** @type {{ source?: string, outAt?: string | null, outBy?: string | null, inAt?: string }} */ o = {},
   ) =>
     q(
-      `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source, checked_out_at, checked_out_by)
-       values ($1, $2, $3, '2026-11-26', $4::timestamptz, $5, $6::timestamptz, $7)`,
+      `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source, checked_out_at, checked_out_by)
+       values ($1, $2, $3, (select s.room_id from seats s where s.org_id = $1 and s.id = $3), '2026-11-26', $4::timestamptz, $5, $6::timestamptz, $7)`,
       [
         org,
         member,
@@ -1917,8 +1921,36 @@ try {
     refused(await tx(pIns(A.org, b14.members[0].id, seatA)), "23503", "presence_member_fkey"),
   );
   check(
-    "14 cross-org seat refused (23514 presence_seat_room_check)",
-    refused(await tx(pIns(A.org, m1.id, b14.uid("6", 11))), "23514", "presence_seat_room_check"),
+    "14 cross-org seat refused (23502 room_id not null)",
+    refused(await tx(pIns(A.org, m1.id, b14.uid("6", 11))), "23502", undefined),
+  );
+  check(
+    "14 cross-org seat with an own-org room refused (23503 presence_seat_room_fkey)",
+    refused(
+      await tx(
+        q(
+          `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+           values ($1, $2, $3, (select room_id from seats where org_id = $1 and id = $4), '2026-11-26', now(), 'self')`,
+          [A.org, m1.id, b14.uid("6", 11), seatA],
+        ),
+      ),
+      "23503",
+      "presence_seat_room_fkey",
+    ),
+  );
+  check(
+    "14 presence insert without room_id refused (23502)",
+    refused(
+      await tx(
+        q(
+          `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
+           values ($1, $2, $3, '2026-11-26', now(), 'self')`,
+          [A.org, m1.id, seatA],
+        ),
+      ),
+      "23502",
+      undefined,
+    ),
   );
   check(
     "14 seat delete cascades presence",
@@ -1946,9 +1978,9 @@ try {
       (await rows(`select 1 from rooms where lobby is distinct from false limit 1`)).length === 0,
   );
   check(
-    "14 presence.room_id exists and is nullable; presence.seat_id is nullable",
+    "14 presence.room_id exists and is not null; presence.seat_id is nullable",
     lobbyColOf("presence", "room_id")?.data_type === "uuid" &&
-      lobbyColOf("presence", "room_id")?.is_nullable === "YES" &&
+      lobbyColOf("presence", "room_id")?.is_nullable === "NO" &&
       lobbyColOf("presence", "seat_id")?.is_nullable === "YES",
   );
   const lobbyCons = await rows(`
@@ -1957,20 +1989,21 @@ try {
                       'presence_seat_room_check', 'presence_seat_fkey')`);
   const consOf = (/** @type {string} */ n) => lobbyCons.find((r) => r.conname === n);
   check(
-    "14 constraints present: seats_org_id_room_key, presence_room_fkey, presence_seat_room_fkey (on delete cascade), presence_seat_room_check; presence_seat_fkey gone",
+    "14 constraints present: seats_org_id_room_key, presence_room_fkey, presence_seat_room_fkey (on delete cascade); presence_seat_room_check and presence_seat_fkey gone",
     consOf("seats_org_id_room_key")?.tbl === "seats" &&
       consOf("presence_room_fkey")?.confdeltype === "c" &&
       consOf("presence_seat_room_fkey")?.confdeltype === "c" &&
-      consOf("presence_seat_room_check")?.tbl === "presence" &&
+      consOf("presence_seat_room_check") === undefined &&
       consOf("presence_seat_fkey") === undefined,
   );
-  const trg = await rows(`
-    select pg_get_triggerdef(oid) as def from pg_trigger
-    where tgrelid = 'presence'::regclass and tgname = 'presence_fill_room_trg' and not tgisinternal`);
   check(
-    "14 trigger presence_fill_room_trg is a before insert or update of seat_id row trigger",
-    trg.length === 1 &&
-      /BEFORE INSERT OR UPDATE OF seat_id ON .*presence FOR EACH ROW/.test(trg[0].def),
+    "14 trigger presence_fill_room_trg and function presence_fill_room gone",
+    (
+      await rows(
+        `select 1 from pg_trigger where tgrelid = 'presence'::regclass and tgname = 'presence_fill_room_trg'`,
+      )
+    ).length === 0 &&
+      (await rows(`select 1 from pg_proc where proname = 'presence_fill_room'`)).length === 0,
   );
   const lobbyIdx = await rows(`
     select indexname, indexdef from pg_indexes
