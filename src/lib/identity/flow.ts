@@ -73,6 +73,7 @@ export type MeView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      displayName?: string;
       announcement?: MemberAnnouncement | null;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
@@ -101,6 +102,7 @@ export function viewForMe(result: MeResult): MeView {
       season: result.me.season ?? null,
       effects: result.me.effects ?? [],
       ...(result.me.superAdmin ? { superAdmin: true as const } : {}),
+      ...(member?.displayName ? { displayName: member.displayName } : {}),
       ...(result.me.announcement !== undefined ? { announcement: result.me.announcement } : {}),
     };
   }

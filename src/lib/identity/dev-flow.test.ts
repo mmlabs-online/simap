@@ -16,6 +16,7 @@ describe("devViewForMe", () => {
       org: null,
       season: null,
       effects: [],
+      displayName: "A",
     });
     expect(devViewForMe(me(true))).toEqual({
       kind: "profile",

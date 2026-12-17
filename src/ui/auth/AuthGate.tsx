@@ -257,6 +257,7 @@ function Gate({
             tier: v.tier,
             email: v.email,
             orgName: orgNameOf(orgs),
+            ...(v.displayName ? { displayName: v.displayName } : {}),
             orgId: v.org ?? undefined,
             season: v.season,
             effects: v.effects,
@@ -624,6 +625,12 @@ function Gate({
           actions={{
             signOut,
             refreshPermissions,
+            setDisplayName: (name: string) =>
+              setView((cur) =>
+                cur.kind === "ready"
+                  ? { ...cur, session: { ...cur.session, displayName: name } }
+                  : cur,
+              ),
             // hidden once the list is known to hold a single org; shown while it is still loading
             switchOrg: view.orgs === null || view.orgs.length > 1 ? openSwitcher : undefined,
           }}
