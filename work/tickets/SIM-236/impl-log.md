@@ -36,7 +36,7 @@ None.
 
 ### Follow-ups (noticed, not done)
 - `toNotificationDto` (`src/lib/notifications/build.ts`, read path) whitelists payload keys: it drops `twoDigitCount` / `twoDigitAmount` on read. SIM-238 must add them (and `NotificationDto` payload) before the UI shows the 2-digit part.
-- Rollback stall (SIM-234 Q1): M-224 already recorded by the orchestrator.
+- Rollback stall (SIM-234 Q1): M-244 already recorded by the orchestrator.
 - SIM-238: normalise optional DTO fields in `readState`; winner-moment unchanged (jackpot only).
 
 ### Scope self-check

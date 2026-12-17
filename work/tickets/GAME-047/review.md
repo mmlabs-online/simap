@@ -33,9 +33,9 @@ updates forced by existing tests that pin the pet count and the atlas version. J
 a blocker. No High path touched.
 
 ### Issues
-#### Issue 1 — 🔴 blocker — art readability (AC 2b, D222 rest pose)
+#### Issue 1 — 🔴 blocker — art readability (AC 2b, D223 rest pose)
 - **Where**: `scripts/sprites/pets.mjs:675-716` (`CB_SIT_S`, `CB_SIT_N`, `CB_SIT_E`), the raised `P` hands.
-- **Expected**: the waving hands (the rest pose Ming chose in D222) read on both panels. The plan's legend (plan.md
+- **Expected**: the waving hands (the rest pose Ming chose in D223) read on both panels. The plan's legend (plan.md
   Approach 2) puts the dark outline `O` `#2a3140` on "face, jacket, shoes, hands", and the style guide (§3 "1 px outline
   on every object sprite") requires it.
 - **Actual**: the raised hands are bare `P` (`#f3e6d0`) blocks at cols 0-1 / 14-15 with no outline; they touch
@@ -116,7 +116,7 @@ Plan deviation: sleep cell 32 x 16 (anchor `[0, 16]`) instead of 32 x 24, record
 - Out-of-plan, attempt 2: `src/ui/announcements/officeScene.ts:8,27-30` — `OFFICE_ATLAS_VERSION` and the atlas `x`/`y` of 3 `SCENE_PROPS`, forced by `officeScene.test.ts` comparing them with `office.json` after the repack moved frames (content of every pre-existing frame is unchanged, fixture test). Only used by the in-app `OfficeScene.tsx` with the version-busted URL. Accepted.
 - Out-of-plan, attempt 2: `src/lib/sprites/wardrobe-sheet-frames.test.ts:105-106` — excludes `pet.chibi_boy.*` from "PET_SHEET_ANCHOR equals every builtin pet anchor"; the plan keeps the upload template at 16 x 16 (Decision 3, `PET_SHEET_ANCHOR` untouched), so this exclusion is the direct consequence. Accepted.
 - Carried over from attempt 1 (accepted there): `src/lib/sprites/registry.test.ts:40` (113 -> 129), `src/lib/sprites/pet.test.ts` (chibi in the not-flying list), `committed-atlas.test.ts` + fixture.
-- `work/backlog.md`, `work/decisions.md` (D222 + amendment): orchestrator bookkeeping.
+- `work/backlog.md`, `work/decisions.md` (D223 + amendment): orchestrator bookkeeping.
 - No High path touched. No lib `PET_IDS`, seed, migration or renderer change.
 
 ### Issues
@@ -129,7 +129,7 @@ No violations found. R1: `check:layers` green; the new `scripts/sprites/pets.tes
 None.
 
 ### Nits (do not block)
-- 💭 The 3 x 3 plus-shaped badge (`pets.mjs:719-721`, sleep `:853-855`) reads as a blue "+" (medical-cross look) in `chibi-map.png` and the picker shot, while D222 says "plain round badge, no emblem". It is the standard 3 px disc, but worth naming to Ming at the likeness review; a 4 x 4 disc with cut corners or a 2 x 2 dot would read rounder.
+- 💭 The 3 x 3 plus-shaped badge (`pets.mjs:719-721`, sleep `:853-855`) reads as a blue "+" (medical-cross look) in `chibi-map.png` and the picker shot, while D223 says "plain round badge, no emblem". It is the standard 3 px disc, but worth naming to Ming at the likeness review; a 4 x 4 disc with cut corners or a 2 x 2 dot would read rounder.
 - 💭 Sleep frame: a frontal face (two closed eyes, mouth) on a sideways body reads more like a head on a pillow than "lying on his side"; Ming judges.
 - 💭 Dark panel: the black sleeves `K` `#3a4250` with outline `#2a3140` nearly merge with the dark map on the raised arms; the hands and jacket still read, so the wave pose survives.
 - 💭 The shared 10 x 3 `pet.shadow` is barely visible under the 12 px wide feet in `chibi-map.png`; Decision 5 already lists an own wider shadow as a follow-up.

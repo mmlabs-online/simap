@@ -418,14 +418,14 @@ gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture)
 
 ### Pets (GAME-038, GAME-044, GAME-047, GAME-049)
 
-The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D222 adds the Chibi boy; D223 adds the Coat boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
 - Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
-  (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D222 amendment, Ming 2026-12-17) and the Coat boy (D223) are
+  (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17) and the Coat boy (D224) are
   standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
   row 47, anchor `[0, -16]`, registry `tiles [1, 1]`) and a 32 x 16 cell for sleep (anchor `[0, 16]`, sub-tile). The upload
   template stays 16 x 16. Both boys stand about 20 px wide.
@@ -456,7 +456,7 @@ The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D222 adds the Ch
   cowlick, short arms and legs; every pixel outlined. He walks upright on two legs (legs alternate, never crawls); `sit` =
   standing and waving both hands (one static pose per direction), `sleep` = lying on his side with eyes closed. He uses the
   shared `pet.shadow`. Never recolourable.
-- The Coat boy (D223) has its own grids in the same chibi style and cell: messy black hair with a parted fringe, big blue
+- The Coat boy (D224) has its own grids in the same chibi style and cell: messy black hair with a parted fringe, big blue
   eyes with highlights, blush, a closed smile, a long beige coat over a dark grey hoodie and a striped shirt, black cargo
   trousers, dark shoes; every pixel outlined (light rim `#8b95a7` on hair, trousers and soles). Walks upright; `sit` =
   standing as in the picture (one hand holds the coat at the chest, the other is in the pocket; facing west the renderer

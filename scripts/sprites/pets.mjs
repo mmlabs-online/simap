@@ -1,4 +1,4 @@
-// GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D222, D223, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D222 amendment; D138).
+// GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D223, D224, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D223 amendment; D138).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { drawText } from "./font.mjs";
 import { encodePng } from "./png.mjs";
 import { blit, create, fillRect, flipX, rgba, scaleNearest } from "./raster.mjs";
 
-/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-048 seeds `chibi_boy` and `coat_boy` (D222, D223). */
+/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-048 seeds `chibi_boy` and `coat_boy` (D223, D224). */
 export const PET_IDS = [
   "cat_orange",
   "cat_black",
@@ -22,7 +22,7 @@ export const PET_IDS = [
 ];
 
 const SIZE = 16;
-/** Pets with a cell other than 16 x 16 (D222 amendment): the Chibi boy and the Coat boy (D223) are 32 x 48 standing humans, 32 x 16 asleep. */
+/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy and the Coat boy (D224) are 32 x 48 standing humans, 32 x 16 asleep. */
 export const PET_CELLS = {
   chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   coat_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
@@ -104,7 +104,7 @@ export const PET_LEGENDS = {
     J: "#4462b5",
     A: "#a86d36",
   },
-  // GAME-047 (D222): O outline, R light rim of hair and trousers (reads on the dark map), H hair, J hair highlight,
+  // GAME-047 (D223): O outline, R light rim of hair and trousers (reads on the dark map), H hair, J hair highlight,
   // K sleeves and trousers, L skin, P hands, T blush, E eye, Y iris, I eye highlight, M mouth, W jacket and shoes,
   // S jacket shade, U badge. Mouth `#e86a5a` is the Accent warm red of style guide section 3.
   chibi_boy: {
@@ -124,7 +124,7 @@ export const PET_LEGENDS = {
     S: "#d2d8e0",
     U: "#5a7bd6",
   },
-  // GAME-049 (D223): O outline, R light rim (reads on the dark map), H hair, J hair highlight, L skin, P hands, T blush,
+  // GAME-049 (D224): O outline, R light rim (reads on the dark map), H hair, J hair highlight, L skin, P hands, T blush,
   // E eye lid and pupil, Y iris, V lower iris, I eye highlight, M smile, C coat, D coat shade, G hoodie, F hoodie shade,
   // zip and cuffs, S light shirt stripe, K trousers, Q cargo pocket flap, X shoes. All section 3 colours.
   coat_boy: {
@@ -665,7 +665,7 @@ const SM_SLEEP = [
   "..OOOOOOOOOOOO..",
 ];
 
-// ---- GAME-047 (D222 amendment, Ming 2026-12-17): Chibi boy. A standing human in a 32 x 48 cell (sleep 32 x 16), about 38 px
+// ---- GAME-047 (D223 amendment, Ming 2026-12-17): Chibi boy. A standing human in a 32 x 48 cell (sleep 32 x 16), about 38 px
 // tall, drawn in the chibi style of the concept picture: head about half the height, big eyes with highlights, blush,
 // open mouth, messy hair with a cowlick, short limbs. Every pixel is outlined (O, or the light rim R on hair and
 // trousers); `sit` = standing and waving both hands. ----
@@ -900,7 +900,7 @@ function chibiRows(anim, dir, frame) {
   return chibiStand(anim, dir, frame);
 }
 
-// ---- GAME-049 (D223): Coat boy. A second standing chibi human in the same 32 x 48 cell (sleep 32 x 16): messy black
+// ---- GAME-049 (D224): Coat boy. A second standing chibi human in the same 32 x 48 cell (sleep 32 x 16): messy black
 // hair with a parted fringe, big blue eyes with highlights, blush, a closed smile, a long beige coat over a dark grey
 // hoodie and a striped shirt, black cargo trousers, dark shoes. Original art after the concept picture, not traced.
 // Every pixel is outlined (O, or the light rim R on hair, trousers and soles). `sit` = standing as in the picture:

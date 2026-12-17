@@ -175,8 +175,8 @@ needs to show.
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
-| LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24; default 4), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
-| LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at, draw at (an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
+| LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (D222: hours + minutes stored as whole minutes, 1–1,440, default 240 = 4 hours; was hours 1, 2, 3, 4, 6, 8, 12 or 24, kept during the expand phase, OQ-322), schedule anchor (D222: the instant draw times are counted from, set on enable and on an interval change, OQ-321), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
+| LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at (draw at − 10 s when the interval at opening is under 10 minutes, else − 1 minute; D222), draw at (schedule anchor + a whole number of intervals, D222, OQ-321; was an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
 | LotteryTicket (GAM-03, D210, D219) | org, draw, member, number (0–999, shown as three digits; on `any_order` draws stored and shown sorted ascending, 581 → 158, OQ-303), digit set (D219: the three digits sorted, e.g. 581 → "158"; set only on `any_order` draws, null on `exact` draws), price paid, purchase request id (D168), status (active / won / won_2 / lost; `won_2` = exactly 2 digits matched, D219), digits matched (0–3, set at settlement), created at | On `exact` draws: unique (org, draw, member, number). On `any_order` draws (D219): unique (org, draw, member, digit set), so 581 and 158 are one ticket and a member holds a digit set at most once per draw. A member holds at most 500 tickets per `exact` draw (OQ-257) and, by default, at most 80 per `any_order` draw (only 220 digit sets exist, OQ-302); no limit on the draw total. Expand migration (R2): new nullable columns and a unique index on the digit set (nulls never collide). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
@@ -3171,8 +3171,9 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
   - When every music price is 0 the music rows read "free"; when no wardrobe item is priced the row says "All
     wardrobe items are free".
   - *SiLoteri* (GAM-03, D210; OQ-276): while the lottery is on, "SiLoteri ticket at the kiosk", the ticket price, "a
-    draw every N hours; match all 3 digits in any order to share the jackpot; match exactly 2 to win N cookies"
-    (the 2-digit part only while the 2-digit prize is above 0, D219). Read from the public lottery settings (GAM-01).
+    draw every 4 hours; match all 3 digits in any order to share the jackpot; match exactly 2 to win N cookies"
+    (the 2-digit part only while the 2-digit prize is above 0, D219; the interval in the GAM-01 player wording, e.g.
+    "every minute", "every 90 minutes", D222). Read from the public lottery settings (GAM-01).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
   work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
@@ -3352,7 +3353,9 @@ member.
 **Status: shaped with Ming, 2026-12-16 (D210); details OQ-257 to OQ-279 opened with PM defaults; OQ-258, OQ-263,
 OQ-271 and OQ-274 answered the same day (D210, amended), plus a jackpot ceiling of 99,999,999; at batch approval OQ-257
 and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the rest stay open. Rule change 2026-12-17
-(D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định").** A new feature area
+(D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định"). Custom draw
+interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from the enable moment; OQ-321 to OQ-327
+opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222").** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
 
@@ -3368,7 +3371,8 @@ defaults, D219, OQ-296).
 
 *Decided by Ming (2026-12-16, D210):*
 1. A ticket is one three-digit number 000–999, picked or random ("chỉ chơi 3 con số tức là 000-999").
-2. A draw every 4 hours by default ("Mỗi 4 giờ sẽ có 1 lượt sổ số"); Admin-configurable.
+2. A draw every 4 hours by default ("Mỗi 4 giờ sẽ có 1 lượt sổ số"); Admin-configurable (from 1 minute to 24
+   hours, D222 decision 19).
 3. Starting jackpot 1000 cookies by default ("Số cookie ban đầu sẽ là 1000cookie"); Admin-configurable.
 4. Ticket price 10 cookies by default ("Mỗi vé là 10 cookie"); Admin-configurable.
 5. Ticket revenue is added to the jackpot, which rolls over when nobody wins ("Số tiền thường cộng dồn sau mỗi lần
@@ -3406,6 +3410,15 @@ defaults, D219, OQ-296).
 18. **From the next draws.** Draws opened before the deploy keep the old exact-order rule and settle under it; the new
     rule applies to draws opened after the deploy ("Áp từ lượt sau").
 
+*Custom draw interval, decided by Ming (2026-12-17, D222; amends decision 2, OQ-261 and OQ-267):* "cho phép config
+custome time cho mỗi kì quay, có thể cách nhau 1 phút".
+19. **Hours + minutes.** The Admin sets the interval as hours and minutes (two fields), from 1 minute to 24 hours in
+    total; it replaces the fixed list 1, 2, 3, 4, 6, 8, 12, 24 hours ("Giờ + phút"). Default stays 4 hours.
+20. **Sales close.** Under a 10-minute interval sales close **10 seconds** before the draw; at 10 minutes or more,
+    **1 minute** before, as today ("Ngừng bán 10 giây trước").
+21. **Counted from enabling.** Draw times are no longer aligned to 00:00 UTC+7: they are counted from the moment the
+    Admin turns SiLoteri on (or the interval change takes effect) and evenly spaced after it ("Tính từ lúc bật").
+
 Odds per ticket under D219 (each draw 1,000 equally likely digit sequences): three different digits 0.6% jackpot /
 14.4% exactly 2; one pair 0.3% / 7.6%; a triple 0.1% / 2.7%; over all tickets 0.514% / 12.447%.
 
@@ -3432,8 +3445,12 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 **GAM-01 Configurations → Gaming (Admin)** (D210 decision 12)
 - [ ] An Admin page (clean UI kit) at Configurations → **Gaming** (SHL-05, after Cookies). Managers and Users do not see
   the entry; the API refuses their writes (403 from the auth wrapper, R7) and their reads of Admin-only fields.
-- [ ] Section **SiLoteri** with: an on/off switch (default **off**, no row = off; OQ-263), **draw interval** (1, 2, 3,
-  4, 6, 8, 12 or 24 hours, default 4; draws on slots aligned to 00:00 UTC+7, OQ-267), **ticket price** (default 10),
+- [ ] Section **SiLoteri** with: an on/off switch (default **off**, no row = off; OQ-263), **draw interval** as two
+  number fields **hours** (0–24) and **minutes** (0–59) (D222; default 4 h 0 min; total at least 1 minute and at most
+  24 hours, so 24 h only with 0 min; anything else 422 `invalid_settings` with field `drawInterval`; draws are counted
+  from the enable moment, GAM-02 *Schedule*), with a hint under the fields that names the sales close: "Sales close 10
+  seconds before each draw" under 10 minutes, else "Sales close 1 minute before each draw", and, under 10 minutes,
+  "Every member who buys gets a result message after each draw" (OQ-326), **ticket price** (default 10),
   **starting jackpot** (default 1000), **2-digit prize** (D219; default 100, range OQ-296; 0 turns the 2-digit prize
   off) and **show winner names** (default on, OQ-265). Under the 2-digit prize the page shows the average payout per
   ticket, "On average about N cookies per ticket go back to players as 2-digit prizes (price P)", computed as
@@ -3444,8 +3461,9 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   → Cookies.
 - [ ] **Changes apply from the next draw** (OQ-268): each draw copies the price and the 2-digit prize (D219) when it
   opens; a saved change
-  applies to draws opened after the save. A new interval sets the time of the next draw to open (the first aligned slot
-  of the new interval after the current draw time); the open draw keeps its time. A new starting jackpot applies at the
+  applies to draws opened after the save. A new interval (D222, OQ-321) keeps the open draw's time; the new spacing
+  counts from that draw time (the next draw is the open draw's time + the new interval), or from the save moment
+  when no draw is selling. A new starting jackpot applies at the
   next reset (first enable, or the draw after a win). "Show winner names" applies at once (display only). The page
   says "Changes apply from the next draw" under the Save button.
 - [ ] **Status block** (read-only): current draw no., draw time (UTC+7), current jackpot, number of tickets sold in the
@@ -3457,14 +3475,24 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   The carried jackpot is kept for a later re-enable. Turning points off does the same for SiLoteri. The page then
   shows "SiLoteri is off. Draw #12 still settles at 16:00" while such a draw is pending.
 - [ ] Every save writes one audit row (SYS-03) with old and new values (OQ-279). Any member may read the public values
-  (on/off, interval, price, 2-digit prize, show names) for the panel and the Cookie rules page.
+  (on/off, interval, price, 2-digit prize, show names) for the panel and the Cookie rules page. The interval is shown
+  to players as "every 4 hours", "every hour", "every 90 minutes" (under 2 hours and not whole), "every 5 minutes",
+  "every minute", or "every 2 h 30 min" (2 hours or more and not whole) (D222, OQ-325).
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 
-**GAM-02 SiLoteri draws and jackpot** (D210 decisions 2, 3, 5, 6, 7; D219 decisions 14–16, 18)
-- [ ] **Schedule.** While enabled, the org has one draw open for sales. Draw times are aligned slots of the draw
-  interval counted from 00:00 UTC+7 (every 4 hours: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00). On enable the first draw
-  time is the first slot more than 1 minute away (OQ-261). Sales close **1 minute** before the draw time
-  (OQ-261); at that moment the next draw opens for sales, so a purchase after the close goes to the next draw.
+**GAM-02 SiLoteri draws and jackpot** (D210 decisions 2, 3, 5, 6, 7; D219 decisions 14–16, 18; D222 decisions 19–21)
+- [ ] **Schedule** (D222, replaces the 00:00 UTC+7 alignment of OQ-267). While enabled, the org has one draw open for
+  sales. Draw times are the **schedule anchor** + a whole number (1 or more) of draw intervals. The anchor is set to
+  the save moment, rounded up to the next whole minute (OQ-321), when the Admin turns SiLoteri on (also a re-enable,
+  or points coming back on with SiLoteri on); on an interval change it is set to the open draw's time (or the save
+  moment, rounded up to the minute, when no draw is selling), so the open draw keeps its time (GAM-07). So the first
+  draw after enabling is always at least one full interval away and every draw time falls on a whole minute (example:
+  enabled at 09:17:40 with 1 h 30 min → anchor 09:18, draws 10:48, 12:18, 13:48, …; with 1 minute → 09:19, 09:20, …).
+  A new draw takes the first anchor slot more than the sales-close window away. A gap with no request opens no draws
+  in between (draws open lazily, *Settlement* below), but the next draw still lands on an anchor slot. **Sales close** (D222) **10 seconds** before the draw time when the draw's
+  interval is under 10 minutes, else **1 minute** before (OQ-261); the window is fixed per draw when it opens. At the
+  close the next draw opens for sales, so a purchase after the close goes to the next draw. Times are shown in UTC+7
+  as today.
 - [ ] **Fairness by commit-reveal** (OQ-262). When a draw opens the server picks its number with a cryptographic random
   generator (uniform 000–999) and a random salt, stores both, and the API returns only the commitment
   SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`). At draw time the API reveals the number and salt with
@@ -3511,14 +3539,27 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   Draws that already have tickets settle at their draw time and pay out normally; settlement keeps working while off
   (the same triggers above; the SiLoteri reads stay available) and writes prize rows even while points are off, as
   the one exception to PTS-02 "points off stops every earning path" (the cookies were spent while points were on).
-  After the last such draw no new draw opens until SiLoteri is on again; re-enabling opens a draw at the first slot
-  more than 1 minute away, with the carried jackpot and no new seed unless the last draw was won. Nothing is ever
+  After the last such draw no new draw opens until SiLoteri is on again; re-enabling sets a new schedule anchor and
+  opens a draw one interval later (*Schedule*, D222), with the carried jackpot and no new seed unless the last draw was
+  won. If a draw from before the switch-off is still before its sales close at re-enable, it sells again and the
+  anchor is its draw time instead (OQ-321). Nothing is ever
   cancelled or refunded.
 - [ ] **Deactivated members** (OQ-274, answered D210: "kiến trúc sư"). Tickets of a member deactivated after buying
   still play; a winning one is paid to their ledger like any other (the ledger takes rows for any member of the org).
   No refund.
-- [ ] **Tests.** Unit tests (pure lib) for slot alignment per interval and across UTC+7 midnight, the sales-close
-  boundary, the commitment format, jackpot carry, seed after a win and on first enable, the split floor and remainder,
+- [ ] **Short intervals** (D222). At 1 minute an org can open up to 1,440 draws a day, but only while someone's
+  requests keep opening them (lazy opening, no empty catch-up draws). Settlement per draw stays one transaction under
+  the per-org lock; the countdown-end call from every open browser is the normal load (one settle, the rest read). Draw
+  rows are kept indefinitely as today (OQ-327). Result notifications stay one per holder per draw (OQ-271, OQ-326).
+- [ ] **Migration** (D222, R2 expand then contract, OQ-322). Expand: add a nullable `draw_interval_minutes` (check 1–1,440)
+  and a nullable `schedule_anchor_at` to `lottery_settings`, backfill minutes = hours × 60; keep
+  `draw_interval_hours` and its check so the previous image keeps working. The new image reads minutes (falling back to
+  hours × 60) and also writes hours when the new interval is one of the old allowed values, else leaves hours as it
+  was. Contract (drop `draw_interval_hours`) only in a later ticket after the new image is live.
+- [ ] **Tests.** Unit tests (pure lib) for anchor slots (D222: 1 minute, 9 minutes, 10 minutes, 1 h 30 min, 24 h;
+  rounding the anchor up to the minute; a long idle gap landing on an anchor slot; an interval change keeping the open
+  draw's time; across UTC+7 midnight), the sales-close boundary (10 s under 10 minutes, 1 minute at 10 minutes and
+  over), the interval range (0, 1, 1,440, 1,441 minutes; 24 h 1 min refused), the commitment format, jackpot carry, seed after a win and on first enable, the split floor and remainder,
   the 99,999,999 ceiling (revenue above it dropped, seed plus remainder capped), catch-up of several missed draws, and
   settlement after SiLoteri or points were switched off. D219: matching for distinct, pair and triple tickets against
   distinct, pair and triple draws (drawn 1 1 5 / ticket 1 5 5 → 2; 1 1 5 vs 5 1 1 → 3), 3 matches paying only the
@@ -3567,7 +3608,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Living kiosk.** The kiosk is a standing machine as wide as the whiteboard (2 × 1, D214; Ming: "nó phải to như
   Whiteboard để hiển thị số tiền jackpot và count down") whose head is mostly one large LED screen. On the check-in
   view and room maps the code-drawn LED shows the jackpot and the time to the draw **at the same time on two lines**
-  (jackpot above, e.g. "1,250", countdown below, e.g. "3:41:12"; D214, replacing the alternating compact LED); its lights blink faster in the last 5 minutes (VIS-05 furniture
+  (jackpot above, e.g. "1,250", countdown below, e.g. "3:41:12"; D214, replacing the alternating compact LED); its lights blink faster in the last 5 minutes, or in the last fifth of the interval when the interval is under
+  25 minutes (D222, OQ-323; the countdown keeps its formats, e.g. "00:50" under an hour) (VIS-05 furniture
   state, at most 8 fps, stopped while the tab is hidden). Reduced motion: static LED and lights. SiLoteri off: while a
   draw with tickets is still pending the LED keeps its countdown and the panel says "No new tickets. Draw #12 still
   settles at 16:00"; after it the LED is dark and the panel says "SiLoteri is closed".
@@ -3582,7 +3624,9 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   by one over 3–5 s (x, then y, then z, D219), then a bubble "Draw #12: 4 7 2" for a few seconds; on an `any_order`
   draw the bubble adds "Any order wins" and, when the 2-digit prize is on, the count of 2-digit tickets ("8 tickets
   matched 2 digits", a count only, OQ-300). Viewers who arrive later see the last result in
-  the panel only. Reduced motion: the bubble appears at once without rolling.
+  the panel only. Reduced motion: the bubble appears at once without rolling. With a short interval (D222) the bubble
+  stays at most until the next draw's moment starts, and the LED already counts down to the next draw (it opened at
+  the sales close, 10 s before this draw); the moment never delays the next draw (OQ-323).
 - [ ] **Winner moment.** When names are shown (OQ-265) and a winner's character is in that room, the character gets a
   short pixel confetti burst and a bubble "+1,234 cookies!"; with names hidden there is no character effect, only "1
   winner" in the result bubble. The LED then shows the reset jackpot; with no winner it counts up to the rolled-over
@@ -3616,10 +3660,13 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   D219); a link "Go to the kiosk" opens the check-in
   view of the kiosk's room when one is placed. No Buy control there.
 - [ ] Copy says "Just for fun. Cookies have no cash value." on the My Portal card (not on the kiosk panel, D213). Keyboard-operable,
-  screen-reader labelled (the countdown is not announced every second; the result is announced once), works at 390 px.
+  screen-reader labelled (the countdown is not announced every second; the result is announced once; D222, OQ-324:
+  the "5 minutes" cue fires only when the interval is over 10 minutes and the "1 minute" cue only at 10 minutes or
+  more, so a 1-minute draw does not announce a cue every minute), works at 390 px.
 
 **GAM-06 Results: notifications and celebration** (D210, D219)
-- [ ] NTF-01 *SiLoteri result*: one per ticket holder per draw, win or no win (OQ-271, answered D210).
+- [ ] NTF-01 *SiLoteri result*: one per ticket holder per draw, win or no win (OQ-271, answered D210). Unchanged
+  for short intervals (D222, OQ-326): at 1 minute a member who buys into every draw gets up to 60 an hour.
 - [ ] A winner's `lottery_prize` row is celebrated by PTS-14 (OQ-266) on their next check, including a row that holds
   only 2-digit prizes (D219, one celebration per member per draw: "SiLoteri draw #12: 2 digits × 3 tickets +300").
 - [ ] The result notification (NTF-01) covers both prizes in one message per holder per draw (D219): jackpot share,
@@ -3631,7 +3678,7 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 **GAM-07 Fairness and privacy** (every phase; PTS-10)
 - [ ] The drawn number comes only from the server's cryptographic random generator at draw opening; no Admin control
   picks, re-rolls or triggers a draw early. Settings changes never touch an open draw's price, 2-digit prize, match
-  rule or time (GAM-01, D219).
+  rule, time or sales close (GAM-01, D219, D222).
 - [ ] The match rule shown to players is the one settlement uses (D219): an `exact` draw is labelled so wherever its
   tickets or result appear, and a rule change never re-settles or re-pays a settled draw.
 - [ ] The drawn number and salt are never in logs, audit, API answers or signals before draw time.
@@ -4867,7 +4914,9 @@ confirmed by Ming)**
 - **OQ-260 Uneven split.** Default: each winner gets floor(jackpot ÷ winners); the remainder carries into the next
   jackpot (on top of the seed). Alternative: round the remainder away (lost) or give it to the first buyer.
   *Blocks: the engine ticket.*
-- **OQ-261 Sales close.** **Answered 2026-12-16 (Ming: "đóng bán trước 1 phut"):** sales close 1 minute before the
+- **OQ-261 Sales close.** **Amended 2026-12-17 (D222, Ming: "Ngừng bán 10 giây trước"):** under a 10-minute interval
+  sales close 10 seconds before the draw; at 10 minutes or more 1 minute before; the first draw after enabling is one
+  interval away (GAM-02 *Schedule*). **Answered 2026-12-16 (Ming: "đóng bán trước 1 phut"):** sales close 1 minute before the
   draw (fixed); at that moment the next draw opens; on enable the first draw is the first slot more than 1 minute away.
   Former default: sales close 5 minutes before the draw (fixed, not an Admin setting); at that moment
   the next draw opens, so a later purchase goes to the next draw. On enable the first draw is the first slot more than
@@ -4902,12 +4951,14 @@ confirmed by Ming)**
 - **OQ-266 Celebration.** Default: a prize gets the PTS-14 pop-up and, in phase 1, a confetti burst on the winner's
   character in the kiosk room (GAM-04); tickets are not celebrated. Alternative: map confetti in phase 2.
   *Blocks: the results ticket.*
-- **OQ-267 Allowed intervals.** **Accepted 2026-12-16 (Ming: "Còn lại mặc định").** Default: 1, 2, 3, 4, 6, 8, 12 or 24 hours (the divisors of 24), slots aligned to 00:00
+- **OQ-267 Allowed intervals.** **Superseded 2026-12-17 by D222 (Ming: "Giờ + phút", "Tính từ lúc bật"): any
+  interval from 1 minute to 24 hours set as hours + minutes, counted from the enable moment, no 00:00 UTC+7
+  alignment (this is the former alternative, extended down to 1 minute).** **Accepted 2026-12-16 (Ming: "Còn lại mặc định").** Default: 1, 2, 3, 4, 6, 8, 12 or 24 hours (the divisors of 24), slots aligned to 00:00
   UTC+7, so draw times are the same every day (D35). Alternative: any 1–24 h, aligned to the enable time.
   *Blocks: the settings and engine tickets.*
 - **OQ-268 Settings changes and the open draw.** Default: a draw copies the price when it opens and keeps it; a
-  change applies to draws opened after the save; a new interval moves the next draw's opening to the first slot of the
-  new interval after the current draw time; a new starting jackpot applies at the next reset; "show names" applies at
+  change applies to draws opened after the save; a new interval keeps the open draw's time and the new spacing counts
+  from it (D222, OQ-321; was: the first aligned slot of the new interval after the current draw time); a new starting jackpot applies at the next reset; "show names" applies at
   once. Alternative: changes apply at once and refund tickets bought at the old price. *Blocks: the settings and engine
   tickets.*
 - **OQ-269 Weekly limits.** Default: ticket spends and prizes count toward no limit (kudos weekly budget, pair limit,
@@ -5111,12 +5162,50 @@ OQ-309 block the AUT-07 ticket; OQ-310 to OQ-320 shape the org-admin-api request
   `member.create` / `member.sync` audit meta. simap's own audit records link and domain changes made from simap.
   Alternative: simap shows only the per-link joined list and nothing per member. *Shapes the request.*
 
-New questions get the next free number (OQ-321).
+SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026-12-17). All accepted the same day with the PM defaults (Ming: "Duyệt mặc định D222").
+
+- **OQ-321 Interval change and the open draw; anchor rounding.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: as today (OQ-268, GAM-07) a change applies
+  from the next draw: the open draw keeps its time and the new spacing counts from it, so "counted from the change"
+  means from the end of the current draw. Trade-off: going from 24 hours to 1 minute waits up to 24 hours before the
+  first 1-minute draw. Enabling (and re-enabling) rounds the anchor up to the next whole minute, so draw times always
+  read as clean HH:MM and the first draw is at least one interval away; a pending draw that is still selling at
+  re-enable keeps its time and becomes the anchor. Alternative: when the open draw has no tickets yet, a new interval
+  moves it to the save moment + the new interval at once (only an empty draw ever moves, so nobody's ticket changes
+  draw time). *Blocks: the engine ticket.*
+- **OQ-322 Migration shape.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: expand only in this round (GAM-02 *Migration*): new nullable
+  `draw_interval_minutes` (1–1,440) and `schedule_anchor_at`, backfilled minutes = hours × 60; the old
+  `draw_interval_hours` column and its check stay so the previous image keeps working during the rollout; a later
+  contract ticket drops it. During the rollout an old image may open a draw on the old aligned slots; accepted (it
+  lasts minutes). The public API adds `intervalMinutes` next to `intervalHours` until the contract. Alternative: one
+  migration that widens the existing column to minutes (breaks the previous image; not allowed by R2).
+  *Blocks: the schema ticket (High path).*
+- **OQ-323 Kiosk at short intervals.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: the LED keeps its countdown formats ("3:41:12", "41:12", "00:50"); the
+  lights blink faster in the last 5 minutes, or the last fifth of the interval under 25 minutes (12 s at 1 minute);
+  the draw moment (3–5 s roll plus bubble) never delays the next draw and the bubble ends when the next moment starts.
+  Alternative: always blink fast under 5 minutes. *Blocks: the kiosk ticket.*
+- **OQ-324 Screen-reader cues.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: the "5 minutes" cue only when the interval is over 10 minutes, the "1
+  minute" cue only at 10 minutes or more; the result is still announced once per draw. Alternative: keep both cues
+  always (a 1-minute draw would then announce every minute). *Blocks: the panel ticket.*
+- **OQ-325 Interval wording.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: whole hours "every 4 hours" / "every hour"; under 2 hours and not whole "every
+  90 minutes"; under an hour "every 5 minutes" / "every minute"; otherwise "every 2 h 30 min". Used on the Cookie rules
+  page (PTS-13) and wherever the interval is shown to players. Alternative: always "every H h M min". *Blocks: the
+  settings and copy ticket.*
+- **OQ-326 Result notifications at short intervals.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: unchanged (OQ-271, answered D210): one NTF-01 per
+  ticket holder per draw, win or no win, so a member who buys into every 1-minute draw gets up to 60 an hour; the
+  Gaming page hints at this under 10 minutes (GAM-01). Alternative: under a 10-minute interval only winners get an
+  NTF-01 (no-win results shown in the panel and My Portal only); this changes Ming's OQ-271 answer, so it needs his
+  go. *Blocks: the results part of the engine ticket.*
+- **OQ-327 Draw history volume.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định D222").** Default: draw rows are kept indefinitely as today; at 1 minute with steady play an
+  org can add up to 1,440 rows a day (about 525,000 a year), small for Postgres; the panel shows the last 10 results as
+  today. Alternative: a retention rule for settled draws with no tickets. *Blocks: nothing in P1.*
+
+New questions get the next free number (OQ-328).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | SiLoteri custom draw interval (D222, Ming: "cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật"): the Admin sets the interval as hours + minutes, 1 minute to 24 hours (replaces 1, 2, 3, 4, 6, 8, 12, 24 h); sales close 10 s before the draw under a 10-minute interval, else 1 minute; draw times are counted from the enable moment (anchor rounded up to the minute) instead of 00:00 UTC+7. §4 LotterySettings and LotteryDraw rows; GAM status, decisions 2 and 19–21, GAM-01 (fields, hint, player wording, interval change), GAM-02 (*Schedule*, *Off*, *Short intervals*, *Migration*, *Tests*), GAM-04 (lights, draw moment), GAM-05 (cues), GAM-06, GAM-07, PTS-13 SiLoteri line, OQ-261, OQ-267 (superseded), OQ-268 amended. OQ-321 to OQ-327 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). |
 | 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
 | 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |
 | 2026-12-17 | Join-an-org open questions closed (D220, Ming: "Duyệt mặc định"): OQ-305 to OQ-320 accepted with their defaults. Tickets SIM-239 (AUT-07), SIM-240 and SIM-241 (AUT-08), SIM-242 (AUT-09); the org-admin-api request waits for Ming to send it (M-223). |

@@ -3,13 +3,13 @@ Status: READY
 # Plan — GAME-047: Draw the Chibi boy pet (re-plan after Ming's size and style change)
 
 ## Scope summary
-- D222 (`work/decisions.md:229`): "Chibi boy (key `chibi_boy`) joins the VIS-08 bundled pets for every org … never
+- D223 (`work/decisions.md:229`): "Chibi boy (key `chibi_boy`) joins the VIS-08 bundled pets for every org … never
   recolourable, after the D218 pets. Claude draws original MetroCity-style pixel art in the OQ-251 cell (D138) that keeps
   the picture's readable traits: messy black hair with a cowlick, big brown eyes, blush, white jacket with black sleeves
   and a plain blue round badge (no emblem or text), black trousers, white shoes. The picture is a concept reference only,
   not traced or copied (as D218). Same frame set as OQ-252; walks like a small person; `sit` = standing and waving both
   hands; sleeps after 60 s like the other pets (OQ-254)."
-- **D222 amendment (Ming, 2026-12-17, this pet only; the orchestrator records it in `work/decisions.md` and `ticket.md`):**
+- **D223 amendment (Ming, 2026-12-17, this pet only; the orchestrator records it in `work/decisions.md` and `ticket.md`):**
   - Size: "đây là con người nên đi dạng đứng chứ không có bò, chiều cao sẽ cao hơn character"; answer "Cao hơn
     character". Ticket Scope: "a standing human, taller than the owner's character (character art is a 32 x 32 cell,
     about 32 px tall): about 36-40 px tall in its own larger cell (e.g. 32 x 48, feet at the bottom centre). Its frames,
@@ -74,7 +74,7 @@ GAME-048 restores equality (Decision 1).
 ## Files to create / modify
 | File | Change | Required because | High path? |
 |---|---|---|---|
-| `scripts/sprites/pets.mjs` | l.1 header: "16 x 16 px cells; the Chibi boy 32 x 48 (sleep 32 x 24), D222 amendment". Legend `chibi_boy` (l.96-112): keep letters, add `I` eye highlight `#fbf7f0` and `M` mouth (Decision 9); comment updated. **Delete attempt 1's grids l.628-744** (`CB_*`, `cbStand`, `chibiRows`) and draw new ones (Approach 3). Add `export const PET_CELLS = { chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 24] } }` and `export function cellOf(key)` (default `[16, 16]`, also for `pet.shadow`). Add a new helper `atCell(rows, y1, w, h)` next to `at` (l.403); **do not change `at`, `pad`, `bottomAlign`, `SIZE`**, so the other pets stay byte-identical. `buildFrame` (l.870): `create(...cellOf(key))` instead of `SIZE, SIZE` (shadow branch unchanged). `PET_BANDS.chibi_boy` (l.810): new values (Approach 4). Preview (`tile`, `buildPreview`, l.907-964): per-pet tile height `T = max(32, cell h)`, frame at `(16 - w/2, T - h)`, shadow at `(8, T - 16)`; row heights from `T` (rows of the 7 other pets keep their current pixels) | Ticket scope | No |
+| `scripts/sprites/pets.mjs` | l.1 header: "16 x 16 px cells; the Chibi boy 32 x 48 (sleep 32 x 24), D223 amendment". Legend `chibi_boy` (l.96-112): keep letters, add `I` eye highlight `#fbf7f0` and `M` mouth (Decision 9); comment updated. **Delete attempt 1's grids l.628-744** (`CB_*`, `cbStand`, `chibiRows`) and draw new ones (Approach 3). Add `export const PET_CELLS = { chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 24] } }` and `export function cellOf(key)` (default `[16, 16]`, also for `pet.shadow`). Add a new helper `atCell(rows, y1, w, h)` next to `at` (l.403); **do not change `at`, `pad`, `bottomAlign`, `SIZE`**, so the other pets stay byte-identical. `buildFrame` (l.870): `create(...cellOf(key))` instead of `SIZE, SIZE` (shadow branch unchanged). `PET_BANDS.chibi_boy` (l.810): new values (Approach 4). Preview (`tile`, `buildPreview`, l.907-964): per-pet tile height `T = max(32, cell h)`, frame at `(16 - w/2, T - h)`, shadow at `(8, T - 16)`; row heights from `T` (rows of the 7 other pets keep their current pixels) | Ticket scope | No |
 | `scripts/sprites/pets.test.ts` | Edits under Tests | R5; AC 1-3, 5 | No |
 | `assets/art/export/pet.chibi_boy.*.png` | 16 files rewritten by `pnpm sprites:pets` (15 at 32 x 48, sleep 32 x 24) | Pack input | No |
 | `src/lib/sprites/keys.json` | The 15 `pet.chibi_boy.walk.*` / `sit.*` entries: `"tiles": [1, 1]` (pack then accepts 32 x 48 as 32 x (32 + HEADROOM), anchor `[0, -16]`, `scripts/sprites/pack.mjs:42-54`); `pet.chibi_boy.sleep` keeps `"tiles": null` (sub-tile 32 x 24, anchor `[0, 8]`). Other fields unchanged | Pack refuses sub-tile canvases over 32 x 32 (`pack.mjs:44`) | No |
@@ -83,7 +83,7 @@ GAME-048 restores equality (Decision 1).
 | `scripts/sprites/fixtures/atlas-before-game-047.json` | Re-generate from current `origin/main` only if `origin/main`'s atlas changed since attempt 1 (Approach 1); otherwise unchanged | AC 3b/6 | No |
 | `scripts/sprites/committed-atlas.test.ts` | Only if the fixture count changes: totals of "every pre-GAME-047 frame is unchanged" and the GAME-044 test (`488 + 48 + 16`) | AC 6 | No |
 | `src/lib/layout-editor/__snapshots__/editor.golden.test.ts.snap` | Regenerate with `pnpm vitest run src/lib/layout-editor/editor.golden.test.ts -u`; only `pet.chibi_boy.*` lines may change | Snapshot lists registry keys | No |
-| `docs/art/style-guide.md` | Pets section l.419-453: cell line adds "the Chibi boy (D222 amendment, Ming 2026-12-17): 32 x 48 cell for walk and sit (anchor `[0, -16]`, registry `tiles [1, 1]`), 32 x 24 for sleep (anchor `[0, 8]`), about 36-40 px tall, taller than a character (26-28 px, D134)"; chibi proportions (head about half the height, big round eyes with highlight, short limbs, rounded silhouette); every pixel outlined; palette with `I`/`M`; new bands; wave pose; shared shadow | Ticket scope | No |
+| `docs/art/style-guide.md` | Pets section l.419-453: cell line adds "the Chibi boy (D223 amendment, Ming 2026-12-17): 32 x 48 cell for walk and sit (anchor `[0, -16]`, registry `tiles [1, 1]`), 32 x 24 for sleep (anchor `[0, 8]`), about 36-40 px tall, taller than a character (26-28 px, D134)"; chibi proportions (head about half the height, big round eyes with highlight, short limbs, rounded silhouette); every pixel outlined; palette with `I`/`M`; new bands; wave pose; shared shadow | Ticket scope | No |
 | `work/tickets/GAME-047/contact-pets.png` | Replace with the new `.cache/sprites/pets-preview.png` | AC 4 | No |
 | `work/tickets/GAME-047/screenshots/chibi-map.png` | Replace (Approach 8); optional `chibi-walk.gif` | CLAUDE.md UI PR rule, AC 2b/3 | No |
 | `work/tickets/GAME-047/screenshots/chibi-preview.png` | **New**, picker stage (Approach 8) | CLAUDE.md UI PR rule, AC 3 | No |
@@ -112,7 +112,7 @@ All in `scripts/sprites/pets.test.ts` unless named.
 | "chibi_boy is taller than any character frame" (new, see AC 2b) | AC 2b |
 | "chibi_boy stands upright: visible height > visible width in every walk and sit frame" (new) | AC 2c |
 | "chibi_boy walk: legs alternate; frames 1 and 3 differ from frame 0 and from each other in the bottom 10 rows; y1 is 47" (l.200, rewrite) | AC 2c |
-| "chibi_boy sit waves both hands: hand pixels above the jacket" (l.211, keep logic; halves split at col 16 instead of 8) | D222 rest pose |
+| "chibi_boy sit waves both hands: hand pixels above the jacket" (l.211, keep logic; halves split at col 16 instead of 8) | D223 rest pose |
 | "chibi_boy: every pixel is outlined" (new, AC 2e) | attempt-1 review Issue 1 |
 | "chibi_boy proportions: head is 45-55% of the visible height in walk.s.0" (new); "eyes have a highlight `I` in walk.s.0 and walk.e.0; no `I` in walk.n.*" (new) | AC 2d |
 | "chibi_boy sleep: eyes closed (no E or I), y1 is 23, wider than tall" (l.234, edit) | ticket motion |
@@ -203,7 +203,7 @@ renderer change; dev edits are local and reverted. R5: tests above. Claude-drawn
 - **Decisions for Ming (defaults, non-blocking; he can change them at the contact-sheet review, D138):**
   1. Lib `PET_IDS` and `seed.ts` stay at 7 until GAME-048; only the script `PET_IDS` has `chibi_boy` (deviation from
      the ticket text, GAME-044 precedent).
-  2. D222 amendment as quoted in Scope summary: standing human, about 36-40 px, chibi proportions of the reference,
+  2. D223 amendment as quoted in Scope summary: standing human, about 36-40 px, chibi proportions of the reference,
      every pixel outlined; MetroCity proportions and OQ-251 do not apply to this pet.
   3. Cells: walk and sit 32 x 48 (feet at the tile's bottom centre, 16 px above the tile), sleep 32 x 24. No pack or
      renderer change.
@@ -221,7 +221,7 @@ renderer change; dev edits are local and reverted. R5: tests above. Claude-drawn
      e.g. `#e86a5a`; implementer records the choice). No new palette rows.
   10. Click box = the whole drawn frame (32 x 48 incl. transparent margin, `pet-hit.ts:32-38`); he may be easier to hit
       than a small pet. Tightening it is a follow-up.
-- The badge stays a plain blue disc (no emblem, no text, D222) even though the reference has a logo.
+- The badge stays a plain blue disc (no emblem, no text, D223) even though the reference has a logo.
 - Hotspots: SIM-225 (DONE) edits My Portal Profile UI and may touch `src/ui/portal/**`, which this plan only reads; a
   rebase may move `LookStage` lines used by the scratch page. SIM-229.1 (PLANNING) works on map characters; no shared
   files. Any ticket repacking the atlas before merge forces Approach 1 and 5 again (binary PNG conflict).

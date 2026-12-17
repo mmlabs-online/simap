@@ -16,7 +16,7 @@ the same branch are not re-reviewed.
 
 ### Acceptance criteria
 - [x] 1a 1 pet, 16 frames exported from the grids — `pets.test.ts` › "export PNGs: exactly PET_KEYS, each byte-equal to encodePng(buildFrame(key)) …" green (loops PET_KEYS incl. `coat_boy`); 16 `assets/art/export/pet.coat_boy.*.png` in the diff; 16 `coat_boy` entries in `src/lib/sprites/keys.json`.
-- [x] 1b D222 cells — "pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16" (`isHuman`), green; `PET_CELLS.coat_boy` in `scripts/sprites/pets.mjs:28`.
+- [x] 1b D223 cells — "pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16" (`isHuman`), green; `PET_CELLS.coat_boy` in `scripts/sprites/pets.mjs:28`.
 - [x] 1c Packed by `pnpm sprites:pack` — `committed-atlas.test.ts` › "pack --keep-atlas over the committed atlas reproduces office.png and office.json byte for byte", green.
 - [x] 1d Never recolourable — palette test loops PET_KEYS, green; legend `PET_LEGENDS.coat_boy` uses only section 3 colours (reviewed `pets.mjs:127-151`).
 - [x] 2a Upright, legs alternate — "coat_boy stands upright …", "coat_boy walk: legs alternate …; y1 is 47" (parameterised over `HUMAN_PETS`), green.

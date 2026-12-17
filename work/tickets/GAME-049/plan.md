@@ -3,14 +3,14 @@ Status: READY
 # Plan — GAME-049: Draw the Coat boy pet
 
 ## Scope summary
-- D223 (`work/decisions.md:230`): "Coat boy (key `coat_boy`) joins the VIS-08 bundled pets for every org (existing and
-  new), visible, 500 cookies, never recolourable, after the Chibi boy. Drawn like the Chibi boy (D222 as amended): a
+- D224 (`work/decisions.md:230`): "Coat boy (key `coat_boy`) joins the VIS-08 bundled pets for every org (existing and
+  new), visible, 500 cookies, never recolourable, after the Chibi boy. Drawn like the Chibi boy (D223 as amended): a
   standing human in its own 32 x 48 cell, taller than the character, chibi proportions, original pixel art that keeps the
   picture's readable traits (messy black hair, blue eyes, smile, blush, long beige coat over a dark grey hoodie and
   striped shirt, black cargo trousers, dark shoes); the picture is a concept reference only, not traced. Walks upright;
   `sit` = standing as in the picture (one hand in the pocket, the other holding the coat, smiling); sleeps after 60 s like
   the other pets."
-- D222 as amended (`work/decisions.md:229`): standing human, about 36-40 px in its own larger cell, chibi style "big head
+- D223 as amended (`work/decisions.md:229`): standing human, about 36-40 px in its own larger cell, chibi style "big head
   about half the height, large round eyes with highlights, blush, short limbs, soft rounded silhouette".
 - Ticket Scope: "about the Chibi boy's final width (standing ~20 px, Ming 2026-12-17) and height; every pixel outlined;
   readable on the light and the dark map background. Distinct from the Chibi boy at a glance (coat colour, blue eyes,
@@ -30,7 +30,7 @@ ticket adds a second human pet on top of it.
 | # | Criterion | How the reviewer verifies it |
 |---|---|---|
 | 1a | 1 pet, 16 frames, exported from the grids | `pnpm sprites:pets` then `git status --porcelain assets/art/export` is empty; `pets.test.ts` › "export PNGs: exactly PET_KEYS, each byte-equal to encodePng(buildFrame(key)), anchor per cell" (existing, generic) |
-| 1b | In the D222 cells (walk/sit 32 x 48, sleep 32 x 16) | `pets.test.ts` › "pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16" (edited); "committed atlas: every pet key is an export frame of its cell size and anchor …" (existing) |
+| 1b | In the D223 cells (walk/sit 32 x 48, sleep 32 x 16) | `pets.test.ts` › "pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16" (edited); "committed atlas: every pet key is an export frame of its cell size and anchor …" (existing) |
 | 1c | Packed by `pnpm sprites:pack` | `committed-atlas.test.ts` › "pack --keep-atlas over the committed atlas reproduces office.png and office.json byte for byte" (existing) |
 | 1d | Never recolourable | `pets.test.ts` › "every pet pixel is a style guide section 3 colour or the outline/shadow, never an INDEX grey" (existing, loops `PET_KEYS`) |
 | 2a | Stands and walks upright, legs alternate | `pets.test.ts` › "<id> stands upright …" and "<id> walk: legs alternate …; y1 is 47" (parameterised over `HUMAN_PETS`) |
@@ -64,7 +64,7 @@ ticket adds a second human pet on top of it.
 |---|---|---|---|
 | `scripts/sprites/fixtures/atlas-before-game-049.json` | **New**, first step, from the current branch atlas (552 frames incl. `chibi_boy`), same shape and `frameDigest` method as `atlas-before-game-047.json` | AC 5 | No |
 | `scripts/sprites/committed-atlas.test.ts` | l.476-481: total `488 + 48 + 32`, regex `/^pet\.(butterfly\|snake\|snowman\|chibi_boy\|coat_boy)\./`; l.484-510: total `536 + 32`, regex `/^pet\.(chibi_boy\|coat_boy)\./`; new test "every pre-GAME-049 frame is unchanged" (`552`, then `552 + 16`, new keys `/^pet\.coat_boy\./`) | AC 5 | No |
-| `scripts/sprites/pets.mjs` | l.1 header adds GAME-049/D223; l.11 comment "until GAME-048 seeds `chibi_boy` and `coat_boy`"; `PET_IDS` (l.12-21) + `"coat_boy"`; `PET_CELLS` (l.25) + `coat_boy` same cells; `PET_LEGENDS.coat_boy` (after l.122, Decisions 2-7); `SHAPE` (l.126-135) + `coat_boy`; new `CO_*` parts + `coatStand`/`coatSleep`/`coatRows` after `chibiRows` (l.868-871); `fullRows` (l.875) + `coat_boy` branch; `PET_BANDS.coat_boy` (after l.937); `gridRows` dispatch (l.942) + `coat_boy`. **No edit** to any `CB_*` array, `chibiStand`, `chibiSleep`, `at`, `pad`, `atCell`, `SIZE`, `buildFrame`, `tile`, `buildPreview` | Ticket scope | No |
+| `scripts/sprites/pets.mjs` | l.1 header adds GAME-049/D224; l.11 comment "until GAME-048 seeds `chibi_boy` and `coat_boy`"; `PET_IDS` (l.12-21) + `"coat_boy"`; `PET_CELLS` (l.25) + `coat_boy` same cells; `PET_LEGENDS.coat_boy` (after l.122, Decisions 2-7); `SHAPE` (l.126-135) + `coat_boy`; new `CO_*` parts + `coatStand`/`coatSleep`/`coatRows` after `chibiRows` (l.868-871); `fullRows` (l.875) + `coat_boy` branch; `PET_BANDS.coat_boy` (after l.937); `gridRows` dispatch (l.942) + `coat_boy`. **No edit** to any `CB_*` array, `chibiStand`, `chibiSleep`, `at`, `pad`, `atCell`, `SIZE`, `buildFrame`, `tile`, `buildPreview` | Ticket scope | No |
 | `scripts/sprites/pets.test.ts` | Edits under Tests | R5 | No |
 | `assets/art/export/pet.coat_boy.*.png` | 16 new files from `pnpm sprites:pets` | Pack input | No |
 | `src/lib/sprites/keys.json` | 16 `pet.coat_boy.*` entries inserted alphabetically after the `pet.chibi_boy.*` block, before `"pet.corgi.sit.e"` (l.4301): `group pet, dir null, layer avatar, blocks false, shadow false, optional true`, `tiles [1, 1]` for walk/sit, `null` for sleep | Pack rejects unknown export keys; anchors per cell | No |
@@ -74,7 +74,7 @@ ticket adds a second human pet on top of it.
 | `src/lib/sprites/registry.test.ts` | l.40 `129` → `145` | Forced count | No |
 | `src/lib/sprites/pet.test.ts` | l.144 add `"pet.coat_boy"` to the not-flying list | Coverage | No |
 | `src/lib/sprites/wardrobe-sheet-frames.test.ts` | l.106 exclusion → `!/^pet\.(chibi_boy\|coat_boy)\./.test(k)` (upload template stays 16 x 16) | Forced by the own cell | No |
-| `docs/art/style-guide.md` | Pets section: heading adds GAME-049; l.421 "The 9 pets … D223 adds the Coat boy"; l.426 ids list + `coat_boy`; l.428-431 cell line "The Chibi boy and the Coat boy …"; palette sentence for the Coat boy after l.444; l.451-455 human-pet paragraph covers both (Coat boy rest pose, side-face sleep); l.457 bands | Ticket scope | No |
+| `docs/art/style-guide.md` | Pets section: heading adds GAME-049; l.421 "The 9 pets … D224 adds the Coat boy"; l.426 ids list + `coat_boy`; l.428-431 cell line "The Chibi boy and the Coat boy …"; palette sentence for the Coat boy after l.444; l.451-455 human-pet paragraph covers both (Coat boy rest pose, side-face sleep); l.457 bands | Ticket scope | No |
 | `work/tickets/GAME-047/contact-pets.png` | Replaced by the new 9-row `.cache/sprites/pets-preview.png` (Decision 10) | AC 3, test-pinned path | No |
 | `work/tickets/GAME-049/screenshots/coat-map.png` | **New** (Approach 8) | CLAUDE.md UI PR rule | No |
 | `work/tickets/GAME-049/screenshots/coat-preview.png` | **New** pose strip (Approach 8) | CLAUDE.md UI PR rule | No |
@@ -97,7 +97,7 @@ and `const isHuman = (k: string) => /^pet\.(chibi_boy|coat_boy)\./.test(k);`
 
 | Test (file › name) | Covers |
 |---|---|
-| "PET_KEYS is exactly the 145 keys in OQ-256/D218/D222/D223 order, no .w key" (l.55-75): ids + `"coat_boy"`, `129` → `145` | AC 4d |
+| "PET_KEYS is exactly the 145 keys in OQ-256/D218/D223/D224 order, no .w key" (l.55-75): ids + `"coat_boy"`, `129` → `145` | AC 4d |
 | Prefix parity (l.77-86): remainder `["chibi_boy", "coat_boy"]`; comment "GAME-048 seeds both" | Decision 1 |
 | keys.json shape (l.88-101): `tiles: /^pet\.(chibi_boy\|coat_boy)\.(walk\|sit)\./` | AC 4d |
 | "pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16" (l.105-116): `isHuman(k)` | AC 1b |

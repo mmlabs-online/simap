@@ -20,7 +20,7 @@ Track: GAME (VIS), branches from and PRs into `main` (D144).
 Every org, existing and new, gets the Chibi boy and the Coat boy as bundled `pet` items at 500 cookies each, so members can buy and equip it like the other pets.
 
 ## Scope reference
-Spec VIS-08 *Starter set* and *Buying*; D222 and D223 (Ming: built-in for every org, 500 cookies); PTS-09; R2, R6. Same pattern as GAME-045 (migration `20261217140000_wardrobe_pets_more.sql`).
+Spec VIS-08 *Starter set* and *Buying*; D223 and D224 (Ming: built-in for every org, 500 cookies); PTS-09; R2, R6. Same pattern as GAME-045 (migration `20261217140000_wardrobe_pets_more.sql`).
 
 ## Scope
 - One forward-only migration that adds both pets to the bundled pet seed and backfills every existing org once: "Chibi boy" (`chibi_boy`) then "Coat boy" (`coat_boy`), visible, price 500, `recolourable = false`, ordered after the D218 pets.
@@ -28,7 +28,7 @@ Spec VIS-08 *Starter set* and *Buying*; D222 and D223 (Ming: built-in for every 
 - New orgs get all 9 pets through the existing seed path.
 - Idempotent per org: an org that already has one of the keys is never given a second copy; Admin renames, hides or prices are never overwritten.
 - App-side bundled list and seed parity (`BUNDLED_ITEMS`, `src/lib/wardrobe/seed.ts`, `seedIfMissing`), `scripts/schema-check.mjs`, `db/migrations/README.md`.
-- Spec VIS-08 *Starter set* and OQ-256 name the Chibi boy and the Coat boy (D222, D223).
+- Spec VIS-08 *Starter set* and OQ-256 name the Chibi boy and the Coat boy (D223, D224).
 
 ## Out of scope
 - The art (GAME-047); new pet behaviour; any change to the Unlock flow or prices of existing items.
@@ -50,9 +50,9 @@ Spec VIS-08 *Starter set* and *Buying*; D222 and D223 (Ming: built-in for every 
 - Manual (Ming): the Characters page and the shop show the Chibi boy and the Coat boy at 500 cookies.
 
 ## Notes / answers from Ming
-- 2026-12-17 Ming: "Có sẵn, 500 cookie"; name "Chibi boy" (D222).
-- 2026-12-17 Ming: Coat boy "Giống Chibi boy" (D223): seeded in this same migration (scope widened from the Chibi boy only).
+- 2026-12-17 Ming: "Có sẵn, 500 cookie"; name "Chibi boy" (D223).
+- 2026-12-17 Ming: Coat boy "Giống Chibi boy" (D224): seeded in this same migration (scope widened from the Chibi boy only).
 
 ## Handoff
-- 2026-12-17 — claude — scope widened to also seed the Coat boy (D223); depends on GAME-049.
-- 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
+- 2026-12-17 — claude — scope widened to also seed the Coat boy (D224); depends on GAME-049.
+- 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).

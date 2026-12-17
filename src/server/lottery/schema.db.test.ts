@@ -1386,3 +1386,135 @@ describe("SIM-234 any-order schema (db)", () => {
     );
   });
 });
+
+describe("SIM-243 interval minutes (db)", () => {
+  const MIN_CHECK = "lottery_settings_interval_minutes_check";
+  const hoursIns = (orgId: string, hours: number) =>
+    pool.query("insert into lottery_settings (org_id, draw_interval_hours) values ($1, $2)", [
+      orgId,
+      hours,
+    ]);
+  const minutesIns = (orgId: string, minutes: number | null) =>
+    pool.query("insert into lottery_settings (org_id, draw_interval_minutes) values ($1, $2)", [
+      orgId,
+      minutes,
+    ]);
+
+  it("insert (org_id) gives draw_interval_minutes null and schedule_anchor_at null", async () => {
+    const { orgId } = newOrg();
+    await pool.query("insert into lottery_settings (org_id) values ($1)", [orgId]);
+    const { rows } = await pool.query(
+      "select draw_interval_hours, draw_interval_minutes, schedule_anchor_at from lottery_settings where org_id = $1",
+      [orgId],
+    );
+    expect(rows).toEqual([
+      { draw_interval_hours: 4, draw_interval_minutes: null, schedule_anchor_at: null },
+    ]);
+  });
+
+  it("columns: draw_interval_minutes integer nullable no default; schedule_anchor_at timestamptz nullable no default", async () => {
+    const { rows } = await pool.query(
+      `select column_name, data_type, is_nullable, column_default from information_schema.columns
+        where table_schema = current_schema() and table_name = 'lottery_settings'
+          and column_name in ('draw_interval_minutes', 'schedule_anchor_at') order by column_name`,
+    );
+    expect(rows).toEqual([
+      {
+        column_name: "draw_interval_minutes",
+        data_type: "integer",
+        is_nullable: "YES",
+        column_default: null,
+      },
+      {
+        column_name: "schedule_anchor_at",
+        data_type: "timestamp with time zone",
+        is_nullable: "YES",
+        column_default: null,
+      },
+    ]);
+  });
+
+  it("minutes 1 and 1440 accepted; 0 and 1441 -> 23514 lottery_settings_interval_minutes_check; null accepted", async () => {
+    await minutesIns(newOrg().orgId, 1);
+    await minutesIns(newOrg().orgId, 1440);
+    await minutesIns(newOrg().orgId, null);
+    await expectRefused(minutesIns(newOrg().orgId, 0), "23514", MIN_CHECK);
+    await expectRefused(minutesIns(newOrg().orgId, 1441), "23514", MIN_CHECK);
+  });
+
+  it("schedule_anchor_at accepts a timestamptz and null", async () => {
+    const { orgId } = newOrg();
+    await pool.query(
+      "insert into lottery_settings (org_id, schedule_anchor_at) values ($1, '2026-12-20T09:30:00Z')",
+      [orgId],
+    );
+    const get = async () =>
+      (
+        await pool.query("select schedule_anchor_at from lottery_settings where org_id = $1", [
+          orgId,
+        ])
+      ).rows[0].schedule_anchor_at;
+    expect((await get()).toISOString()).toBe("2026-12-20T09:30:00.000Z");
+    await pool.query("update lottery_settings set schedule_anchor_at = null where org_id = $1", [
+      orgId,
+    ]);
+    expect(await get()).toBeNull();
+  });
+
+  it("the migration's backfill statement sets minutes = hours x 60 for every allowed hour value and leaves a set value alone", async () => {
+    const file = readFileSync("db/migrations/20261217170000_lottery_interval_minutes.sql", "utf8");
+    const update = file.match(/^update lottery_settings[^;]*;/m)?.[0];
+    expect(update).toBeTruthy();
+    const hours = [1, 2, 3, 4, 6, 8, 12, 24];
+    const orgs = hours.map((h) => ({ h, orgId: newOrg().orgId }));
+    const kept = newOrg().orgId;
+    for (const o of orgs) await hoursIns(o.orgId, o.h);
+    await minutesIns(kept, 5);
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query(update!);
+      const { rows } = await c.query(
+        "select org_id, draw_interval_hours as h, draw_interval_minutes as m from lottery_settings where org_id = any($1::uuid[])",
+        [[...orgs.map((o) => o.orgId), kept]],
+      );
+      const byOrg = new Map(rows.map((r) => [r.org_id, r]));
+      for (const o of orgs) expect(byOrg.get(o.orgId)).toMatchObject({ h: o.h, m: o.h * 60 });
+      expect(byOrg.get(kept)).toMatchObject({ h: 4, m: 5 });
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
+  it("previous-image upsert (admin-settings SQL) inserts and updates with hours only; minutes stays as it was; hours 5 still refused by lottery_settings_interval_check", async () => {
+    // The previous image's SQL, verbatim from admin-settings.ts (it never names the new columns).
+    const UPSERT = `insert into lottery_settings (org_id, enabled, draw_interval_hours, ticket_price, starting_jackpot,
+         show_winner_names, two_digit_prize, updated_by, updated_at)
+       select o.org_id, $2, $3, $4, $5, $6, $7, $8::uuid, now()
+       from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+       on conflict (org_id) do update set enabled = excluded.enabled,
+         draw_interval_hours = excluded.draw_interval_hours, ticket_price = excluded.ticket_price,
+         starting_jackpot = excluded.starting_jackpot, show_winner_names = excluded.show_winner_names,
+         two_digit_prize = excluded.two_digit_prize,
+         updated_by = excluded.updated_by, updated_at = excluded.updated_at`;
+    const put = (orgId: string, hours: number) =>
+      pool.query(UPSERT, [orgId, false, hours, 10, 1000, true, 100, randomUUID()]);
+    const minutes = async (orgId: string) =>
+      (
+        await pool.query(
+          "select draw_interval_hours as h, draw_interval_minutes as m from lottery_settings where org_id = $1",
+          [orgId],
+        )
+      ).rows[0];
+    const { orgId } = newOrg();
+    await put(orgId, 8);
+    expect(await minutes(orgId)).toEqual({ h: 8, m: null });
+    await pool.query("update lottery_settings set draw_interval_minutes = 480 where org_id = $1", [
+      orgId,
+    ]);
+    await put(orgId, 6);
+    expect(await minutes(orgId)).toEqual({ h: 6, m: 480 });
+    await expectRefused(put(orgId, 5), "23514", "lottery_settings_interval_check");
+  });
+});

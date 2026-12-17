@@ -31,7 +31,7 @@ No violations found.
 - R6: the new columns are on org tables, the unique key leads with `org_id`, and the trigger lookup is scoped by `org_id` (migration l.106).
 - R3: the trigger messages are fixed and carry no row data.
 - R1/R7: no app code changed.
-- R4: scope is fine. `work/ming-todo.md` (M-223 tick) and the `ticket.md` notes are the orchestrator's plan-approval bookkeeping (commit 209d2bc), not implementation changes.
+- R4: scope is fine. `work/ming-todo.md` (M-243 tick) and the `ticket.md` notes are the orchestrator's plan-approval bookkeeping (commit 209d2bc), not implementation changes.
 - R5: the new logic has DB tests.
 
 ### Blockers from review agents

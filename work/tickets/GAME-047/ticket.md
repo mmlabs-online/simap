@@ -20,15 +20,15 @@ Track: GAME (VIS), branches from and PRs into `main` (D144).
 Claude draws the Chibi boy pet in MetroCity style and packs it into the sprite atlas for Ming's review, so GAME-048 can seed it.
 
 ## Scope reference
-Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (cell size), OQ-252 (frame set), OQ-256 (keys). Follows GAME-044.
+Spec VIS-08 *Art*; D223 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (cell size), OQ-252 (frame set), OQ-256 (keys). Follows GAME-044.
 
 ## Scope
 - A pixel grid for the Chibi boy in `scripts/sprites/pets.mjs`, next to the GAME-038 / GAME-044 pets; `pnpm sprites:pets` exports `assets/art/export/pet.chibi_boy.*.png` and the review sheet in `.cache/`; `pnpm sprites:pack --keep-atlas`.
 - Keys `pet.chibi_boy.walk.{s,e,n}.{0..3}`, `pet.chibi_boy.sit.{s,e,n}`, `pet.chibi_boy.sleep` (`w` mirrored); `keys.json` registry and `itemKeys` for slot `pet`; `PET_IDS` gets `chibi_boy` after `snowman`.
-- Look (D222), kept readable at pet size: messy black hair with a cowlick, big brown eyes, blush, white jacket with black sleeves and a plain blue round badge (no emblem, no text), black trousers, white shoes. Readable outline on the light and the dark map background.
+- Look (D223), kept readable at pet size: messy black hair with a cowlick, big brown eyes, blush, white jacket with black sleeves and a plain blue round badge (no emblem, no text), black trousers, white shoes. Readable outline on the light and the dark map background.
 - **Size (Ming, 2026-12-17, amends OQ-251 for this pet):** the Chibi boy is a standing human, taller than the owner's character (character art is a 32 x 32 cell, about 32 px tall): about 36-40 px tall in its own larger cell (e.g. 32 x 48, feet at the bottom centre). Its frames, rest tile, depth, shadow, click box and picker preview must work with that cell; the 16 x 16 pets are unchanged.
 - Motion: walks upright on two legs like a person, never crawling (legs alternate in the walk frames); `sit` = standing and waving both hands (as in the reference); `sleep` = lying down, eyes closed.
-- The reference picture (`work/tickets/GAME-047/reference/concept.png`) is a concept reference only: original art, not traced or copied (D222, as D218).
+- The reference picture (`work/tickets/GAME-047/reference/concept.png`) is a concept reference only: original art, not traced or copied (D223, as D218).
 - `docs/art/style-guide.md` pet section lists the new pet, its palette and its `PET_BANDS` heights.
 
 ## Out of scope
@@ -53,15 +53,15 @@ Spec VIS-08 *Art*; D222 (Ming: Chibi boy pet); D138 (Claude draws, Ming reviews,
 - Manual (Ming): contact sheet review, on light and dark backgrounds.
 
 ## Notes / answers from Ming
-- 2026-12-17 Ming: "thêm 1 con pet, là con này, giống ảnh anime nhất có thể" (reference picture); "Có sẵn, 500 cookie"; name "Chibi boy"; rest pose "Vẫy hai tay" (D222).
+- 2026-12-17 Ming: "thêm 1 con pet, là con này, giống ảnh anime nhất có thể" (reference picture); "Có sẵn, 500 cookie"; name "Chibi boy"; rest pose "Vẫy hai tay" (D223).
 
 - 2026-12-17 Ming (after seeing attempt 1): "đây là con người nên đi dạng đứng chứ không có bò, chiều cao sẽ cao hơn character"; size answer: "Cao hơn character" (about 36-40 px, own larger cell). Re-plan.
-- 2026-12-17 Ming: "tôi muốn vẽ nó theo phong cách chibi giống ảnh tôi gửi" — chibi proportions like the reference (big head about half the height, large round eyes with highlights, blush, short arms and legs, soft rounded silhouette); original pixel art, not traced (D222 amendment).
+- 2026-12-17 Ming: "tôi muốn vẽ nó theo phong cách chibi giống ảnh tôi gửi" — chibi proportions like the reference (big head about half the height, large round eyes with highlights, blush, short arms and legs, soft rounded silhouette); original pixel art, not traced (D223 amendment).
 - 2026-12-17 Ming (D138 review of `work/tickets/GAME-047/contact-pets.png` and the screenshots, PR #528): "Duyệt hình" — approved as drawn (attempt 2); plan Decisions 1-10 keep their defaults; the badge, sleep pose, dark-panel sleeves and shadow nits are accepted as is.
 - 2026-12-17 Ming (after approving): "chiều ngang của nhân vật nhỏ lại xíu" — make the Chibi boy a little narrower (default: about 4 px narrower: standing ~20 px wide instead of 24, waving ~26 instead of 30; height and chibi style unchanged).
 
 ## Handoff
-- 2026-12-17 — claude — BACKLOG; created from Ming's request (D222).
+- 2026-12-17 — claude — BACKLOG; created from Ming's request (D223).
 - 2026-12-17 — claude — attempt 1 REWORK (hand outline); rework stopped and discarded after Ming's size change; back to PLANNING for a re-plan with the larger cell.
 - 2026-12-17 — claude — re-plan READY (32 x 48 cell, chibi style, plan Decisions 1-10); IN_PROGRESS, attempt 2 (full redraw).
 ### 2026-12-17 — claude — DONE

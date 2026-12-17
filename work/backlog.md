@@ -450,7 +450,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | MERGED | P1 | M | api, db, security | SIM-227 | plan-approval | 1 | 2026-12-17 |
 | SIM-228.2 | Lobby API part 2: move room, provider lobby fallback, kiosk spawn fallback (PRE-16) | MERGED | P1 | M | api, db, security | SIM-228 | plan-approval | 1 | 2026-12-17 |
 | SIM-229.1 | Lobby on the map: characters keyed by member, Online and find a colleague (PRE-16) | MERGED | P1 | M | ui, architecture | SIM-228.2 | plan-approval | 0 | 2026-12-17 |
-| SIM-229.3 | Lobby on the map: door spawn, walk-in/out, lobby controls (PRE-16) | PLANNING | P1 | M | ui, architecture | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
+| SIM-229.3 | Lobby on the map: door spawn, walk-in/out, lobby controls (PRE-16) | IN_PROGRESS | P1 | M | ui, architecture | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | BACKLOG | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | BACKLOG | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
@@ -461,12 +461,17 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-236 | SiLoteri any-order settlement and 2-digit prize; new draws open as any-order (GAM-02, GAM-06) | BACKLOG | P2 | M | api, architecture, security | SIM-234, SIM-235 | none | 0 | 2026-12-17 |
 | SIM-237 | Gaming settings: SiLoteri 2-digit prize with payout hint (GAM-01) | BACKLOG | P2 | S | api, ui | SIM-234 | none | 0 | 2026-12-17 |
 | SIM-238 | SiLoteri UI for any-order matching and the 2-digit prize (GAM-04–06) | BACKLOG | P2 | M | ui, ux | SIM-236, SIM-237 | none | 0 | 2026-12-17 |
+| SIM-243 | SiLoteri interval in minutes and schedule anchor: expand migration (GAM-01, GAM-02) | BACKLOG | P2 | S | db, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-244 | SiLoteri schedule counted from enabling; 10 s sales close under 10 minutes (GAM-02) | BACKLOG | P2 | M | api, architecture, security | SIM-243 | none | 0 | 2026-12-17 |
+| SIM-245 | Gaming settings: SiLoteri draw interval as hours + minutes (GAM-01, PTS-13) | BACKLOG | P2 | S | api, ui | SIM-244 | none | 0 | 2026-12-17 |
+| SIM-246 | SiLoteri kiosk and panel at short intervals (GAM-04, GAM-05) | BACKLOG | P3 | S | ui, ux | SIM-244 | none | 0 | 2026-12-17 |
+| SIM-247 | Drop lottery_settings.draw_interval_hours: contract migration (GAM-02) | BACKLOG | P3 | S | db, api | SIM-245 | plan-approval | 0 | 2026-12-17 |
 | SIM-239 | Bulk email invite on the Members page | MERGED | P1 | M | ui, api, security | — | plan-approval | 1 | 2026-12-17 |
 | SIM-240 | Join links admin: create, list, revoke and see who joined | BACKLOG | P1 | M | ui, api, security | M-223 | plan-approval | 0 | 2026-12-17 |
 | SIM-241 | /join page: join an org with a link or a code | BACKLOG | P1 | M | ui, ux, security | SIM-240, M-223 | plan-approval | 0 | 2026-12-17 |
 | SIM-242 | Verified email domains and auto-join as User | BACKLOG | P2 | M | ui, api, security | SIM-240, M-223 | none | 0 | 2026-12-17 |
-| BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | DONE | P1 | XS | ui | — | none | 1 | 2026-12-17 |
-| BUG-038 | Bulk invite can wait up to a day on one Identity 429 | DONE | P1 | XS | ui | — | none | 1 | 2026-12-17 |
+| BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
+| BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -487,3 +492,5 @@ SIM-214…SIM-221 are SiLoteri, the lottery game paid in cookies (spec §6 GAM, 
 SIM-226…SIM-230 are the lobby (spec PRE-16, D216): expand migration, room_id reads, API, map and entry-point UI, then the contract migration one release after SIM-228.
 
 SIM-234…SIM-238 are the SiLoteri rule change (spec GAM, D219): any-order matching and a 2-digit prize; merge SIM-238 soon after SIM-236, which opens new draws as any-order.
+
+SIM-243…SIM-247 are the SiLoteri custom draw interval (spec GAM, D222): hours + minutes from 1 minute to 24 hours, counted from enabling, 10 s sales close under 10 minutes; SIM-247 (contract) runs only after SIM-243…SIM-245 are live.

@@ -102,7 +102,7 @@ describe("sheetFrames pet", () => {
 
   it("PET_SHEET_ANCHOR equals the anchor of every builtin pet.* frame in public/sprites/office.json", () => {
     const pets = Object.entries(base.frames).filter(
-      // The Chibi boy and the Coat boy have their own 32 x 48 cell (GAME-047, GAME-049, D222 amendment); the upload template stays 16 x 16.
+      // The Chibi boy and the Coat boy have their own 32 x 48 cell (GAME-047, GAME-049, D223 amendment); the upload template stays 16 x 16.
       ([k]) =>
         k.startsWith("pet.") && k !== "pet.shadow" && !/^pet\.(chibi_boy|coat_boy)\./.test(k),
     );

@@ -54,7 +54,7 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 145 keys in OQ-256/D218/D222/D223 order, no .w key", () => {
+  it("PET_KEYS is exactly the 145 keys in OQ-256/D218/D223/D224 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
