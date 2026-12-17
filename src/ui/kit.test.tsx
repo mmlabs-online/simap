@@ -148,8 +148,18 @@ describe("Button", () => {
   });
   it("disabled has no hover or pointer-events block", () => {
     const h = r(<Button disabled>x</Button>);
-    for (const c of ["disabled:opacity-50", "disabled:cursor-not-allowed", "disabled:shadow-none"])
+    for (const c of [
+      "disabled:bg-disabled-bg",
+      "disabled:text-disabled-fg",
+      "disabled:border-border",
+      "disabled:cursor-not-allowed",
+      "disabled:shadow-none",
+    ])
       expect(h).toContain(c);
+    expect(h).not.toContain("opacity-50");
+    const ib = r(<IconButton icon="search" label="x" disabled />);
+    expect(ib).toContain("disabled:text-disabled-fg");
+    expect(ib).not.toContain("opacity-50");
     expect(h).not.toContain("pointer-events-none");
     for (const v of ["filled", "pixel", "tonal", "outlined", "text", "danger"] as const)
       for (const c of classes(html(v), "button").filter((c) => c.includes("hover:")))

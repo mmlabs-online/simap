@@ -7,17 +7,20 @@ type Size = "sm" | "md" | "lg";
 
 const TRANSITION =
   "transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out";
-const DISABLED = "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
+const DISABLED =
+  "disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-fg disabled:border-border disabled:shadow-none";
 
 const variants: Record<Variant, string> = {
   // Primary (brief): workspace action fill, white text.
-  filled: "bg-workspace-action text-on-action enabled:hover:bg-workspace-action-hover",
+  filled:
+    "border border-transparent bg-workspace-action text-on-action enabled:hover:bg-workspace-action-hover",
   // Pixel variant: pixel green with the pixel shadow (callers adopt it in slice 6).
-  pixel: "bg-pixel-primary text-on-action shadow-pixel enabled:hover:bg-pixel-hover",
+  pixel:
+    "border border-transparent bg-pixel-primary text-on-action shadow-pixel enabled:hover:bg-pixel-hover",
   // Secondary (brief): surface + 1px border.
   tonal: "bg-surface text-text-primary border border-border enabled:hover:border-border-strong",
   outlined: "bg-surface text-text-primary border border-border enabled:hover:border-border-strong",
-  text: "bg-transparent text-text-primary",
+  text: "border border-transparent bg-transparent text-text-primary",
   danger: "bg-danger-tint text-danger border border-danger/30",
 };
 
@@ -96,7 +99,7 @@ export function IconButton({
         "state-layer inline-flex size-control flex-none items-center justify-center rounded-lg cursor-pointer",
         TRANSITION,
         "enabled:active:scale-95",
-        DISABLED,
+        "disabled:cursor-not-allowed disabled:text-disabled-fg disabled:shadow-none",
         active
           ? "bg-canvas text-text-primary border border-border"
           : "text-text-secondary enabled:hover:bg-canvas enabled:hover:text-text-primary",

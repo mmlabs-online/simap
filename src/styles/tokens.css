@@ -30,6 +30,9 @@
   /* Borders */
   --color-border: #e1e4de;
   --color-border-strong: #889282; /* control boundaries, 3:1 (WCAG 1.4.11) */
+  --color-disabled-bg: #eceef1;
+  --color-disabled-fg: #5f6877;
+  --color-readonly: #f1f3ee;
   --color-divider: #e8ece0;
   --color-focus: #7a915c;
   /* Feedback */
@@ -154,6 +157,9 @@
   --color-text-pixel: #dde5d8;
   --color-border: #3a3f4a;
   --color-border-strong: #6b7383;
+  --color-disabled-bg: #2a2e38;
+  --color-disabled-fg: #a9b2c0;
+  --color-readonly: #23262e;
   --color-divider: #2a2e37;
   --color-focus: #a8c48a;
   --color-success: #7fd39b;
@@ -207,6 +213,9 @@
   --color-text-pixel: #354235;
   --color-border: #e1e4de;
   --color-border-strong: #889282;
+  --color-disabled-bg: #eceef1;
+  --color-disabled-fg: #5f6877;
+  --color-readonly: #f1f3ee;
   --color-divider: #e8ece0;
   --color-focus: #7a915c;
   --color-success: #326646;
