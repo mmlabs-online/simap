@@ -1,0 +1,55 @@
+# GAME-044: Draw the Butterfly, Snake and Snowman pets
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui |
+| Gate | none |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-17 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (VIS), branches from and PRs into `main` (D144).
+
+## Goal
+Claude draws three more pets, Butterfly, Snake and Snowman, in MetroCity style and packs them into the sprite atlas for Ming's review, so GAME-045 can seed them.
+
+## Scope reference
+Spec VIS-08 *Art*; D218 (Ming: three more built-in pets); D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (cell size), OQ-252 (frame set), OQ-256 (keys). Follows GAME-038.
+
+## Scope
+- Pixel grids for the three pets in `scripts/sprites/pets.mjs`, next to the GAME-038 pets; `pnpm sprites:pets` exports `assets/art/export/pet.{butterfly,snake,snowman}.*.png` and the review sheet in `.cache/`; `pnpm sprites:pack --keep-atlas`.
+- Keys `pet.<key>.walk.{s,e,n}.{0..3}`, `pet.<key>.sit.{s,e,n}`, `pet.<key>.sleep` (`w` mirrored), keys `butterfly`, `snake`, `snowman`; `keys.json` registry and `itemKeys` for slot `pet`.
+- Motion per pet: the butterfly flutters low above the floor (wings open and close in the walk frames; `sit` = perched with wings folded); the snake slithers (body wave in the walk frames; `sit` = coiled, head up); the snowman hops (squash and stretch in the walk frames; `sleep` = eyes closed, slumped). All three keep a readable outline on the dark map background (the GAME-038 black-cat lesson).
+- Ming's reference pictures are for the concept only: original art, not traced or copied (D218).
+- `docs/art/style-guide.md` pet section lists the new pets.
+
+## Out of scope
+- Seeding the items in the database (GAME-045); any change to how pets move or rest on the maps (GAME-040/041).
+
+## Acceptance criteria
+- [ ] 3 pets, 16 frames each (OQ-252 frame set), packed by `pnpm sprites:pack`; never recolourable (no index colours).
+- [ ] Each pet fits the OQ-251 cell and reads clearly on both the light and the dark map background.
+- [ ] Ming reviews the contact sheet before merge (D138); his answer is recorded in this ticket.
+- [ ] Keys resolve through the renderer fallback; the atlas stays within its size limit; tests pin the new key list.
+- [ ] The 4 existing pets' exported frames are unchanged.
+
+## Technical notes
+- Files: `scripts/sprites/pets.mjs`, `assets/art/export/pet.*.png`, `public/sprites/office.png/json`, the pet key registry and its tests, `docs/art/style-guide.md`.
+- Must merge before GAME-045, so no seeded item points at a missing key.
+- Art is code-drawn; no licence row needed.
+
+## Test plan
+- Unit: key list, manifest entries, mirroring, existing frames unchanged.
+- Manual (Ming): contact sheet review, on light and dark backgrounds.
+
+## Notes / answers from Ming
+- 2026-12-17 Ming: "tôi muốn tạo pet là con bươm bớm, con rắn, con người tuyết như ảnh"; chose built-in pets for every org at 500 cookies (D218).
+
+## Handoff
+- 2026-12-17 — claude — BACKLOG; created from Ming's request (D218).
