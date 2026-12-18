@@ -55,6 +55,8 @@ Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt m�
 Waiting for Ming: plan approval (P1 gate)
 Plan approved (2026-12-18): Ming "Duyệt cả hai plan" — decisions G1–G6 accepted; G1 recorded as D231.
 
+Art approved (2026-12-18): Ming "Duyệt hình cả hai" — review sheet and screenshots accepted (OQ-339).
+
 ## Handoff
 ### 2026-12-18 — claude — BLOCKED
 - Agent calls: 2 (frontend-developer×1, planner×1; default models)
