@@ -489,7 +489,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
 | SIM-253 | Keep SiLoteri ticket digits in the order the member picked (GAM-03, OQ-303) | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-18 |
 | SIM-254 | Tết season entry and palette (SHL-07) | DONE | P1 | S | ui | — | plan-approval | 1 | 2026-12-18 |
-| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
+| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
 | SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | BACKLOG | P1 | M | ui | SIM-254 | plan-approval | 0 | 2026-12-18 |
 | SIM-257 | Tết season cursor (SHL-07) | BACKLOG | P1 | S | ui | SIM-254 | plan-approval | 0 | 2026-12-18 |
 

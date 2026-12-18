@@ -4,7 +4,7 @@
 |---|---|
 | State | BACKLOG |
 | Priority | P1 |
-| Size | M |
+| Size | L |
 | Areas | db, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
@@ -37,10 +37,22 @@ câu đối scrolls and two Tết floors.
   decor (`decor.tet.*` too) is never offered to the LAY-08 AI generator and is checked by schema:check.
 - Style guide §3 "seasonal: Tết" palette row and §7 inventory; spec LAY-07 amended if the plan changes anything.
 
+- **Added by Ming, 2026-12-18 ("Merge both lists"):** the scope above stays, and these join it, drawn as in the draft
+  sheet `work/tickets/SIM-255/draft-art/preview.png` (script `draft-art/tet.mjs`, test `draft-art/tet.test.ts`; move
+  them to `scripts/sprites/` in this ticket):
+  - `decor.tet.dao` uses the draft's big potted peach tree (64 x 128, 2 x 4 tall like `decor.tet.mai`) instead of a
+    1 x 1 branch; the draft `decor.tet.mai` replaces any earlier mai sketch.
+  - `decor.tet.quat` kumquat tree, `decor.tet.goat` 2027 Year of the Goat mascot (original design), `decor.tet.mam`
+    five-fruit tray table with a bánh chưng, `decor.tet.phao` decorative firecracker string: 1 x 1, blocking, 32 x 48
+    like `decor.xmas.snowman`.
+  - `decor.tet.banhchung`, `decor.tet.lantern`, `decor.tet.caudoi` and the two floors are still to be drawn, in the
+    same style as the draft.
+  - Spec LAY-07 / SHL-07 and the OQ-335 default ("extras out of scope") are amended by the plan; a new decision row
+    records Ming's choice.
+
 ## Out of scope
 - Showing or hiding decor with the season switch (OQ-337: the items stay until an Admin removes them).
-- Extra items (mâm ngũ quả, kumquat, "Phúc" hanging, firecrackers: OQ-335), animation, sit spots, readable Hán or
-  Nôm characters.
+- A "Phúc" hanging, animation, sit spots, readable Hán or Nôm characters.
 
 ## Acceptance criteria
 - [ ] The atlas holds the new keys with the committed art; existing frames are unchanged (committed-atlas test).
@@ -71,5 +83,8 @@ câu đối scrolls and two Tết floors.
 
 ## Notes / answers from Ming
 Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
+
+- 2026-12-18 — Ming picked mai, đào, quất, the Goat 2027, mâm ngũ quả + bánh chưng and firecrackers (draft drawn,
+  `draft-art/`), then "Merge both lists": keep this ticket's items and floors and add the drafted ones.
 
 ## Handoff
