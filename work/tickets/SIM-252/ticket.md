@@ -11,8 +11,8 @@
 | Needs Ming | M-250 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-18T00:09:02Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/548 |
 
 ## Goal
 Let Admins place the sofa standing vertically (1 × 2 tiles, seat facing east or west), so rooms can have U-shaped
@@ -88,3 +88,9 @@ lounges, and let members sit on it facing the seat side.
 - Done: consults (both: make `sofa` directional with `sofa.e`/`sofa.w` frames, no migration, north refused); plan.md READY with decisions D-1–D-5.
 - In progress / next: Ming approves the plan (M-250), then IMPLEMENT.
 - Gotchas: no migration, so the `db` area is unused; registry.test.ts needs a named N exception for `sofa`; SIM-248.1 may touch the lobby demo files used for screenshots.
+
+### 2026-12-18 — claude — DONE
+- Agent calls: 3 (implementer×1 default 89k, reviewer×1 default 72k, security-ai-generated-code-auditor×1 default 34k)
+- Done: renumbered from SIM-251; plan approved (M-250); implemented in 1 attempt; review PASS, security no findings; PR #548.
+- In progress / next: Ming reviews and merges PR #548, then the post-merge checks in plan.md.
+- Gotchas: sitter on the top tile of a vertical sofa is drawn behind it (depth by bottom row), follow-up ticket needed; no layout-editor screenshot (sign-in).
