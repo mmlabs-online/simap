@@ -1,5 +1,5 @@
 import { addDaysIso } from "@/lib/points/week";
-import { cookies } from "./cookies";
+import { cookieNumber, cookies } from "./cookies";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -42,7 +42,15 @@ export const rankingCopy = {
   yourRank: (rank: number, n: number) => `Your rank: ${rank} · ${cookies(n)}`,
   notRanked: "Not ranked yet",
   points: (n: number) => cookies(n),
+  /** Podium and rows show the number beside the cookie icon; the full "N cookies" is screen-reader text. */
+  podiumPoints: (n: number) => cookieNumber(n),
   rankLabel: (n: number) => `Rank ${n}`,
+  /** `st`, `nd`, `rd` or `th` after a rank number on the podium (11th, 12th, 13th). */
+  ordinalSuffix: (n: number) => {
+    const t = n % 100;
+    if (t >= 11 && t <= 13) return "th";
+    return ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  },
   loading: "Loading ranking…",
   retry: "Try again",
   off: {

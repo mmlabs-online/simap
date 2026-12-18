@@ -161,11 +161,65 @@ describe("RankingView", () => {
     expect(html).not.toContain("<ol");
   });
 
-  it("has the not-evaluated line", () => {
-    expect(render()).toContain("never used to evaluate your work");
+  it("has no not-evaluated line (Ming, 2026-12-18)", () => {
+    expect(render()).not.toContain("never used to evaluate your work");
   });
 
   it("the name cell can shrink and truncate (390 px)", () => {
-    expect(render()).toMatch(/class="min-w-0 flex-1 truncate/);
+    const html = render({
+      boards: boardsOf((b) =>
+        ready(b, {
+          items: [item(1, "Ánh", 50), item(2, "Bình", 40), item(3, "Chi", 30), item(4, "Dũng", 20)],
+        }),
+      ),
+    });
+    expect(html).toMatch(/class="min-w-0 flex-1 truncate/);
+    expect(html).toMatch(/class="w-full truncate text-center/);
+  });
+
+  describe("podium", () => {
+    const four = () =>
+      render({
+        boards: boardsOf((b) =>
+          b === "richest"
+            ? ready(b, {
+                items: [
+                  item(1, "Ánh", 50),
+                  item(2, "Bình", 40),
+                  item(3, "Chi", 30),
+                  item(4, "Dũng", 20),
+                ],
+              })
+            : { status: "loading", data: null, errorCode: null, onRetry: () => {} },
+        ),
+      });
+    it("keeps rank order in the DOM and places 2nd, 1st, 3rd by grid column", () => {
+      const html = four();
+      const names = [...html.matchAll(/(Ánh|Bình|Chi|Dũng)/g)].map((m) => m[1]);
+      expect(names).toEqual(["Ánh", "Bình", "Chi", "Dũng"]);
+      const cols = [...html.matchAll(/<li[^>]*class="(col-start-\d) row-start-1/g)].map(
+        (m) => m[1],
+      );
+      expect(cols).toEqual(["col-start-2", "col-start-1", "col-start-3"]);
+    });
+    it("each podium place has a crown, its ordinal and a screen-reader rank; rank 4 on is a row", () => {
+      const html = four();
+      expect(html.match(/<svg aria-hidden="true" viewBox="0 0 24 24"/g)).toHaveLength(3);
+      for (const [n, suf] of [
+        [1, "st"],
+        [2, "nd"],
+        [3, "rd"],
+      ] as const) {
+        expect(html).toContain(
+          `<span class="text-title">${n}</span><span class="text-caption uppercase">${suf}</span>`,
+        );
+      }
+      expect(html.match(/<span class="sr-only">Rank \d<\/span>/g)).toHaveLength(4);
+      expect(html).toMatch(/<li class="col-span-3 [^"]*">/);
+    });
+    it("tied ranks share the medal colour", () => {
+      const html = render(); // ranks 1, 2, 2
+      expect(html.match(/bg-info-tint text-info/g)).toHaveLength(2 * 3);
+    });
   });
 });
