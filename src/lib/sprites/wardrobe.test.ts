@@ -80,6 +80,7 @@ describe("bundled wardrobe items (GAME-016)", () => {
       "snowman",
       "chibi_boy",
       "coat_boy",
+      "snake_white",
     ]);
   });
 });

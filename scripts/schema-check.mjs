@@ -632,6 +632,46 @@ try {
     s14Orgs[2],
   ]);
 
+  // Stage 15 (GAME-051): before the White snake. whiteOrg (9 pets, a hidden renamed shiba), whiteEditOrg (9 pets plus a
+  // hand-inserted, edited `snake_white`) and unmarkedOrg3 (no pets, marker null).
+  const PETS_SNAKE_WHITE_VERSION = "20261218120000";
+  const stage15Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < PETS_SNAKE_WHITE_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage15Lines.push(...(await run(stageDir)));
+  const [whiteOrg, whiteEditOrg, unmarkedOrg3] = [randomUUID(), randomUUID(), randomUUID()];
+  for (const org of [whiteOrg, whiteEditOrg, unmarkedOrg3]) {
+    await c.query(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'pet-white@simap.example', 'PetWhite')`,
+      [org, randomUUID()],
+    );
+  }
+  for (const org of [whiteOrg, whiteEditOrg]) {
+    await c.query(
+      `update wardrobe_items set hidden = true, name = 'Rex' where org_id = $1 and builtin_key = 'shiba'`,
+      [org],
+    );
+  }
+  await c.query(
+    `insert into wardrobe_items (org_id, slot, builtin_key, name, recolourable, price, sort, hidden)
+     values ($1, 'pet', 'snake_white', 'Pearl', false, 50, 10, true)`,
+    [whiteEditOrg],
+  );
+  await c.query(`delete from wardrobe_items where org_id = $1 and slot = 'pet'`, [unmarkedOrg3]);
+  await c.query(`update character_option_catalogs set pets_seeded_at = null where org_id = $1`, [
+    unmarkedOrg3,
+  ]);
+  const whiteOrgSnapshot = JSON.stringify(await petRows(whiteOrg));
+  const whiteEditSnapshot = JSON.stringify(
+    await petRows(whiteEditOrg, "and builtin_key = 'snake_white'"),
+  );
+  const whiteEditOtherSnapshot = JSON.stringify(
+    await petRows(whiteEditOrg, "and builtin_key <> 'snake_white'"),
+  );
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
@@ -644,6 +684,7 @@ try {
     ...stage12Lines,
     ...stage13Lines,
     ...stage14Lines,
+    ...stage15Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -691,6 +732,10 @@ try {
   check(
     "1 later run applies wardrobe_pets_boys",
     laterOnly.some((l) => l.includes("wardrobe_pets_boys")),
+  );
+  check(
+    "1 later run applies wardrobe_pets_snake_white",
+    laterOnly.some((l) => l.includes("wardrobe_pets_snake_white")),
   );
   check(
     "1 later run applies lottery_interval_contract",
@@ -7047,6 +7092,7 @@ try {
       ["snowman", "Snowman", 6],
       ["chibi_boy", "Chibi boy", 7],
       ["coat_boy", "Coat boy", 8],
+      ["snake_white", "White snake", 9],
     ];
     const petsOk = async (/** @type {string} */ org) => {
       const m = await rows(
@@ -7061,7 +7107,7 @@ try {
       return (
         m.length === 1 &&
         m[0].pets_seeded_at !== null &&
-        p.length === 9 &&
+        p.length === 10 &&
         p.every(
           (r, i) =>
             r.builtin_key === wantPets[i][0] &&
@@ -7085,9 +7131,12 @@ try {
     let all46 = orgs26.length > 0;
     // Stage 10 orgs carry deliberate pet edits; 46b checks them.
     for (const o of orgs26)
-      all46 = all46 && ([petMoreOrg, snakeOrg, boyOrg, coatOrg].includes(o) || (await petsOk(o)));
+      all46 =
+        all46 &&
+        ([petMoreOrg, snakeOrg, boyOrg, coatOrg, whiteOrg, whiteEditOrg].includes(o) ||
+          (await petsOk(o)));
     check(
-      "46 every pre-existing org (union) and oldRoomOrg / stage2Org / petOldOrg have pets_seeded_at and exactly the 9 bundled pets",
+      "46 every pre-existing org (union) and oldRoomOrg / stage2Org / petOldOrg have pets_seeded_at and exactly the 10 bundled pets",
       all46 && (await petsOk(oldRoomOrg)) && (await petsOk(stage2Org)) && (await petsOk(petOldOrg)),
     );
     check(
@@ -7107,13 +7156,13 @@ try {
       ),
     );
     check(
-      "46 previous-image member insert seeds 7 clothing items and 9 pets",
+      "46 previous-image member insert seeds 7 clothing items and 10 pets",
       oldInsert46 === null && (await clothingN(newOrg46)) === 7 && (await petsOk(newOrg46)),
     );
     const bareOrg46 = randomUUID();
     await c.query(`select wardrobe_items_seed($1)`, [bareOrg46]);
     check(
-      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 9 pets",
+      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 10 pets",
       (await clothingN(bareOrg46)) === 7 && (await petsOk(bareOrg46)),
     );
     await c.query(
@@ -7123,13 +7172,13 @@ try {
     await c.query(`select wardrobe_items_seed($1)`, [A.org]);
     await c.query(`select wardrobe_pets_seed($1)`, [A.org]);
     check(
-      "46 an edited pet survives a re-seed; still 9 pets",
+      "46 an edited pet survives a re-seed; still 10 pets",
       (
         await rows(
           `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
           [A.org],
         )
-      )[0].n === 9 &&
+      )[0].n === 10 &&
         (
           await rows(
             `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'shiba' and name = 'Rex' and hidden and price is null`,
@@ -7142,13 +7191,13 @@ try {
     ]);
     await c.query(`select wardrobe_items_seed($1)`, [A.org]);
     check(
-      "46 a marker reset gives still 9 pets and sets pets_seeded_at again",
+      "46 a marker reset gives still 10 pets and sets pets_seeded_at again",
       (
         await rows(
           `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
           [A.org],
         )
-      )[0].n === 9 &&
+      )[0].n === 10 &&
         (
           await rows(
             `select pets_seeded_at from character_option_catalogs where org_id = $1 and pets_seeded_at is not null`,
@@ -7184,11 +7233,13 @@ try {
     const pmRows = await petRows(petMoreOrg);
     check(
       "46b petMoreOrg has the 3 new pets, its other rows equal the snapshot",
-      pmRows.length === 9 &&
+      pmRows.length === 10 &&
         JSON.stringify(
           pmRows.filter(
             (r) =>
-              !["butterfly", "snake", "snowman", "chibi_boy", "coat_boy"].includes(r.builtin_key),
+              !["butterfly", "snake", "snowman", "chibi_boy", "coat_boy", "snake_white"].includes(
+                r.builtin_key,
+              ),
           ),
         ) === JSON.stringify(JSON.parse(petMoreSnapshot)) &&
         pmRows.filter((r) => ["butterfly", "snake", "snowman"].includes(r.builtin_key)).length ===
@@ -7197,16 +7248,18 @@ try {
     check(
       "46b snakeOrg keeps its edited snake (one row), the other starters, and gets butterfly and snowman",
       JSON.stringify(await petRows(snakeOrg, "and builtin_key = 'snake'")) === snakeSnapshot &&
-        (await petRows(snakeOrg)).length === 9 &&
+        (await petRows(snakeOrg)).length === 10 &&
         JSON.stringify(
           (await petRows(snakeOrg)).filter(
             (r) =>
-              !["butterfly", "snowman", "snake", "chibi_boy", "coat_boy"].includes(r.builtin_key),
+              !["butterfly", "snowman", "snake", "chibi_boy", "coat_boy", "snake_white"].includes(
+                r.builtin_key,
+              ),
           ),
         ) === snakeOtherSnapshot &&
         (await petRows(snakeOrg, "and builtin_key in ('butterfly', 'snowman')")).length === 2,
     );
-    check("46b unmarkedOrg has 9 pets and its marker set", await petsOk(unmarkedOrg));
+    check("46b unmarkedOrg has 10 pets and its marker set", await petsOk(unmarkedOrg));
     // 46c wardrobe_pets_boys (GAME-048): per-key backfill of marked orgs, Admin edits kept, unmarked orgs seeded.
     check(
       "46c wardrobe_pets_seed is replaced (its body names coat_boy)",
@@ -7219,9 +7272,11 @@ try {
     const boyRows = await petRows(boyOrg);
     const isBoy = (/** @type {{builtin_key: string}} */ r) =>
       ["chibi_boy", "coat_boy"].includes(r.builtin_key);
+    const isBoyOrWhite = (/** @type {{builtin_key: string}} */ r) =>
+      isBoy(r) || r.builtin_key === "snake_white";
     check(
       "46c boyOrg: other rows equal the snapshot; exactly 2 boy rows at sort 7, 8, price 500, visible, not recolourable",
-      JSON.stringify(boyRows.filter((r) => !isBoy(r))) ===
+      JSON.stringify(boyRows.filter((r) => !isBoyOrWhite(r))) ===
         JSON.stringify(JSON.parse(boyOrgSnapshot)) &&
         boyRows.filter(isBoy).length === 2 &&
         boyRows.every(
@@ -7236,14 +7291,50 @@ try {
     check(
       "46c coatOrg keeps its edited coat_boy (one row) and other rows, and gets chibi_boy",
       JSON.stringify(await petRows(coatOrg, "and builtin_key = 'coat_boy'")) === coatSnapshot &&
-        JSON.stringify(
-          (await petRows(coatOrg)).filter(
-            (r) => r.builtin_key !== "coat_boy" && r.builtin_key !== "chibi_boy",
-          ),
-        ) === JSON.stringify(JSON.parse(coatOtherSnapshot)) &&
+        JSON.stringify((await petRows(coatOrg)).filter((r) => !isBoyOrWhite(r))) ===
+          JSON.stringify(JSON.parse(coatOtherSnapshot)) &&
         (await petRows(coatOrg, "and builtin_key = 'chibi_boy'")).length === 1,
     );
-    check("46c unmarkedOrg2 has 9 pets and its marker set", await petsOk(unmarkedOrg2));
+    check("46c unmarkedOrg2 has 10 pets and its marker set", await petsOk(unmarkedOrg2));
+    // 46d wardrobe_pets_snake_white (GAME-051): per-key backfill of marked orgs, Admin edits kept, unmarked orgs seeded.
+    check(
+      "46d wardrobe_pets_seed is replaced (its body names snake_white)",
+      (
+        await rows(
+          `select 1 from pg_proc where proname = 'wardrobe_pets_seed' and prosrc like '%snake_white%'`,
+        )
+      ).length === 1,
+    );
+    const whiteRows = await petRows(whiteOrg);
+    const whiteOnly = whiteRows.filter((r) => r.builtin_key === "snake_white");
+    check(
+      "46d whiteOrg: other rows equal the snapshot; exactly one snake_white at sort 9, price 500, visible, not recolourable",
+      JSON.stringify(whiteRows.filter((r) => r.builtin_key !== "snake_white")) ===
+        JSON.stringify(JSON.parse(whiteOrgSnapshot)) &&
+        whiteOnly.length === 1 &&
+        whiteOnly[0].sort === 9 &&
+        whiteOnly[0].price === 500 &&
+        whiteOnly[0].hidden === false &&
+        whiteOnly[0].recolourable === false,
+    );
+    check(
+      "46d whiteEditOrg keeps its edited snake_white (one row) and its other rows",
+      JSON.stringify(await petRows(whiteEditOrg, "and builtin_key = 'snake_white'")) ===
+        whiteEditSnapshot &&
+        JSON.stringify(await petRows(whiteEditOrg, "and builtin_key <> 'snake_white'")) ===
+          whiteEditOtherSnapshot,
+    );
+    check("46d unmarkedOrg3 has 10 pets and its marker set", await petsOk(unmarkedOrg3));
+    check(
+      "46d every older-stage pet org has exactly one snake_white",
+      (
+        await Promise.all(
+          [boyOrg, coatOrg, petMoreOrg, snakeOrg].map(
+            async (o) => (await petRows(o, "and builtin_key = 'snake_white'")).length === 1,
+          ),
+        )
+      ).every(Boolean),
+    );
     check(
       "46b no org has a duplicate (org_id, builtin_key) in wardrobe_items",
       (

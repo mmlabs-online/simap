@@ -476,6 +476,16 @@ The app never migrates.
   (R2): calls the same function and lists, sells and equips pet rows by slot and builtin key with no `PET_IDS` filter;
   its atlas already holds the frames (GAME-047, GAME-049). Rollback note: forward-only; a later migration may hide the
   two pets or restore the GAME-045 body; rows are never deleted.
+- White snake pet (GAME-051, VIS-08, D230, OQ-256, `20261218120000_wardrobe_pets_snake_white.sql`): no table, column or
+  constraint changes. `wardrobe_pets_seed` is replaced again (`create or replace`, the GAME-048 body plus `snake_white`
+  at sort 9, price 500, visible, not recolourable). Orgs already marked (`pets_seeded_at` set) get the row from a
+  per-key `insert ... select ... on conflict do nothing` over `character_option_catalogs`; the unique index
+  `wardrobe_items_org_builtin_key` makes it idempotent and it never updates a row, so Admin renames, hides, prices and
+  reorders stay (the new row may tie on `sort` with an Admin order). No second marker column (same reason as
+  GAME-045). Unmarked orgs are seeded by the GAME-037 org union. Previous image (R2): calls the same function and
+  lists, sells and equips pet rows by slot and builtin key with no `PET_IDS` filter; its atlas already holds the
+  frames (GAME-050). Rollback note: forward-only; a later migration may hide the pet or restore the GAME-048 body;
+  rows are never deleted.
 - Lobby expand (SIM-226, PRE-16, D216, OQ-290, `20261217120000_lobby_expand.sql`): `rooms.lobby boolean not null
   default false`; `presence.room_id` (nullable, backfilled from each row's seat's room) with FK `presence_room_fkey`
   `(org_id, room_id)` on delete cascade; unique `seats_org_id_room_key (org_id, id, room_id)` and the composite FK
