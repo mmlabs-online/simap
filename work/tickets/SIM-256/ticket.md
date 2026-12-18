@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T09:01:11Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/559 |
 
 ## Goal
 With Tết on, yellow mai and pink đào blossoms drift down over every page instead of snowflakes.
@@ -61,3 +61,8 @@ Plan approved (2026-12-18): Ming "Duyệt cả hai plan" — decisions G1–G6 a
 - Done: consult-frontend-developer.md; plan.md Status READY (no High path, no migration).
 - In progress / next: Ming approves plan.md and its decisions (P1 gate); then build, review, screenshots, PR.
 - Gotchas: SIM-255 (other session) owns scripts/sprites/tet.mjs and `sprites:tet`; SIM-256 and SIM-257 both add files under public/seasons/tet/ (no shared file).
+### 2026-12-18 — claude — DONE
+- Agent calls: 4 (frontend-developer×1 60k; planner×1 113k; implementer×1 105k; reviewer×1 75k; default models)
+- Done: attempt 1 PASS; checks green (test 10946, build); review sheet, screenshots and GIF; PR #559.
+- In progress / next: Ming approves the blossom look (OQ-339) and merges #559.
+- Gotchas: Turbopack cannot follow a symlinked node_modules in a worktree; follow-up G6 (DPR canvas scaling).
