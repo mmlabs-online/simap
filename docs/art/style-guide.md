@@ -165,7 +165,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Devices (D37) | `device.monitor`, `device.monitor.dual`, `device.pc`, `device.laptop`, `device.phone`, `device.other` | sub-tile props | 1 (+ facing) | adapt / draw phone |
 | Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug` (+ `fx.steam.0..2`, GAME-009), `prop.papers` | sub-tile | 1 | draw |
 | Storage | `cabinet.filing`, `shelf.books`, `rack.server` | 1×1–2×1 | 1 | adapt / draw rack |
-| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor`, `jukebox` | various | 1–2 | adapt / draw whiteboard |
+| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa` (+ `sofa.e`/`sofa.w` vertical, 1×2, SIM-252), `whiteboard`, `lamp.floor`, `jukebox` | various | 1–2 | adapt / draw whiteboard |
 | Plants | `plant.small`, `plant.large`, `plant.cactus`, `plant.tall` | 1×1 | 1 | adapt / draw |
 | Decor (SIM-178) | `rug` (2×1, floor layer, non-blocking), `picture.wall` (sub-tile, wall-mounted like `clock.wall`), `counter.coffee` (coffee machine on a small counter, 1×1) | 2×1 / sub-tile / 1×1 | 1 (`picture.wall` n/e/s/w) | draw |
 | Christmas decor (SIM-250) | `decor.xmas.tree` (2×2 footprint, canvas 64 × 128, 64 px headroom), `decor.xmas.snowman`, `decor.xmas.santa`, `decor.xmas.snowqueen` (1×1, canvas 32 × 48; the Snow Queen is an original character) | 2×2 / 1×1 | 1 | draw (code, `pnpm sprites:xmas`) |

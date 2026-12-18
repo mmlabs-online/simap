@@ -91,11 +91,14 @@ export function LobbyDemo() {
             lobby: members,
             // Three members stand on open floor away from the door and the canvas edge; two of them on tiles whose north tile
             // is blocked (below the sofa, below the plant), so their pets rest beside them and not under the name label.
+            // The fourth and fifth sit on the vertical sofas, facing east and west (SIM-252).
             // Later check-ins are at their spawn tiles.
             positions: {
               [ids[0]]: { x: 6, y: 5, sit: false },
               [ids[1]]: { x: 3, y: 3, sit: false },
               [ids[2]]: { x: 8, y: 1, sit: false },
+              [ids[3]]: { x: 5, y: 6, sit: true },
+              [ids[4]]: { x: 8, y: 6, sit: true },
             },
           }}
         />

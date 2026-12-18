@@ -103,6 +103,15 @@ describe("sprite registry", () => {
     }
     expect(groups.size).toBeGreaterThan(0);
     for (const [base, dirs] of groups) {
+      if (base === "sofa") {
+        // SIM-252: the sofa is the one exception. Plain `sofa` is the south art (dir null); only e/w are directional.
+        expect(Object.keys(dirs).sort(), base).toEqual(["e", "w"]);
+        expect(REGISTRY.sofa.dir).toBeNull();
+        const s = REGISTRY.sofa.tiles!;
+        expect(REGISTRY[dirs.e].tiles).toEqual([s[1], s[0]]);
+        expect(REGISTRY[dirs.w].tiles).toEqual([s[1], s[0]]);
+        continue;
+      }
       expect(Object.keys(dirs).sort(), base).toEqual(["e", "n", "s", "w"]);
       const s = REGISTRY[dirs.s].tiles;
       expect(REGISTRY[dirs.n].tiles).toEqual(s);

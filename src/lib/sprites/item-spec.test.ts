@@ -406,6 +406,22 @@ describe("footprintAtSpec and nextRotationOf (SIM-140.2)", () => {
   });
 });
 
+describe("SIM-252 sofa spec", () => {
+  it("is directional with rotations [0,90,270], w 2 h 1, footprint 1x2 at 90 and 270, none at 180; frames sofa / sofa.e / sofa.w", () => {
+    const spec = registrySpecs("sofa")!;
+    expect([spec.directional, spec.rotations, spec.w, spec.h]).toEqual([true, [0, 90, 270], 2, 1]);
+    expect(footprintAtSpec("sofa", 0, registrySpecs)).toEqual([2, 1]);
+    expect(footprintAtSpec("sofa", 90, registrySpecs)).toEqual([1, 2]);
+    expect(footprintAtSpec("sofa", 270, registrySpecs)).toEqual([1, 2]);
+    expect(footprintAtSpec("sofa", 180, registrySpecs)).toBeNull();
+    expect([0, 90, 270].map((r) => resolveFrameKey("sofa", r as Rotation))).toEqual([
+      "sofa",
+      "sofa.e",
+      "sofa.w",
+    ]);
+  });
+});
+
 describe("custom items (SIM-140.3)", () => {
   const row = (builtinKey: string, kind: unknown, over: Record<string, unknown> = {}) =>
     ({

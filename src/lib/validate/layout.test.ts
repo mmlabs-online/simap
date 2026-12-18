@@ -183,11 +183,26 @@ describe("validateLayoutSave", () => {
       }
     });
 
-    it("refuses 90 on sofa and plant.large, accepts 0", () => {
-      for (const s of ["sofa", "plant.large"]) {
-        expect(code(save({ fixtures: [fx(s, 6, 4, 90)] })), s).toBe("layout_bad_rotation");
-        expect(code(save({ fixtures: [fx(s, 6, 4, 0)] })), s).toBe("ok");
+    it("refuses 90 on plant.large, accepts 0", () => {
+      expect(code(save({ fixtures: [fx("plant.large", 6, 4, 90)] }))).toBe("layout_bad_rotation");
+      expect(code(save({ fixtures: [fx("plant.large", 6, 4, 0)] }))).toBe("ok");
+    });
+
+    it("SIM-252 vertical sofa: 90 and 270 save; 180 gives layout_bad_rotation; bounds and overlap use the 1x2 footprint; 0 is unchanged", () => {
+      for (const r of [0, 90, 270]) {
+        expect(code(save({ fixtures: [fx("sofa", 6, 4, r)] })), String(r)).toBe("ok");
       }
+      expect(code(save({ fixtures: [fx("sofa", 6, 4, 180)] }))).toBe("layout_bad_rotation");
+      // h = 8: a sofa at 90 at y = 7 would need rows 7 and 8.
+      expect(code(save({ fixtures: [fx("sofa", 6, 7, 90)] }))).toBe("layout_out_of_bounds");
+      expect(code(save({ fixtures: [fx("sofa", 6, 6, 90)] }))).toBe("ok");
+      for (const y of [4, 5]) {
+        expect(
+          code(save({ fixtures: [fx("sofa", 6, 4, 90), fx("plant.large", 6, y)] })),
+          String(y),
+        ).toBe("layout_overlap");
+      }
+      expect(code(save({ fixtures: [fx("sofa", 6, 4, 90), fx("plant.large", 6, 6)] }))).toBe("ok");
     });
   });
 

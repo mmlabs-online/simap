@@ -256,6 +256,20 @@ describe("walk targets and sit spots (GAME-025)", () => {
     expect(Object.keys(g.sitSpots).sort()).toEqual(["1,3", "2,3"]);
   });
 
+  it("SIM-252: a sofa at rotation 90 blocks both tiles and gives sit spots facing e on both; walkTarget to one ends in a sit pose facing e; rotation 270 faces w", () => {
+    const g = grid(room({ seats: [desk("s", 4, 2)], fixtures: [door, fx("v", "sofa", 1, 3, 90)] }));
+    expect(at(g, 1, 3)).toBe(false);
+    expect(at(g, 1, 4)).toBe(false);
+    expect(Object.keys(g.sitSpots).sort()).toEqual(["1,3", "1,4"]);
+    for (const y of [3, 4]) {
+      expect(walkTarget(g, { x: 1, y })).toEqual({ ok: true, kind: "sit", dir: "e", pose: "sit" });
+    }
+    const w = grid(
+      room({ seats: [desk("s", 4, 2)], fixtures: [door, fx("v", "sofa", 1, 3, 270)] }),
+    );
+    expect(walkTarget(w, { x: 1, y: 3 })).toEqual({ ok: true, kind: "sit", dir: "w", pose: "sit" });
+  });
+
   it("walkTarget: kinds of destination", () => {
     const g = withSofa();
     const spot = g.spots.s;

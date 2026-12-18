@@ -9,12 +9,12 @@ export type SitRule = { dir: Direction | "rotation" };
 export type SitSpot = { x: number; y: number; dir: Direction };
 
 /**
- * Sit rules by library key (LAY-07 *Sittable items*). Library metadata, not an Admin setting. `sofa` is non-directional
- * art, so it faces south and its seating row is the bottom row of the footprint (OQ-123).
+ * Sit rules by library key (LAY-07 *Sittable items*). Library metadata, not an Admin setting. `sofa` faces its rotation
+ * (s, e or w; north is never allowed, SIM-252), and its seating row or column is the footprint edge on that side (OQ-123).
  */
 export const SIT_RULES: Readonly<Record<string, SitRule>> = {
   "chair.public": { dir: "rotation" },
-  sofa: { dir: "s" },
+  sofa: { dir: "rotation" },
 };
 
 /**

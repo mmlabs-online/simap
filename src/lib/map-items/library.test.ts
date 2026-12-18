@@ -249,3 +249,18 @@ describe("SIM-042 library keys", () => {
     );
   });
 });
+
+describe("SIM-252 sofa", () => {
+  it("SIM-252: sofa stays one 2 x 1 fixture row in group sofa, now directional, resizable", () => {
+    expect(libraryItem("sofa")).toMatchObject({
+      builtinKey: "sofa",
+      group: "sofa",
+      w: 2,
+      h: 1,
+      kind: "fixture",
+      directional: true,
+      fixedSize: false,
+    });
+    expect(keys.filter((k) => k === "sofa")).toHaveLength(1);
+  });
+});

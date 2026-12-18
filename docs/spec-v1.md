@@ -852,8 +852,11 @@ Creating new item kinds is Phase 3 below (D151).
     directional, fixed size (like `chair.office`), one sit spot on its own tile facing its direction. Its art falls
     back to the `chair.office` sprite until it has its own (OQ-124). It is never a seat, never owned, assigned,
     requested or reserved, and is never offered as a seat-set chair (LAY-07 phase 2 lists only group `chair`).
-  - `sofa` (all variants): one sit spot per tile of its seating row, facing the sofa's direction; a resized sofa gets
-    one per tile of its width; back-row tiles stay blocking (OQ-123).
+  - `sofa` (all variants): directional with three facings (SIM-252, Ming 2026-12-17). South (rotation 0) is the
+    horizontal art. East and west (rotation 90 and 270) use the vertical art `sofa.e` / `sofa.w`, and the footprint
+    turns to 1 × 2 (a resized W × H sofa becomes H × W). North is never offered: there is no back-facing art. One sit
+    spot per tile of its seating row or column, on the side it faces. A resized sofa gets one per tile of that edge.
+    Back-row tiles stay blocking (OQ-123). The sofa keeps one catalog row; its direction is the placement's rotation.
   Placement and overlap rules are those of any fixture (LAY-01). Removing or moving a sittable item clears its sitters
   (PRE-09).
 - [ ] **Jukebox** (PRE-14, D173). `jukebox` is a new library key seeded as a fixture row per org (like
@@ -4213,7 +4216,7 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
   the map's Capture button while they are away from it, and arrow keys onto the seat spot. Alternative: a click on the own checked-in
   seat walks there and sits, and its detail opens from a second click or the keyboard. *Blocks: the input model ticket.*
 - **OQ-123 Sofa sit spots.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: one spot per tile of the seating row facing the sofa's direction, one per tile of
-  width when the Admin resized it; back-row tiles block. Alternative: sofas stay blocking fixtures, only `chair.public`
+  width when the Admin resized it; back-row tiles block (SIM-252: for a vertical sofa the seating column is the east or west column). Alternative: sofas stay blocking fixtures, only `chair.public`
   is sittable. *Blocks: the grid and sit targets ticket.*
 - **OQ-124 `chair.public` catalog row.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: library key `chair.public`, fixture group "seating", 1 × 1, directional,
   fixed size, shown in palette for every org (seeded by an expand-only migration), art falls back to the `chair.office`

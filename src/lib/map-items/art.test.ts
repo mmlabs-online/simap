@@ -32,6 +32,11 @@ describe("map item art rules", () => {
     expect(artDirAllowed(item("bin.trash"), "e")).toBe(true);
   });
 
+  it("artDirAllowed: the sofa allows s, e and w, not n (SIM-252)", () => {
+    for (const d of ["s", "e", "w"] as const) expect(artDirAllowed(item("sofa"), d), d).toBe(true);
+    expect(artDirAllowed(item("sofa"), "n")).toBe(false);
+  });
+
   it("spriteFits: door.e fits door 1x2 at e; table.meeting.n does not fit a 2x2 item at n; prop.mug (tiles null) fits 1x1", () => {
     expect(spriteFits("door.e", "e", 1, 2)).toBe(true);
     expect(spriteFits("door.e", "s", 1, 2)).toBe(false);

@@ -27,3 +27,14 @@ describe("rotations rule", () => {
     for (const k of FOUR) expect(allowedDirs(k)).toEqual(["n", "e", "s", "w"]);
   });
 });
+
+describe("sofa rotations (SIM-252)", () => {
+  it("sofa allows 0/90/270 and dirs s,e,w; rotationAllowed(sofa, 180) is false; nextRotation cycles 0→90→270→0 and maps 180 to 0", () => {
+    expect(allowedRotations("sofa")).toEqual([0, 90, 270]);
+    expect(allowedDirs("sofa")).toEqual(["s", "e", "w"]);
+    expect(rotationAllowed("sofa", 180)).toBe(false);
+    expect(rotationAllowed("sofa", 90)).toBe(true);
+    expect([0, 90, 270].map((r) => nextRotation("sofa", r as 0))).toEqual([90, 270, 0]);
+    expect(nextRotation("sofa", 180)).toBe(0);
+  });
+});
