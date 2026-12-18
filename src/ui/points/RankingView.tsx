@@ -1,6 +1,5 @@
 import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
 import { apiErrorMessage } from "../copy/api";
-import { pointsCopy } from "../copy/points";
 import { rankingCopy } from "../copy/ranking";
 import { PixelHead } from "../checkin/PixelHead";
 import type { Atlas } from "../roomlayout/loadAtlas";
@@ -22,7 +21,76 @@ export type RankingViewProps = {
   atlas: Atlas | null;
 };
 
-/** One board: title, subtitle, week line, top 10 and the caller's own rank. */
+/**
+ * Podium places by list position (0 = first): grid column, pedestal height and avatar size. The DOM keeps rank order
+ * for screen readers; the grid shows 2nd, 1st, 3rd from left to right.
+ */
+const PODIUM = [
+  { col: "col-start-2", pedestal: "h-24", head: 56 },
+  { col: "col-start-1", pedestal: "h-20", head: 48 },
+  { col: "col-start-3", pedestal: "h-16", head: 48 },
+] as const;
+
+/** Medal colours by rank (ties share a rank, so two members can both get gold). */
+const MEDAL: Record<number, { ring: string; block: string }> = {
+  1: { ring: "ring-warning", block: "bg-warning-tint text-warning" },
+  2: { ring: "ring-info", block: "bg-info-tint text-info" },
+  3: { ring: "ring-success", block: "bg-success-tint text-success" },
+};
+
+/** The first three list positions stand on the podium. */
+const onPodium = (pos: number) => PODIUM.length - pos > 0;
+
+function Crown() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-current">
+      <path d="M3 18h18v2H3zM3 7l5 4 4-6 4 6 5-4-2 9H5z" />
+    </svg>
+  );
+}
+
+/** One of the first three: head, name and cookies above a pedestal with a crown and the rank (1st, 2nd, 3rd). */
+function PodiumItem(p: { item: RankingDto["items"][number]; pos: number; atlas: Atlas | null }) {
+  const { item: i } = p;
+  const place = PODIUM[p.pos]!;
+  const medal = MEDAL[i.rank] ?? {
+    ring: "ring-border-strong",
+    block: "bg-tile text-text-secondary",
+  };
+  return (
+    <li
+      aria-current={i.isMe ? "true" : undefined}
+      className={`${place.col} row-start-1 flex min-w-0 flex-col items-center justify-end gap-1 pt-2`}
+    >
+      <span className={`rounded-full bg-surface ring-2 ${medal.ring}`}>
+        <PixelHead atlas={p.atlas} character={i.character} size={place.head} />
+      </span>
+      <span
+        className={`w-full truncate text-center text-label text-text-primary ${i.isMe ? "font-bold" : "font-semibold"}`}
+      >
+        {i.displayName}
+        {i.isMe && <span> {rankingCopy.you}</span>}
+      </span>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-label font-semibold text-text-primary">
+        <CookieIcon className="shrink-0" />
+        <span aria-hidden="true">{rankingCopy.podiumPoints(i.points)}</span>
+        <span className="sr-only">{rankingCopy.points(i.points)}</span>
+      </span>
+      <span
+        className={`mt-1 flex w-full flex-col items-center justify-center rounded-t-lg ${place.pedestal} ${medal.block}`}
+      >
+        <Crown />
+        <span className="sr-only">{rankingCopy.rankLabel(i.rank)}</span>
+        <span aria-hidden="true" className="font-bold leading-none">
+          <span className="text-title">{i.rank}</span>
+          <span className="text-caption uppercase">{rankingCopy.ordinalSuffix(i.rank)}</span>
+        </span>
+      </span>
+    </li>
+  );
+}
+
+/** One board: title, subtitle, week line, podium for the first three, the rest as rows, and the caller's own rank. */
 function BoardCard(p: {
   board: RankingBoard;
   state: RankingBoardState;
@@ -67,34 +135,48 @@ function BoardCard(p: {
           (data.items.length === 0 ? (
             <p className="text-label text-text-secondary">{copy.empty}</p>
           ) : (
-            <ol aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
-              {data.items.map((i) => (
-                <li
-                  key={`${i.rank}-${i.displayName}-${i.points}-${i.isMe}`}
-                  aria-current={i.isMe ? "true" : undefined}
-                  className={`flex min-w-0 items-center gap-3 rounded-md px-2 py-1 ${i.isMe ? "bg-tile font-semibold" : ""}`}
-                >
-                  <span className="w-8 shrink-0 text-right font-mono text-label text-text-secondary">
-                    <span className="sr-only">{rankingCopy.rankLabel(i.rank)}</span>
-                    <span aria-hidden="true">{i.rank}</span>
-                  </span>
-                  <PixelHead atlas={p.atlas} character={i.character} />
-                  <span className="min-w-0 flex-1 truncate text-label text-text-primary">
-                    {i.displayName}
-                    {i.isMe && <span> {rankingCopy.you}</span>}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-label text-text-primary">
-                    <CookieIcon className="shrink-0" />
-                    {rankingCopy.points(i.points)}
-                  </span>
-                </li>
-              ))}
+            <ol aria-labelledby={titleId} className="grid min-w-0 grid-cols-3 gap-2">
+              {data.items.map((i, pos) =>
+                onPodium(pos) ? (
+                  <PodiumItem
+                    key={`${i.rank}-${i.displayName}-${i.points}-${i.isMe}`}
+                    item={i}
+                    pos={pos}
+                    atlas={p.atlas}
+                  />
+                ) : (
+                  <li
+                    key={`${i.rank}-${i.displayName}-${i.points}-${i.isMe}`}
+                    aria-current={i.isMe ? "true" : undefined}
+                    className={`col-span-3 flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 ${
+                      i.isMe
+                        ? "border-border-strong bg-surface font-semibold shadow-sm"
+                        : "border-transparent bg-tile"
+                    }`}
+                  >
+                    <span className="w-6 shrink-0 text-right font-mono text-label text-text-secondary">
+                      <span className="sr-only">{rankingCopy.rankLabel(i.rank)}</span>
+                      <span aria-hidden="true">{i.rank}</span>
+                    </span>
+                    <PixelHead atlas={p.atlas} character={i.character} />
+                    <span className="min-w-0 flex-1 truncate text-label text-text-primary">
+                      {i.displayName}
+                      {i.isMe && <span> {rankingCopy.you}</span>}
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-label text-text-primary">
+                      <CookieIcon className="shrink-0" />
+                      <span aria-hidden="true">{rankingCopy.podiumPoints(i.points)}</span>
+                      <span className="sr-only">{rankingCopy.points(i.points)}</span>
+                    </span>
+                  </li>
+                ),
+              )}
             </ol>
           ))}
         {data && own && !ownInTop && (
           <p
             role="status"
-            className="flex items-center gap-1 text-label font-semibold text-text-primary"
+            className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 py-2 text-label font-semibold text-text-primary shadow-sm"
           >
             {own.rank !== null && <CookieIcon className="shrink-0" />}
             {own.rank === null ? rankingCopy.notRanked : rankingCopy.yourRank(own.rank, own.points)}
@@ -126,7 +208,6 @@ export function RankingView(p: RankingViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
       {heading}
-      <p className="text-caption text-text-secondary">{pointsCopy.tab.notEvaluated}</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {RANKING_BOARDS.map((b) => (
           <BoardCard
