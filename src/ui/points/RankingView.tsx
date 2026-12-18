@@ -1,6 +1,5 @@
 import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
 import { apiErrorMessage } from "../copy/api";
-import { pointsCopy } from "../copy/points";
 import { rankingCopy } from "../copy/ranking";
 import { PixelHead } from "../checkin/PixelHead";
 import type { Atlas } from "../roomlayout/loadAtlas";
@@ -126,7 +125,6 @@ export function RankingView(p: RankingViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
       {heading}
-      <p className="text-caption text-text-secondary">{pointsCopy.tab.notEvaluated}</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {RANKING_BOARDS.map((b) => (
           <BoardCard

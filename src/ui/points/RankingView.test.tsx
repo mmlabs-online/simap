@@ -161,8 +161,8 @@ describe("RankingView", () => {
     expect(html).not.toContain("<ol");
   });
 
-  it("has the not-evaluated line", () => {
-    expect(render()).toContain("never used to evaluate your work");
+  it("has no not-evaluated line (Ming, 2026-12-18)", () => {
+    expect(render()).not.toContain("never used to evaluate your work");
   });
 
   it("the name cell can shrink and truncate (390 px)", () => {
