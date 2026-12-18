@@ -1,0 +1,37 @@
+# SIM-256 consult — frontend-developer (2026-12-18)
+
+(Read-only; nothing run.)
+
+## Findings
+1. **Engine today.** `src/lib/snow.ts`: one global density `SNOW_AREA_PER_FLAKE = 15_000`, `SNOW_MAX = 120` via `snowCount(w, h)`; `Flake` = `{x, y, size 2|3|4, vy, vx}`; `SNOW_SPRITE_PX` already `{2: 12, 3: 16, 4: 22}` (exactly the Tết 12–22 px); `SnowLook` = `{flake[3], edge, sprite: string|null, alpha[3]}` (one sprite, no per-season motion or density); `SPEED` bands 20–60 px/s (OQ-131, reusable); `drawFlakes` draws unrotated, grouped by size (`globalAlpha` set three times per frame); the `rng()` order in `createFlake` (size, x, y, vy, vx) is pinned by `seq(...)` tests. `snow-loop.ts` builds flakes once in `start()` with `snowCount(w, h)`, resizes with `resizeFlakes`, never re-reads the look (a Christmas→Tết switch with the gate on keeps the old pieces). `snow-gate.ts` needs no change (already `hasSnowLook(data-season)` and observes `data-season`; adding `SNOW_LOOKS.tet` opens it). `SeasonEffects.tsx` loads one `<img>` per `look.sprite` (`flakeSprite`); canvas in CSS px, no DPR scaling, `fixed inset-0 z-[25]`, `pointer-events-none`; spec layer rules already hold for any look. `layout.tsx` mounts `SeasonEffects` globally, so the dev theme page shows the effect with no extra wiring.
+2. **Art pattern.** `public/seasons/christmas/snowflake.svg` is hand-written vector (64×64 viewBox, `<defs>` arm reused with `rotate`, `#5fd3ca`). `scripts/seasons/christmas-cursor.mjs` is pixel art from character rows via `scripts/sprites/png.mjs` and `raster.mjs` (only `fillRect`, `blit`, `outline`, `scaleNearest`…; no polygon/curve rasteriser).
+3. **Spec vs ticket (flag).** SHL-07 *Art* says "original pixel art drawn by code (`pnpm sprites:tet`)"; the ticket says code-drawn SVG/PNG. 16–24 px pixel art rotated at arbitrary angles smears and jags; round blossoms need vector or supersampled raster. The spec wins under CLAUDE.md, so ask Ming.
+4. **Tests that must flip** (`src/lib/snow.test.ts` unless noted): lines 169–180 (the `tet` no-look branch goes; every season has a look); lines 182–186 `hasSnowLook("tet")` → true; `src/ui/shell/snow-gate.test.ts` ~line 13 Tết + `seasonSnow: "on"` → true, plus the "on only with a season that has a snow look" expectation; lines 159–166 every colour string in every `SNOW_LOOKS` entry alpha ≤ 0.8 (Tết fallback squares must follow; sprite alpha lives in `alpha[]`, only asserted for Christmas). `SeasonEffects.test.tsx` and `snow-z.test.ts` should not change.
+
+## Recommendations
+**A. Per-season look.** Optional `blossom` profile on `SnowLook` (Christmas unset, so its path, rng order and tests stay byte-identical): `sprites: readonly string[]` (mai, đào, petal), `areaPerPiece: 22_000`, `max: 80`, `swayPx: [8, 20]`, `swayHz: [0.12, 0.3]`, `turn: [0.2, 0.8]` rad/s. `snowCount(w, h, areaPerPiece = SNOW_AREA_PER_FLAKE, max = SNOW_MAX)` (Tết: 390×844 → 15, 1440×900 → 59, 1920×1080 → 80 cap). Optional `Flake` fields `kind` (0 mai, 1 đào, 2 petal), `phase`, `swayAmp`, `swayHz`, `rot`, `vr`. A separate `createPiece` for Tết (no new rng calls in `createFlake`). Sizes 2/3/4 → 12/16/22 px; `SPEED` bands reused. Sway: draw x = `f.x + swayAmp * sin(phase)`, `phase += 2π * swayHz * dt`; base x still wraps. Turn: `rot += vr * dt` mod 2π, `|vr|` 0.2–0.8; rotate about centre (round blossom, respawn at `y = -px` still valid). Alpha 0.7/0.8/0.9 by size. `snow-loop.ts`: rebuild pieces when the look identity (season) changes; profile drives `start`/`resize`; a loop test for Christmas→Tết. `drawFlakes` Tết branch: keep per-size grouping; `setTransform(cos, sin, -sin, cos, cx, cy)`, `drawImage(img, -px/2, -px/2, px, px)`, reset `setTransform(1,0,0,1,0,0)` at the end; `setTransform?` optional on `SnowCtx`. `SeasonEffects.tsx` loader returns the image array only when all three decoded, else null (square fallback). Optional: pre-rasterise each sprite at 12/16/22 px (2× supersampled) once; measure first.
+
+**B. Art.** `scripts/sprites/tet.mjs` (`sprites:tet`) generating three SVGs `public/seasons/tet/mai.svg`, `dao.svg`, `petal.svg` (64×64 viewBox, code-computed geometry: one bezier petal rotated 5×72° with `<use>`; mai with stamen dots; đào with notched petal tips; petal a curved teardrop; distinct outlines; no Hán/Nôm). SVG over PNG (clean rotate/scale, tiny, matches Christmas). Palette (style-guide §3 "seasonal: Tết"): mai `#f7c61c` fill, `#c98a00` edge, `#c4561a` centre; đào `#f6a5bd` fill, `#d4577d` edge, `#b03060` centre; petal `#f6a5bd`/`#d4577d` (+ optional yellow variant). Give every shape a 1–1.5 px darker outline for light backgrounds (decorative, but visible at alpha 0.7). A script test like `xmas.test.ts`: files exist, deterministic, no `<text>`, palette colours only.
+
+**C. Performance.** 80 pieces × 30 fps ≈ 2,400 `setTransform` + `drawImage`/s, trivial; no rotation sheets unless measurement shows a problem. Keep 3 alpha passes, one `clearRect`, the clock and visibility handling, 30 fps cap. Measure with `performance.now()` on `/dev/theme?season=tet` at 390 px and 1920×1080, and `/dev/roommap-busy` with Tết on; note in impl-log.
+
+**D. Tests to add.** `snowCount` with the Tết profile (390×844 → 15, 1440×900 → 59, 1920×1080 → 80, 3840×2160 → 80, bad input → 0, never > 80); `createPiece` bounds; `stepFlakes` (`rot` in [0, 2π), sway offset ≤ `swayAmp`, base x wraps); `drawFlakes` rotation (`setTransform` per piece, reset at the end, `globalAlpha` ends at 1, alpha 0.7/0.8/0.9); `snowLook("tet", dark|light)` (three URLs, alpha 0.7–0.9); loop reseed on season change, no extra rng calls for Christmas; Christmas tests untouched; flip the tests of Finding 4.
+
+**E. Review GIF / screenshots (OQ-339).** `/dev/theme?season=tet&theme=light|dark` (SIM-254) already shows the effect once `SNOW_LOOKS.tet` exists. Recommended: a dev-only static sheet `/dev/tet-blossoms` (three sprites at 12/16/22 px and large, on light, dark and Tết brand), `notFound()` outside development. Playwright against `next dev`: light, dark, 390 px and desktop screenshots; GIF from 8–10 s of frames at ~10–12 fps to `work/tickets/SIM-256/screenshots/tet-blossoms.gif` (check which GIF tool the environment has, as for `work/tickets/SIM-248/screenshots/*.gif`); if none, ship the sheet plus a frame strip and say so in the PR.
+
+## Risks
+- Ignoring the spec's "pixel art" wording invites a reviewer flag; ask Ming before art is drawn.
+- Non-optional changes to `snowCount`, the `createFlake` rng order or `SnowCtx` break "existing tests unchanged".
+- Without a reseed on season change, Christmas→Tết shows snow until reload.
+- Yellow mai on light backgrounds is the weakest contrast; outline it and check at alpha 0.7.
+- No DPR scaling (existing) makes sprites soft on hi-dpi; out of scope / follow-up.
+- Always reset the transform after rotated draws (tested).
+
+## Open questions
+1. Vector/SVG blossoms instead of SHL-07's "pixel art"? (Record the amendment in D229 or the spec.)
+2. Mix of kinds (suggest 30 mai / 30 đào / 40 petals); petal one colour or both?
+3. Same `SPEED` bands (default) or slower for larger pieces?
+4. Dev page `/dev/tet-blossoms` as the review sheet, or a committed PNG from `pnpm sprites:tet --contact`?
+5. Hi-dpi sharpness fix in this ticket? (Default: no, follow-up.)
+
+Files read: src/lib/snow.ts (+ test), src/ui/shell/snow-loop.ts, snow-gate.ts, SeasonEffects.tsx, public/seasons/christmas/snowflake.svg, scripts/seasons/christmas-cursor.mjs, src/app/dev/theme/page.tsx, docs/spec-v1.md (SHL-06, SHL-07, OQ-331/332).
