@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-18T09:01:11Z |
 | PR | — |
 
 ## Goal
@@ -48,6 +48,7 @@ With Tết on, the mouse arrow and hand become a red arrow with a gold rim and a
 ## Notes / answers from Ming
 Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
 Waiting for Ming: plan approval (P1 gate)
+Plan approved (2026-12-18): Ming "Duyệt cả hai plan" — decisions 1–4 accepted.
 
 ## Handoff
 ### 2026-12-18 — claude — BLOCKED
