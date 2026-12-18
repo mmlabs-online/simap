@@ -41,6 +41,12 @@ describe("theme-state", () => {
     expect(f).toEqual({ saved: CH_ALL, draft: CH_ALL, status: "idle", errorCode: null });
     expect(isDirty(f)).toBe(false);
   });
+  it("selectDraft to tet turns on every effect tet defines; christmas -> tet resets to tet's set", () => {
+    const tet = { season: "tet", effects: ["snowfall", "season-cursor"] };
+    expect(selectDraft(initialForm(NONE), "tet").draft).toEqual(tet);
+    const fromCh = initialForm({ season: "christmas", effects: ["season-cursor"] });
+    expect(selectDraft(fromCh, "tet").draft).toEqual(tet);
+  });
   it("selectDraft: picking a season turns all its effects on; None clears; same season keeps the draft effects", () => {
     const f = { ...initialForm(NONE), status: "error", errorCode: "forbidden" } as const;
     expect(selectDraft(f, "christmas")).toMatchObject({

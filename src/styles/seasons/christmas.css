@@ -1,5 +1,6 @@
 /* SHL-04 Christmas season: overrides only the brand and accent tokens, in light and in dark. Unlayered, imported after
-   tokens.css; the dark block (two attributes) wins over base dark whatever the order. The cursor block at the end is SHL-06. */
+   tokens.css; the dark block (two attributes) wins over base dark whatever the order. The cursor block at the end is SHL-06
+   and applies only while Christmas is the season (SHL-07). */
 [data-season="christmas"] {
   --color-workspace-primary: #c62839;
   --color-workspace-hover: #b01f30;
@@ -24,11 +25,12 @@
    and the hand (links and Tailwind cursor-pointer), on devices with a fine pointer that can hover and not in
    forced-colors mode. Every other cursor (I-beam, grab, not-allowed, resize, wait, crosshair...) stays the browser's.
    Hotspot 2 2 is the arrow tip of the 32 px art (scripts/seasons/christmas-cursor.mjs). The first declaration is the
-   fallback for browsers without image-set in cursor; both end with auto. */
+   fallback for browsers without image-set in cursor; both end with auto. Every selector is scoped to
+   data-season="christmas", so another season never shows this arrow (SHL-07). */
 @layer base {
   @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
-    html[data-season-cursor="on"],
-    :where(html[data-season-cursor="on"]) :where(a:any-link) {
+    html[data-season="christmas"][data-season-cursor="on"],
+    :where(html[data-season="christmas"][data-season-cursor="on"]) :where(a:any-link) {
       cursor:
         url("/seasons/christmas/cursor.png") 2 2,
         auto;
@@ -41,7 +43,7 @@
         auto;
     }
     /* Zero specificity: editable text keeps the I-beam (OQ-133). */
-    :where(html[data-season-cursor="on"])
+    :where(html[data-season="christmas"][data-season-cursor="on"])
       :where(
         input:not(
           [type="checkbox"],
@@ -60,7 +62,7 @@
       cursor: text;
     }
     /* Controls the browser draws with the arrow take the season arrow; author cursor-* classes still win. */
-    :where(html[data-season-cursor="on"])
+    :where(html[data-season="christmas"][data-season-cursor="on"])
       :where(
         button,
         select,
@@ -85,8 +87,9 @@
    has-[:disabled]:cursor-not-allowed, all specificity 0,2,0) still win when they apply. */
 @layer utilities {
   @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
-    :where(html[data-season-cursor="on"]) .cursor-pointer,
-    :where(html[data-season-cursor="on"]) .enabled\:cursor-pointer:enabled {
+    :where(html[data-season="christmas"][data-season-cursor="on"]) .cursor-pointer,
+    :where(html[data-season="christmas"][data-season-cursor="on"])
+      .enabled\:cursor-pointer:enabled {
       cursor:
         url("/seasons/christmas/cursor.png") 2 2,
         auto;

@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { snowGateOn, subscribeSnowGate } from "./snow-gate";
 
 describe("snow gate", () => {
-  it("on only with data-season-snow=on and no reduced motion / forced colours", () => {
-    const on = { dataset: { seasonSnow: "on" } };
+  it("on only with data-season-snow=on, a season with a snow look and no reduced motion / forced colours", () => {
+    const on = { dataset: { season: "christmas", seasonSnow: "on" } };
     expect(snowGateOn(on, { matches: false })).toBe(true);
     expect(snowGateOn(on, { matches: true })).toBe(false);
     expect(snowGateOn({ dataset: {} }, { matches: false })).toBe(false);
-    expect(snowGateOn({ dataset: { seasonSnow: "off" } }, { matches: false })).toBe(false);
+    expect(
+      snowGateOn({ dataset: { season: "christmas", seasonSnow: "off" } }, { matches: false }),
+    ).toBe(false);
+    expect(snowGateOn({ dataset: { season: "tet", seasonSnow: "on" } }, { matches: false })).toBe(
+      false,
+    );
+    expect(snowGateOn({ dataset: { seasonSnow: "on" } }, { matches: false })).toBe(false);
   });
 
   const fakes = () => {
@@ -48,7 +54,7 @@ describe("snow gate", () => {
     expect(n).toBe(1);
   });
 
-  it("default observer watches the root's data-season-snow attribute only, notifies and disconnects", () => {
+  it("default observer watches the root's data-season-snow and data-season attributes, notifies and disconnects", () => {
     const calls: { target: unknown; options: unknown }[] = [];
     let cb: () => void = () => {};
     let disconnected = false;
@@ -69,7 +75,10 @@ describe("snow gate", () => {
     let n = 0;
     const off = subscribeSnowGate({ root, mq: f.mq }, () => n++);
     expect(calls).toEqual([
-      { target: root, options: { attributes: true, attributeFilter: ["data-season-snow"] } },
+      {
+        target: root,
+        options: { attributes: true, attributeFilter: ["data-season-snow", "data-season"] },
+      },
     ]);
     cb();
     expect(n).toBe(1);

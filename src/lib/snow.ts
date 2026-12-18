@@ -94,6 +94,11 @@ export const SNOW_LOOKS: Partial<Record<Season, { dark: SnowLook; light: SnowLoo
   },
 };
 
+/** Whether a season has a snow look; Tết has none until SIM-256, so the snow gate stays off for it. */
+export function hasSnowLook(season: unknown): boolean {
+  return SEASONS.some((s) => s.key === season) && SNOW_LOOKS[season as Season] !== undefined;
+}
+
 export function snowLook(season: unknown, theme: unknown): SnowLook | null {
   const looks = SEASONS.some((s) => s.key === season) ? SNOW_LOOKS[season as Season] : undefined;
   if (!looks) return null;

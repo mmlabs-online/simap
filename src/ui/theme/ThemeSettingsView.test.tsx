@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SEASONS, type SeasonState } from "@/lib/season";
 import { apiErrorMessage } from "../copy/api";
-import { themeCopy } from "../copy/theme";
+import { effectCopy, themeCopy } from "../copy/theme";
 import { initialForm, selectDraft, startSave, toggleEffect, type ThemeForm } from "./theme-state";
 import { ThemeSettingsView, type ThemeViewState } from "./ThemeSettingsView";
 
@@ -85,9 +85,27 @@ describe("ThemeSettingsView", () => {
     expect(inputs[0]).not.toContain('checked=""');
     expect(inputs[1]).toContain('checked=""');
     expect(inputs[0]).toContain("aria-describedby=");
-    expect(html).toContain(themeCopy.effects.snowfall.label);
-    expect(html).toContain(themeCopy.effects["season-cursor"].hint);
+    expect(html).toContain(effectCopy("christmas", "snowfall").label);
+    expect(html).toContain(effectCopy("christmas", "season-cursor").hint);
     expect(html).toContain(themeCopy.effectsHint);
+    expect(html).toContain("Snowfall");
+    expect(html).not.toContain("Falling blossoms");
+  });
+  it("tet draft: two switches, both checked; option selected; preview has data-season tet light and dark", () => {
+    const html = ready(selectDraft(initialForm(NONE), "tet"));
+    const inputs = html.match(/<input[^>]*role="switch"[^>]*>/g)!;
+    expect(inputs).toHaveLength(2);
+    for (const i of inputs) expect(i).toContain('checked=""');
+    expect(html).toContain('<option value="tet" selected="">Tết (Lunar New Year)</option>');
+    expect(html).toContain('data-theme="light" data-season="tet"');
+    expect(html).toContain('data-theme="dark" data-season="tet"');
+  });
+  it("tet draft: Falling blossoms and the Tết hints; no Snowfall", () => {
+    const html = ready(selectDraft(initialForm(NONE), "tet"));
+    expect(html).toContain("Falling blossoms");
+    expect(html).toContain(effectCopy("tet", "snowfall").hint);
+    expect(html).toContain("red and gold Lunar New Year one");
+    expect(html).not.toContain("Snowfall");
   });
   it("None draft: no fieldset, no role=switch", () => {
     const html = ready(initialForm(NONE));
