@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T07:21:03Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,5 +47,11 @@ With Tết on, the mouse arrow and hand become a red arrow with a gold rim and a
 
 ## Notes / answers from Ming
 Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
+Waiting for Ming: plan approval (P1 gate)
 
 ## Handoff
+### 2026-12-18 — claude — BLOCKED
+- Agent calls: 2 (frontend-developer×1, planner×1; default models)
+- Done: consult-frontend-developer.md; plan.md Status READY (no High path, no migration).
+- In progress / next: Ming approves plan.md and its decisions (P1 gate); then build, review, screenshots, PR.
+- Gotchas: SIM-255 (other session) owns scripts/sprites/tet.mjs and `sprites:tet`; SIM-256 and SIM-257 both add files under public/seasons/tet/ (no shared file).
