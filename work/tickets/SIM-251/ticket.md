@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, ui |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-17 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/547 |
@@ -92,6 +92,9 @@ this week and who spent the most this week, so the ranking feels livelier and re
 ## Notes / answers from Ming
 - 2026-12-17: Hoa Hậu = all earned cookies; week = Mon–Sun UTC+7, current week only; Kẻ hủy diệt = spends minus refunds;
   run on its own ticket branch.
+- 2026-12-18 (Ming, after PR #547 opened): "Thay đổi top Hoa Hậu chỉ tính những cookie được tặng từ user khác" — the
+  top earners board (Top Hoa Hậu) counts only cookies given by other members (Thanks / `kudos` rows received in the week;
+  a reversal of such a row counts in its week), not every earned source. Supersedes the earlier "Mọi cookie kiếm được".
 
 ## Handoff
 
