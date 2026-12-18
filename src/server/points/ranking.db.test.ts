@@ -166,6 +166,18 @@ describe.each(["richest", "earners", "spenders"] as const)("%s board (db)", (boa
     expect(v.items.map((i) => i.rank)).toEqual([1, 2, 2, 4]);
   });
 
+  it("an item carries the member's photo state (D227)", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await pool.query(
+      "update members set photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1",
+      [a.id],
+    );
+    await give(board, s.orgId, a.id, 5);
+    const v = await read(s, a, board);
+    expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: true, photoVersion: 3 });
+  });
+
   it("another org's rows never appear", async () => {
     const a = await setup();
     const b = await setup();
@@ -186,10 +198,15 @@ describe.each(["richest", "earners", "spenders"] as const)("%s board (db)", (boa
     expect(Object.keys(v.items[0]).sort()).toEqual([
       "character",
       "displayName",
+      "hasPhoto",
       "isMe",
+      "memberId",
+      "photoVersion",
       "points",
       "rank",
     ]);
+    // D227: the member id and photo state are for the photo fetch; no email, sub or timestamp.
+    expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: false, photoVersion: 0 });
     expect(v.board).toBe(board);
   });
 });

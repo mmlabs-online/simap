@@ -32,6 +32,9 @@ export type RoomPresenceMember = {
   status: PresenceStatus | null;
   /** Seatless (lobby) rows only: the look to draw the character with; absent in older answers (SIM-229.3). */
   character?: CharacterLook;
+  /** The member has a profile photo (POR-05); the Online list shows it before the pixel head (D227). Absent in older answers. */
+  hasPhoto?: boolean;
+  photoVersion?: number;
   /** Seatless (lobby) rows only: the pet draw key (`pet.<key>`); absent = no pet or an older answer (SIM-248). */
   pet?: string;
 };

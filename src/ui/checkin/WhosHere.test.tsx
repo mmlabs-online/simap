@@ -17,6 +17,8 @@ const row = (p: Partial<WhosHereRow> = {}): WhosHereRow => ({
   source: "self",
   status: null,
   character: fromAvatarLook(lookFromChoice({ skin: 0, hair: 0, style: 1, shirt: 0 })),
+  hasPhoto: false,
+  photoVersion: 0,
   focusable: true,
   ...p,
 });
@@ -200,5 +202,14 @@ describe("WhosHere lobby focus", () => {
     });
     for (const b of buttons(tree)) (b.props.onClick as () => void)();
     expect(focused).toEqual(["member:m9", "seat:A1"]);
+  });
+});
+
+describe("WhosHere avatar (D227)", () => {
+  it("shows the member's photo when a URL is given, else the pixel head", () => {
+    const withPhoto = render({ photoUrl: (id) => (id === "m1" ? "blob:photo-m1" : null) });
+    expect(withPhoto).toMatch(/<img src="blob:photo-m1"[^>]*width="32"/);
+    expect(render()).not.toContain("<img");
+    expect(render({ photoUrl: () => null })).not.toContain("<img");
   });
 });
