@@ -9,9 +9,9 @@ Verdict: PASS
 - `pnpm test:db` — CI-only, no DB or schema change; not run
 
 ### Acceptance criteria
-- [x] Regression test fails before fix, passes after — evidence: `placement.test.ts` "BUG-044" describe (4 tests); impl-log records 2 failing before the fix (baseY 7*32 vs 6*32; masksFor returned sofa ops at feet 6*32). Consistent with the old code `(row+1)*TILE` with row = bottom row. All pass now.
+- [x] Regression test fails before fix, passes after — evidence: `placement.test.ts` "BUG-045" describe (4 tests); impl-log records 2 failing before the fix (baseY 7*32 vs 6*32; masksFor returned sofa ops at feet 6*32). Consistent with the old code `(row+1)*TILE` with row = bottom row. All pass now.
 - [x] Sitters on both tiles of east/west vertical sofa in front; bottom tile, horizontal sofa unchanged; walker behind still masked — evidence: tests for rotations 90 and 270 (feet 6*32 and 7*32), rotation 0 baseY 6*32, desk.single rotation 90 stays 7*32, walker feet 5*32 masked. `sortRow` untouched, so draw order is unchanged.
-- [x] Lobby demo seats members on top tiles (5,5) and (8,5) — LobbyDemo.tsx diff; screenshot `work/tickets/BUG-044/screenshots/lobby-sofa-sitters.png` viewed: both top-tile sitters fully drawn in front of their sofas.
+- [x] Lobby demo seats members on top tiles (5,5) and (8,5) — LobbyDemo.tsx diff; screenshot `work/tickets/BUG-045/screenshots/lobby-sofa-sitters.png` viewed: both top-tile sitters fully drawn in front of their sofas.
 - [x] All checks pass — see above.
 
 ### Issues
