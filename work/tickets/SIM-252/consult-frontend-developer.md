@@ -1,6 +1,6 @@
-# Consult: frontend-developer (SIM-251)
+# Consult: frontend-developer (SIM-252)
 
-**SIM-251 consult: make the existing `sofa` directional (no new library item, no migration)**
+**SIM-252 consult: make the existing `sofa` directional (no new library item, no migration)**
 
 **Findings**
 - **Frame resolution already supports this.** `resolveFrameKey` (src/lib/sprites/frame-key.ts:8-13) maps rotation to a direction (0=s, 90=e, 180=n, 270=w). It uses `<sprite>.<dir>` when that key exists in the registry with a matching `dir`, and otherwise falls back to the plain `sofa` key. The registry entry today is `sofa`, `dir: null`, tiles [2,1] (keys.json:3454-3461). Adding `sofa.e` and `sofa.w` entries (`dir` e/w, tiles [1,2], same group/layer/blocks/shadow) makes the sofa directional with no other code. `chair.public.*` (keys.json:2577-2612) is the precedent, but it uses `artOf` because it has no art of its own.

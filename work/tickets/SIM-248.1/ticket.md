@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | claude@2026-12-17T23:26Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/546 |
 
 ## Goal
 When a lobby member walks in from the door or walks out to it, the pet moves smoothly to and from its rest tile beside the owner's spawn, as it does for seat walks. Today a walk-in ends with the pet up to two tiles off and then jumping to its rest tile. A walk-out starts with the pet snapping onto the owner's tile instead of leaving from where it sat.

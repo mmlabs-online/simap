@@ -444,7 +444,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-223.1 | Tidy the SiLoteri kiosk info panel layout (GAM-05) | MERGED | P2 | S | ui, ux | SIM-223 | none | 1 | 2026-12-16 |
 | SIM-224 | SiLoteri kiosk as big as the whiteboard, jackpot and countdown on a large LED (GAM-04) | MERGED | P2 | M | ui, ux, db, art | SIM-223.1 | plan-approval | 1 | 2026-12-17 |
 | BUG-036 | "What's new" office scene loads office.png without the atlas version (stale props after a repack) | MERGED | P3 | XS | ui | — | none | 1 | 2026-12-17 |
-| SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | DONE | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
+| SIM-225 | Redesign the My Portal Profile tab to match Ming's mockup (POR-04–06, PTS-09, SHL-05) | MERGED | P2 | L | ui, ux, architecture | — | none | 3 | 2026-12-17 |
 | SIM-226 | Lobby expand migration: rooms.lobby and presence.room_id (PRE-16) | MERGED | P1 | S | db, security | — | plan-approval | 1 | 2026-12-17 |
 | SIM-227 | Presence reads the room from presence.room_id (PRE-16) | MERGED | P1 | M | db, architecture | SIM-226 | plan-approval | 1 | 2026-12-17 |
 | SIM-228 | Lobby API: check in without a seat, move room, lobby flag (PRE-16) | MERGED | P1 | M | api, db, security | SIM-227 | plan-approval | 1 | 2026-12-17 |
@@ -455,7 +455,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | MERGED | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
-| SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | PLANNING | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
+| SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
 | BUG-039 | A character's name tag is clipped at the map's left or right edge | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | BUG-041 | Find a colleague shows only an error when one room or lobby read fails | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
@@ -479,9 +479,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
-| SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | DONE | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
-| SIM-251 | Vertical sofa on the room map (LAY-07, PRE-09) | BLOCKED | P2 | M | ui, db, security | — | plan-approval | 0 | 2026-12-17 |
-| BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | DONE | P2 | S | ui | — | none | 1 | 2026-12-17 |
+| SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
+| BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
+| SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | DONE | P2 | M | api, db, ui | — | none | 1 | 2026-12-18 |
+| SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | IN_PROGRESS | P2 | M | ui | M-250 | plan-approval | 0 | 2026-12-18 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

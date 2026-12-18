@@ -1,17 +1,17 @@
-# SIM-251: Vertical sofa on the room map
+# SIM-252: Vertical sofa on the room map
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
-| Areas | ui, db, security |
+| Areas | ui |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-250 |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-18T00:09:02Z |
 | PR | — |
 
 ## Goal
@@ -78,7 +78,8 @@ lounges, and let members sit on it facing the seat side.
 ## Notes / answers from Ming
 - 2026-12-17: Ming asked for vertical versions of the current sofa ("vẽ thêm sofa dọc cho sofa hiện tại"); art landed on
   `main` as a solo commit, this ticket wires it into the map ("Create sofa ticket").
-- Waiting for Ming: plan approval (High tier)
+- 2026-12-18: Renumbered SIM-251 → SIM-252 (SIM-251 was taken on main by the ranking boards ticket). Areas narrowed to `ui`: the plan needs no migration (D-1).
+- Plan approved (2026-12-18): Ming, "Approve SIM-251 plan" (M-250), decisions D-1–D-5 as defaulted.
 
 ## Handoff
 

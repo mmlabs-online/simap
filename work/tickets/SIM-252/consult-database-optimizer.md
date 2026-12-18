@@ -1,4 +1,4 @@
-# Consult: database-optimizer (SIM-251)
+# Consult: database-optimizer (SIM-252)
 
 **Answer: making the existing `sofa` row directional needs no DB change and no migration.** The `directional` flag for library rows is not stored in the DB.
 
@@ -42,4 +42,4 @@
 - Does the ticket want N refused outright (my recommendation) or falling back to the south art?
 - Does the packer need `sofa.e` and `sofa.w` registered in `keys.json` before `--export`, as the ticket notes? Yes, per the ticket, since the packer errors on unknown keys.
 
-Files: work/tickets/SIM-251/ticket.md, db/migrations/20261125200000_map_items.sql, db/migrations/20261207120000_map_items_custom.sql, db/migrations/20261217200100_map_items_xmas.sql, src/lib/map-items/library.ts, src/lib/sprites/item-spec.ts, src/lib/sprites/frame-key.ts, src/lib/sprites/rotations.ts, src/lib/sprites/sit-spots.ts, src/server/map-items/sql-sync.test.ts
+Files: work/tickets/SIM-252/ticket.md, db/migrations/20261125200000_map_items.sql, db/migrations/20261207120000_map_items_custom.sql, db/migrations/20261217200100_map_items_xmas.sql, src/lib/map-items/library.ts, src/lib/sprites/item-spec.ts, src/lib/sprites/frame-key.ts, src/lib/sprites/rotations.ts, src/lib/sprites/sit-spots.ts, src/server/map-items/sql-sync.test.ts
