@@ -516,3 +516,10 @@ The app never migrates.
   unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
   restores the SIM-224 seed body and deletes the four rows (placed fixtures first: the `map_items` row is `on delete
   restrict`); rolling the app back needs nothing.
+- SiLoteri tickets keep the entered number (SIM-253, GAM-03, D228, `20261218090000_lottery_ticket_entered_order.sql`):
+  `lottery_tickets_digit_set_check` is dropped and re-added under the same name; its last clause is now "digit_set =
+  sorted digits of number" instead of "digit_set = number". No backfill (a sorted number's sorted digits equal its
+  `lpad`, so existing rows validate). Expand-only: the previous image writes sorted numbers with a matching set, which
+  passes the old and the new check. Rollback note: forward-only; rolling the app back needs nothing (the older image
+  only shows new tickets in the entered order). Undoing needs a new migration that restores `digit_set =
+  lpad(number::text, 3, '0')` after rewriting unsorted rows.

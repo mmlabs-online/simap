@@ -259,6 +259,24 @@ describe("any-order results (db)", () => {
     expect(s.selling).toMatchObject({ matchRule: "any_order", twoDigitPrize: 250 });
   });
 
+  it('any_order ticket stored as 581 reads "581" in myTickets and in my results', async () => {
+    const o = await setup();
+    const a = await addMember(pool, o.orgId);
+    const d = await insertDraw(pool, o.orgId, {
+      drawInMs: -600_000,
+      number: 158,
+      seedAdded: 90,
+      matchRule: "any_order",
+      twoDigitPrize: 100,
+    });
+    await buyTicket(pool, o.orgId, a, d.id, 581, 10, "158");
+    await settleDue(pool, o.scope);
+    const s = await read(o, a);
+    expect(s.myResults[0]!.myTickets).toEqual([
+      { number: "581", won: true, result: "won", digitsMatched: 3 },
+    ]);
+  });
+
   it("a won_2-only member is not in winners; twoDigitTicketCount is a count; myResults prize = share + 2-digit part", async () => {
     const o = await setup();
     const [a, b, c] = [

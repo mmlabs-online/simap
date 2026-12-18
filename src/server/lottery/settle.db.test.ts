@@ -612,7 +612,7 @@ describe("R6 (db)", () => {
   });
 });
 
-// SIM-236: any-order settlement. Ticket numbers on an `any_order` draw are stored sorted (OQ-303): 581 is 158.
+// SIM-236: any-order settlement. Ticket numbers on an `any_order` draw are stored as entered (D228) with the sorted digit_set; helpers below store sorted rows, valid too.
 const buyAny = (orgId: string, m: string, drawId: string, n: number) =>
   buyTicket(pool, orgId, m, drawId, canonicalNumber(n), 10, canonicalDigits(n));
 const anyDraw = (orgId: string, o: Parameters<typeof insertDraw>[2] = {}) =>
@@ -653,6 +653,19 @@ describe("any-order settlement (db)", () => {
     expect(rows.size).toBe(2);
     expect(rows.get(a)).toBe(1030);
     expect(rows.get(b)).toBe(100);
+  });
+
+  it("ticket stored as entered (581 / '158') wins 3 against drawn 158; 105 / '015' is won_2", async () => {
+    const { orgId, scope } = await setup();
+    const [a, b] = [await member(orgId), await member(orgId)];
+    const d = await anyDraw(orgId, { number: 158, seedAdded: 1000 });
+    await buyTicket(pool, orgId, a, d.id, 581, 10, "158");
+    await buyTicket(pool, orgId, b, d.id, 105, 10, "015");
+    await settleDue(pool, scope);
+    expect(await ticketRows(orgId)).toEqual([
+      { number: 105, status: "won_2", digits_matched: 2 },
+      { number: 581, status: "won", digits_matched: 3 },
+    ]);
   });
 
   it("drawn 115: 155 won_2 (2), 151 won (3), 999 lost (0)", async () => {

@@ -90,9 +90,9 @@ const stateOf = (rule: MatchRule, prize: number, withResults: boolean): LotteryS
 };
 
 const buyState = (rule: MatchRule, same: boolean): LotteryBuy => ({
-  pick: [5, 8, 1],
-  slip: same ? ["158"] : ["042"],
-  addIssue: same ? { reason: "same", as: "158", held: false } : null,
+  pick: same ? [1, 5, 8] : [5, 8, 1],
+  slip: same ? ["581"] : ["042"],
+  addIssue: same ? { reason: "same", as: "581", held: false } : null,
   bought: null,
   issues: [null],
   block: null,

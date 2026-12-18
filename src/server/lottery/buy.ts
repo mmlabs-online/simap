@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Tier } from "@/lib/auth/tier";
 import { planPurchase } from "@/lib/lottery/buy-plan";
 import { formatNumber } from "@/lib/lottery/commit";
-import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
+import { canonicalDigits } from "@/lib/lottery/match";
 import type {
   BuyTicketsInput,
   BuyTicketsResponse,
@@ -246,10 +246,12 @@ async function run(
     return { ok: false, status: 422, code: plan.code };
   }
 
-  // any_order stores the digits sorted (581 -> 158, OQ-303) with the 3-char set the schema trigger checks.
-  const stored = anyOrder ? numbers.map(canonicalNumber) : numbers;
-  const sorted = [...stored].sort((a, b) => a - b);
-  const digitSets = anyOrder ? sorted.map((n) => canonicalDigits(n)) : sorted.map(() => null);
+  // any_order stores the number as entered (D228) with the sorted 3-char digit set the schema check requires.
+  const rows = numbers
+    .map((n) => ({ n, set: anyOrder ? canonicalDigits(n) : null }))
+    .sort((a, b) => a.n - b.n);
+  const sorted = rows.map((r) => r.n);
+  const digitSets = rows.map((r) => r.set);
   const ids = sorted.map(() => randomUUID());
   const { rows: ledger } = await orgQuery<{ id: string; ref: string }>(
     c,

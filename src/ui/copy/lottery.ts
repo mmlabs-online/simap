@@ -167,7 +167,7 @@ export const lotteryCopy = {
     refused: {
       held: "You already hold this number.",
       duplicate: "This number is already on your slip.",
-      /** `any_order`: the same digits in another order are the same ticket (581 = 158, OQ-303). */
+      /** `any_order`: the same digits in another order are the same ticket (581 = 158); names the matching ticket as entered (D228). */
       same: (as: string, held: boolean): string =>
         held ? `Same as ${spaced(as)}, which you already hold.` : `Same as ${spaced(as)}.`,
     },
