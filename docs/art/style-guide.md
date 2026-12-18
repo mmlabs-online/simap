@@ -417,14 +417,14 @@ table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wo
 SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
 gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).
 
-### Pets (GAME-038, GAME-044, GAME-047, GAME-049)
+### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050)
 
-The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 10 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
-- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`.
+- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`, `snake_white`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
   (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17) and the Coat boy (D224) are
   standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
@@ -436,7 +436,9 @@ The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Ch
   Orange cat `#c98a4b` `#a86d36` `#f3e6d0` (Gingerbread/Plaid); black cat `#3a4250` `#262b33` `#4a515d` with a
   `#8b95a7` rim so it reads on dark floors (Ming, D138), eyes `#f2c14e`; Shiba `#d29a62` `#b98450` `#fbf7f0`; Corgi `#c98a4b` `#a86d36` `#fbf7f0`; ear and nose `#e8b8a0`.
   Butterfly (GAME-044): wings `#38bdf8`, shade `#7d98e3`, spots `#f2c14e`, body `#a86d36`. Snake: back `#4ea56b`, spots
-  `#337a4d`, highlight `#7cc893`, belly `#f3e6d0`, blush `#e8b8a0`, tongue `#d64a52`. Snowman: snow `#fbf7f0`, shade
+  `#337a4d`, highlight `#7cc893`, belly `#f3e6d0`, blush `#e8b8a0`, tongue `#d64a52`. White snake (GAME-050): the Snake's
+  grids with back `#e9ecef`, spots and shade `#c6ccd4`, highlight `#ffffff`, belly `#f3e6d0`, outline and eyes `#2a3140`,
+  tongue `#d64a52`, blush `#e8b8a0`. Snowman: snow `#fbf7f0`, shade
   `#d2d8e0`, outline `#2a3140` (needed on the light panel), scarf and hat band `#e86a5a`, hat `#5a7bd6` (dark `#4462b5`),
   carrot `#f59e0b`, arms `#a86d36`. Chibi boy (GAME-047): hair `#262b33` with highlight `#3a4250`, sleeves and trousers
   `#3a4250`, skin and hands `#f3e6d0`, blush `#e8b8a0`, eyes `#3a2a20` over iris `#a86d36`, jacket and shoes `#fbf7f0`
@@ -446,7 +448,7 @@ The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Ch
   coat `#ead9c0` with shade `#cdb995`, hoodie `#4a515d` with shade, zip and cuffs `#353b45`, shirt stripes `#9aa2ad`
   over `#353b45`, trousers `#262b33` with pocket flap and shoes `#3a4250`; two-tone outline: `#2a3140` on face, jacket
   and shoes, the light rim `#8b95a7` only on the outer edge of hair and trousers so they read on the dark map.
-- The butterfly, snake and snowman have their own full-frame grids (no legs). Butterfly: wings open, half, closed, half over
+- The butterfly, snake (and White snake) and snowman have their own full-frame grids (no legs). Butterfly: wings open, half, closed, half over
   the walk frames; walk frames float 2-3 px above row 15 over the shadow (lowest pixel on row 12 or 13); sit and sleep touch
   row 15. On the maps the butterfly does not walk, sit or sleep: it flies around the top of its owner's head on a flat
   ellipse, using the walk frames as its wing cycle (`e`, mirrored when it moves left; still frame `walk.s.0` under
@@ -463,7 +465,7 @@ The 9 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Ch
   standing as in the picture (one hand holds the coat at the chest, the other is in the pocket; facing west the renderer
   mirrors `e`), `sleep` = lying on his side, side face with a closed eye, the coat over him. Original art, not traced.
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
-  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6; snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14.
+  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.

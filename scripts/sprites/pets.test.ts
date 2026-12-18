@@ -50,11 +50,15 @@ const bbox = (img: { w: number; h: number; data: Uint8Array }) => {
 };
 const HUMAN_PETS = ["chibi_boy", "coat_boy"] as const;
 const isHuman = (k: string) => /^pet\.(chibi_boy|coat_boy)\./.test(k);
+// The 16 frame names of a pet (GAME-050: the snake and the White snake share them).
+const NAMES = PET_KEYS.filter((k) => k.startsWith("pet.snake.")).map((k) =>
+  k.slice("pet.snake.".length),
+);
 const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 145 keys in OQ-256/D218/D223/D224 order, no .w key", () => {
+  it("PET_KEYS is exactly the 161 keys in OQ-256/D218/D223/D224/GAME-050 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -65,6 +69,7 @@ describe("pet keys", () => {
       "snowman",
       "chibi_boy",
       "coat_boy",
+      "snake_white",
     ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
@@ -73,12 +78,14 @@ describe("pet keys", () => {
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
     expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
-    expect(PET_KEYS).toHaveLength(145);
+    expect(PET_KEYS).toHaveLength(161);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS equals script PET_IDS", () => {
-    expect(PET_IDS).toEqual([...LIB_PET_IDS]);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS", () => {
+    // GAME-051 seeds snake_white and restores equality.
+    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["snake_white"]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -359,7 +366,7 @@ describe("pet drawings", () => {
     }
   });
 
-  it("the 9 pets differ in every frame", () => {
+  it("the 10 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -488,6 +495,108 @@ describe.each(HUMAN_PETS)("%s in the committed manifest", (id) => {
     const pet = previewPetOps(manifest, `pet.${id}`, { anim: "sit", dir: "s" });
     const box = besidePet({ width: 32, height: 32, ops: [] }, pet);
     expect(box.height).toBe(48);
+  });
+});
+
+describe("white snake (GAME-050)", () => {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const L = PET_LEGENDS.snake_white;
+
+  it("snake_white is the snake with only the palette changed: same letter grid, same opaque pixels, each coloured by the snake_white legend", () => {
+    expect(Object.keys(L)).toEqual(Object.keys(PET_LEGENDS.snake));
+    expect(NAMES).toHaveLength(16);
+    for (const n of NAMES) {
+      const rows = keyRows(`pet.snake.${n}`);
+      expect(keyRows(`pet.snake_white.${n}`), n).toEqual(rows);
+      const a = buildFrame(`pet.snake.${n}`);
+      const b = buildFrame(`pet.snake_white.${n}`);
+      expect([b.w, b.h], n).toEqual([a.w, a.h]);
+      let differs = false;
+      for (let y = 0; y < a.h; y++)
+        for (let x = 0; x < a.w; x++) {
+          const i = (y * a.w + x) * 4;
+          expect(b.data[i + 3], `${n} ${x},${y}`).toBe(a.data[i + 3]);
+          if (a.data[i + 3] === 0) continue;
+          const c = rows[y][x] as keyof typeof L;
+          expect(hex(a.data, i), `${n} ${x},${y}`).toBe(PET_LEGENDS.snake[c]);
+          expect(hex(b.data, i), `${n} ${x},${y}`).toBe(L[c]);
+          if (hex(a.data, i) !== hex(b.data, i)) differs = true;
+        }
+      expect(differs, n).toBe(true);
+    }
+  });
+
+  it("PET_LEGENDS.snake_white literal", () => {
+    expect(L).toEqual({
+      O: "#2a3140",
+      B: "#e9ecef",
+      S: "#c6ccd4",
+      H: "#ffffff",
+      L: "#f3e6d0",
+      E: "#2a3140",
+      N: "#d64a52",
+      T: "#e8b8a0",
+    });
+  });
+
+  it("snake_white reads white: B, H, L light, S a lighter-than-0xb0 cool grey, darker than B", () => {
+    for (const c of ["B", "H"] as const)
+      for (const v of rgb(L[c])) expect(v, c).toBeGreaterThanOrEqual(0xe0);
+    // The cream belly #f3e6d0 (Gingerbread) has blue 0xd0, so it is held to 0xd0, not 0xe0.
+    for (const v of rgb(L.L)) expect(v, "L").toBeGreaterThanOrEqual(0xd0);
+    const [sr, , sb] = rgb(L.S);
+    expect(sb).toBeGreaterThanOrEqual(sr);
+    for (const v of rgb(L.S)) expect(v).toBeGreaterThanOrEqual(0xb0);
+    const sum = (h: string) => rgb(h).reduce((a, b) => a + b, 0);
+    expect(sum(L.S)).toBeLessThan(sum(L.B));
+    expect(L.B).not.toBe(L.H);
+    for (const c of ["B", "S", "H"] as const) expect(L[c]).not.toBe(PET_LEGENDS.snake[c]);
+  });
+
+  it("PET_BANDS.snake_white equals PET_BANDS.snake", () => {
+    expect(PET_BANDS.snake_white).toEqual({
+      walk: [8, 9],
+      sit: [9, 10],
+      sleep: [6, 6],
+      walkY1: [15, 15],
+    });
+    expect(PET_BANDS.snake_white).toEqual(PET_BANDS.snake);
+  });
+
+  it("snake_white in the committed manifest: 16 frames, each with the size, anchor, tiles and head of its pet.snake frame", () => {
+    const m = JSON.parse(readFileSync("public/sprites/office.json", "utf8")) as SpriteManifest & {
+      meta: { sources: Record<string, string> };
+    };
+    const count = (p: string) => Object.keys(m.frames).filter((k) => k.startsWith(p)).length;
+    expect(count("pet.snake_white.")).toBe(16);
+    expect(count("pet.snake.")).toBe(16);
+    for (const n of NAMES) {
+      const a = m.frames[`pet.snake.${n}`];
+      const b = m.frames[`pet.snake_white.${n}`];
+      expect([b.w, b.h, b.anchor, b.tiles, b.head], n).toEqual([
+        a.w,
+        a.h,
+        a.anchor,
+        a.tiles,
+        a.head,
+      ]);
+      expect(m.meta.sources[`pet.snake.${n}`], n).toBe("export");
+      expect(m.meta.sources[`pet.snake_white.${n}`], n).toBe("export");
+    }
+  });
+
+  it("the GAME-050 sheet: buildPreview(['snake', 'snake_white']) has 2 rows on light and dark panels and equals the committed screenshot", () => {
+    const sheet = buildPreview(["snake", "snake_white"]);
+    expect(sheet.h).toBe(2 * (10 + 2 * (2 * 32 + 6 + (32 + 6) + 8)));
+    const px = (x: number, y: number) => hex(sheet.data, (y * sheet.w + x) * 4);
+    expect(px(1, 1)).toBe("#eef1f5");
+    expect(px(1, sheet.h - 2)).toBe("#202a3a");
+    expect(
+      Buffer.compare(
+        readFileSync("work/tickets/GAME-050/screenshots/snakes.png"),
+        Buffer.from(encodePng(sheet)),
+      ),
+    ).toBe(0);
   });
 });
 

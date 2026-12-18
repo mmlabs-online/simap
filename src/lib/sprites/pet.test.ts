@@ -141,6 +141,7 @@ describe("fliers (GAME-046)", () => {
     for (const p of [
       "pet.snake",
       "pet.snowman",
+      "pet.snake_white",
       "pet.chibi_boy",
       "pet.coat_boy",
       "pet.shiba",
