@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-18T02:39:14Z |
 | PR | — |
 
 ## Goal
@@ -66,7 +66,7 @@ slip, in "My tickets", on the results and everywhere else) instead of being reor
 
 ## Notes / answers from Ming
 - 2026-12-18: "không đảo vị trí các số khi user đã chọn mua"; "Tạo ticket và chạy".
-- Waiting for Ming: plan approval (High tier) — M-253.
+- Plan approved (2026-12-18, Ming: "Duyệt plan SIM-253").
 
 ## Handoff
 
