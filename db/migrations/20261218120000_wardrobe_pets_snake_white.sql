@@ -1,5 +1,5 @@
 -- GAME-051 (VIS-08, D230, OQ-256): White snake joins the bundled pets, sort 9, visible, 500, not recolourable.
--- `create or replace` of wardrobe_pets_seed (the GAME-048 body, 9 rows byte for byte + 1), then a per-key backfill of
+-- `create or replace` of wardrobe_pets_seed (the GAME-048 body, its 9 rows unchanged apart from column spacing + 1), then a per-key backfill of
 -- marked orgs (`on conflict do nothing` on wardrobe_items_org_builtin_key: never updates a row, so Admin renames,
 -- hides, prices and orders stay), then the GAME-037 union for unmarked orgs. No second marker. Re-runnable.
 -- Previous image: calls the same function, lists pet rows by slot and builtin key without a PET_IDS filter, and its
