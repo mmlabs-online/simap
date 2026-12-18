@@ -17,7 +17,14 @@ import {
 } from "./item-art";
 import { JUKEBOX_KEY } from "./jukebox";
 import { KIOSK_KEY } from "./kiosk";
-import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
+import {
+  catalogSpecs,
+  footprintOfSpec,
+  registrySpecs,
+  type ItemSpec,
+  type ItemSpecLookup,
+} from "./item-spec";
+import { sitSpotsOf } from "./sit-spots";
 import type {
   LayoutItem,
   RoomLayout,
@@ -906,6 +913,16 @@ export function buildDrawList(
     }
   };
 
+  // BUG-044: a sittable item's depth line is under its first (top) sit row, so a sitter on any of its spots is in front.
+  const sitLineRow = new Map<string, number>();
+  for (const fx of layout.fixtures) {
+    const spec = specs(fx.sprite);
+    if (spec === null || !spec.rotations.includes(fx.rotation)) continue;
+    const fp = footprintOfSpec(spec, fx.rotation);
+    const spots = sitSpotsOf(spec.libraryKey, fx.x, fx.y, fp[0], fp[1], fx.rotation);
+    if (spots.length > 0) sitLineRow.set(fx.id, Math.min(...spots.map((s) => s.y)));
+  }
+
   for (const { item, row } of entries) {
     emitPets(row);
     const group = deskGroup.get(item.id);
@@ -924,7 +941,7 @@ export function buildDrawList(
     if (art.depth === true) {
       for (const op of ops.slice(from)) {
         if (op.layer !== "floor" && op.layer !== "shadow" && op.layer !== "overlay") {
-          occluders.push({ baseY: (row + 1) * TILE, op });
+          occluders.push({ baseY: ((sitLineRow.get(item.id) ?? row) + 1) * TILE, op });
         }
       }
     }
