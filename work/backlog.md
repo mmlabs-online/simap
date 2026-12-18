@@ -481,6 +481,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
+| BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | BACKLOG | P1 | S | ui | — | none | 0 | 2026-12-18 |
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
 | SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | MERGED | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
 
