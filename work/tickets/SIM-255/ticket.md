@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P1 |
 | Size | L |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T07:18:17Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
