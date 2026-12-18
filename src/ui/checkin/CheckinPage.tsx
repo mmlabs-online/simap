@@ -15,7 +15,7 @@ import { ownMemberIdOf, ownRemoteFor } from "@/lib/realtime/own-entry";
 import { lobbyRoster } from "@/lib/presence/home";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsByMember } from "@/lib/sprites/remote";
-import { whosHereRows } from "@/lib/presence/whos-here";
+import { presentCount, whosHereRows } from "@/lib/presence/whos-here";
 import {
   checkinViewChoice,
   chooseHref,
@@ -878,7 +878,7 @@ function CheckinPageInner() {
             tab={tab}
             onTab={setTab}
             unread={chatPanel.unread}
-            present={members === null ? undefined : members.length}
+            present={presentCount(allMembers)}
             chat={
               <ChatDropZone
                 shown={tab === "chat"}
