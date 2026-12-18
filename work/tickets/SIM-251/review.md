@@ -65,3 +65,60 @@ None. `security-review.md` reports no 🔴 or 🟡 findings.
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-18
+Verdict: PASS
+
+Scope of this attempt: Ming's 2026-12-18 change (ticket "Notes / answers from Ming"): Top Hoa Hậu counts only cookies given by other members (`kudos` rows received, plus reversals of `kudos` rows in the reversed row's week). That note amends the plan's earners rule. Everything else was judged against plan.md. Changes since attempt 1: `git diff caaa22f5..HEAD`.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, all files correct.
+- `pnpm typecheck && pnpm check:layers`: both exit 0. check-layers reports "2575 files, no violations".
+- `pnpm test`: exit 0. "Test Files 1015 passed | 1 skipped", "Tests 10868 passed | 7 skipped". This matches impl-log.
+- `pnpm build`: exit 0.
+- `pnpm test:db src/server/points/ranking.db.test.ts`: run against a throwaway local Postgres 16 cluster, which was stopped and removed afterwards. Exit 0, "Tests 41 passed (41)". This matches impl-log (40 in attempt 1, plus 1 new test).
+
+### Acceptance criteria (changes in this attempt only; the rest is unchanged from attempt 1 PASS)
+- [x] Top earners = `kudos` rows received in the current UTC+7 week; a reversal of a `kudos` row counts in that row's week; no other source counts. Evidence:
+  - `src/server/points/ranking.ts` EARNERS_SQL filters on `l.source = 'kudos' or (l.source = 'reversal' and o.source = 'kudos')`. The `o` join stays org-scoped (`o.org_id = $1`, R6).
+  - DB tests:
+    - "only kudos rows count: checkin, mission, grant, profile, device, spends, refunds and lottery rows do not"
+    - "a reversal of a kudos row subtracts; a reversal of a non-kudos row does not count"
+    - The week-edge, cross-week reversal, two-month week and clamp tests now use `kudos` rows.
+  - All are green.
+- [x] "Given by other users" equals `source = 'kudos'`:
+  - `src/server/points/kudos.ts:274-280` credits the receiver (`memberId: to.id`).
+  - Self-kudos is refused (422 `self_kudos` and `kudos_not_self_check`).
+  - `kudos` is the only member-to-member source in `POINTS_SOURCES` (`src/lib/points/sources.ts`).
+- [x] The EXPLAIN test is unchanged and green. The week and `earn_month` bounds are untouched, and there is no migration.
+- [x] Copy (English, D36):
+  - The subtitle and empty state in `src/ui/copy/ranking.ts` now read "received from colleagues". `RankingView.test.tsx` was updated and is green.
+  - The screenshots were retaken. `ready-outside-1280.png` shows the new subtitle.
+- [x] PTS-08 (`docs/spec-v1.md:3003`) and D226 (`work/decisions.md`) record Ming's 2026-12-18 change with his quote.
+
+### Scope
+- Every file changed since attempt 1 is listed in impl-log Attempt 2 and is in the plan's file list or is ticket bookkeeping.
+- The unused `NOT_EARNED_SQL` import was dropped. `balance.ts` still uses it.
+- No High path changed.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R6: the new filter adds no cross-org read, because the reversed-row join is scoped by `$1`.
+- R4: the change follows Ming's note.
+- R5: the new rule has DB tests.
+
+### Blockers from review agents
+None. `security-review.md` reports no 🔴 findings.
+
+### Nits (do not block)
+- 💭 `docs/spec-v1.md:5226`: the changelog row for D226 still says "top earners of the week (earned cookies, …)". Add a 2026-12-18 changelog row, or amend this one, so it says the board counts only Thanks (`kudos`) received.
+- 💭 `src/server/points/ranking.db.test.ts`, the new reversal test: the expected array is wrapped in a `.sort(...)` over an already-ordered literal. A plain `[["B", 3], ["A", 6]]` reads more clearly.
+
+### Follow-ups (out of scope)
+- None new.
+Ming verifies these after merge (carry them in the PR):
+- On the deployed app, sending a Thanks moves the receiver up Top Hoa Hậu, and a check-in, mission or grant does not.
+- The attempt-1 items still apply: the richest board's own value matches the Cookies tab balance, and the weekly boards reset after Monday 00:00 UTC+7.
