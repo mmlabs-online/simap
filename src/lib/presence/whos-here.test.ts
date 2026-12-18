@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SeatView } from "@/lib/sprites/layout";
 import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
-import { checkinTime, whosHereRows } from "./whos-here";
+import { checkinTime, presentCount, whosHereRows } from "./whos-here";
 import type { RoomPresenceMember } from "./types";
 
 const member = (p: Partial<RoomPresenceMember> = {}): RoomPresenceMember => ({
@@ -138,5 +138,18 @@ describe("whosHereRows photo state (D227)", () => {
       [true, 3],
       [false, 0],
     ]);
+  });
+});
+
+describe("presentCount (Online tab count)", () => {
+  it("counts lobby (seatless) members, so a lobby is not 0; unknown is undefined", () => {
+    const lobby = [
+      member({ memberId: "a", seatId: null, seatCode: null }),
+      member({ memberId: "b", seatId: null, seatCode: null }),
+    ];
+    expect(presentCount(lobby)).toBe(2);
+    expect(presentCount([member(), ...lobby])).toBe(3);
+    expect(presentCount([])).toBe(0);
+    expect(presentCount(null)).toBeUndefined();
   });
 });

@@ -73,3 +73,11 @@ export function whosHereRows({
     };
   });
 }
+
+/**
+ * The Online tab's count: every member checked in to the shown room, lobby (seatless) members included (PRE-16), so it
+ * matches the list. Undefined while the room's presence is unknown.
+ */
+export function presentCount(members: readonly RoomPresenceMember[] | null): number | undefined {
+  return members === null ? undefined : members.length;
+}
