@@ -11,6 +11,7 @@ import {
   SNOW_SPRITE_PX,
   snowCount,
   snowLook,
+  hasSnowLook,
   stepFlakes,
   type Flake,
   type SnowCtx,
@@ -165,11 +166,23 @@ describe("snow model", () => {
     }
   });
 
-  it("every season that defines snowfall has a SNOW_LOOKS entry", () => {
+  it("a season that defines snowfall has a SNOW_LOOKS entry, or no look and hasSnowLook false (tet until SIM-256)", () => {
     for (const s of SEASONS) {
-      if ((s.effects as readonly string[]).includes("snowfall"))
+      if (!(s.effects as readonly string[]).includes("snowfall")) continue;
+      if (s.key === "tet") {
+        expect(SNOW_LOOKS[s.key]).toBeUndefined();
+        expect(hasSnowLook(s.key)).toBe(false);
+      } else {
         expect(SNOW_LOOKS[s.key]).toBeDefined();
+        expect(hasSnowLook(s.key)).toBe(true);
+      }
     }
+  });
+
+  it("hasSnowLook: christmas true, tet false until SIM-256, unknown false", () => {
+    expect(hasSnowLook("christmas")).toBe(true);
+    expect(hasSnowLook("tet")).toBe(false);
+    for (const v of [null, undefined, "", "easter", 5]) expect(hasSnowLook(v)).toBe(false);
   });
 
   it("SNOW_OFF_QUERY is '(prefers-reduced-motion: reduce), (forced-colors: active)'", () => {

@@ -72,4 +72,10 @@ describe("validateSeasonPut", () => {
       field: "effects",
     });
   });
+  it("tet with both effects is accepted", () => {
+    expect(validateSeasonPut({ season: "tet", effects: ["snowfall", "season-cursor"] })).toEqual({
+      ok: true,
+      value: { season: "tet", effects: ["snowfall", "season-cursor"] },
+    });
+  });
 });

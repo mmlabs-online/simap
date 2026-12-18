@@ -1,10 +1,10 @@
 import { useId } from "react";
 import { apiErrorMessage } from "../copy/api";
-import { themeCopy } from "../copy/theme";
+import { effectCopy, themeCopy } from "../copy/theme";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { SeasonPreview } from "./SeasonPreview";
-import { seasonEffects, type EffectKey } from "@/lib/season";
+import { seasonEffects, type EffectKey, type Season } from "@/lib/season";
 import { isDirty, seasonName, seasonOptions, type ThemeForm } from "./theme-state";
 
 export type ThemeViewState =
@@ -84,6 +84,7 @@ function ReadyForm(props: {
   const selectId = useId();
   const saving = form.status === "saving";
   const effects = seasonEffects(form.draft.season);
+  const season = form.draft.season;
   return (
     <Card className="flex max-w-3xl flex-col gap-6 p-6">
       <div className="flex flex-col gap-2">
@@ -108,7 +109,7 @@ function ReadyForm(props: {
         </p>
         <p className="text-label text-text-secondary">{themeCopy.hint}</p>
       </div>
-      {effects.length > 0 && (
+      {season !== null && effects.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="text-label font-semibold text-text-primary">
             {themeCopy.effectsLabel}
@@ -117,6 +118,7 @@ function ReadyForm(props: {
           {effects.map((k) => (
             <EffectSwitch
               key={k}
+              season={season}
               effect={k}
               checked={form.draft.effects.includes(k)}
               disabled={saving}
@@ -152,13 +154,14 @@ function ReadyForm(props: {
 }
 
 function EffectSwitch(props: {
+  season: Season;
   effect: EffectKey;
   checked: boolean;
   disabled: boolean;
   onChange: (on: boolean) => void;
 }) {
   const hintId = useId();
-  const copy = themeCopy.effects[props.effect];
+  const copy = effectCopy(props.season, props.effect);
   return (
     <label className="flex min-h-control cursor-pointer items-center gap-3">
       <input

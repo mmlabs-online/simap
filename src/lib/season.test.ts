@@ -35,8 +35,11 @@ import {
 } from "./season";
 
 describe("season registry", () => {
-  it("SEASONS has christmas with an English name; keys unique", () => {
-    expect(SEASONS.find((s) => s.key === "christmas")?.name).toBe("Christmas");
+  it("SEASONS is christmas then tet, English names (Tết keeps its diacritics); keys unique", () => {
+    expect(SEASONS.map((s) => [s.key, s.name])).toEqual([
+      ["christmas", "Christmas"],
+      ["tet", "Tết (Lunar New Year)"],
+    ]);
     expect(new Set(SEASONS.map((s) => s.key)).size).toBe(SEASONS.length);
   });
 
@@ -51,7 +54,8 @@ describe("season registry", () => {
 
   it("parseSeason keeps a listed key and maps everything else to null", () => {
     expect(parseSeason("christmas")).toBe("christmas");
-    for (const v of [null, undefined, "", "Christmas", "easter", 5, {}]) {
+    expect(parseSeason("tet")).toBe("tet");
+    for (const v of [null, undefined, "", "Christmas", "Tet", "TET", "tết", "easter", 5, {}]) {
       expect(parseSeason(v)).toBeNull();
     }
   });
@@ -83,6 +87,14 @@ describe("season effects", () => {
       for (const e of s.effects) expect(EFFECT_KEYS as readonly string[]).toContain(e);
     }
     expect(seasonEffects("christmas")).toEqual(["snowfall", "season-cursor"]);
+  });
+
+  it("tet defines snowfall and season-cursor; effectiveEffects keeps both for tet", () => {
+    expect(seasonEffects("tet")).toEqual(["snowfall", "season-cursor"]);
+    expect(effectiveEffects("tet", ["season-cursor", "snowfall"])).toEqual([
+      "snowfall",
+      "season-cursor",
+    ]);
   });
 
   it("migration check uses EFFECT_KEY_RE (drift guard)", () => {
@@ -332,6 +344,16 @@ describe("SEASON_INIT_SCRIPT", () => {
       ...cache,
     });
     expect(ds.season).toBe("christmas");
+  });
+
+  it("lists tet and its effects: a cached tet applies data-season and both effect attributes", () => {
+    expect(SEASON_INIT_SCRIPT).toContain('"tet"');
+    const ds = run({
+      [SEASON_LAST_ORG_KEY]: ORG,
+      [seasonCacheKey(ORG)]: "tet",
+      [effectsCacheKey(ORG)]: "snowfall,season-cursor",
+    });
+    expect(ds).toEqual({ season: "tet", seasonSnow: "on", seasonCursor: "on" });
   });
 
   it("falls back to simap.season.last when no account / no org pointer / malformed ids", () => {
