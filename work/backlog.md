@@ -483,6 +483,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
 | SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | DONE | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
+| BUG-044 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | BACKLOG | P2 | S | ui | SIM-252 | none | 0 | 2026-12-18 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
