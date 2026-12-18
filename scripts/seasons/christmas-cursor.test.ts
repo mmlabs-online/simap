@@ -226,14 +226,17 @@ describe("christmas cursor css", () => {
   });
 });
 
-describe("other season files", () => {
-  it("no other season file sets a cursor or references /seasons/christmas/", () => {
+describe("season cursor files", () => {
+  it("each season file references only its own /seasons/<key>/ images and scopes every cursor rule to its own season", () => {
     const dir = "src/styles/seasons";
     for (const f of readdirSync(dir)) {
-      if (f === "christmas.css") continue;
+      const key = f.replace(/\.css$/, "");
       const text = readFileSync(`${dir}/${f}`, "utf8");
-      expect(text, f).not.toMatch(/cursor\s*:/);
-      expect(text, f).not.toContain("/seasons/christmas/");
+      for (const m of text.matchAll(/url\("\/seasons\/([^/"]+)\//g)) expect(m[1], f).toBe(key);
+      for (const m of text.matchAll(/\[data-season-cursor="on"\]/g))
+        expect(text.slice(0, m.index).endsWith(`[data-season="${key}"]`), f).toBe(true);
+      const firstCursor = text.search(/cursor\s*:/);
+      if (firstCursor >= 0) expect(firstCursor, f).toBeGreaterThan(text.indexOf("@layer base {"));
     }
   });
 });

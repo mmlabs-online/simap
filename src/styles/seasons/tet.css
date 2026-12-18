@@ -1,6 +1,7 @@
 /* SHL-07 Tết season: lucky red for the workspace (brand) tokens, apricot-blossom gold for the pixel (accent) tokens, in
-   light and in dark; only the 7 SHL-04 tokens. Unlayered, imported after tokens.css. No cursor block yet: SIM-257 adds
-   its own season-scoped block, which must live inside @layer base / @layer utilities so the token test can strip it. */
+   light and in dark; only the 7 SHL-04 tokens. Unlayered, imported after tokens.css. The cursor block at the end is
+   SHL-07/SHL-06 and applies only while Tết is the season; it must stay inside @layer base / @layer utilities so the token
+   test can strip it. */
 [data-season="tet"] {
   --color-workspace-primary: #d62a1f;
   --color-workspace-hover: #c0221a;
@@ -19,4 +20,78 @@
   --color-pixel-primary: #9c6808;
   --color-pixel-hover: #865808;
   --color-focus: #f6c445;
+}
+
+/* SHL-06 Season cursor (SIM-257): the red arrow with a gold rim and a yellow mai blossom replaces the default arrow
+   and the hand (links and Tailwind cursor-pointer), on devices with a fine pointer that can hover and not in
+   forced-colors mode. Every other cursor (I-beam, grab, not-allowed, resize, wait, crosshair...) stays the browser's.
+   Hotspot 2 2 is the arrow tip of the 32 px art (scripts/seasons/tet-cursor.mjs). The first declaration is the
+   fallback for browsers without image-set in cursor; both end with auto. Every selector is scoped to
+   data-season="tet", so another season never shows this arrow (SHL-07). */
+@layer base {
+  @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+    html[data-season="tet"][data-season-cursor="on"],
+    :where(html[data-season="tet"][data-season-cursor="on"]) :where(a:any-link) {
+      cursor:
+        url("/seasons/tet/cursor.png") 2 2,
+        auto;
+      cursor:
+        image-set(url("/seasons/tet/cursor.png") 1x, url("/seasons/tet/cursor@2x.png") 2x) 2 2,
+        auto;
+    }
+    /* Zero specificity: editable text keeps the I-beam (OQ-133). */
+    :where(html[data-season="tet"][data-season-cursor="on"])
+      :where(
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="button"],
+          [type="submit"],
+          [type="reset"],
+          [type="range"],
+          [type="color"],
+          [type="file"],
+          [type="image"]
+        ),
+        textarea,
+        [contenteditable]:not([contenteditable="false"])
+      ) {
+      cursor: text;
+    }
+    /* Controls the browser draws with the arrow take the season arrow; author cursor-* classes still win. */
+    :where(html[data-season="tet"][data-season-cursor="on"])
+      :where(
+        button,
+        select,
+        summary,
+        input[type="checkbox"],
+        input[type="radio"],
+        input[type="button"],
+        input[type="submit"],
+        input[type="reset"],
+        input[type="range"],
+        input[type="color"],
+        input[type="file"],
+        input[type="image"]
+      ) {
+      cursor: inherit;
+    }
+  }
+}
+
+/* The hand from Tailwind cursor-pointer becomes the season arrow. Same layer and specificity as the utility and later in
+   source, so it wins over it, while variant cursors (disabled:cursor-not-allowed, disabled:cursor-wait,
+   has-[:disabled]:cursor-not-allowed, all specificity 0,2,0) still win when they apply. */
+@layer utilities {
+  @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+    :where(html[data-season="tet"][data-season-cursor="on"]) .cursor-pointer,
+    :where(html[data-season="tet"][data-season-cursor="on"]) .enabled\:cursor-pointer:enabled {
+      cursor:
+        url("/seasons/tet/cursor.png") 2 2,
+        auto;
+      cursor:
+        image-set(url("/seasons/tet/cursor.png") 1x, url("/seasons/tet/cursor@2x.png") 2x) 2 2,
+        auto;
+    }
+  }
 }
