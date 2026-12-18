@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-254 |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T06:40:38Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -67,4 +67,11 @@ the way Christmas does today.
 ## Notes / answers from Ming
 Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+### 2026-12-18 — claude — BLOCKED
+- Agent calls: 2 (frontend-developer×1 default model, 60k tokens; planner×1 default model, 94k tokens)
+- Done: consult (consult-frontend-developer.md), plan.md Status READY (no migration, no High path; about 250–300 lines).
+- In progress / next: Ming approves plan.md (P1 gate, M-254) incl. its 5 decisions; then /run SIM-254 implements.
+- Gotchas: `src/lib/snow.test.ts` "every season with snowfall has a look" must change with Tết (plan covers it); light focus is red-orange `#c2410c` per D229, not the consult's amber.
