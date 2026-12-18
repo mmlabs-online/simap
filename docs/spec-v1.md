@@ -2826,7 +2826,7 @@ In this section "points" is the code and data name; every screen and notificatio
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
-game-style way that fits the pixel office: members earn points, unlock wardrobe items with them and see a friendly
+game-style way that fits the pixel office: members earn points, unlock wardrobe items with them and see friendly
 cookie boards inside their org.
 
 *Goal and success signal.* More members doing company tasks on their own. Signals Ming can check by hand after a
@@ -3000,9 +3000,10 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   pixel head, display name, cookies (D179). The week is Monday 00:00 to Sunday 24:00 Asia/Ho_Chi_Minh (UTC+7), the
   current week only; there is no previous-week view.
   - **Top đại gia** (richest): the current cookie balance, the same value as the member's own balance (PTS-01).
-  - **Top Hoa Hậu** (top earners): cookies earned in the current week. Earned = every row except spends and their
-    refunds (`purchase`, the music rows, SiLoteri tickets and prizes, OQ-272); a reversal counts in the week of the row
-    it reverses (OQ-149).
+  - **Top Hoa Hậu** (top earners): cookies given to the member by other members in the current week (D226, Ming
+    2026-12-18): `kudos` (Thanks) rows received, whose giver is always another member (`kudos_not_self_check`). No
+    other source counts (check-in, missions, grants, device and profile rows, and every spend, refund and SiLoteri row
+    are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149).
   - **Kẻ hủy diệt cookie** (top spenders): cookies spent in the current week minus `music_refund` rows of the week
     (spends: `purchase`, music upload, queue and skip, SiLoteri tickets). A SiLoteri prize is not subtracted.
   - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).

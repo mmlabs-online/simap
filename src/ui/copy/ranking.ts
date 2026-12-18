@@ -27,9 +27,9 @@ export const rankingCopy = {
     },
     earners: {
       title: "Top Hoa Hậu",
-      subtitle: "Top earners: most cookies earned this week",
+      subtitle: "Top earners: most cookies received from colleagues this week",
       listLabel: "Top earners this week",
-      empty: "No one has earned cookies this week yet.",
+      empty: "No one has received cookies from colleagues this week yet.",
     },
     spenders: {
       title: "Kẻ hủy diệt cookie",

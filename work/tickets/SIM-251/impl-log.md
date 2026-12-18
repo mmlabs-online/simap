@@ -36,3 +36,31 @@ None (apart from week.ts correction above).
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Attempt 2 — 2026-12-18 (Ming: Top Hoa Hậu counts only cookies given by other members)
+
+### Verification before the change
+- `src/server/points/kudos.ts` writes the `kudos` ledger row with `memberId: to.id` (credited to the receiver); the sender is `from_member_id`. `kudos_not_self_check` (db/migrations/20261211090000_kudos.sql) and the `self_kudos` 422 guarantee the giver is always another member. So `source = 'kudos'` rows are exactly "cookies given by other users".
+
+### Files touched
+| File | Required because |
+|---|---|
+| src/server/points/ranking.ts | EARNERS_SQL: `l.source = 'kudos' or (l.source = 'reversal' and o.source = 'kudos')`; the week/month bound is unchanged, so the EXPLAIN test is unchanged and green; dropped unused `NOT_EARNED_SQL` import |
+| src/server/points/ranking.db.test.ts | earners tests use `kudos` rows; new tests: non-kudos earned rows (checkin, mission, grant, profile, device) do not count; a reversal of a kudos row subtracts, a reversal of a non-kudos row does not count |
+| src/ui/copy/ranking.ts, src/ui/points/RankingView.test.tsx | subtitle "Top earners: most cookies received from colleagues this week"; empty "No one has received cookies from colleagues this week yet." |
+| docs/spec-v1.md, work/decisions.md | PTS-08 and D226 (Ming changed it on 2026-12-18); reviewer nit "a friendly cookie boards" fixed |
+| work/tickets/SIM-251/screenshots/*.png | all five retaken (copy changed) |
+
+The dev demo text does not mention earned; no change.
+
+### Checks (actual)
+- typecheck green; check:layers no violations; format:check all files correct
+- pnpm test: 1015 files passed, 10868 tests passed (7 skipped)
+- build: exit 0
+- `pnpm test:db src/server/points/ranking.db.test.ts` (throwaway local Postgres 16): 41 passed
+
+### Out-of-plan files
+None. Follow-ups: none new (the Attempt 1 PTS-05 follow-up stands).
+
+### Scope self-check
+- Only the Hoa Hậu source filter and its copy, tests and docs changed.

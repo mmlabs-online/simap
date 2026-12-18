@@ -4,7 +4,7 @@ import { rankRows, topAndOwn, type RankingBoard, type RankingDto } from "@/lib/p
 import { weekEarnMonthsUtc7, weekWindowUtc7 } from "@/lib/points/week";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { clampInt, NOT_EARNED_SQL, SPEND_SQL } from "@/server/points/balance";
+import { clampInt, SPEND_SQL } from "@/server/points/balance";
 import { POINTS_OFF, type PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
 
@@ -25,13 +25,14 @@ export const RICHEST_SQL = `with x as (
      ${SELECT} ${MEMBER_FILTER}`;
 
 /**
- * Top earners: earned sources in the week; a reversal counts at the time of the row it reverses. `earn_month` is the
+ * Top earners: cookies given by other members (`kudos` rows, always from another member: kudos_not_self_check) in the
+ * week, plus reversals of `kudos` rows; a reversal counts at the time of the row it reverses. `earn_month` is the
  * reversed row's, so the two-month pre-filter is exact. Params: from, to, first and last month of the week.
  */
 export const EARNERS_SQL = `with x as (
        select l.member_id, least(sum(l.amount), 2147483647)::int as points from points_ledger l
         left join points_ledger o on o.org_id = $1 and o.id = l.reverses
-        where l.org_id = $1 and l.source not in (${NOT_EARNED_SQL})
+        where l.org_id = $1 and (l.source = 'kudos' or (l.source = 'reversal' and o.source = 'kudos'))
           and l.earn_month in ($4::date, $5::date)
           and coalesce(o.created_at, l.created_at) >= $2::timestamptz
           and coalesce(o.created_at, l.created_at) < $3::timestamptz

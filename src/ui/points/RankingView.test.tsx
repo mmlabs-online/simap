@@ -48,7 +48,7 @@ describe("RankingView", () => {
     expect(html).toContain('<span lang="vi">Top Hoa Hậu</span>');
     expect(html).toContain('<span lang="vi">Kẻ hủy diệt cookie</span>');
     expect(html).toContain("Richest: most cookies right now");
-    expect(html).toContain("Top earners: most cookies earned this week");
+    expect(html).toContain("Top earners: most cookies received from colleagues this week");
     expect(html).toContain("refunds deducted");
     expect(html).toContain("Ánh");
     expect(html).toContain("50 cookies");
@@ -115,7 +115,7 @@ describe("RankingView", () => {
   it("each board has its own empty copy", () => {
     const html = render({ boards: boardsOf((b) => ready(b, { items: [], own: null })) });
     expect(html).toContain("No one has cookies yet.");
-    expect(html).toContain("No one has earned cookies this week yet.");
+    expect(html).toContain("No one has received cookies from colleagues this week yet.");
     expect(html).toContain("No one has spent cookies this week yet.");
     expect(html).not.toContain("<ol");
   });

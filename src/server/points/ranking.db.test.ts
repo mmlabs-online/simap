@@ -61,11 +61,16 @@ async function earn(
   return r.rows[0].id;
 }
 
+const kudos = (orgId: string, memberId: string, n: number, o: Parameters<typeof earn>[3] = {}) =>
+  earn(orgId, memberId, n, { ...o, source: "kudos" });
+
 /** Gives `n` points on a board: a balance grant, an earned grant this week, or a spend this week. */
 const give = (board: RankingBoard, orgId: string, memberId: string, n: number) =>
   board === "spenders"
     ? earn(orgId, memberId, -n, { source: "purchase" })
-    : earn(orgId, memberId, n);
+    : board === "earners"
+      ? kudos(orgId, memberId, n)
+      : earn(orgId, memberId, n);
 
 const names = (v: { items: { displayName: string }[] }) => v.items.map((i) => i.displayName);
 
@@ -201,9 +206,9 @@ describe("earners board (db)", () => {
     const before = await member(s.orgId, "Before");
     const start = await member(s.orgId, "Start");
     const next = await member(s.orgId, "Next");
-    await earn(s.orgId, before.id, 5, { at: "2026-12-13T16:59:00Z" });
-    await earn(s.orgId, start.id, 6, { at: WEEK_START_Z });
-    await earn(s.orgId, next.id, 7, { at: WEEK_END_Z });
+    await kudos(s.orgId, before.id, 5, { at: "2026-12-13T16:59:00Z" });
+    await kudos(s.orgId, start.id, 6, { at: WEEK_START_Z });
+    await kudos(s.orgId, next.id, 7, { at: WEEK_END_Z });
     expect(names(await read(s, start, "earners"))).toEqual(["Start"]);
   });
 
@@ -211,10 +216,10 @@ describe("earners board (db)", () => {
     const s = await setup();
     const a = await member(s.orgId, "A");
     const b = await member(s.orgId, "B");
-    const lastWeek = await earn(s.orgId, a.id, 20, { at: "2026-12-10T03:00:00Z" });
+    const lastWeek = await kudos(s.orgId, a.id, 20, { at: "2026-12-10T03:00:00Z" });
     await earn(s.orgId, a.id, -20, { source: "reversal", reverses: lastWeek });
-    await earn(s.orgId, a.id, 7);
-    const thisWeek = await earn(s.orgId, b.id, 20);
+    await kudos(s.orgId, a.id, 7);
+    const thisWeek = await kudos(s.orgId, b.id, 20);
     await earn(s.orgId, b.id, -20, {
       source: "reversal",
       reverses: thisWeek,
@@ -227,30 +232,47 @@ describe("earners board (db)", () => {
     expect((await read(s, b, "earners")).own).toEqual({ rank: null, points: 0 });
   });
 
-  it("purchase, music spends, music_refund, lottery_ticket and lottery_prize never count; every earning source counts", async () => {
+  it("only kudos rows count: checkin, mission, grant, profile, device, spends, refunds and lottery rows do not", async () => {
     const s = await setup();
     const a = await member(s.orgId, "A");
     const noise = await member(s.orgId, "Noise");
-    const earning = [
+    for (const source of [
       "checkin_early",
       "device_return_on_time",
       "profile_complete",
       "mission",
       "grant",
-    ];
-    for (const source of earning) await earn(s.orgId, a.id, 1, { source });
-    await earn(s.orgId, a.id, -40, { source: "purchase" });
-    for (const source of ["music_upload", "music_queue", "music_skip", "lottery_ticket"]) {
-      await earn(s.orgId, a.id, -1, { source });
+    ]) {
+      await earn(s.orgId, noise.id, 50, { source });
     }
-    await earn(s.orgId, a.id, 3, { source: "music_refund" });
-    await earn(s.orgId, a.id, 25, { source: "lottery_prize" });
-    await earn(s.orgId, noise.id, 100, { source: "lottery_prize" });
-    await earn(s.orgId, noise.id, 1, { source: "music_refund" });
+    await earn(s.orgId, noise.id, -40, { source: "purchase" });
+    await earn(s.orgId, noise.id, 3, { source: "music_refund" });
+    await earn(s.orgId, noise.id, 25, { source: "lottery_prize" });
+    await kudos(s.orgId, a.id, 5);
+    await kudos(s.orgId, a.id, 2);
     const v = await read(s, noise, "earners");
     expect(v.items).toHaveLength(1);
-    expect(v.items[0]).toMatchObject({ displayName: "A", points: 5 });
+    expect(v.items[0]).toMatchObject({ displayName: "A", points: 7 });
     expect(v.own).toEqual({ rank: null, points: 0 });
+  });
+
+  it("a reversal of a kudos row subtracts; a reversal of a non-kudos row does not count", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    const k = await kudos(s.orgId, a.id, 10);
+    await kudos(s.orgId, a.id, 6);
+    await earn(s.orgId, a.id, -10, { source: "reversal", reverses: k });
+    const g = await earn(s.orgId, b.id, 10);
+    await kudos(s.orgId, b.id, 3);
+    await earn(s.orgId, b.id, -10, { source: "reversal", reverses: g });
+    const v = await read(s, a, "earners");
+    expect(v.items.map((i) => [i.displayName, i.points])).toEqual(
+      [
+        ["B", 3],
+        ["A", 6],
+      ].sort((x, y) => (y[1] as number) - (x[1] as number)),
+    );
   });
 
   it("week spanning two months (NOW 2026-12-01): a row on 2026-11-30 UTC+7 counts with December rows", async () => {
@@ -258,9 +280,9 @@ describe("earners board (db)", () => {
     const a = await member(s.orgId, "A");
     // Tue 2026-12-01 05:00Z; the week is Mon 2026-11-30 .. Sun 2026-12-06.
     const now = new Date("2026-12-01T05:00:00Z");
-    await earn(s.orgId, a.id, 4, { at: "2026-11-30T02:00:00Z" });
-    await earn(s.orgId, a.id, 6, { at: "2026-12-01T02:00:00Z" });
-    await earn(s.orgId, a.id, 50, { at: "2026-11-29T16:00:00Z" });
+    await kudos(s.orgId, a.id, 4, { at: "2026-11-30T02:00:00Z" });
+    await kudos(s.orgId, a.id, 6, { at: "2026-12-01T02:00:00Z" });
+    await kudos(s.orgId, a.id, 50, { at: "2026-11-29T16:00:00Z" });
     const r = await readRanking(pool, s.scope, a.sub, "member", "earners", now);
     expect(r.ok && r.value.items[0].points).toBe(10);
     expect(r.ok && r.value.weekStart).toBe("2026-11-30");
@@ -269,8 +291,8 @@ describe("earners board (db)", () => {
   it("a 2147483647 grant plus another earned row is clamped and the read succeeds", async () => {
     const s = await setup();
     const a = await member(s.orgId, "A");
-    await earn(s.orgId, a.id, 2147483647);
-    await earn(s.orgId, a.id, 5);
+    await kudos(s.orgId, a.id, 2147483647);
+    await kudos(s.orgId, a.id, 5);
     expect((await read(s, a, "earners")).items[0].points).toBe(2147483647);
   });
 });
