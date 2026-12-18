@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T02:39:14Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/554 |
 
 ## Goal
 On an `any_order` SiLoteri draw a bought ticket keeps the digits in the order the member picked (581 stays 581 on the
@@ -75,3 +75,9 @@ slip, in "My tickets", on the results and everywhere else) instead of being reor
 - Done: consult (db, api), plan.md READY (new migration replacing lottery_tickets_digit_set_check; buy.ts stores the entered number; addToSlip keeps the picked order; spec + D228; tests).
 - In progress / next: Ming approves the plan (M-253), then /run SIM-253 implements.
 - Gotchas: session-mandated branch claude/magical-lamport-g8ry4q (not ticket/SIM-253); board row changed on this branch, not on main.
+
+### 2026-12-18 — claude — DONE
+- Agent calls: 3 this run, tokens ~181k total (implementer×1 default 69k, reviewer×1 default 70k, security-ai-generated-code-auditor×1 default 43k)
+- Done: implemented plan (migration, buy.ts, picker, spec, D228, tests); review PASS attempt 1; security review PASS; PR https://github.com/mmlabs-online/simap/pull/554.
+- In progress / next: Ming reviews and merges; release runs the migration before the new image.
+- Gotchas: no Docker here; DB checks ran on a throwaway Postgres 16 from system binaries (template1 must be UTF8 for schema:check).
