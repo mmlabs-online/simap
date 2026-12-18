@@ -25,7 +25,7 @@ const seeded = async (): Promise<Org> => {
 const rows = async (org: string, pet: boolean) =>
   (
     await pool.query(
-      `select * from wardrobe_items where org_id = $1 and (slot = 'pet') = $2 order by slot, sort`,
+      `select * from wardrobe_items where org_id = $1 and (slot = 'pet') = $2 order by slot, sort, builtin_key`,
       [org, pet],
     )
   ).rows;
@@ -49,9 +49,11 @@ const N = SEED_PET_ITEMS.length;
 const PET_MIGRATIONS = [
   "20261217140000_wardrobe_pets_more.sql",
   "20261217180000_wardrobe_pets_boys.sql",
+  "20261218120000_wardrobe_pets_snake_white.sql",
 ].map((f) => readFileSync(new URL(`../../../db/migrations/${f}`, import.meta.url), "utf8"));
 const KEYS_045 = ["butterfly", "snake", "snowman"];
 const BOYS = ["chibi_boy", "coat_boy"];
+const WHITE = ["snake_white"];
 // Run each migration file as the migrator does: one transaction per file.
 const runMigrations = async () => {
   for (const m of PET_MIGRATIONS) await pool.query(`begin;\n${m}\ncommit;`);
@@ -84,7 +86,7 @@ afterAll(async () => {
 });
 
 describe("starter pets (db)", () => {
-  it("a new org's first member seeds 9 pets equal to SEED_PET_ITEMS (price 500, not recolourable, visible) and pets_seeded_at", async () => {
+  it("a new org's first member seeds 10 pets equal to SEED_PET_ITEMS (price 500, not recolourable, visible) and pets_seeded_at", async () => {
     const o = await seeded();
     const got = await pets(o.orgId);
     expect(got.map(shape)).toEqual(SEED_PET_ITEMS);
@@ -95,7 +97,7 @@ describe("starter pets (db)", () => {
     );
   });
 
-  it("a previous-image member insert (old columns only) seeds 7 clothing items and 9 pets", async () => {
+  it("a previous-image member insert (old columns only) seeds 7 clothing items and 10 pets", async () => {
     const o = newOrg();
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, gen_random_uuid(), 'old@simap.example', 'Old')",
@@ -105,7 +107,7 @@ describe("starter pets (db)", () => {
     expect(await pets(o.orgId)).toHaveLength(N);
   });
 
-  it("pre-migration org: delete pets and set pets_seeded_at null, then wardrobe_items_seed adds exactly 9 pets; clothing rows (incl. an edited one) unchanged", async () => {
+  it("pre-migration org: delete pets and set pets_seeded_at null, then wardrobe_items_seed adds exactly 10 pets; clothing rows (incl. an edited one) unchanged", async () => {
     const o = await seeded();
     await pool.query(
       "update wardrobe_items set name = 'Renamed', hidden = true where org_id = $1 and builtin_key = 'casual'",
@@ -122,7 +124,7 @@ describe("starter pets (db)", () => {
     expect(await clothing(o.orgId)).toEqual(before);
   });
 
-  it("idempotent: both seed functions twice keep 9 pets; a renamed, hidden, repriced or price-cleared pet keeps its edits", async () => {
+  it("idempotent: both seed functions twice keep 10 pets; a renamed, hidden, repriced or price-cleared pet keeps its edits", async () => {
     const o = await seeded();
     await pool.query(
       `update wardrobe_items set name = 'Rex', hidden = true, price = 20 where org_id = $1 and builtin_key = 'shiba'`,
@@ -144,7 +146,7 @@ describe("starter pets (db)", () => {
     expect(got.find((r) => r.builtin_key === "corgi")).toMatchObject({ price: null, sort: 9 });
   });
 
-  it("marker reset with pets present: pets_seeded_at null, then seed gives still 9 rows (on conflict)", async () => {
+  it("marker reset with pets present: pets_seeded_at null, then seed gives still 10 rows (on conflict)", async () => {
     const o = await seeded();
     await pool.query(
       "update character_option_catalogs set pets_seeded_at = null where org_id = $1",
@@ -155,7 +157,7 @@ describe("starter pets (db)", () => {
     expect(await petsAt(o.orgId)).toBeInstanceOf(Date);
   });
 
-  it("wardrobe_pets_seed alone on a bare org, then wardrobe_items_seed gives 7 + 9, colours 23", async () => {
+  it("wardrobe_pets_seed alone on a bare org, then wardrobe_items_seed gives 7 + 10, colours 23", async () => {
     const o = newOrg();
     await pool.query("select wardrobe_pets_seed($1)", [o.orgId]);
     expect(await pets(o.orgId)).toHaveLength(N);
@@ -166,7 +168,7 @@ describe("starter pets (db)", () => {
     expect(await nColours(o.orgId)).toBe(23);
   });
 
-  it("seed race: two concurrent listWardrobeItems on a fresh org give 9 pets", async () => {
+  it("seed race: two concurrent listWardrobeItems on a fresh org give 10 pets", async () => {
     const o = newOrg();
     const [a, b] = await Promise.all([
       listWardrobeItems(pool, o.scope),
@@ -216,7 +218,7 @@ describe("starter pets (db)", () => {
     ]);
   });
 
-  it("backfill: an org in the pre-GAME-045 state (6 pets, marker set, a renamed and hidden shiba) gets exactly the 3 new pets at sort 4..6; starters and clothing unchanged", async () => {
+  it("backfill: an org in the pre-GAME-045 state (7 pets, marker set, a renamed and hidden shiba) gets exactly the 3 new pets at sort 4..6; starters and clothing unchanged", async () => {
     const o = await seeded();
     await pool.query(
       "update wardrobe_items set name = 'Rex', hidden = true where org_id = $1 and builtin_key = 'shiba'",
@@ -225,7 +227,7 @@ describe("starter pets (db)", () => {
     await dropKeys(o.orgId, KEYS_045);
     const starters = await pets(o.orgId);
     const cl = await clothing(o.orgId);
-    expect(starters).toHaveLength(6);
+    expect(starters).toHaveLength(N - KEYS_045.length);
     await runMigrations();
     const got = await pets(o.orgId);
     expect(got).toHaveLength(N);
@@ -288,7 +290,7 @@ describe("starter pets (db)", () => {
     refused(await reorderWardrobeItems(pool, b.scope, SUB, "pet", aIds), 422, "invalid_order");
   });
 
-  it("GAME-048 backfill: an org in the pre-GAME-048 state (7 pets, marker set, a renamed and hidden shiba) gets exactly chibi_boy and coat_boy at sort 7..8, price 500, visible, not recolourable; the other 7 pets and clothing unchanged", async () => {
+  it("GAME-048 backfill: an org in the pre-GAME-048 state (8 pets, marker set, a renamed and hidden shiba) gets exactly chibi_boy and coat_boy at sort 7..8, price 500, visible, not recolourable; the other 8 pets and clothing unchanged", async () => {
     const o = await seeded();
     await pool.query(
       "update wardrobe_items set name = 'Rex', hidden = true where org_id = $1 and builtin_key = 'shiba'",
@@ -297,7 +299,7 @@ describe("starter pets (db)", () => {
     await dropKeys(o.orgId, BOYS);
     const before = await pets(o.orgId);
     const cl = await clothing(o.orgId);
-    expect(before).toHaveLength(7);
+    expect(before).toHaveLength(N - BOYS.length);
     await runMigrations();
     const got = await pets(o.orgId);
     expect(got).toHaveLength(N);
@@ -335,7 +337,7 @@ describe("starter pets (db)", () => {
     expect(got.filter((r) => r.builtin_key === "chibi_boy")).toHaveLength(1);
   });
 
-  it("GAME-048 an unmarked org (pets deleted, marker null) gets all 9 from the migration's union and its marker set", async () => {
+  it("GAME-048 an unmarked org (pets deleted, marker null) gets all 10 from the migration's union and its marker set", async () => {
     const o = await seeded();
     await pool.query("delete from wardrobe_items where org_id = $1 and slot = 'pet'", [o.orgId]);
     await pool.query(
@@ -366,6 +368,92 @@ describe("starter pets (db)", () => {
     const aChibi = (await dtoPets(a)).find((p) => p.builtinKey === "chibi_boy")!;
     refused(
       await updateWardrobeItem(pool, b.scope, SUB, aChibi.id, { name: "Hijack" }),
+      404,
+      "not_found",
+    );
+    refused(await reorderWardrobeItems(pool, b.scope, SUB, "pet", aIds), 422, "invalid_order");
+  });
+
+  it("GAME-051 backfill: an org in the pre-GAME-051 state (9 pets, marker set, a renamed and hidden shiba) gets exactly snake_white at sort 9, price 500, visible, not recolourable; the other 9 pets and clothing unchanged", async () => {
+    const o = await seeded();
+    await pool.query(
+      "update wardrobe_items set name = 'Rex', hidden = true where org_id = $1 and builtin_key = 'shiba'",
+      [o.orgId],
+    );
+    await dropKeys(o.orgId, WHITE);
+    const before = await pets(o.orgId);
+    const cl = await clothing(o.orgId);
+    expect(before).toHaveLength(N - WHITE.length);
+    await runMigrations();
+    const got = await pets(o.orgId);
+    expect(got).toHaveLength(N);
+    expect(got.filter((r) => !WHITE.includes(r.builtin_key as string))).toEqual(before);
+    const white = got.filter((r) => WHITE.includes(r.builtin_key as string));
+    expect(white.map(shape)).toEqual(SEED_PET_ITEMS.filter((p) => WHITE.includes(p.builtinKey)));
+    expect(white.map((r) => r.sort)).toEqual([9]);
+    expect(white.every((r) => r.hidden === false && r.recolourable === false)).toBe(true);
+    expect(await clothing(o.orgId)).toEqual(cl);
+  });
+
+  it("GAME-051 re-running the migrations adds nothing: pet rows deep-equal before and after", async () => {
+    const o = await seeded();
+    await dropKeys(o.orgId, WHITE);
+    await runMigrations();
+    const before = await pets(o.orgId);
+    await runMigrations();
+    expect(await pets(o.orgId)).toEqual(before);
+  });
+
+  it("GAME-051 an org with an Admin-edited snake_white (renamed 'Pearl', hidden, price 50, sort 10): the migration keeps every edit; one snake_white row; 10 pets", async () => {
+    const o = await seeded();
+    await dropKeys(o.orgId, WHITE);
+    await pool.query(
+      `insert into wardrobe_items (org_id, slot, builtin_key, name, recolourable, price, sort, hidden)
+       values ($1, 'pet', 'snake_white', 'Pearl', false, 50, 10, true)`,
+      [o.orgId],
+    );
+    await runMigrations();
+    const got = await pets(o.orgId);
+    expect(got).toHaveLength(N);
+    const whites = got.filter((r) => r.builtin_key === "snake_white");
+    expect(whites).toHaveLength(1);
+    expect(whites[0]).toMatchObject({ name: "Pearl", price: 50, sort: 10, hidden: true });
+  });
+
+  it("GAME-051 an unmarked org (pets deleted, marker null) gets all 10 from the migration's union and its marker set", async () => {
+    const o = await seeded();
+    await pool.query("delete from wardrobe_items where org_id = $1 and slot = 'pet'", [o.orgId]);
+    await pool.query(
+      "update character_option_catalogs set pets_seeded_at = null where org_id = $1",
+      [o.orgId],
+    );
+    await runMigrations();
+    expect((await pets(o.orgId)).map(shape)).toEqual(SEED_PET_ITEMS);
+    expect(await petsAt(o.orgId)).toBeInstanceOf(Date);
+  });
+
+  it("GAME-051 R6 backfill: A's edited snake_white survives, B gets its own row, B cannot see or PATCH A's snake_white or reorder with A's ids", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    for (const o of [a, b]) await dropKeys(o.orgId, WHITE);
+    await pool.query(
+      `insert into wardrobe_items (org_id, slot, builtin_key, name, recolourable, price, sort)
+       values ($1, 'pet', 'snake_white', 'Pearl', false, 50, 10)`,
+      [a.orgId],
+    );
+    await runMigrations();
+    const bRows = await pets(b.orgId);
+    expect(bRows).toHaveLength(N);
+    const aWhite = (await pets(a.orgId)).find((r) => r.builtin_key === "snake_white");
+    expect(aWhite).toMatchObject({ name: "Pearl" });
+    const bWhite = bRows.filter((r) => r.builtin_key === "snake_white");
+    expect(bWhite).toHaveLength(1);
+    expect(bWhite[0]!.id).not.toBe(aWhite!.id);
+    const aIds = (await dtoPets(a)).map((p) => p.id);
+    expect((await dtoPets(b)).some((p) => aIds.includes(p.id))).toBe(false);
+    const aSnake = (await dtoPets(a)).find((p) => p.builtinKey === "snake_white")!;
+    refused(
+      await updateWardrobeItem(pool, b.scope, SUB, aSnake.id, { name: "Hijack" }),
       404,
       "not_found",
     );

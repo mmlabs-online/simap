@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-18 |
 | Claimed by | claude@2026-12-18T04:18Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/557 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
