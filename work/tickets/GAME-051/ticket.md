@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-18T04:18Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -52,5 +52,7 @@ Spec VIS-08 *Starter set* and *Buying*; PTS-09; R2, R6. Same pattern as GAME-045
 
 ## Notes / answers from Ming
 - 2026-12-18: "vẽ thêm con bạch xà, y như con rắn hiện tại đang có nhưng màu trắng".
+
+- 2026-12-18 Ming: "Merged 555 approve plan" — plan approved (DM-1..DM-8 defaults: White snake, `snake_white`, visible, 500, not recolourable, after the Coat boy). Ming merges the PR (High).
 
 ## Handoff

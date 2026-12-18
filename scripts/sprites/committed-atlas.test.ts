@@ -53,6 +53,8 @@ const SIM_167_KEYS = [
   "plant.tall",
   "counter.coffee",
 ];
+// GAME-050 adds the 16 snake_white frames (the snake shape with a white palette).
+const GAME_050_KEYS = PET_KEYS.filter((k) => k.startsWith("pet.snake_white."));
 // SIM-218 adds the SiLoteri kiosk placeholder frame; SIM-220 replaced it with the drawn export.
 const SIM_218_KEYS = ["kiosk.lottery"];
 // SIM-252 adds the vertical sofa export frames (art from sofa-vertical.mjs).
@@ -527,12 +529,12 @@ describe("committed atlas", () => {
     }
     // GAME-047 adds the 16 chibi_boy frames, GAME-049 the 16 coat_boy frames, on top.
     expect(Object.keys(json.frames)).toHaveLength(
-      488 + 48 + 16 + 16 + SIM_250_KEYS.length + SIM_252_KEYS.length,
+      488 + 48 + 16 + 16 + GAME_050_KEYS.length + SIM_250_KEYS.length + SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
       if (!(k in before))
-        expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy|coat_boy)\./);
+        expect(k, k).toMatch(/^pet\.(butterfly|snake|snowman|chibi_boy|coat_boy|snake_white)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
@@ -559,11 +561,11 @@ describe("committed atlas", () => {
       if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      536 + 16 + 16 + SIM_250_KEYS.length + SIM_252_KEYS.length,
+      536 + 16 + 16 + GAME_050_KEYS.length + SIM_250_KEYS.length + SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
-      if (!(k in before)) expect(k, k).toMatch(/^pet\.(chibi_boy|coat_boy)\./);
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.(chibi_boy|coat_boy|snake_white)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
@@ -590,11 +592,11 @@ describe("committed atlas", () => {
       if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      552 + 16 + SIM_250_KEYS.length + SIM_252_KEYS.length,
+      552 + 16 + GAME_050_KEYS.length + SIM_250_KEYS.length + SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
-      if (!(k in before)) expect(k, k).toMatch(/^pet\.coat_boy\./);
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.(coat_boy|snake_white)\./);
       if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
@@ -620,9 +622,12 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(568 + SIM_250_KEYS.length + SIM_252_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      568 + GAME_050_KEYS.length + SIM_250_KEYS.length + SIM_252_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect([...SIM_250_KEYS, ...SIM_252_KEYS], k).toContain(k);
+      if (!(k in before))
+        expect([...GAME_050_KEYS, ...SIM_250_KEYS, ...SIM_252_KEYS], k).toContain(k);
     }
   });
 
@@ -658,9 +663,38 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(572 + SIM_252_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(572 + GAME_050_KEYS.length + SIM_252_KEYS.length);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(SIM_252_KEYS, k).toContain(k);
+      if (!(k in before)) expect([...GAME_050_KEYS, ...SIM_252_KEYS], k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before GAME-050 (574 frames, atlas 1024 x 635).
+  // This ticket adds the 16 snake_white frames only.
+  it("every pre-GAME-050 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-050.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(574);
+    expect(GAME_050_KEYS).toHaveLength(16);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(574 + GAME_050_KEYS.length);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(k, k).toMatch(/^pet\.snake_white\./);
+      if (!(k in before)) expect(GAME_050_KEYS, k).toContain(k);
     }
   });
 
