@@ -1,42 +1,55 @@
+import { addDaysIso } from "@/lib/points/week";
 import { cookies } from "./cookies";
 
-/** English copy of the monthly ranking (PTS-08, OQ-151, D36). */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** `Mon Dec 14` from `YYYY-MM-DD`, by parts (no locale calls). */
+const dayLabel = (date: string) => {
+  const [, m, d] = date.split("-");
+  const dow = DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  return `${dow} ${MONTHS[Number(m) - 1] ?? m} ${Number(d)}`;
+};
+
+/**
+ * English copy of the cookie boards (PTS-08, D226, D36). The three board titles keep Ming's Vietnamese names (D226
+ * exception to D36); each has an English subtitle.
+ */
 export const rankingCopy = {
-  title: "Monthly ranking",
+  title: "Cookie ranking",
   zone: "(UTC+7)",
-  toggleLabel: "Month",
-  current: "This month",
-  previous: "Last month",
-  listLabel: "Top members by cookies earned",
+  boards: {
+    richest: {
+      title: "Top đại gia",
+      subtitle: "Richest: most cookies right now",
+      listLabel: "Richest members by cookies now",
+      empty: "No one has cookies yet.",
+    },
+    earners: {
+      title: "Top Hoa Hậu",
+      subtitle: "Top earners: most cookies received from colleagues this week",
+      listLabel: "Top earners this week",
+      empty: "No one has received cookies from colleagues this week yet.",
+    },
+    spenders: {
+      title: "Kẻ hủy diệt cookie",
+      subtitle: "Top spenders: most cookies spent this week, refunds deducted",
+      listLabel: "Top spenders this week",
+      empty: "No one has spent cookies this week yet.",
+    },
+  },
   you: "(You)",
   yourRank: (rank: number, n: number) => `Your rank: ${rank} · ${cookies(n)}`,
   notRanked: "Not ranked yet",
   points: (n: number) => cookies(n),
   rankLabel: (n: number) => `Rank ${n}`,
-  empty: "No one has earned cookies this month yet.",
-  emptyPrevious: "No one earned cookies last month.",
   loading: "Loading ranking…",
   retry: "Try again",
   off: {
     title: "Cookies are turned off",
     body: "The ranking is available while cookies are turned on for your organization.",
   },
-  monthLabel: (yyyyMm: string) => {
-    const [y, m] = yyyyMm.split("-");
-    const names = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    return `${names[Number(m) - 1] ?? m} ${y}`;
-  },
+  /** `Mon Dec 14 – Sun Dec 20` for the week that starts on `weekStart` (`YYYY-MM-DD`, a Monday). */
+  weekLabel: (weekStart: string) =>
+    `${dayLabel(weekStart)} – ${dayLabel(addDaysIso(weekStart, 6))}`,
 };

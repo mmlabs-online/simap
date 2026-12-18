@@ -43,12 +43,14 @@ describe("GET /api/points/ranking", () => {
     expect((GET as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
   });
 
-  it("a bad month is 400 and the service is not called", async () => {
+  it("missing, unknown, repeated board and old ?month= are 400 and the service is not called", async () => {
     fakeAuth();
     vi.mocked(getPool).mockReturnValue({} as never);
-    const res = await GET(req("?month=last"), ctx);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: { code: "invalid_request" } });
+    for (const qs of ["", "?board=x", "?board=richest&board=earners", "?month=current"]) {
+      const res = await GET(req(qs), ctx);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: { code: "invalid_request" } });
+    }
     expect(readRanking).not.toHaveBeenCalled();
   });
 
@@ -56,23 +58,28 @@ describe("GET /api/points/ranking", () => {
     fakeAuth();
     vi.mocked(getPool).mockReturnValue({} as never);
     vi.mocked(readRanking).mockResolvedValue({ ok: false, status: 409, code: "points_off" });
-    const res = await GET(req(), ctx);
+    const res = await GET(req("?board=richest"), ctx);
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: { code: "points_off" } });
   });
 
-  it("200 with no-store; the verified sub and access and the month are passed", async () => {
+  it("200 with no-store; the verified sub and access and the board are passed", async () => {
     fakeAuth();
     vi.mocked(getPool).mockReturnValue({} as never);
-    const value: RankingDto = { which: "previous", month: "2026-11", items: [], own: null };
+    const value: RankingDto = {
+      board: "earners",
+      weekStart: "2026-12-14",
+      items: [],
+      own: null,
+    };
     vi.mocked(readRanking).mockResolvedValue({ ok: true, value });
-    const res = await GET(req("?month=previous"), ctx);
+    const res = await GET(req("?board=earners"), ctx);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual(value);
     const args = vi.mocked(readRanking).mock.calls[0];
     expect(args[2]).toBe("s1");
     expect(args[3]).toBe("member");
-    expect(args[4]).toBe("previous");
+    expect(args[4]).toBe("earners");
   });
 });

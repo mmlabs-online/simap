@@ -1,15 +1,18 @@
 import "server-only";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { earnMonthUtc7 } from "@/lib/points/month";
-import { NOT_EARNED_SOURCES } from "@/lib/points/sources";
+import { NOT_EARNED_SOURCES, SPEND_SOURCES } from "@/lib/points/sources";
 
 /** Trusted literal list (constants only, never input): a constant list lets the planner use the partial index. */
 export const NOT_EARNED_SQL = NOT_EARNED_SOURCES.map((s) => `'${s}'`).join(", ");
 
+/** Trusted literal list (constants only, never input): the spend sources, for the spenders board. */
+export const SPEND_SQL = SPEND_SOURCES.map((s) => `'${s}'`).join(", ");
+
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
 /** Clamp a bigint sum into `integer` range so a huge grant plus any other row cannot raise 22003 (D209 keeps caps unbounded). */
-const clampInt = (expr: string) =>
+export const clampInt = (expr: string) =>
   `greatest(least(coalesce(${expr}, 0), 2147483647), -2147483648)::int`;
 
 export type MemberBalance = { spend: number; earnedThisMonth: number; earnedAllTime: number };

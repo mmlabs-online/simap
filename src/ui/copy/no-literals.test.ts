@@ -31,6 +31,8 @@ function walk(dir: string): string[] {
 
 const norm = (p: string) => p.replace(/\\/g, "/");
 
+const D226_TITLES = ["Top đại gia", "Top Hoa Hậu", "Kẻ hủy diệt cookie"];
+
 describe("copy rules", () => {
   it("components contain no user-facing literals", () => {
     expect(findLiterals("<p>Hello</p>")).toEqual(["Hello"]);
@@ -54,9 +56,16 @@ describe("copy rules", () => {
     const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
     expect(files.length).toBeGreaterThan(2);
     for (const f of files) {
-      const s = readFileSync(join(dir, f), "utf8").normalize("NFD");
-      expect(s, f).not.toMatch(/[̀-ͯ]|[đĐ]/);
+      let s = readFileSync(join(dir, f), "utf8");
+      // D226: Ming's three board titles keep their Vietnamese names (exception to D36), only in ranking.ts.
+      if (f === "ranking.ts") for (const t of D226_TITLES) s = s.replaceAll(t, "");
+      expect(s.normalize("NFD"), f).not.toMatch(/[̀-ͯ]|[đĐ]/);
     }
+  });
+
+  it("ranking.ts still contains the three D226 titles (the exemption cannot go stale)", () => {
+    const s = readFileSync(join(ROOT, "src/ui/copy/ranking.ts"), "utf8");
+    for (const t of D226_TITLES) expect(s).toContain(`"${t}"`);
   });
 
   it("root layout declares lang en", () => {

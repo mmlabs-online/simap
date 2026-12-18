@@ -270,20 +270,21 @@ describe("validatePointsListQuery", () => {
 
 describe("validateRankingQuery", () => {
   const q = (s: string) => validateRankingQuery(new URLSearchParams(s));
-  it("absent or empty is current, previous is ok", () => {
-    expect(q("")).toEqual({ ok: true, value: "current" });
-    expect(q("month=")).toEqual({ ok: true, value: "current" });
-    expect(q("month=current")).toEqual({ ok: true, value: "current" });
-    expect(q("month=previous")).toEqual({ ok: true, value: "previous" });
+  it("each board accepted", () => {
+    for (const b of ["richest", "earners", "spenders"]) {
+      expect(q(`board=${b}`)).toEqual({ ok: true, value: b });
+    }
   });
-  it("other or repeated values fail", () => {
+  it("missing, empty, other, old month and repeated values fail", () => {
     for (const s of [
-      "month=PREVIOUS",
-      "month=2026-11",
-      "month=last",
-      "month=current&month=previous",
+      "",
+      "board=",
+      "board=RICHEST",
+      "month=current",
+      "board=richest&board=earners",
+      "board=richest&board=richest",
     ]) {
-      expect(q(s)).toEqual({ ok: false, field: "month" });
+      expect(q(s)).toEqual({ ok: false, field: "board" });
     }
   });
 });

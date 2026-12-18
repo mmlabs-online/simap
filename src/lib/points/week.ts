@@ -33,3 +33,8 @@ export function weekEarnMonthsUtc7(now: Date): string[] {
   const last = earnMonthUtc7(new Date(new Date(w.to).getTime() - 1));
   return first === last ? [first] : [first, last];
 }
+
+/** `date` (`YYYY-MM-DD`) plus `n` days, done on UTC midnights (never local time). */
+export function addDaysIso(date: string, n: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}

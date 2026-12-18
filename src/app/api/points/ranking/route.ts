@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-/** PTS-08: the monthly ranking of the token's org. Read only; the caller is the verified sub, never a request value. */
+/** PTS-08: one cookie board (richest, earners, spenders; D226) of the token's org. Read only; the caller is the verified sub, never a request value. */
 export const GET = withAuth(
   async (req, ctx) => {
     const q = validateRankingQuery(new URL(req.url).searchParams);

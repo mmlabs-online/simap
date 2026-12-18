@@ -1,32 +1,51 @@
 import "server-only";
 import { characterOfStored } from "@/lib/character-look/resolve";
-import {
-  rankingMonth,
-  rankRows,
-  topAndOwn,
-  type RankingDto,
-  type RankingWhich,
-} from "@/lib/points/ranking";
+import { rankRows, topAndOwn, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
+import { weekEarnMonthsUtc7, weekWindowUtc7 } from "@/lib/points/week";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { NOT_EARNED_SQL } from "@/server/points/balance";
+import { clampInt, SPEND_SQL } from "@/server/points/balance";
 import { POINTS_OFF, type PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 type Access = "member" | "super_admin";
 
-type Row = { id: string; display_name: string; pixel_look_v2: unknown; earned: number };
+type Row = { id: string; display_name: string; pixel_look_v2: unknown; points: number };
 
-/** The ranking query (exported so the EXPLAIN test runs the same text). */
-export const RANKING_SQL = `with e as (
-       select member_id, least(sum(amount), 2147483647)::int as earned from points_ledger
-        where org_id = $1 and source not in (${NOT_EARNED_SQL}) and earn_month = $2::date
-        group by member_id having sum(amount) > 0)
-     select m.id, m.display_name, m.pixel_look_v2, e.earned
-       from e join members m on m.org_id = $1 and m.id = e.member_id
+const MEMBER_FILTER = `join members m on m.org_id = $1 and m.id = x.member_id
       where m.status = 'active' and m.left_org_at is null and m.removal_requested_at is null
         and m.tier is distinct from 'admin'`;
+const SELECT = "select m.id, m.display_name, m.pixel_look_v2, x.points from x";
+
+/** Richest: the current balance, the same expression as `readMemberBalance().spend`. Exported for the EXPLAIN test. */
+export const RICHEST_SQL = `with x as (
+       select member_id, ${clampInt("sum(amount)")} as points from points_ledger
+        where org_id = $1 group by member_id having sum(amount) > 0)
+     ${SELECT} ${MEMBER_FILTER}`;
+
+/**
+ * Top earners: cookies given by other members (`kudos` rows, always from another member: kudos_not_self_check) in the
+ * week, plus reversals of `kudos` rows; a reversal counts at the time of the row it reverses. `earn_month` is the
+ * reversed row's, so the two-month pre-filter is exact. Params: from, to, first and last month of the week.
+ */
+export const EARNERS_SQL = `with x as (
+       select l.member_id, least(sum(l.amount), 2147483647)::int as points from points_ledger l
+        left join points_ledger o on o.org_id = $1 and o.id = l.reverses
+        where l.org_id = $1 and (l.source = 'kudos' or (l.source = 'reversal' and o.source = 'kudos'))
+          and l.earn_month in ($4::date, $5::date)
+          and coalesce(o.created_at, l.created_at) >= $2::timestamptz
+          and coalesce(o.created_at, l.created_at) < $3::timestamptz
+        group by l.member_id having sum(l.amount) > 0)
+     ${SELECT} ${MEMBER_FILTER}`;
+
+/** Top spenders: spends minus `music_refund` in the week (`lottery_prize` is not subtracted). Params: from, to. */
+export const SPENDERS_SQL = `with x as (
+       select member_id, ${clampInt("-sum(amount)")} as points from points_ledger
+        where org_id = $1 and source in (${SPEND_SQL}, 'music_refund')
+          and created_at >= $2::timestamptz and created_at < $3::timestamptz
+        group by member_id having -sum(amount) > 0)
+     ${SELECT} ${MEMBER_FILTER}`;
 
 /**
  * The caller's member id for the own-rank row; null for the super-admin grant and for an Admin (`members.tier`), who
@@ -50,34 +69,41 @@ async function rankedMemberId(
 }
 
 /**
- * PTS-08 / OQ-151: the top 10 members of the token's org by points earned in the UTC+7 month, and the caller's own
- * rank. Earned = every row except spends and their refunds (`purchase`, music rows); a reversal counts in the month of the row it reverses (`earn_month`,
- * OQ-149). Only active members that are not leaving are listed (as the auto-award rules), and never Admins (`members.tier`, D187). Read only; one org-scoped
- * query (R6); no member id, email or timestamp leaves this function (PTS-10).
+ * PTS-08 / D226: the top 10 members of the token's org on one board (richest by balance, top earners or top spenders
+ * of the UTC+7 Mon-Sun week), and the caller's own rank. Only active members that are not leaving are listed, and never
+ * Admins (`members.tier`, D187). Read only; org-scoped queries (R6); no member id, email or timestamp leaves this
+ * function (PTS-10).
  */
 export async function readRanking(
   db: Db,
   scope: OrgScope,
   sub: string,
   access: Access,
-  which: RankingWhich,
+  board: RankingBoard,
   now: Date = new Date(),
 ): Promise<{ ok: true; value: RankingDto } | PointsOff> {
   if (!(await readPointsSettings(db, scope)).enabled) return POINTS_OFF;
-  const month = rankingMonth(which, now);
-  const { rows } = await orgQuery<Row>(db, scope, RANKING_SQL, [month]);
+  const w = weekWindowUtc7(now);
+  const months = weekEarnMonthsUtc7(now);
+  const [sql, params]: [string, unknown[]] =
+    board === "richest"
+      ? [RICHEST_SQL, []]
+      : board === "earners"
+        ? [EARNERS_SQL, [w.from, w.to, months[0], months[months.length - 1]]]
+        : [SPENDERS_SQL, [w.from, w.to]];
+  const { rows } = await orgQuery<Row>(db, scope, sql, params);
   const me = await rankedMemberId(db, scope, sub, access);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const { top, own } = topAndOwn(
-    rankRows(rows.map((r) => ({ memberId: r.id, displayName: r.display_name, earned: r.earned }))),
+    rankRows(rows.map((r) => ({ memberId: r.id, displayName: r.display_name, points: r.points }))),
     me,
   );
   const opts = top.length > 0 ? await readLookOptions(db, scope) : null;
   return {
     ok: true,
     value: {
-      which,
-      month: month.slice(0, 7),
+      board,
+      weekStart: board === "richest" ? null : w.weekStart,
       items: top.map((t) => ({
         rank: t.rank,
         displayName: t.displayName,
@@ -85,7 +111,7 @@ export async function readRanking(
           { v2: byId.get(t.memberId)!.pixel_look_v2, v1: null, seed: t.memberId },
           opts!,
         ),
-        points: t.earned,
+        points: t.points,
         isMe: t.isMe,
       })),
       own,

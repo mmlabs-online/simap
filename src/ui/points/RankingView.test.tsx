@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { RankingDto } from "@/lib/points/ranking";
+import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
 import type { CharacterLook } from "@/lib/sprites/character";
-import { RankingView, type RankingViewProps } from "./RankingView";
+import { RankingView, type RankingBoardState, type RankingViewProps } from "./RankingView";
 
 const look = {} as CharacterLook;
 const item = (rank: number, displayName: string, points: number, isMe = false) => ({
@@ -12,94 +12,147 @@ const item = (rank: number, displayName: string, points: number, isMe = false) =
   points,
   isMe,
 });
-const dto = (over: Partial<RankingDto> = {}): RankingDto => ({
-  which: "current",
-  month: "2026-12",
+const dto = (board: RankingBoard, over: Partial<RankingDto> = {}): RankingDto => ({
+  board,
+  weekStart: board === "richest" ? null : "2026-12-14",
   items: [item(1, "Ánh", 50), item(2, "Bình", 40, true), item(2, "Cường", 40)],
   own: { rank: 2, points: 40 },
   ...over,
 });
-const base: RankingViewProps = {
-  gate: "on",
-  which: "current",
-  onWhich: () => {},
+const ready = (board: RankingBoard, over: Partial<RankingDto> = {}): RankingBoardState => ({
   status: "ready",
-  data: dto(),
+  data: dto(board, over),
   errorCode: null,
   onRetry: () => {},
-  atlas: null,
-};
+});
+const boardsOf = (
+  f: (b: RankingBoard) => RankingBoardState = (b) => ready(b),
+): RankingViewProps["boards"] => ({
+  richest: f("richest"),
+  earners: f("earners"),
+  spenders: f("spenders"),
+});
+const base: RankingViewProps = { gate: "on", boards: boardsOf(), atlas: null };
 const render = (p: Partial<RankingViewProps> = {}) =>
   renderToStaticMarkup(<RankingView {...base} {...p} />);
 
 describe("RankingView", () => {
-  it("ready: labelled ordered list with rank, name and points; head is decorative", () => {
+  it("ready: three labelled boards in order richest, earners, spenders with rank, head, name, cookies", () => {
     const html = render();
-    expect(html).toContain('<ol aria-labelledby="ranking-list-title"');
+    const titles = [...html.matchAll(/<h2 id="ranking-(\w+)-title"/g)].map((m) => m[1]);
+    expect(titles).toEqual([...RANKING_BOARDS]);
+    for (const b of RANKING_BOARDS) {
+      expect(html).toContain(`<ol aria-labelledby="ranking-${b}-title"`);
+    }
+    expect(html).toContain('<span lang="vi">Top đại gia</span>');
+    expect(html).toContain('<span lang="vi">Top Hoa Hậu</span>');
+    expect(html).toContain('<span lang="vi">Kẻ hủy diệt cookie</span>');
+    expect(html).toContain("Richest: most cookies right now");
+    expect(html).toContain("Top earners: most cookies received from colleagues this week");
+    expect(html).toContain("refunds deducted");
     expect(html).toContain("Ánh");
     expect(html).toContain("50 cookies");
     expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="16"/g)).toHaveLength(
-      dto().items.length,
+      3 * dto("richest").items.length,
     );
-    expect(html).not.toContain("not browser cookies");
-    expect(html).toContain("Dec 2026");
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toMatch(/<h1[^>]*>Monthly ranking<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Cookie ranking<\/h1>/);
+    expect(html).toContain("grid grid-cols-1 gap-4 lg:grid-cols-3");
   });
 
-  it("own row in the top 10 has (You) text and aria-current, and no separate line", () => {
+  it("no month toggle and no month label", () => {
     const html = render();
-    expect(html).toContain("(You)");
-    expect(html).toContain('aria-current="true"');
+    expect(html).not.toContain('role="group"');
+    expect(html).not.toContain("Last month");
+    expect(html).not.toContain("This month");
+    expect(html).not.toContain("Monthly");
+    expect(html).not.toContain("<button");
+  });
+
+  it("weekly boards show the week line; richest does not", () => {
+    const only = (b: RankingBoard) =>
+      render({
+        boards: boardsOf((x) =>
+          x === b ? ready(x) : { ...ready(x), data: null, status: "loading" },
+        ),
+      });
+    expect(only("earners")).toContain("Mon Dec 14 – Sun Dec 20 (UTC+7)");
+    expect(only("spenders")).toContain("Mon Dec 14 – Sun Dec 20 (UTC+7)");
+    expect(only("richest")).not.toContain("Dec 14");
+  });
+
+  it("own in the top has (You) and aria-current and no separate line", () => {
+    const html = render();
+    expect(html.match(/\(You\)/g)).toHaveLength(3);
+    expect(html.match(/aria-current="true"/g)).toHaveLength(3);
     expect(html).not.toContain("Your rank");
   });
 
-  it("own outside the top 10 gets a line after the list", () => {
+  it("own outside the top 10 gets a line after the list, on every board", () => {
     const html = render({
-      data: dto({ items: [item(1, "Ánh", 50)], own: { rank: 12, points: 40 } }),
+      boards: boardsOf((b) =>
+        ready(b, { items: [item(1, "Ánh", 50)], own: { rank: 12, points: 40 } }),
+      ),
     });
-    expect(html).toContain("Your rank: 12 · 40 cookies");
-    expect(html.match(/<img[^>]*cookie\.png/g)).toHaveLength(2);
+    expect(html.match(/Your rank: 12 · 40 cookies/g)).toHaveLength(3);
     expect(html).not.toContain("(You)");
   });
 
   it("own rank null says Not ranked yet; own null shows no own line", () => {
-    expect(
-      render({ data: dto({ items: [item(1, "Ánh", 50)], own: { rank: null, points: 0 } }) }),
-    ).toContain("Not ranked yet");
+    const notRanked = render({
+      boards: boardsOf((b) =>
+        ready(b, { items: [item(1, "Ánh", 50)], own: { rank: null, points: 0 } }),
+      ),
+    });
+    expect(notRanked.match(/Not ranked yet/g)).toHaveLength(3);
     const none = render({
-      data: dto({ items: [item(1, "Ánh", 50)], own: null }),
+      boards: boardsOf((b) => ready(b, { items: [item(1, "Ánh", 50)], own: null })),
     });
     expect(none).not.toContain("Not ranked yet");
     expect(none).not.toContain("Your rank");
   });
 
-  it("toggle: two buttons in a labelled group, aria-pressed follows which", () => {
-    const html = render({ which: "previous", data: dto({ which: "previous" }) });
-    expect(html).toContain('role="group" aria-label="Month"');
-    expect(html).toContain("This month");
-    expect(html).toContain("Last month");
-    expect(html.match(/type="button"/g)!.length).toBeGreaterThanOrEqual(2);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>This month/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Last month/);
+  it("each board has its own empty copy", () => {
+    const html = render({ boards: boardsOf((b) => ready(b, { items: [], own: null })) });
+    expect(html).toContain("No one has cookies yet.");
+    expect(html).toContain("No one has received cookies from colleagues this week yet.");
+    expect(html).toContain("No one has spent cookies this week yet.");
+    expect(html).not.toContain("<ol");
   });
 
-  it("empty list shows the empty copy", () => {
-    expect(render({ data: dto({ items: [], own: { rank: null, points: 0 } }) })).toContain(
-      "No one has earned cookies this month yet.",
-    );
-  });
-
-  it("loading is aria-busy; a stale month counts as loading", () => {
-    expect(render({ status: "loading", data: null })).toContain('aria-busy="true"');
-    const stale = render({ which: "previous", data: dto() });
-    expect(stale).not.toContain("<ol");
-  });
-
-  it("error shows an alert and a retry button", () => {
-    const html = render({ status: "error", data: null, errorCode: "unavailable" });
-    expect(html).toContain('role="alert"');
+  it("one board error shows an alert and retry while the others render", () => {
+    const html = render({
+      boards: boardsOf((b) =>
+        b === "spenders"
+          ? { status: "error", data: null, errorCode: "unavailable", onRetry: () => {} }
+          : ready(b),
+      ),
+    });
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
     expect(html).toContain("Try again");
+    expect(html.match(/<ol/g)).toHaveLength(2);
+  });
+
+  it("a loading board is aria-busy and shows no list; an unknown gate loads all boards", () => {
+    const one = render({
+      boards: boardsOf((b) =>
+        b === "earners"
+          ? { status: "loading", data: null, errorCode: null, onRetry: () => {} }
+          : ready(b),
+      ),
+    });
+    expect(one.match(/aria-busy="true"/g)).toHaveLength(1);
+    expect(one.match(/<ol/g)).toHaveLength(2);
+    const unknown = render({ gate: "unknown" });
+    expect(unknown.match(/aria-busy="true"/g)).toHaveLength(3);
+    expect(unknown).not.toContain("<ol");
+  });
+
+  it("a body for another board is not shown", () => {
+    const html = render({
+      boards: boardsOf((b) => (b === "earners" ? ready("spenders") : ready(b))),
+    });
+    expect(html.match(/<ol/g)).toHaveLength(2);
   });
 
   it("gate off shows the off copy and no list", () => {

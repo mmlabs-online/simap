@@ -44,7 +44,7 @@ function Text({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-/** The Monthly ranking and Cookie rules shortcut cards, shared by the Points tab and the Missions page (PTS-08, PTS-13). */
+/** The Cookie ranking and Cookie rules shortcut cards, shared by the Points tab and the Missions page (PTS-08, PTS-13). */
 export function CookieShortcutCards() {
   return (
     <nav aria-label={shortcutsCopy.label} className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -9,8 +9,8 @@ describe("CookieShortcutCards", () => {
   it("renders two anchors with hrefs /missions/ranking and /missions/rules", () => {
     expect(anchors).toHaveLength(2);
     expect(anchors[0]).toContain('href="/missions/ranking"');
-    expect(anchors[0]).toContain("Monthly ranking");
-    expect(anchors[0]).toContain("Top 10 this month");
+    expect(anchors[0]).toContain("Cookie ranking");
+    expect(anchors[0]).toContain("Richest and top of the week");
     expect(anchors[1]).toContain('href="/missions/rules"');
     expect(anchors[1]).toContain("Cookie rules");
     expect(anchors[1]).toContain("How to earn and spend");

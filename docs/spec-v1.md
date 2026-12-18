@@ -141,7 +141,7 @@ needs to show.
 |---|---|---|
 | Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15), lobby (yes/no, default no; PRE-16) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. Lobby (D216) is added by an expand migration; a lobby has no seats (OQ-280) and may also be a music lounge; an org may have many. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie ranking (PTS-08, D187). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie boards (PTS-08, D187, D226). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
@@ -1778,7 +1778,7 @@ seat, their character walks to their chair, and everyone in the org sees who is 
 **What it is not.** Not booking, hot-desking or reservations (no seat is taken by checking in; seats still come only
 from assignment and REG-01; a lobby check-in, PRE-16, takes no seat at all, so it is not hot-desking either). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
 notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
-org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
+org's cutoff earns points and counts toward the cookie boards (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
 second rule: while that rule is on, the first check-in of a work date earns points whatever the time, and an early one
 earns the early points on top (PTS-04; details OQ-190 to OQ-193, answered D181). Both are an honour system (anyone can
 check in from anywhere) and add no attendance report, export or view of arrival times for Managers or Admins.
@@ -2826,8 +2826,8 @@ In this section "points" is the code and data name; every screen and notificatio
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
-game-style way that fits the pixel office: members earn points, unlock wardrobe items with them and see a friendly
-monthly ranking inside their org.
+game-style way that fits the pixel office: members earn points, unlock wardrobe items with them and see friendly
+cookie boards inside their org.
 
 *Goal and success signal.* More members doing company tasks on their own. Signals Ming can check by hand after a
 month with the feature on: share of devices returned on or before expiry, share of members with a complete profile,
@@ -2943,10 +2943,10 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   (PTS-01 key). Auto credits notify nobody and are not audited (SYS-03 exception, OQ-147).
 
 **PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
-- [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
+- [ ] A cookie card at the top of the tab: spend balance, earned this month and a line
   "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). Under the card
-  (PTS-13, D188) sit two equal shortcut cards: **Monthly ranking** ("Top 10 this month", pixel trophy) and **Cookie
-  rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link.
+  (PTS-13, D188) sit two equal shortcut cards: **Cookie ranking** ("Richest and top of the week", pixel trophy) and **Cookie
+  rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link (the monthly ranking itself was replaced by D226).
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for missions and kudos; a grant reads "From the system", D217; never who skipped,
   for a PTS-12 refund). Every tier
@@ -2993,15 +2993,25 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
 - [ ] Kudos are visible to the sender, the recipient (with reason, in their history) and Admins in the member's
   history; there is no public kudos feed (OQ-145). The recipient is notified (NTF-01).
 
-**PTS-08 Monthly ranking and own cross-org total** (P4; D141, D161)
-- [ ] A Ranking view (from the Points tab and the Missions list) shows, inside the token's org only, the top 10
-  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank, and neither a PTS-12
-  refund nor a SiLoteri prize (GAM-03, OQ-272) raises it), and the viewer's
-  own rank and points even outside the top 10. Rows: rank, pixel head, display name, cookies earned (D179). Ties share a rank and are
-  ordered by display name. Members with 0 earned, deactivated members, super-admin accounts and Admins
-  (`members.tier = admin`, D187) are not listed; an Admin viewer sees the list without an own-rank row. The
-  previous month can be shown too (OQ-151).
-- [ ] Every member of the org sees the ranking while points are on. It is never exported or shown on the Dashboard.
+**PTS-08 Cookie boards and own cross-org total** (P4; D141, D161, D226)
+- [ ] A Ranking view (from the Points tab and the Missions list) shows three boards, inside the token's org only
+  (D226, Ming: "cập nhật bảng xếp hạng (bỏ bảng xếp hạng month hiện tại)"; it replaces the monthly ranking, OQ-151
+  superseded). Each board lists the top 10 and the viewer's own rank and cookies even outside the top 10. Rows: rank,
+  pixel head, display name, cookies (D179). The week is Monday 00:00 to Sunday 24:00 Asia/Ho_Chi_Minh (UTC+7), the
+  current week only; there is no previous-week view.
+  - **Top đại gia** (richest): the current cookie balance, the same value as the member's own balance (PTS-01).
+  - **Top Hoa Hậu** (top earners): cookies given to the member by other members in the current week (D226, Ming
+    2026-12-18): `kudos` (Thanks) rows received, whose giver is always another member (`kudos_not_self_check`). No
+    other source counts (check-in, missions, grants, device and profile rows, and every spend, refund and SiLoteri row
+    are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149).
+  - **Kẻ hủy diệt cookie** (top spenders): cookies spent in the current week minus `music_refund` rows of the week
+    (spends: `purchase`, music upload, queue and skip, SiLoteri tickets). A SiLoteri prize is not subtracted.
+  - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).
+- [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
+  members, members who left or are leaving, super-admin accounts and Admins (`members.tier = admin`, D187, on every
+  board) are not listed; an Admin or super-admin viewer sees the lists without an own-rank row. A member not listed
+  sees "Not ranked yet".
+- [ ] Every member of the org sees the boards while points are on. They are never exported or shown on the Dashboard.
 - [ ] **Own total across orgs** (D161): the Cookies tab can show "All my orgs: N cookies earned", the sum of the account's own
   earned totals in each org it belongs to where points are on. The browser lists the orgs (AUT-06), gets a token per
   org and calls each org's own-balance endpoint; nothing is summed on the server and no other person sees it
@@ -3183,8 +3193,8 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
   work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
   on the next open. No live update and no notification of rule changes.
-- [ ] **Entry points** (OQ-208, D185 as amended by D188): one shared pair of shortcut cards, **Monthly ranking** (pixel
-  trophy, "Top 10 this month") and **Cookie rules** (cookie sprite, "How to earn and spend"), each a whole-card link
+- [ ] **Entry points** (OQ-208, D185 as amended by D188): one shared pair of shortcut cards, **Cookie ranking** (pixel
+  trophy, "Richest and top of the week") and **Cookie rules** (cookie sprite, "How to earn and spend"), each a whole-card link
   (at least 64 px tall, keyboard focus ring), two columns on wide screens and stacked on a phone, under the cookie card
   in My Portal → Cookies (PTS-05) and under the heading of the Missions page; they replace the former "Monthly
   ranking" text link on both pages and are hidden while points are off. The header cookie balance (SHL-01, BUG-024)
@@ -4335,7 +4345,7 @@ amending D78, missions with external links, kudos with a weekly budget). The poi
 - **OQ-150 Mission rules.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: one claim per member per mission (no repeats), the creator cannot claim, a mission
   past its due date or at max claimants refuses new claims, pending claims stay decidable after close, rejection note
   optional. Alternative: repeatable missions (once per week) now. *Blocks: the missions ticket.*
-- **OQ-151 Ranking months shown.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: current and previous UTC+7 month; members with 0 earned are not listed;
+- **OQ-151 Ranking months shown.** *Superseded 2026-12-17 by D226 (current week only).* *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: current and previous UTC+7 month; members with 0 earned are not listed;
   the viewer's own row shows "Not ranked yet" at 0. Alternative: current month only. *Blocks: the ranking ticket.*
 
 **Music (PRE-13 to PRE-15, Ming 2026-12-08 music room brainstorm).** Ming decided D173 (phase B jukebox first, then
@@ -5213,6 +5223,7 @@ New questions get the next free number (OQ-328).
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | D226 (Ming): the monthly ranking is replaced by three cookie boards, none counting Admins: richest (current balance), top earners of the week (earned cookies, Mon-Sun UTC+7, current week only) and top spenders of the week (spends minus refunds). PTS-08, §2 *Member*, PTS-05, PTS-13 and OQ-151 amended. |
 | 2026-12-17 | SiLoteri custom draw interval (D222, Ming: "cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật"): the Admin sets the interval as hours + minutes, 1 minute to 24 hours (replaces 1, 2, 3, 4, 6, 8, 12, 24 h); sales close 10 s before the draw under a 10-minute interval, else 1 minute; draw times are counted from the enable moment (anchor rounded up to the minute) instead of 00:00 UTC+7. §4 LotterySettings and LotteryDraw rows; GAM status, decisions 2 and 19–21, GAM-01 (fields, hint, player wording, interval change), GAM-02 (*Schedule*, *Off*, *Short intervals*, *Migration*, *Tests*), GAM-04 (lights, draw moment), GAM-05 (cues), GAM-06, GAM-07, PTS-13 SiLoteri line, OQ-261, OQ-267 (superseded), OQ-268 amended. OQ-321 to OQ-327 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). |
 | 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |
 | 2026-12-17 | SiLoteri rule change (D219, Ming: "mỗi số là 1 lựa chọn riêng biệt chứ k phải 3 số gọp lại thành xyz", "nếu tôi đúng 2 số ... thì trúng 100 cookie"): the three digits are drawn one by one and match in any order (multiset, each digit counts once); a ticket matching exactly 2 digits wins a fixed Admin-set 2-digit prize (default 100, paid by the system, not from the jackpot); a 3-match gets only its jackpot share; a member holds a digit set once per draw (581 = 158); draws opened before the deploy keep the exact-order rule. §4 LotterySettings, LotteryDraw (match rule, 2-digit prize snapshot and totals), LotteryTicket (digit set, `won_2`, matches) and PointsLedger rows; GAM intro (decisions 14–18, odds), GAM-01 to GAM-07, NTF-01 SiLoteri result, PTS-01 earned rule, PTS-05 history labels, PTS-13 SiLoteri rule line, PTS-14 celebration amended. OQ-296 to OQ-304 opened with PM and architect defaults (prize range, ledger shape, draw open at deploy, payout hint, 2-digit winners unnamed, Random pick, 80-ticket limit on any-order draws, sorted storage, odds copy). |

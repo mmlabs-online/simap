@@ -1,3 +1,4 @@
+import { RANKING_BOARDS, type RankingBoard } from "@/lib/points/ranking";
 import {
   CHECKIN_RULE_KEYS,
   CUTOFF_STEP_MINUTES,
@@ -281,16 +282,12 @@ export function validatePointsListQuery(
   return { ok: true, value: { limit, before: b, memberId } };
 }
 
-export type RankingQueryResult =
-  | { ok: true; value: "current" | "previous" }
-  | { ok: false; field: "month" };
+export type RankingQueryResult = { ok: true; value: RankingBoard } | { ok: false; field: "board" };
 
-/** `month` is `current` (default when absent or empty) or `previous`; a repeated or other value fails. */
+/** Exactly one `board` from `RANKING_BOARDS`, no default; absent, empty, repeated or other values fail (D226). */
 export function validateRankingQuery(params: URLSearchParams): RankingQueryResult {
-  const all = params.getAll("month");
-  if (all.length > 1) return { ok: false, field: "month" };
-  const v = all[0] ?? "";
-  if (v === "" || v === "current") return { ok: true, value: "current" };
-  if (v === "previous") return { ok: true, value: "previous" };
-  return { ok: false, field: "month" };
+  const all = params.getAll("board");
+  const v = all.length === 1 ? all[0] : "";
+  const board = RANKING_BOARDS.find((b) => b === v);
+  return board ? { ok: true, value: board } : { ok: false, field: "board" };
 }

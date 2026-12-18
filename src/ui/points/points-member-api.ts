@@ -15,7 +15,7 @@ import {
   SETTINGS_INT_MAX,
 } from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
-import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
+import type { RankingDto, RankingBoard } from "@/lib/points/ranking";
 import type { BulkGrantPreview, BulkGrantReport } from "@/lib/points/bulk-grant";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { BulkGrantBody } from "./bulk-grant-form";
@@ -138,10 +138,12 @@ const readAdminMember = (b: unknown) =>
   typeof b.member.active === "boolean"
     ? (b as AdminMemberPoints)
     : undefined;
-const readRanking = (b: unknown) =>
+const readRanking = (board: RankingBoard) => (b: unknown) =>
   isRecord(b) &&
-  (b.which === "current" || b.which === "previous") &&
-  typeof b.month === "string" &&
+  typeof b.board === "string" &&
+  (b.weekStart === null ||
+    (typeof b.weekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.weekStart))) &&
+  b.board === board &&
   Array.isArray(b.items) &&
   (b.own === null || isRecord(b.own))
     ? (b as unknown as RankingDto)
@@ -268,7 +270,8 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         `/api/points/me/history${query(before, "", limit)}`,
         readPage,
       ),
-    ranking: (which: RankingWhich) => call(`/api/points/ranking?month=${which}`, readRanking),
+    ranking: (board: RankingBoard) =>
+      call(`/api/points/ranking?board=${board}`, readRanking(board)),
     limits: () => call("/api/points/limits", readLimits),
     granted: (memberId: string, before?: string) =>
       call<PointsPage<GrantedItem>>(
