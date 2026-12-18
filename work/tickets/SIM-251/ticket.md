@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, ui |
@@ -104,3 +104,9 @@ this week and who spent the most this week, so the ranking feels livelier and re
 - In progress / next: Ming answers A1–A3 in the PR; after deploy, check richest = Cookies tab balance and the Monday 00:00 UTC+7 reset.
 - Gotchas: `src/lib/points/week.ts` already existed (D209) and was reused; no migration (EXPLAIN test pins the month index).
 
+
+### 2026-12-18 — claude — DONE (attempt 2)
+- Agent calls: 3 more (implementer×1 44k, reviewer×1, security-ai-generated-code-auditor×1 24k; default models)
+- Done: Ming's change applied — Top Hoa Hậu counts only Thanks (`kudos`) received this week and reversals of them; copy, spec PTS-08, D226, screenshots updated; review PASS attempt 2, security no findings.
+- In progress / next: CI on PR #547, then merge (Ming asked for auto merge on this run).
+- Gotchas: nits left — D226 changelog row in the spec still says "earned cookies"; an unneeded `.sort` in a DB test.

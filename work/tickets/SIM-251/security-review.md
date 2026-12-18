@@ -45,3 +45,26 @@ None at 🔴 or 🟡.
 
 ### Follow-ups (out of scope)
 None.
+
+## Attempt 2
+
+## Security re-review: SIM-251, attempt 2
+
+**No findings.** Nothing blocking, nothing to fix.
+
+What I checked in `/home/user/simap/src/server/points/ranking.ts`:
+
+- **R6, every ledger read is scoped to the org:**
+  - The main ledger read (`points_ledger l`) filters on `l.org_id = $1` (line 35).
+  - The self-join on `reverses` (line 34) also filters on `o.org_id = $1`. A reversal that points to a row in another org therefore matches nothing, so `o.source` is null and the row is left out. No other org's data can be read through the join.
+  - `orgQuery` (`/home/user/simap/src/server/http/org-scope.ts:15-25`) always puts the token's `scope.orgId` in as `$1`, and it refuses any SQL that has no `org_id = $1`. The other values come after it as `$2` to `$5` (from, to, first month, last month), which lines up with the call at line 92.
+  - `MEMBER_FILTER` joins `members` on `m.org_id = $1` (line 16).
+  - Nothing reads or adds up ledger rows across orgs.
+- **`members.tier` never authorizes:** It is used only to leave Admins out of the ranking (lines 18 and 68). It controls no access or write, as D187/D127 require.
+- **PTS-10 (no id, email or timestamp in the DTO):** The DTO is built at lines 107-117 and holds only rank, displayName, character, points and isMe. The member id is used inside the function as the seed for `characterOfStored`, but it is not part of the output. `created_at` is only used inside the SQL. `weekStart` is a date for the week as a whole, not a row timestamp, and it was already there in attempt 1.
+- **SQL injection:** All values are bound parameters. The only things pasted into the SQL text are the constants `SELECT`, `MEMBER_FILTER`, `SPEND_SQL` and the `clampInt` expression, and none of them contain request data. `board` only picks one of three constant queries.
+- **R7:** This code only reads. The function writes nothing and returns no late 401/403.
+
+Logic note, not a security issue: a `reversal` row is counted only when the row it reverses is a `kudos` row. With the left join, a reversal whose target is missing or in another org is left out, so no extra points can come through that path.
+
+**Follow-ups:** None.
