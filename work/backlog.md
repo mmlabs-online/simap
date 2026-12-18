@@ -462,16 +462,16 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
 | SIM-232 | Bulk cookie grant API for Admins (PTS-15) | MERGED | P2 | M | api, db, security | SIM-231 | none | 1 | 2026-12-17 |
 | SIM-233 | Members page selection and bulk grant dialog (PTS-15) | MERGED | P2 | M | ui, ux | SIM-232 | none | 1 | 2026-12-17 |
-| SIM-234 | SiLoteri any-order schema: draw match rule, 2-digit prize, ticket digit set (GAM-01–03) | BACKLOG | P2 | M | db, architecture, security | — | plan-approval | 0 | 2026-12-17 |
-| SIM-235 | SiLoteri buy rules for digit sets: one ticket per set, 80 per member (GAM-03) | BACKLOG | P2 | S | api, db, security | SIM-234 | none | 0 | 2026-12-17 |
-| SIM-236 | SiLoteri any-order settlement and 2-digit prize; new draws open as any-order (GAM-02, GAM-06) | BACKLOG | P2 | M | api, architecture, security | SIM-234, SIM-235 | none | 0 | 2026-12-17 |
-| SIM-237 | Gaming settings: SiLoteri 2-digit prize with payout hint (GAM-01) | BACKLOG | P2 | S | api, ui | SIM-234 | none | 0 | 2026-12-17 |
-| SIM-238 | SiLoteri UI for any-order matching and the 2-digit prize (GAM-04–06) | BACKLOG | P2 | M | ui, ux | SIM-236, SIM-237 | none | 0 | 2026-12-17 |
-| SIM-243 | SiLoteri interval in minutes and schedule anchor: expand migration (GAM-01, GAM-02) | BACKLOG | P2 | S | db, security | — | plan-approval | 0 | 2026-12-17 |
-| SIM-244 | SiLoteri schedule counted from enabling; 10 s sales close under 10 minutes (GAM-02) | BACKLOG | P2 | M | api, architecture, security | SIM-243 | none | 0 | 2026-12-17 |
-| SIM-245 | Gaming settings: SiLoteri draw interval as hours + minutes (GAM-01, PTS-13) | BACKLOG | P2 | S | api, ui | SIM-244 | none | 0 | 2026-12-17 |
-| SIM-246 | SiLoteri kiosk and panel at short intervals (GAM-04, GAM-05) | BACKLOG | P3 | S | ui, ux | SIM-244 | none | 0 | 2026-12-17 |
-| SIM-247 | Drop lottery_settings.draw_interval_hours: contract migration (GAM-02) | BACKLOG | P3 | S | db, api | SIM-245 | plan-approval | 0 | 2026-12-17 |
+| SIM-234 | SiLoteri any-order schema: draw match rule, 2-digit prize, ticket digit set (GAM-01–03) | MERGED | P2 | M | db, architecture, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-235 | SiLoteri buy rules for digit sets: one ticket per set, 80 per member (GAM-03) | MERGED | P2 | S | api, db, security | SIM-234 | none | 0 | 2026-12-17 |
+| SIM-236 | SiLoteri any-order settlement and 2-digit prize; new draws open as any-order (GAM-02, GAM-06) | MERGED | P2 | M | api, architecture, security | SIM-234, SIM-235 | none | 0 | 2026-12-17 |
+| SIM-237 | Gaming settings: SiLoteri 2-digit prize with payout hint (GAM-01) | MERGED | P2 | S | api, ui | SIM-234 | none | 0 | 2026-12-17 |
+| SIM-238 | SiLoteri UI for any-order matching and the 2-digit prize (GAM-04–06) | MERGED | P2 | M | ui, ux | SIM-236, SIM-237 | none | 0 | 2026-12-17 |
+| SIM-243 | SiLoteri interval in minutes and schedule anchor: expand migration (GAM-01, GAM-02) | MERGED | P2 | S | db, security | — | plan-approval | 0 | 2026-12-17 |
+| SIM-244 | SiLoteri schedule counted from enabling; 10 s sales close under 10 minutes (GAM-02) | MERGED | P2 | M | api, architecture, security | SIM-243 | none | 0 | 2026-12-17 |
+| SIM-245 | Gaming settings: SiLoteri draw interval as hours + minutes (GAM-01, PTS-13) | MERGED | P2 | S | api, ui | SIM-244 | none | 0 | 2026-12-17 |
+| SIM-246 | SiLoteri kiosk and panel at short intervals (GAM-04, GAM-05) | MERGED | P3 | S | ui, ux | SIM-244 | none | 0 | 2026-12-17 |
+| SIM-247 | Drop lottery_settings.draw_interval_hours: contract migration (GAM-02) | MERGED | P3 | S | db, api | SIM-245 | plan-approval | 0 | 2026-12-17 |
 | SIM-239 | Bulk email invite on the Members page | MERGED | P1 | M | ui, api, security | — | plan-approval | 1 | 2026-12-17 |
 | SIM-240 | Join links admin: create, list, revoke and see who joined | BACKLOG | P1 | M | ui, api, security | M-223 | plan-approval | 0 | 2026-12-17 |
 | SIM-241 | /join page: join an org with a link or a code | BACKLOG | P1 | M | ui, ux, security | SIM-240, M-223 | plan-approval | 0 | 2026-12-17 |
@@ -482,7 +482,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
-| SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | DONE | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
+| SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | MERGED | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
