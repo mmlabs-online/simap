@@ -177,7 +177,7 @@ needs to show.
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
 | LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (D222: hours + minutes stored as whole minutes, 1–1,440, default 240 = 4 hours; was hours 1, 2, 3, 4, 6, 8, 12 or 24, kept during the expand phase, OQ-322), schedule anchor (D222: the instant draw times are counted from, set on enable and on an interval change, OQ-321), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
 | LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at (draw at − 10 s when the interval at opening is under 10 minutes, else − 1 minute; D222), draw at (schedule anchor + a whole number of intervals, D222, OQ-321; was an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
-| LotteryTicket (GAM-03, D210, D219) | org, draw, member, number (0–999, shown as three digits; on `any_order` draws stored and shown sorted ascending, 581 → 158, OQ-303), digit set (D219: the three digits sorted, e.g. 581 → "158"; set only on `any_order` draws, null on `exact` draws), price paid, purchase request id (D168), status (active / won / won_2 / lost; `won_2` = exactly 2 digits matched, D219), digits matched (0–3, set at settlement), created at | On `exact` draws: unique (org, draw, member, number). On `any_order` draws (D219): unique (org, draw, member, digit set), so 581 and 158 are one ticket and a member holds a digit set at most once per draw. A member holds at most 500 tickets per `exact` draw (OQ-257) and, by default, at most 80 per `any_order` draw (only 220 digit sets exist, OQ-302); no limit on the draw total. Expand migration (R2): new nullable columns and a unique index on the digit set (nulls never collide). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
+| LotteryTicket (GAM-03, D210, D219) | org, draw, member, number (0–999, shown as three digits; stored and shown as entered, also on `any_order` draws, D228), digit set (D219: the three digits sorted, e.g. 581 → "158"; set only on `any_order` draws, null on `exact` draws), price paid, purchase request id (D168), status (active / won / won_2 / lost; `won_2` = exactly 2 digits matched, D219), digits matched (0–3, set at settlement), created at | On `exact` draws: unique (org, draw, member, number). On `any_order` draws (D219): unique (org, draw, member, digit set), so 581 and 158 are one ticket and a member holds a digit set at most once per draw. A member holds at most 500 tickets per `exact` draw (OQ-257) and, by default, at most 80 per `any_order` draw (only 220 digit sets exist, OQ-302); no limit on the draw total. Expand migration (R2): new nullable columns and a unique index on the digit set (nulls never collide). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -3598,8 +3598,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   or filled by **Random** in the browser (a random number the member does not already hold in this draw). A number
   the member already holds in this draw is refused (422 `number_taken`). On an `any_order` draw (D219) "already
   holds" means the same digit set in any order: holding 581, buying 158 (or listing 581 and 158 in one request) is
-  422 `number_taken` with the held ticket ("You already hold 1 5 8 in this draw"), and **Random** picks a digit set
-  the member does not hold. The ticket is stored and shown sorted (581 → 1 5 8, OQ-303). On an `any_order` draw
+  422 `number_taken` with the held ticket ("You already hold 5 8 1 in this draw"), and **Random** picks a digit set
+  the member does not hold. The ticket is stored and shown as entered (581 stays 5 8 1); the digit set is only the uniqueness and matching key (D228, OQ-303). On an `any_order` draw
   only 220 digit sets exist, so 500 would let one member buy every set (2,200 cookies at price 10) and win the jackpot
   every draw: the per-member limit there is **80** by default (about 48% coverage, like 500 of 1,000 today; OQ-302)
   and stays 500 on `exact` draws. More than the member's remaining
@@ -3621,7 +3621,7 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   not overspending, request-id re-send charging once, the R6 rule (another org's draw 404); D219: a permutation of a
   held ticket refused on an `any_order` draw and allowed on an `exact` draw, two parallel buys of 581 and 158 by one
   member leaving one ticket (the DB unique index decides), the 80 limit on `any_order` and 500 on `exact` draws,
-  tickets stored sorted.
+  tickets stored as entered with the sorted digit set.
 
 **GAM-04 SiLoteri kiosk on the map** (D210 decision 8; presentation accepted as the shape)
 - [ ] **Fixture.** `kiosk.lottery`, one per org (LAY-07 *SiLoteri kiosk*, 422 `kiosk_limit`). Art drawn by Claude to
@@ -3669,8 +3669,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   3rd digit; D219: three separate picks whose order does not matter on an `any_order` draw) pick each digit; **Random**
   fills all three; **Add ticket** adds it to a ticket slip listing the tickets of this
   purchase (each removable, leading zeros kept, numbers already held or already on the slip refused; on an
-  `any_order` draw the same digits in another order count as the same ticket, "Same as 1 5 8", and an added ticket shows sorted,
-  OQ-303); under the balls a short odds line reads "Three different digits: 6 in 1,000 for the jackpot. A pair: 3 in
+  `any_order` draw the same digits in another order count as the same ticket, "Same as 5 8 1" names the matching ticket as entered, and an added ticket keeps the picked order
+  (D228)); under the balls a short odds line reads "Three different digits: 6 in 1,000 for the jackpot. A pair: 3 in
   1,000. Three of a kind: 1 in 1,000." (OQ-304); the slip shows
   the total in cookies and the member's balance; **Buy** is disabled with a reason when short, over the per-member limit of the draw (500 `exact`, 80 `any_order`, OQ-302)
   or during sales close. Jackpot, draw no. and countdown stay visible at the top. The panel shows no Buy area; while the
@@ -5121,7 +5121,7 @@ next draws); these are the details left open.
   (about 48% of the sets, close to today's 500 of 1,000), a fixed constant like the 500; 500 stays for `exact` draws.
   Ming's OQ-257 answer ("Tối đa 500 vé trên mỗi người") was given for 1,000 numbers; he confirmed 80 on 2026-12-17.
   Alternative: keep 500 (a sure jackpot can be bought), or an Admin setting. *Blocks: the buy ticket.*
-- **OQ-303 Stored and shown order.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định").** (Architect.) Default: on `any_order` draws a ticket is stored canonically sorted
+- **OQ-303 Stored and shown order.** **Accepted 2026-12-17 (Ming: "Duyệt mặc định"). Superseded 2026-12-18 (D228, Ming: "không đảo vị trí các số khi user đã chọn mua"): the alternative is taken.** (Architect.) Default: on `any_order` draws a ticket is stored canonically sorted
   ascending and shown that way (581 bought shows as 1 5 8 everywhere), which matches "the same ticket" (D219 decision
   17) and makes the unique index trivial. Alternative: keep and show the digits as entered, with the sorted digit set
   only for uniqueness. *Blocks: the schema and Buy sheet tickets.*
@@ -5227,6 +5227,7 @@ New questions get the next free number (OQ-328).
 
 | Date | Change |
 |---|---|
+| 2026-12-18 | D228 (Ming, SIM-253): on `any_order` draws a ticket's number is stored and shown as entered (581 stays 5 8 1); the sorted digit set stays the uniqueness and settlement key. §4 LotteryTicket, GAM-03, GAM-05 and OQ-303 amended; D219 unchanged. |
 | 2026-12-17 | D226 (Ming): the monthly ranking is replaced by three cookie boards, none counting Admins: richest (current balance), top earners of the week (earned cookies, Mon-Sun UTC+7, current week only) and top spenders of the week (spends minus refunds). PTS-08, §2 *Member*, PTS-05, PTS-13 and OQ-151 amended. |
 | 2026-12-17 | SiLoteri custom draw interval (D222, Ming: "cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật"): the Admin sets the interval as hours + minutes, 1 minute to 24 hours (replaces 1, 2, 3, 4, 6, 8, 12, 24 h); sales close 10 s before the draw under a 10-minute interval, else 1 minute; draw times are counted from the enable moment (anchor rounded up to the minute) instead of 00:00 UTC+7. §4 LotterySettings and LotteryDraw rows; GAM status, decisions 2 and 19–21, GAM-01 (fields, hint, player wording, interval change), GAM-02 (*Schedule*, *Off*, *Short intervals*, *Migration*, *Tests*), GAM-04 (lights, draw moment), GAM-05 (cues), GAM-06, GAM-07, PTS-13 SiLoteri line, OQ-261, OQ-267 (superseded), OQ-268 amended. OQ-321 to OQ-327 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). |
 | 2026-12-17 | SiLoteri open questions closed (D219, Ming: "Duyệt mặc định"): OQ-296 to OQ-304 accepted with their defaults, including the per-member limit of 80 tickets on `any_order` draws (OQ-302; 500 stays on `exact` draws). |

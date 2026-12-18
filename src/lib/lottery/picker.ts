@@ -109,8 +109,8 @@ export type SlipRefusal =
 
 /**
  * Adds `n` to the slip unless the caller holds it in the draw (`held`) or it is already on the slip (`duplicate`). On an
- * `any_order` draw the same digits in another order are refused as `same` (581 = 158) and an added ticket is stored
- * sorted (OQ-303).
+ * `any_order` draw the same digits in another order are refused as `same` (581 = 158) and an added ticket keeps
+ * the picked order (D228).
  */
 export function addToSlip(
   slip: readonly string[],
@@ -123,8 +123,8 @@ export function addToSlip(
   if (rule === "exact") return { ok: true, slip: [...slip, n] };
   const key = keyOf(n, rule);
   const inHeld = held.find((h) => keyOf(h, rule) === key);
-  if (inHeld !== undefined) return { ok: false, reason: "same", as: key, held: true };
-  if (slip.some((x) => keyOf(x, rule) === key))
-    return { ok: false, reason: "same", as: key, held: false };
-  return { ok: true, slip: [...slip, key] };
+  if (inHeld !== undefined) return { ok: false, reason: "same", as: inHeld, held: true };
+  const inSlip = slip.find((x) => keyOf(x, rule) === key);
+  if (inSlip !== undefined) return { ok: false, reason: "same", as: inSlip, held: false };
+  return { ok: true, slip: [...slip, n] };
 }
