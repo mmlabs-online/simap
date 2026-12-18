@@ -31,7 +31,9 @@ describe("PointsTabView", () => {
 
   it("renders the lottery slot when given", () => {
     const html = render({ lottery: <p>lottery-slot</p> });
-    expect(html.indexOf("lottery-slot")).toBeGreaterThan(html.indexOf("Top 10 this month"));
+    expect(html.indexOf("lottery-slot")).toBeGreaterThan(
+      html.indexOf("Richest and top of the week"),
+    );
     expect(html.indexOf("lottery-slot")).toBeLessThan(html.indexOf("History"));
     expect(render()).not.toContain("lottery-slot");
   });
@@ -78,7 +80,7 @@ describe("PointsTabView", () => {
     const html = render();
     expect(html).toContain('href="/missions/ranking"');
     expect(html).toContain('href="/missions/rules"');
-    expect(html).toContain("Top 10 this month");
+    expect(html).toContain("Richest and top of the week");
   });
 });
 

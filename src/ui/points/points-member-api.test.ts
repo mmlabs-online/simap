@@ -163,16 +163,22 @@ describe("errors", () => {
     expect(a.calls[0][1]?.method).toBe("POST");
   });
 
-  it("ranking: GET with the month; a malformed body is internal", async () => {
-    const body = { which: "previous", month: "2026-11", items: [], own: null };
+  it("ranking(board): GET ?board=earners; another board, an old monthly body or a bad weekStart is internal", async () => {
+    const body = { board: "earners", weekStart: "2026-12-14", items: [], own: null };
     const a = fake(() => jsonRes(body));
-    expect(await a.api.ranking("previous")).toEqual({ ok: true, value: body, status: 200 });
-    expect(a.calls[0][0]).toBe("/api/points/ranking?month=previous");
-    expect(await fake(() => jsonRes({ items: [] })).api.ranking("current")).toEqual({
-      ok: false,
-      code: "internal",
-      status: 200,
-    });
+    expect(await a.api.ranking("earners")).toEqual({ ok: true, value: body, status: 200 });
+    expect(a.calls[0][0]).toBe("/api/points/ranking?board=earners");
+    const internal = { ok: false, code: "internal", status: 200 };
+    const bad = [
+      { ...body, board: "spenders" },
+      { which: "current", month: "2026-12", items: [], own: null },
+      { ...body, weekStart: "Monday" },
+      { ...body, weekStart: undefined },
+    ];
+    for (const b of bad)
+      expect(await fake(() => jsonRes(b)).api.ranking("earners")).toEqual(internal);
+    const rich = { board: "richest", weekStart: null, items: [], own: null };
+    expect((await fake(() => jsonRes(rich)).api.ranking("richest")).ok).toBe(true);
   });
 });
 

@@ -1,36 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { previousEarnMonth, rankingMonth, rankRows, topAndOwn, type RankRow } from "./ranking";
+import { RANKING_BOARDS, rankRows, topAndOwn, type RankRow } from "./ranking";
 
-const r = (memberId: string, displayName: string, earned: number): RankRow => ({
+const r = (memberId: string, displayName: string, points: number): RankRow => ({
   memberId,
   displayName,
-  earned,
+  points,
 });
 
-describe("previousEarnMonth", () => {
-  it("rolls over the year", () => {
-    expect(previousEarnMonth("2026-12-01")).toBe("2026-11-01");
-    expect(previousEarnMonth("2026-01-01")).toBe("2025-12-01");
-  });
-  it("throws on a non month start", () => {
-    for (const s of ["2026-13-01", "2026-12-02", "x"]) expect(() => previousEarnMonth(s)).toThrow();
-  });
-});
-
-describe("rankingMonth", () => {
-  it("current is the UTC+7 month", () => {
-    expect(rankingMonth("current", new Date("2026-12-15T00:00:00Z"))).toBe("2026-12-01");
-  });
-  it("previous at the UTC+7 year boundary", () => {
-    // 2026-12-31T17:30Z is 1 Jan 2027 in UTC+7
-    const now = new Date("2026-12-31T17:30:00Z");
-    expect(rankingMonth("current", now)).toBe("2027-01-01");
-    expect(rankingMonth("previous", now)).toBe("2026-12-01");
+describe("RANKING_BOARDS", () => {
+  it("is richest, earners, spenders", () => {
+    expect([...RANKING_BOARDS]).toEqual(["richest", "earners", "spenders"]);
   });
 });
 
 describe("rankRows", () => {
-  it("drops earned 0 and negative", () => {
+  it("drops points 0 and negative", () => {
     expect(
       rankRows([r("a", "A", 0), r("b", "B", -3), r("c", "C", 4)]).map((x) => x.memberId),
     ).toEqual(["c"]);
