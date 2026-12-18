@@ -3,7 +3,7 @@ import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { walkGrid } from "@/lib/sprites/walk-path";
 
-/** A 10 x 7 lobby: one door on the left wall, a sofa, a plant, no seats (PRE-16). */
+/** A 10 x 7 lobby: one door on the left wall, a U-shaped lounge (a sofa and two vertical ones, SIM-252), a plant, no seats (PRE-16). */
 export const LOBBY_LAYOUT: RoomLayout = {
   w: 10,
   h: 7,
@@ -12,6 +12,8 @@ export const LOBBY_LAYOUT: RoomLayout = {
   fixtures: [
     { id: "door", sprite: "door", x: 0, y: 2, rotation: 0 },
     { id: "sofa", sprite: "sofa", x: 6, y: 4, rotation: 0 },
+    { id: "sofa-e", sprite: "sofa", x: 5, y: 5, rotation: 90 },
+    { id: "sofa-w", sprite: "sofa", x: 8, y: 5, rotation: 270 },
     { id: "plant", sprite: "plant.large", x: 8, y: 0, rotation: 0 },
   ],
 };

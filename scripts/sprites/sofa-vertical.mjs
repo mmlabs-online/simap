@@ -3,7 +3,8 @@
 // east; `sofa.w` is its mirror. Same two blues and dark base as `sofa`, drawn on a 16 px grid and scaled 2x, so the set
 // reads as one. Run `node scripts/sprites/sofa-vertical.mjs [--export]`: writes a review sheet (with `sofa` beside
 // them) to .cache/sprites/sofa-vertical-preview.png, and with --export the PNGs to assets/art/export/sofa.{e,w}.png.
-// Not packed yet: the keys need registry entries first (see the follow-up ticket).
+// Registered in keys.json and packed (SIM-252): run `pnpm sprites:sofa-vertical --export`, then
+// `pnpm sprites:pack --keep-atlas public/sprites`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

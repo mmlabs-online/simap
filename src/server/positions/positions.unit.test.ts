@@ -141,6 +141,22 @@ beforeEach(() => {
   };
 });
 
+describe("vertical sofa sit (SIM-252)", () => {
+  it("a member sits on a vertical sofa spot (rotation 90): accepted and stored; the tile east of the sofa is not a sit spot", async () => {
+    state.layout = layoutOf([{ ...SOFA, rotation: 90 } as RoomLayout["fixtures"][number]]);
+    const g = gridOf(state.layout);
+    expect(Object.keys(g.sitSpots).sort()).toEqual(["3,4", "3,5"]);
+    expect(g.sitSpots["3,4"]).toMatchObject({ dir: "e" });
+    const r = await set("sub-a", { kind: "move", x: 3, y: 5, sit: true });
+    expect(r).toMatchObject({ ok: true, value: { position: { x: 3, y: 5, sit: true } } });
+    expect(deps.store.get(scope.orgId, ROOM, A)).toMatchObject({ x: 3, y: 5, sit: true });
+    expect(await set("sub-b", { kind: "move", x: 4, y: 5, sit: true })).toMatchObject({
+      ok: false,
+      code: "position_invalid",
+    });
+  });
+});
+
 describe("setOwnPosition", () => {
   it("stores a free tile with sit:false and a sit spot with sit:true", async () => {
     expect(await set("sub-a", { kind: "move", x: freeTile.x, y: freeTile.y })).toEqual({

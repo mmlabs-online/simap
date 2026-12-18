@@ -9,6 +9,23 @@ describe("sitSpotsOf", () => {
       { x: 4, y: 1, dir: "s" },
     ]);
   });
+  it("SIM-252 sofa: rotation 90 on a 1x2 footprint at (4,2) gives [(4,2,e),(4,3,e)]; rotation 270 gives the same tiles facing w; rotation 0 on 2x1 still gives the bottom row facing s; a resized sofa 3x1 at rotation 90 (footprint 1x3) gives 3 spots facing e", () => {
+    expect(sitSpotsOf("sofa", 4, 2, 1, 2, 90)).toEqual([
+      { x: 4, y: 2, dir: "e" },
+      { x: 4, y: 3, dir: "e" },
+    ]);
+    expect(sitSpotsOf("sofa", 4, 2, 1, 2, 270)).toEqual([
+      { x: 4, y: 2, dir: "w" },
+      { x: 4, y: 3, dir: "w" },
+    ]);
+    expect(sitSpotsOf("sofa", 3, 1, 2, 1, 0)).toEqual([
+      { x: 3, y: 1, dir: "s" },
+      { x: 4, y: 1, dir: "s" },
+    ]);
+    const tall = sitSpotsOf("sofa", 4, 2, 1, 3, 90);
+    expect(tall).toHaveLength(3);
+    expect(tall.every((s) => s.dir === "e")).toBe(true);
+  });
   it("resized sofa (w=4) gives 4 spots", () => {
     expect(sitSpotsOf("sofa", 0, 0, 4, 1, 0)).toHaveLength(4);
   });

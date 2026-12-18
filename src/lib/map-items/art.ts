@@ -15,7 +15,7 @@ export const sizeFor = (dir: Direction, w: number, h: number): [number, number] 
 export const frameTiles = (frameKey: string): [number, number] =>
   REGISTRY[frameKey]?.tiles ?? [1, 1];
 
-/** A non-directional item uses `s` only; clock.wall and screen.projector use `n` and `s` (SIM-049). */
+/** A non-directional item uses `s` only; clock.wall and screen.projector use `n` and `s` (SIM-049); sofa uses `s`, `e` and `w` (SIM-252). */
 export const artDirAllowed = (
   item: Pick<LibraryItem, "directional" | "builtinKey">,
   dir: Direction,

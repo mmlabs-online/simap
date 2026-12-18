@@ -87,6 +87,25 @@ describe("rotation and zoom", () => {
   });
 });
 
+describe("SIM-252 vertical sofa", () => {
+  it("SIM-252: a sofa at (3,2) rotation 90 draws sofa.e at x 96, y 64, 32x64 on the furniture layer; rotation 270 draws sofa.w; rotation 0 still draws sofa 66x30 at y 66 (its anchor)", () => {
+    const drawn = (r: number) =>
+      buildDrawList(room({ fixtures: [place("f", "sofa", 3, 2, r)] }), {}, manifest).ops.find(
+        (o) => o.type === "frame" && o.key.startsWith("sofa"),
+      );
+    expect(drawn(90)).toMatchObject({
+      key: "sofa.e",
+      x: 96,
+      y: 64,
+      w: 32,
+      h: 64,
+      layer: "furniture",
+    });
+    expect(drawn(270)).toMatchObject({ key: "sofa.w", x: 96, y: 64, w: 32, h: 64 });
+    expect(drawn(0)).toMatchObject({ key: "sofa", x: 96, y: 66, w: 66, h: 30 });
+  });
+});
+
 describe("buildDrawList placement", () => {
   it("places a sprite at tile*32 + anchor, including negative anchors", () => {
     const m = clone();

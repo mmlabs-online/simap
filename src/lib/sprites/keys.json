@@ -3459,6 +3459,22 @@
     "blocks": true,
     "shadow": true
   },
+  "sofa.e": {
+    "group": "sofa",
+    "dir": "e",
+    "layer": "furniture",
+    "tiles": [1, 2],
+    "blocks": true,
+    "shadow": true
+  },
+  "sofa.w": {
+    "group": "sofa",
+    "dir": "w",
+    "layer": "furniture",
+    "tiles": [1, 2],
+    "blocks": true,
+    "shadow": true
+  },
   "stairs": {
     "group": "circulation",
     "dir": null,
