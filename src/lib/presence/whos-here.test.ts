@@ -125,3 +125,18 @@ describe("whosHereRows lobby focus", () => {
     expect(rows(false).map((r) => r.focusable)).toEqual([false, false]);
   });
 });
+
+describe("whosHereRows photo state (D227)", () => {
+  it("passes the photo state through and defaults an older answer to no photo", () => {
+    const rows = whosHereRows({
+      members: [member({ hasPhoto: true, photoVersion: 3 }), member({ memberId: "m2" })],
+      seatViews: {},
+      placedCodes: none,
+      lobbyShown: false,
+    });
+    expect(rows.map((r) => [r.hasPhoto, r.photoVersion])).toEqual([
+      [true, 3],
+      [false, 0],
+    ]);
+  });
+});

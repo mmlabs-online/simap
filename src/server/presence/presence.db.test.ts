@@ -211,6 +211,21 @@ describe("presence (db): reads and the work day", () => {
     expect(await presenceRows(w.x)).toHaveLength(2);
   });
 
+  it("the read carries each member's photo state for the Online list (D227)", async () => {
+    const w = await world();
+    const at = new Date("2026-11-26T03:00:00.000Z");
+    await pool.query(
+      "update members set photo_drive_file_id = 'abcdefghij12', photo_version = 4 where id = $1",
+      [w.x],
+    );
+    await checkIn(pool, w.scope, w.xSub, w.r1, at);
+    const r = await listRoomPresence(pool, w.scope, "user", w.r1, at);
+    expect(r).toMatchObject({
+      ok: true,
+      value: { members: [{ memberId: w.x, hasPhoto: true, photoVersion: 4 }] },
+    });
+  });
+
   it("org scope: another org gets 404 on check-in and read; the read lists only own org rows", async () => {
     const w = await world();
     const b = newOrg();

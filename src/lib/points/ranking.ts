@@ -13,7 +13,12 @@ export type RankingOwn = { rank: number | null; points: number };
 
 export type RankingItem = {
   rank: number;
+  /** For the profile photo fetch (`/api/members/[id]/photo`, D227); members already see each other's ids in chat. */
+  memberId: string;
   displayName: string;
+  /** The member has a profile photo (POR-05); the view shows it and falls back to the pixel head (D227). */
+  hasPhoto: boolean;
+  photoVersion: number;
   character: CharacterLook;
   points: number;
   isMe: boolean;

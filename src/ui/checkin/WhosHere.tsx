@@ -4,7 +4,7 @@ import { Button } from "../Button";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { presenceCopy } from "../copy/presence";
 import { StatusIcon } from "../presence/StatusIcon";
-import { PixelHead } from "./PixelHead";
+import { ChatAvatar } from "./ChatAvatar";
 
 /** The "Online" list of one room (member cards). Pure: rows, state and handlers come from props. */
 export function WhosHere({
@@ -16,6 +16,7 @@ export function WhosHere({
   onFocusMember,
   onRetry,
   thank,
+  photoUrl,
 }: {
   status: "loading" | "ready" | "error";
   rows: readonly WhosHereRow[];
@@ -27,6 +28,8 @@ export function WhosHere({
   onRetry: () => void;
   /** Thanks (PTS-07): a sibling Thank button on other members' rows. */
   thank?: ThanksControl;
+  /** The member's profile photo URL, or null; absent = the pixel head everywhere (D227). */
+  photoUrl?: (memberId: string) => string | null;
 }) {
   if (status === "loading") {
     return (
@@ -86,7 +89,11 @@ export function WhosHere({
                   className="flex min-h-control min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
                   <span className="relative shrink-0">
-                    <PixelHead atlas={atlas} character={row.character} />
+                    <ChatAvatar
+                      photoUrl={photoUrl?.(row.memberId) ?? null}
+                      atlas={atlas}
+                      character={row.character}
+                    />
                     <span
                       aria-hidden="true"
                       className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-surface"

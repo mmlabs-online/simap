@@ -1913,7 +1913,8 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   hover/focus tag shows the name with an "away" ring and word. Chair-only seat: the character sits on the chair with no typing idle and no monitor; away =
   empty chair, no always-visible tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
-- [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
+- [ ] The "Online" tab lists the members checked in to the shown room as cards: avatar (the profile photo, POR-05, or
+  the pixel character head when there is none, D227), display name,
   seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
   with screen-reader text; the tab label counts present members); the Thanks action sits inside the
   card. Selecting a card focuses their seat on the map (in a lobby, PRE-16: the card shows "Lobby" instead of a seat
@@ -3000,7 +3001,7 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
 - [ ] A Ranking view (from the Points tab and the Missions list) shows three boards, inside the token's org only
   (D226, Ming: "cập nhật bảng xếp hạng (bỏ bảng xếp hạng month hiện tại)"; it replaces the monthly ranking, OQ-151
   superseded). Each board lists the top 10 and the viewer's own rank and cookies even outside the top 10. Rows: rank,
-  pixel head, display name, cookies (D179). The week is Monday 00:00 to Sunday 24:00 Asia/Ho_Chi_Minh (UTC+7), the
+  avatar (the profile photo, POR-05, or the pixel head when there is none, D227), display name, cookies (D179). The week is Monday 00:00 to Sunday 24:00 Asia/Ho_Chi_Minh (UTC+7), the
   current week only; there is no previous-week view.
   - **Top đại gia** (richest): the current cookie balance, the same value as the member's own balance (PTS-01).
   - **Top Hoa Hậu** (top earners): cookies given to the member by other members in the current week (D226, Ming

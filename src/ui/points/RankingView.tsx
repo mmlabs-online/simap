@@ -1,7 +1,7 @@
 import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
 import { apiErrorMessage } from "../copy/api";
 import { rankingCopy } from "../copy/ranking";
-import { PixelHead } from "../checkin/PixelHead";
+import { ChatAvatar } from "../checkin/ChatAvatar";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -19,6 +19,8 @@ export type RankingViewProps = {
   gate: PointsGate;
   boards: Record<RankingBoard, RankingBoardState>;
   atlas: Atlas | null;
+  /** The member's profile photo URL, or null; absent = the pixel head everywhere (D227). */
+  photoUrl?: (memberId: string) => string | null;
 };
 
 /**
@@ -50,7 +52,12 @@ function Crown() {
 }
 
 /** One of the first three: head, name and cookies above a pedestal with a crown and the rank (1st, 2nd, 3rd). */
-function PodiumItem(p: { item: RankingDto["items"][number]; pos: number; atlas: Atlas | null }) {
+function PodiumItem(p: {
+  item: RankingDto["items"][number];
+  pos: number;
+  atlas: Atlas | null;
+  photoUrl?: (memberId: string) => string | null;
+}) {
   const { item: i } = p;
   const place = PODIUM[p.pos]!;
   const medal = MEDAL[i.rank] ?? {
@@ -63,7 +70,12 @@ function PodiumItem(p: { item: RankingDto["items"][number]; pos: number; atlas: 
       className={`${place.col} row-start-1 flex min-w-0 flex-col items-center justify-end gap-1 pt-2`}
     >
       <span className={`rounded-full bg-surface ring-2 ${medal.ring}`}>
-        <PixelHead atlas={p.atlas} character={i.character} size={place.head} />
+        <ChatAvatar
+          photoUrl={p.photoUrl?.(i.memberId) ?? null}
+          atlas={p.atlas}
+          character={i.character}
+          size={place.head}
+        />
       </span>
       <span
         className={`w-full truncate text-center text-label text-text-primary ${i.isMe ? "font-bold" : "font-semibold"}`}
@@ -96,6 +108,7 @@ function BoardCard(p: {
   state: RankingBoardState;
   loading: boolean;
   atlas: Atlas | null;
+  photoUrl?: (memberId: string) => string | null;
 }) {
   const copy = rankingCopy.boards[p.board];
   const titleId = `ranking-${p.board}-title`;
@@ -143,6 +156,7 @@ function BoardCard(p: {
                     item={i}
                     pos={pos}
                     atlas={p.atlas}
+                    photoUrl={p.photoUrl}
                   />
                 ) : (
                   <li
@@ -158,7 +172,11 @@ function BoardCard(p: {
                       <span className="sr-only">{rankingCopy.rankLabel(i.rank)}</span>
                       <span aria-hidden="true">{i.rank}</span>
                     </span>
-                    <PixelHead atlas={p.atlas} character={i.character} />
+                    <ChatAvatar
+                      photoUrl={p.photoUrl?.(i.memberId) ?? null}
+                      atlas={p.atlas}
+                      character={i.character}
+                    />
                     <span className="min-w-0 flex-1 truncate text-label text-text-primary">
                       {i.displayName}
                       {i.isMe && <span> {rankingCopy.you}</span>}
@@ -216,6 +234,7 @@ export function RankingView(p: RankingViewProps) {
             state={p.boards[b]}
             loading={p.gate === "unknown" || p.boards[b].status === "loading"}
             atlas={p.atlas}
+            photoUrl={p.photoUrl}
           />
         ))}
       </div>
