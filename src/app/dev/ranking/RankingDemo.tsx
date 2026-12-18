@@ -4,6 +4,7 @@ import type { RankingBoard, RankingDto, RankingItem } from "@/lib/points/ranking
 import { avatarFor } from "@/lib/sprites/avatar";
 import { fromAvatarLook } from "@/lib/sprites/character";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
+import { demoPhotoUrl } from "../demo-photo";
 import { RankingView, type RankingBoardState } from "@/ui/points/RankingView";
 
 const noop = () => {};
@@ -32,7 +33,10 @@ function dto(board: RankingBoard, own: string, scale: number): RankingDto {
   const mine = own === "top" ? 3 : own === "outside" ? 11 : -1;
   const items: RankingItem[] = NAMES.slice(0, 10).map((displayName, i) => ({
     rank: ranks[i],
+    memberId: `demo-${i}`,
     displayName,
+    hasPhoto: PHOTO_DEMO.has(i),
+    photoVersion: 1,
     character: fromAvatarLook(avatarFor(displayName)),
     points: values[i],
     isMe: i === mine,
@@ -49,6 +53,13 @@ function dto(board: RankingBoard, own: string, scale: number): RankingDto {
           : { rank: ranks[11], points: values[11] },
   };
 }
+
+/** Rows (by list index) that have a profile photo in the demo; the photo is a stand-in SVG with a gradient (D227). */
+const PHOTO_DEMO = new Set([0, 3, 4]);
+const demoPhoto = (memberId: string): string | null => {
+  const i = Number(memberId.replace("demo-", ""));
+  return PHOTO_DEMO.has(i) ? demoPhotoUrl(i) : null;
+};
 
 const SCALE: Record<RankingBoard, number> = { richest: 5, earners: 1, spenders: 0.7 };
 
@@ -80,6 +91,7 @@ export function RankingDemo({ view, own }: { view: string; own: string }) {
       gate={view === "off" ? "off" : "on"}
       boards={{ richest: state("richest"), earners: state("earners"), spenders: state("spenders") }}
       atlas={atlas}
+      photoUrl={demoPhoto}
     />
   );
 }

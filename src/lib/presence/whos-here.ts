@@ -18,6 +18,9 @@ export type WhosHereRow = {
   source: PresenceSource;
   status: PresenceStatus | null;
   character: CharacterLook;
+  /** Profile photo state (D227); the view shows the photo before the pixel head. */
+  hasPhoto: boolean;
+  photoVersion: number;
   /** The seat (or, in a lobby, the character) is drawn on the map, so selecting the row can focus it. */
   focusable: boolean;
 };
@@ -64,6 +67,8 @@ export function whosHereRows({
         view && view.avatarSeed === m.memberId ? view : { look: null },
         m.memberId,
       ),
+      hasPhoto: m.hasPhoto ?? false,
+      photoVersion: m.photoVersion ?? 0,
       focusable: m.seatCode === null ? lobbyShown : placedCodes.has(m.seatCode),
     };
   });

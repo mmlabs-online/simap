@@ -11,12 +11,20 @@ import { readPointsSettings } from "@/server/points/settings";
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 type Access = "member" | "super_admin";
 
-type Row = { id: string; display_name: string; pixel_look_v2: unknown; points: number };
+type Row = {
+  id: string;
+  display_name: string;
+  pixel_look_v2: unknown;
+  has_photo: boolean;
+  photo_version: number;
+  points: number;
+};
 
 const MEMBER_FILTER = `join members m on m.org_id = $1 and m.id = x.member_id
       where m.status = 'active' and m.left_org_at is null and m.removal_requested_at is null
         and m.tier is distinct from 'admin'`;
-const SELECT = "select m.id, m.display_name, m.pixel_look_v2, x.points from x";
+const SELECT = `select m.id, m.display_name, m.pixel_look_v2,
+       (m.photo_drive_file_id is not null) as has_photo, m.photo_version, x.points from x`;
 
 /** Richest: the current balance, the same expression as `readMemberBalance().spend`. Exported for the EXPLAIN test. */
 export const RICHEST_SQL = `with x as (
@@ -71,8 +79,8 @@ async function rankedMemberId(
 /**
  * PTS-08 / D226: the top 10 members of the token's org on one board (richest by balance, top earners or top spenders
  * of the UTC+7 Mon-Sun week), and the caller's own rank. Only active members that are not leaving are listed, and never
- * Admins (`members.tier`, D187). Read only; org-scoped queries (R6); no member id, email or timestamp leaves this
- * function (PTS-10).
+ * Admins (`members.tier`, D187). Read only; org-scoped queries (R6); no email or timestamp leaves this function
+ * (PTS-10). Each listed item carries its member id and photo state so the view can show the profile photo (D227).
  */
 export async function readRanking(
   db: Db,
@@ -106,7 +114,10 @@ export async function readRanking(
       weekStart: board === "richest" ? null : w.weekStart,
       items: top.map((t) => ({
         rank: t.rank,
+        memberId: t.memberId,
         displayName: t.displayName,
+        hasPhoto: byId.get(t.memberId)!.has_photo,
+        photoVersion: byId.get(t.memberId)!.photo_version,
         character: characterOfStored(
           { v2: byId.get(t.memberId)!.pixel_look_v2, v1: null, seed: t.memberId },
           opts!,

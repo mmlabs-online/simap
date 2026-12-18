@@ -665,7 +665,15 @@ function CheckinPageInner() {
 
   const view = panelView(param, resolution, list, detail);
   const occupant = view.kind === "ready" ? view.seat.occupant : null;
-  const chatPhotos = chatPhotoRefs(chatPanel.view.messages, occupant ? [occupant] : []);
+  // One photo list for chat authors, the open seat's occupant and the Online list (D227).
+  const chatPhotos = chatPhotoRefs(chatPanel.view.messages, [
+    ...(occupant ? [occupant] : []),
+    ...(allMembers ?? []).map((m) => ({
+      id: m.memberId,
+      hasPhoto: m.hasPhoto ?? false,
+      photoVersion: m.photoVersion ?? 0,
+    })),
+  ]);
   const photoItems = useMemo(
     () => chatPhotos.refs,
     // Keyed by value so polls and reloads keep the cache entries.
@@ -914,6 +922,10 @@ function CheckinPageInner() {
             whosHere={
               <WhosHere
                 thank={thanks.control}
+                photoUrl={(id) => {
+                  const r = chatPhotos.byId.get(id);
+                  return r ? photoUrl(r) : null;
+                }}
                 status={listStatus}
                 rows={whosHereRows({
                   lobbyShown,

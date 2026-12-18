@@ -42,7 +42,7 @@ export async function listRoomPresence(
     scope,
     `select m.id as member_id, m.display_name, p.seat_id, s.code as seat_code,
             ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key,
-            m.pixel_look_v2
+            m.pixel_look_v2, (m.photo_drive_file_id is not null) as has_photo, m.photo_version
      from ${PRESENCE_FROM}
        join members m on m.org_id = p.org_id and m.id = p.member_id
      where p.org_id = $1 and p.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'
@@ -64,6 +64,8 @@ export async function listRoomPresence(
         checkedInAt: r.checked_in_at,
         source: r.source,
         status: toStatus(r.status_key),
+        hasPhoto: r.has_photo,
+        photoVersion: r.photo_version,
         ...(r.seat_id === null && lookOpts ? lobbyLook(r, lookOpts) : {}),
       })),
     },

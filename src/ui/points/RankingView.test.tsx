@@ -7,7 +7,10 @@ import { RankingView, type RankingBoardState, type RankingViewProps } from "./Ra
 const look = {} as CharacterLook;
 const item = (rank: number, displayName: string, points: number, isMe = false) => ({
   rank,
+  memberId: `m-${displayName}`,
   displayName,
+  hasPhoto: false,
+  photoVersion: 0,
   character: look,
   points,
   isMe,
@@ -221,5 +224,25 @@ describe("RankingView", () => {
       const html = render(); // ranks 1, 2, 2
       expect(html.match(/bg-info-tint text-info/g)).toHaveLength(2 * 3);
     });
+  });
+});
+
+describe("RankingView avatar (D227)", () => {
+  it("shows the profile photo when there is one (56 px for 1st, 48 px for 2nd and 3rd, 32 px on rows)", () => {
+    const html = render({
+      boards: boardsOf((b) =>
+        ready(b, {
+          items: [item(1, "Ánh", 50), item(2, "Bình", 40), item(3, "Chi", 30), item(4, "Dũng", 20)],
+        }),
+      ),
+      photoUrl: (id) => `blob:${id}`,
+    });
+    expect(html).toMatch(/<img src="blob:m-Ánh"[^>]*width="56"/);
+    expect(html).toMatch(/<img src="blob:m-Bình"[^>]*width="48"/);
+    expect(html).toMatch(/<img src="blob:m-Dũng"[^>]*width="32"/);
+  });
+  it("keeps the pixel head without a photo", () => {
+    expect(render({ photoUrl: () => null })).not.toContain('<img src="blob:');
+    expect(render()).not.toContain('<img src="blob:');
   });
 });
