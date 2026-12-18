@@ -13,6 +13,7 @@ export const EFFECTS_MAX = 8;
 /** SHL-04: the season list in code. To add a season, add an entry here (and its palette file); no migration. */
 export const SEASONS = [
   { key: "christmas", name: "Christmas", effects: ["snowfall", "season-cursor"] },
+  { key: "tet", name: "Tết (Lunar New Year)", effects: ["snowfall", "season-cursor"] },
 ] as const satisfies readonly { key: string; name: string; effects: readonly EffectKey[] }[];
 
 export type Season = (typeof SEASONS)[number]["key"];

@@ -1,0 +1,22 @@
+/* SHL-07 Tết season: lucky red for the workspace (brand) tokens, apricot-blossom gold for the pixel (accent) tokens, in
+   light and in dark; only the 7 SHL-04 tokens. Unlayered, imported after tokens.css. No cursor block yet: SIM-257 adds
+   its own season-scoped block, which must live inside @layer base / @layer utilities so the token test can strip it. */
+[data-season="tet"] {
+  --color-workspace-primary: #d62a1f;
+  --color-workspace-hover: #c0221a;
+  --color-workspace-action: #b3171f;
+  --color-workspace-action-hover: #961219;
+  --color-pixel-primary: #9a6700;
+  --color-pixel-hover: #7f5200;
+  --color-focus: #c2410c;
+}
+
+[data-season="tet"][data-theme="dark"] {
+  --color-workspace-primary: #ec4b32;
+  --color-workspace-hover: #dc3d27;
+  --color-workspace-action: #d8301f;
+  --color-workspace-action-hover: #bf2517;
+  --color-pixel-primary: #9c6808;
+  --color-pixel-hover: #865808;
+  --color-focus: #f6c445;
+}

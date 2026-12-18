@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | MERGED |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,8 +11,8 @@
 | Needs Ming | M-254 |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T06:52:42Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/556 |
 
 ## Goal
 An Admin can pick "Tết (Lunar New Year)" in Configurations → Theme, and simap takes on a red and apricot-gold look,
@@ -76,3 +76,8 @@ Plan approved (2026-12-18): Ming "Duyệt plan SIM-254" — decisions 1–5 acce
 - Done: consult (consult-frontend-developer.md), plan.md Status READY (no migration, no High path; about 250–300 lines).
 - In progress / next: Ming approves plan.md (P1 gate, M-254) incl. its 5 decisions; then /run SIM-254 implements.
 - Gotchas: `src/lib/snow.test.ts` "every season with snowfall has a look" must change with Tết (plan covers it); light focus is red-orange `#c2410c` per D229, not the consult's amber.
+### 2026-12-18 — claude — DONE
+- Agent calls: 3 this run (implementer×1 default model, 77k tokens; reviewer×1 default model, 68k tokens; earlier consult + planner 154k)
+- Done: attempt 1 implemented and reviewed PASS; checks green (format, typecheck, layers, test 10921, build); screenshots; PR #556.
+- In progress / next: Ming reviews and merges #556 (check Tết warmth on screenshots); then SIM-256 and SIM-257 can run.
+- Gotchas: no Vietnamese diacritics allowed in `src/ui/copy` (no-literals test); SIM-257 must update the "no other season sets a cursor" test.

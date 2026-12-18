@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EFFECT_ATTR, EFFECT_ATTR_ON } from "@/lib/season";
@@ -124,20 +124,22 @@ describe("christmas cursor art", () => {
 
 describe("christmas cursor css", () => {
   const media = "@media (hover: hover) and (pointer: fine) and (not (forced-colors: active))";
-  const selector = `html[${EFFECT_ATTR["season-cursor"]}="${EFFECT_ATTR_ON}"]`;
+  const selector = `html[data-season="christmas"][${EFFECT_ATTR["season-cursor"]}="${EFFECT_ATTR_ON}"]`;
   const flat = cursorCss.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 
-  it("css: html[data-season-cursor=on] sets the season arrow inside @media (hover:hover) and (pointer:fine) and (not (forced-colors: active))", () => {
+  it("css: html[data-season=christmas][data-season-cursor=on] sets the season arrow inside @media (hover:hover) and (pointer:fine) and (not (forced-colors: active))", () => {
     expect(flat).toContain(media);
     expect(flat.indexOf(media)).toBeLessThan(flat.indexOf(selector));
     expect(flat).toMatch(
-      /html\[data-season-cursor="on"\], :where\(html\[data-season-cursor="on"\]\) :where\(a:any-link\) \{ cursor: url\(/,
+      /html\[data-season="christmas"\]\[data-season-cursor="on"\], :where\(html\[data-season="christmas"\]\[data-season-cursor="on"\]\) :where\(a:any-link\) \{ cursor: url\(/,
     );
   });
 
-  it("css selector uses EFFECT_ATTR['season-cursor'] and EFFECT_ATTR_ON", () => {
-    expect(selector).toBe('html[data-season-cursor="on"]');
-    expect(cursorCss).not.toContain("data-season=");
+  it("css selector is scoped to the christmas season", () => {
+    expect(selector).toBe('html[data-season="christmas"][data-season-cursor="on"]');
+    expect(cursorCss).toContain('[data-season-cursor="on"]');
+    for (const m of cursorCss.matchAll(/\[data-season-cursor="on"\]/g))
+      expect(cursorCss.slice(0, m.index).endsWith('[data-season="christmas"]')).toBe(true);
   });
 
   it("css: url() fallback declaration precedes the image-set declaration, both end with `, auto`, hotspot numbers equal HOTSPOT", () => {
@@ -170,14 +172,14 @@ describe("christmas cursor css", () => {
       .replace(/ \)/g, ")");
     expect(util).toContain(media);
     expect(util).toContain(
-      ':where(html[data-season-cursor="on"]) .cursor-pointer, :where(html[data-season-cursor="on"]) .enabled\\:cursor-pointer:enabled { cursor: url("/seasons/christmas/cursor.png")',
+      ':where(html[data-season="christmas"][data-season-cursor="on"]) .cursor-pointer, :where(html[data-season="christmas"][data-season-cursor="on"]) .enabled\\:cursor-pointer:enabled { cursor: url("/seasons/christmas/cursor.png")',
     );
     expect(util).not.toMatch(/cursor-(not-allowed|wait|grab|grabbing|crosshair|text|move)/);
   });
 
   it("css: text-field reset uses :where (zero specificity) and cursor: text; covers input (text-like types), textarea, contenteditable", () => {
     const m = flat.match(
-      /:where\(html\[[^\]]+\]\) :where\(input:not\(([^)]*)\)[^{]*\{ cursor: text; \}/,
+      /:where\(html\[[^\]]+\](?:\[[^\]]+\])?\) :where\(input:not\(([^)]*)\)[^{]*\{ cursor: text; \}/,
     );
     expect(m).not.toBeNull();
     expect(flat).toContain('textarea, [contenteditable]:not([contenteditable="false"])');
@@ -196,7 +198,9 @@ describe("christmas cursor css", () => {
   });
 
   it("css: arrow-by-default controls (button, select, summary, checkbox/radio/range/button-type inputs) inherit the season arrow via :where(...) { cursor: inherit }", () => {
-    const m = flat.match(/:where\(html\[[^\]]+\]\) :where\(button, ([^{]*)\{ cursor: inherit; \}/);
+    const m = flat.match(
+      /:where\(html\[[^\]]+\](?:\[[^\]]+\])?\) :where\(button, ([^{]*)\{ cursor: inherit; \}/,
+    );
     expect(m).not.toBeNull();
     expect(m![1]).toContain("select, summary");
     for (const t of ["checkbox", "radio", "button", "submit", "reset", "range"])
@@ -211,7 +215,7 @@ describe("christmas cursor css", () => {
     expect(base).not.toMatch(/role=|cursor-/);
     for (const m of base.slice(open).matchAll(/([^{}]+)\{ cursor:/g)) {
       expect(m[1].trim()).toMatch(
-        /^(html\[data-season-cursor="on"\], :where\(html\[data-season-cursor="on"\]\) :where\(a:any-link\)|:where\(html\[data-season-cursor="on"\]\) :where\()/,
+        /^(html\[data-season="christmas"\]\[data-season-cursor="on"\], :where\(html\[data-season="christmas"\]\[data-season-cursor="on"\]\) :where\(a:any-link\)|:where\(html\[data-season="christmas"\]\[data-season-cursor="on"\]\) :where\()/,
       );
     }
   });
@@ -219,5 +223,17 @@ describe("christmas cursor css", () => {
   it("css: referenced image files exist under public/seasons/christmas", () => {
     for (const m of cursorCss.matchAll(/url\("(\/seasons\/christmas\/[^"]+)"\)/g))
       expect(() => readFileSync(join(ROOT, "public", m[1]))).not.toThrow();
+  });
+});
+
+describe("other season files", () => {
+  it("no other season file sets a cursor or references /seasons/christmas/", () => {
+    const dir = "src/styles/seasons";
+    for (const f of readdirSync(dir)) {
+      if (f === "christmas.css") continue;
+      const text = readFileSync(`${dir}/${f}`, "utf8");
+      expect(text, f).not.toMatch(/cursor\s*:/);
+      expect(text, f).not.toContain("/seasons/christmas/");
+    }
   });
 });
