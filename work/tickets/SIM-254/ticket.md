@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | M-254 |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-18T06:52:42Z |
 | PR | — |
 
 ## Goal
@@ -68,6 +68,7 @@ the way Christmas does today.
 Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
 
 Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-18): Ming "Duyệt plan SIM-254" — decisions 1–5 accepted as planned.
 
 ## Handoff
 ### 2026-12-18 — claude — BLOCKED
