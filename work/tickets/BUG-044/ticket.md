@@ -16,7 +16,7 @@
 | Attempts | 1 |
 | Created | 2026-12-18 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/548 |
+| PR | https://github.com/mmlabs-online/simap/pull/550 |
 
 ## Report
 Found by the SIM-252 implementer and reviewer (2026-12-18): on the lobby demo, a member sitting on the top tile of a
@@ -70,12 +70,12 @@ avoid it. Ming asked to record it ("Create depth bug", 2026-12-18).
   level cannot see the bug.
 
 ## Notes / answers from Ming
-- 2026-12-18: Ming chose "C. Sửa luôn rồi mở PR"; fixed on the SIM-252 branch, so it ships in PR #548.
+- 2026-12-18: Ming chose "C. Sửa luôn rồi mở PR"; fixed on the SIM-252 branch; PR #548 was squash-merged before the fix landed, so the fix ships in PR #550.
 
 ## Handoff
 
 ### 2026-12-18 — claude — DONE
 - Agent calls: 3 (planner×1 sonnet 51k, implementer×1 default 51k, reviewer×1 sonnet 34k)
-- Done: recorded; fast-lane plan; regression tests failed before the fix (2 of 4) and pass after; review PASS; added to PR #548.
-- In progress / next: Ming reviews and merges PR #548.
+- Done: recorded; fast-lane plan; regression tests failed before the fix (2 of 4) and pass after; review PASS; PR #550 (PR #548 merged first).
+- In progress / next: Ming reviews and merges PR #550.
 - Gotchas: fix only moves the occluder line of sittable fixtures; draw order unchanged.
