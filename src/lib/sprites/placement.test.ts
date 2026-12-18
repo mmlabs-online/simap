@@ -25,6 +25,7 @@ import {
 import { withArtFallbacks } from "./art-fallback";
 import { registrySpecs } from "./item-spec";
 import { walkGrid } from "./walk-path";
+import { masksFor } from "./depth";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -2048,5 +2049,43 @@ describe("seatPetRests and list.petRests (GAME-041)", () => {
     expect(noPets).not.toHaveProperty("petRests");
     const off = buildDrawList(layout, views, manifest, {}, undefined, { presence: {}, idle: true });
     expect(off).not.toHaveProperty("petRests");
+  });
+});
+
+describe("BUG-044 sitters on a vertical sofa", () => {
+  const withDepth = (layout: RoomLayout) =>
+    buildDrawList(layout, {}, manifest, {}, undefined, { depth: true });
+  const sofaOps = (layout: RoomLayout) =>
+    withDepth(layout).occluders!.filter(
+      (o) => o.op.type === "frame" && o.op.key.startsWith("sofa"),
+    );
+  const wide = { x: 0, y: 0, w: 12 * TILE, h: 8 * TILE };
+
+  it("BUG-044: a sofa at (5,5) rotation 90 has its occluder line under the top sit row (6*32), not 7*32", () => {
+    const ops = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 90)] }));
+    expect(ops.length).toBeGreaterThan(0);
+    for (const o of ops) expect(o.baseY).toBe(6 * TILE);
+  });
+
+  it("BUG-044: masksFor of a character with feet on the top tile (6*32) and on the bottom tile (7*32) returns no sofa op, rotations 90 and 270", () => {
+    for (const r of [90, 270]) {
+      const occ = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, r)] }));
+      expect(occ.length).toBeGreaterThan(0);
+      for (const feet of [6 * TILE, 7 * TILE]) expect(masksFor(occ, feet, wide)).toEqual([]);
+    }
+  });
+
+  it("BUG-044: a walker one row above the vertical sofa (feet 5*32) is still masked by the sofa op", () => {
+    const occ = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 90)] }));
+    expect(masksFor(occ, 5 * TILE, wide).length).toBe(occ.length);
+  });
+
+  it("BUG-044: horizontal sofa (rotation 0) and a non-sittable 2-deep item keep baseY at their bottom row", () => {
+    for (const o of sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 0)] }))) {
+      expect(o.baseY).toBe(6 * TILE);
+    }
+    const desk = withDepth(room({ fixtures: [place("d", "desk.single", 5, 5, 90)] })).occluders!;
+    expect(desk.length).toBeGreaterThan(0);
+    for (const o of desk) expect(o.baseY).toBe(7 * TILE);
   });
 });
