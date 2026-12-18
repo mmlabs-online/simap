@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-17T23:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/547 |
 
 ## Goal
 Members see three cookie boards instead of the monthly ranking: who holds the most cookies now, who earned the most
@@ -94,3 +94,10 @@ this week and who spent the most this week, so the ranking feels livelier and re
   run on its own ticket branch.
 
 ## Handoff
+
+### 2026-12-18 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1 44k, database-optimizer×1 32k, planner×1 105k, implementer×1 126k, reviewer×1 97k, security-ai-generated-code-auditor×1 46k; default models; totals as reported, in+out combined)
+- Done: three boards (richest, earners, spenders) replace the monthly ranking; `?board=` API; UI cards; spec PTS-08 + D226; dev page `/dev/ranking`; review PASS attempt 1, security no findings; PR #547.
+- In progress / next: Ming answers A1–A3 in the PR; after deploy, check richest = Cookies tab balance and the Monday 00:00 UTC+7 reset.
+- Gotchas: `src/lib/points/week.ts` already existed (D209) and was reused; no migration (EXPLAIN test pins the month index).
+
