@@ -1,4 +1,5 @@
 // GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D223, D224, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D223 amendment; D138).
+// GAME-050: the White snake (snake shape, white palette).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { drawText } from "./font.mjs";
 import { encodePng } from "./png.mjs";
 import { blit, create, fillRect, flipX, rgba, scaleNearest } from "./raster.mjs";
 
-/** The lib PET_IDS in src/lib/sprites/wardrobe.ts equals this list (a test keeps them equal). */
+/** The lib PET_IDS in src/lib/sprites/wardrobe.ts is a prefix of this list until GAME-051 seeds `snake_white` (a test keeps them in step). */
 export const PET_IDS = [
   "cat_orange",
   "cat_black",
@@ -19,6 +20,7 @@ export const PET_IDS = [
   "snowman",
   "chibi_boy",
   "coat_boy",
+  "snake_white",
 ];
 
 const SIZE = 16;
@@ -149,6 +151,19 @@ export const PET_LEGENDS = {
     Q: "#3a4250",
     X: "#3a4250",
   },
+  // GAME-050: the Snake's letters with a white palette, never recoloured. Style guide section 3: O and E outline, B back
+  // Floor seasonal (Gingerbread), S shade Keyboard keys, H highlight Desk top highlight, L belly Gingerbread cream,
+  // N tongue Holly red, T blush Gingerbread peach.
+  snake_white: {
+    O: OUTLINE,
+    B: "#e9ecef",
+    S: "#c6ccd4",
+    H: "#ffffff",
+    L: "#f3e6d0",
+    E: OUTLINE,
+    N: "#d64a52",
+    T: "#e8b8a0",
+  },
 };
 
 /** Which drawing a pet uses: the two cats share their geometry. */
@@ -162,6 +177,7 @@ const SHAPE = {
   snowman: "snowman",
   chibi_boy: "chibi_boy",
   coat_boy: "coat_boy",
+  snake_white: "snake",
 };
 
 // Shared sit and sleep bodies (below each pet's own head rows). Rows are right-padded with "." to 16.
@@ -1142,7 +1158,7 @@ function fullRows(id, anim, dir, frame) {
     if (anim === "sit") return at(BF_SIT[dir], 15);
     return at(BF_SLEEP, 15);
   }
-  if (id === "snake") {
+  if (SHAPE[id] === "snake") {
     if (anim === "walk") {
       if (dir === "e") return at(snakeWalkE(frame), 15);
       const head = dir === "s" ? SN_HEAD_S : back(SN_HEAD_S, { E: "B", T: "B", N: "B" });
@@ -1186,13 +1202,14 @@ export const PET_BANDS = {
   snowman: { walk: [12, 14], sit: [12, 12], sleep: [10, 10], walkY1: [15, 15] },
   chibi_boy: { walk: [36, 40], sit: [36, 42], sleep: [13, 13], walkY1: [47, 47] },
   coat_boy: { walk: [36, 40], sit: [36, 42], sleep: [12, 14], walkY1: [47, 47] },
+  snake_white: { walk: [8, 9], sit: [9, 10], sleep: [6, 6], walkY1: [15, 15] },
 };
 
 /** All 16 rows of a pet frame (rows of 16 letters and dots). @param {string} id @param {string} anim @param {string} dir @param {number} frame */
 export function gridRows(id, anim, dir, frame) {
   if (
     id === "butterfly" ||
-    id === "snake" ||
+    SHAPE[id] === "snake" ||
     id === "snowman" ||
     id === "chibi_boy" ||
     id === "coat_boy"
@@ -1314,15 +1331,15 @@ function sheetFrames(id) {
   return out;
 }
 
-/** Review sheet (D138): per pet one row at 2x and one at 1x, on a light and a dark panel. */
-export function buildPreview() {
+/** Review sheet (D138): per pet one row at 2x and one at 1x, on a light and a dark panel. @param {readonly string[]} [ids] */
+export function buildPreview(ids = PET_IDS) {
   const N = 22;
   const PW = N * 64 + 12;
   const rowH = (/** @type {string} */ id) => [2 * tileH(id) + 6, tileH(id) + 6];
-  const rowY = PET_IDS.map((_, r) =>
-    PET_IDS.slice(0, r).reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 10),
+  const rowY = ids.map((_, r) =>
+    ids.slice(0, r).reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 10),
   );
-  const PH = 10 + PET_IDS.reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 0);
+  const PH = 10 + ids.reduce((y, id) => y + rowH(id)[0] + rowH(id)[1] + 8, 0);
   const sheet = create(PW, PH * 2);
   [
     [LIGHT, DARK],
@@ -1341,7 +1358,7 @@ export function buildPreview() {
       ["sit.sewn", 16],
       ["sleep", 20],
     ].forEach(([t, i]) => label(/** @type {string} */ (t), 6 + /** @type {number} */ (i) * 64, 2));
-    PET_IDS.forEach((id, r) => {
+    ids.forEach((id, r) => {
       const y0 = rowY[r];
       const [ROW2] = rowH(id);
       label(id.replace("_", "-"), 6, y0);
