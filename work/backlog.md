@@ -327,7 +327,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-047 | Draw the Chibi boy pet | MERGED | P2 | M | ui | — | none | 1 | 2026-12-17 |
 | GAME-049 | Draw the Coat boy pet | MERGED | P2 | M | ui | GAME-047 | none | 0 | 2026-12-17 |
 | GAME-048 | Seed the Chibi boy and Coat boy pets for every org | MERGED | P2 | S | db, security | GAME-047, GAME-049 | plan-approval | 0 | 2026-12-17 |
-| GAME-050 | Draw the White snake pet | DONE | P2 | S | ui | — | none | 0 | 2026-12-18 |
+| GAME-050 | Draw the White snake pet | MERGED | P2 | S | ui | — | none | 0 | 2026-12-18 |
 | GAME-051 | Seed the White snake pet for every org | PLANNING | P2 | S | db, security | GAME-050 | plan-approval | 0 | 2026-12-18 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
@@ -487,7 +487,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
 | SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | MERGED | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
-| SIM-253 | Keep SiLoteri ticket digits in the order the member picked (GAM-03, OQ-303) | DONE | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-18 |
+| SIM-253 | Keep SiLoteri ticket digits in the order the member picked (GAM-03, OQ-303) | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-18 |
+| SIM-254 | Tết season entry and palette (SHL-07) | PLANNING | P1 | S | ui | — | plan-approval | 0 | 2026-12-18 |
+| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
+| SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | BACKLOG | P1 | M | ui | SIM-254 | plan-approval | 0 | 2026-12-18 |
+| SIM-257 | Tết season cursor (SHL-07) | BACKLOG | P1 | S | ui | SIM-254 | plan-approval | 0 | 2026-12-18 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -508,5 +512,7 @@ SIM-214…SIM-221 are SiLoteri, the lottery game paid in cookies (spec §6 GAM, 
 SIM-226…SIM-230 are the lobby (spec PRE-16, D216): expand migration, room_id reads, API, map and entry-point UI, then the contract migration one release after SIM-228.
 
 SIM-234…SIM-238 are the SiLoteri rule change (spec GAM, D219): any-order matching and a 2-digit prize; merge SIM-238 soon after SIM-236, which opens new draws as any-order.
+
+SIM-254…SIM-257 are the Tết season (spec SHL-07, LAY-07 *Tết decor*, D229): season and palette first, then decor, falling blossoms and the cursor; all on `main` by about 2027-01-22 (Mùng 1 = 2027-02-06).
 
 SIM-243…SIM-247 are the SiLoteri custom draw interval (spec GAM, D222): hours + minutes from 1 minute to 24 hours, counted from enabling, 10 s sales close under 10 minutes; SIM-247 (contract) runs only after SIM-243…SIM-245 are live.
