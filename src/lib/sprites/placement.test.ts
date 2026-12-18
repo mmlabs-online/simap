@@ -2052,7 +2052,7 @@ describe("seatPetRests and list.petRests (GAME-041)", () => {
   });
 });
 
-describe("BUG-044 sitters on a vertical sofa", () => {
+describe("BUG-045 sitters on a vertical sofa", () => {
   const withDepth = (layout: RoomLayout) =>
     buildDrawList(layout, {}, manifest, {}, undefined, { depth: true });
   const sofaOps = (layout: RoomLayout) =>
@@ -2061,13 +2061,13 @@ describe("BUG-044 sitters on a vertical sofa", () => {
     );
   const wide = { x: 0, y: 0, w: 12 * TILE, h: 8 * TILE };
 
-  it("BUG-044: a sofa at (5,5) rotation 90 has its occluder line under the top sit row (6*32), not 7*32", () => {
+  it("BUG-045: a sofa at (5,5) rotation 90 has its occluder line under the top sit row (6*32), not 7*32", () => {
     const ops = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 90)] }));
     expect(ops.length).toBeGreaterThan(0);
     for (const o of ops) expect(o.baseY).toBe(6 * TILE);
   });
 
-  it("BUG-044: masksFor of a character with feet on the top tile (6*32) and on the bottom tile (7*32) returns no sofa op, rotations 90 and 270", () => {
+  it("BUG-045: masksFor of a character with feet on the top tile (6*32) and on the bottom tile (7*32) returns no sofa op, rotations 90 and 270", () => {
     for (const r of [90, 270]) {
       const occ = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, r)] }));
       expect(occ.length).toBeGreaterThan(0);
@@ -2075,12 +2075,25 @@ describe("BUG-044 sitters on a vertical sofa", () => {
     }
   });
 
-  it("BUG-044: a walker one row above the vertical sofa (feet 5*32) is still masked by the sofa op", () => {
+  it("BUG-045: a walker one row above the vertical sofa (feet 5*32) is still masked by the sofa op", () => {
     const occ = sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 90)] }));
     expect(masksFor(occ, 5 * TILE, wide).length).toBe(occ.length);
   });
 
-  it("BUG-044: horizontal sofa (rotation 0) and a non-sittable 2-deep item keep baseY at their bottom row", () => {
+  it("BUG-045: stacked vertical sofas (rows 1-2 and 3-4) mask no sitter on any of their four sit tiles", () => {
+    for (const r of [90, 270]) {
+      const occ = sofaOps(
+        room({ fixtures: [place("a", "sofa", 5, 1, r), place("b", "sofa", 5, 3, r)] }),
+      );
+      expect(occ.length).toBeGreaterThan(0);
+      for (const row of [1, 2, 3, 4]) {
+        const rect = { x: 5 * TILE - 8, y: (row - 1) * TILE, w: TILE + 16, h: 2 * TILE };
+        expect(masksFor(occ, (row + 1) * TILE, rect)).toEqual([]);
+      }
+    }
+  });
+
+  it("BUG-045: horizontal sofa (rotation 0) and a non-sittable 2-deep item keep baseY at their bottom row", () => {
     for (const o of sofaOps(room({ fixtures: [place("f", "sofa", 5, 5, 0)] }))) {
       expect(o.baseY).toBe(6 * TILE);
     }

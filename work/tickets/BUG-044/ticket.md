@@ -1,81 +1,61 @@
-# BUG-044: A member sitting on the top tile of a vertical sofa is hidden behind the sofa
+# BUG-044: A lobby member can spawn in a closed pocket and then cannot walk anywhere
 
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | DONE |
-| Severity | S3 |
-| Priority | P2 |
+| State | BACKLOG |
+| Severity | S2 |
+| Priority | P1 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
-| Found in | local (SIM-252 review, PR #548, not yet released) |
-| Introduced in | SIM-252 (vertical `sofa.e` / `sofa.w`, PR #548) |
-| Depends on | SIM-252 |
+| Found in | production (user report via Ming, 2026-12-18) |
+| Introduced in | SIM-228 / SIM-229.3 (PRE-16 lobby spawn, `spawnTile`) |
+| Depends on | — |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 0 |
 | Created | 2026-12-18 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/550 |
+| PR | — |
 
 ## Report
-Found by the SIM-252 implementer and reviewer (2026-12-18): on the lobby demo, a member sitting on the top tile of a
-vertical sofa is drawn behind the sofa, so only the head shows. The demo seats the second sitter on the bottom tile to
-avoid it. Ming asked to record it ("Create depth bug", 2026-12-18).
+Ming, 2026-12-18: "user checkin được nhưng click di chuyển vào trong sảnh thì hiện đỏ". The user checks in to the lobby fine. After that, every click to move on the lobby floor shows the red refusal cue (the red X square in the screenshot) and the character does not walk.
 
 ## Environment
-- `next dev`, `/dev/roommap-lobby` (SIM-252 U-shaped lounge); any browser. Same in every room map that renders
-  sitters on a vertical sofa.
+- Production lobby with a door on the right wall. Furniture stands next to the door: benches (blue mats) to its left and a cactus and a tall plant below it. Christmas decor is in the middle of the room.
 
 ## Steps to reproduce
-1. Place a sofa at rotation 90 (`sofa.e`, footprint 1 × 2) in a room.
-2. Have a member sit on its top tile (the first of its two east-facing sit spots).
+1. Make a lobby whose door has a free neighbour tile that furniture closes off from the rest of the floor.
+2. Check in as a member whose `fnv1a(memberId)` picks that tile from `grid.entries`.
+3. Click any free floor tile.
 
 ## Expected
-- The sitter is drawn in front of the sofa on both sit tiles, like on the bottom tile and on a horizontal sofa.
+The member appears on a door tile that is connected to the lobby floor and can walk to any free tile.
 
 ## Actual
-- On the top tile the sofa's art masks the sitter's body; only the head above the sofa shows.
+The member appears in the closed pocket. Every `goto` is refused as `unreachable` and the red cue shows (`RoomMap.tsx` `onStageClick`, `move.ts` `refuse("unreachable")`). The spawn depends only on the member id, so the same member lands in the same pocket on every check-in.
 
-## Root cause
-**Confirmed by code reading** (and seen in the SIM-252 demo; not yet reproduced by a test):
-- A furniture item's depth line is under its **bottom row**: `sortRow` returns `i.y + i.d - 1`
-  (`src/lib/sprites/placement.ts:747-749`) and its ops become occluders with `baseY: (row + 1) * TILE`
-  (`placement.ts:924-929`).
-- A character is masked by every occluder whose line is below its feet: `masksFor` keeps `o.baseY > feetY`
-  (`src/lib/sprites/depth.ts:61-62`).
-- On a 1 × 2 vertical sofa the top sit tile's feet line is one tile above the sofa's line, so the whole sofa masks the
-  sitter. Horizontal sofas have one row, so this never showed before SIM-252.
+## Root cause (hypothesis, to confirm in PLAN)
+- `walkGrid` (`src/lib/sprites/walk-path.ts:99-107`) counts every unblocked neighbour of every door tile as an entry. That includes tiles that furniture closes off from the rest of the floor.
+- `spawnTile` (`src/lib/presence/spawn.ts`) then picks one of those entries by `fnv1a(memberId)` without checking that it connects to the floor.
+- The server uses the same `spawnTile` only to decide whether the lobby has space (`src/server/presence/spawn.ts`), so it never refuses this case.
 
-## Scope
-- Fix the cause above so sitters on every sit spot of a sofa draw in front of it; nothing else.
-
-## Out of scope
-- Other multi-row furniture that is not sittable; new art.
+## Fix direction
+- In `spawnTile`, keep only spawn candidates that lie in the largest connected region of free tiles: the door entries in that region first, else any tile of that region. Return null only when there is no free tile.
+- Client and server share this function, so both get the fix.
+- Keep the result deterministic per member.
 
 ## Acceptance criteria
-- [ ] A regression test reproduces the bug: it fails on `main` before the fix and passes after (e.g. a `placement` /
-  `depth` unit test: `masksFor` for a sitter on the top tile of a rotation-90 sofa returns no sofa op).
-- [ ] A member sitting on either tile of a vertical sofa (east and west) is drawn in front of the sofa; the bottom tile
-  and the horizontal sofa are unchanged; a walker passing behind the sofa is still masked.
-- [ ] The lobby demo seats a member on the top tile (as the SIM-252 plan first intended) and the PR shows it.
-- [ ] All checks pass.
+- [ ] A lobby whose door has an entry tile closed off by furniture never spawns a member there. The member spawns on an entry connected to the main floor and can walk to any free tile of that region.
+- [ ] Lobbies where every entry is connected keep today's spawn tiles, where possible (tests pin this).
+- [ ] A lobby with no door spawns in the largest free region.
+- [ ] Seat rooms are unchanged.
 
-## Technical notes
-- Files: `src/lib/sprites/placement.ts` (occluder lines for sittable items), `src/lib/sprites/depth.ts`,
-  `src/app/dev/roommap-lobby/*` (demo seat), tests next to them.
-- Possible fixes for the planner: per-column/per-row occluder lines for sittable furniture, or exempt a sitter from the
-  occluders of the item it sits on.
-- Test level: the bug test level in `.claude/loop.config.md`; a one-off scripted check recorded in impl-log when that
-  level cannot see the bug.
+## Test plan
+- Unit (Vitest) for `spawnTile`: a pocketed entry is skipped; connected entries behave as before; no-door case; no free tile gives null.
+- Manual: a dev demo lobby with a pocketed door entry (or a fixture in `/dev/roommap-lobby`), with a GIF of the member walking after check-in.
 
 ## Notes / answers from Ming
-- 2026-12-18: Ming chose "C. Sửa luôn rồi mở PR"; fixed on the SIM-252 branch; PR #548 was squash-merged before the fix landed, so the fix ships in PR #550.
+- 2026-12-18 — Ming reported it with a production screenshot (red X cue in the lobby).
 
 ## Handoff
-
-### 2026-12-18 — claude — DONE
-- Agent calls: 3 (planner×1 sonnet 51k, implementer×1 default 51k, reviewer×1 sonnet 34k)
-- Done: recorded; fast-lane plan; regression tests failed before the fix (2 of 4) and pass after; review PASS; PR #550 (PR #548 merged first).
-- In progress / next: Ming reviews and merges PR #550.
-- Gotchas: fix only moves the occluder line of sittable fixtures; draw order unchanged.

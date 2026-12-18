@@ -913,7 +913,7 @@ export function buildDrawList(
     }
   };
 
-  // BUG-044: a sittable item's depth line is under its first (top) sit row, so a sitter on any of its spots is in front.
+  // BUG-045: a sittable item's depth line is under its first (top) sit row, so a sitter on any of its spots is in front.
   const sitLineRow = new Map<string, number>();
   for (const fx of layout.fixtures) {
     const spec = specs(fx.sprite);

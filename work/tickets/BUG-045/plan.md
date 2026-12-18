@@ -1,6 +1,6 @@
 Status: READY
 
-# Plan — BUG-044: A member sitting on the top tile of a vertical sofa is hidden behind the sofa
+# Plan — BUG-045: A member sitting on the top tile of a vertical sofa is hidden behind the sofa
 
 ## Scope summary
 Ticket Scope: "Fix the cause above so sitters on every sit spot of a sofa draw in front of it; nothing else."
@@ -20,9 +20,9 @@ Chosen fix (smallest): the depth line of a sittable item is the line under its F
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
 |---|---|---|
-| 1 | A regression test reproduces the bug, fails before the fix, passes after | `placement.test.ts` "BUG-044" test (below) fails on branch HEAD without the `placement.ts` change (baseY 224 instead of 192), passes with it; also `masksFor(list.occluders, 6*32, rect)` returns no sofa op |
+| 1 | A regression test reproduces the bug, fails before the fix, passes after | `placement.test.ts` "BUG-045" test (below) fails on branch HEAD without the `placement.ts` change (baseY 224 instead of 192), passes with it; also `masksFor(list.occluders, 6*32, rect)` returns no sofa op |
 | 2 | Sitter on either tile of a vertical sofa (east and west) drawn in front; bottom tile and horizontal sofa unchanged; a walker passing behind still masked | Tests "top and bottom tile sitters get no sofa mask (rotation 90 and 270)", "horizontal sofa baseY unchanged", "walker one row above the sofa is masked"; run `pnpm test src/lib/sprites/placement.test.ts src/lib/sprites/depth.test.ts` |
-| 3 | The lobby demo seats a member on the top tile and the PR shows it | Run `next dev`, open `/dev/roommap-lobby`: member at (5,5) sits fully visible on the east-facing sofa; screenshot committed under `work/tickets/BUG-044/screenshots/` and linked in the PR (CLAUDE.md UI PR rule) |
+| 3 | The lobby demo seats a member on the top tile and the PR shows it | Run `next dev`, open `/dev/roommap-lobby`: member at (5,5) sits fully visible on the east-facing sofa; screenshot committed under `work/tickets/BUG-045/screenshots/` and linked in the PR (CLAUDE.md UI PR rule) |
 | 4 | All checks pass | `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm test`, `pnpm build` green |
 
 ## Ming verification after merge
@@ -34,7 +34,7 @@ None.
 | `src/lib/sprites/placement.ts` | In the occluder loop (~924-929) use `lineRow = sitLineRow.get(item.id) ?? row` for `baseY`. Build `sitLineRow` (item id -> min row of `sitSpotsOf(...)`) from the layout fixtures with their spec and rotated footprint, as `walkGrid` does (`walk-path.ts:70-80`), before the `entries` loop. Do not touch `sortRow`/`entries` order | The fix | check `.github/risk-tiers.yml`; not expected |
 | `src/lib/sprites/placement.test.ts` | Add tests (below), next to the "SIM-252 vertical sofa" describe (~line 90) | Regression + guards | no |
 | `src/app/dev/roommap-lobby/LobbyDemo.tsx` | Move `ids[3]` from `{x: 5, y: 6}` to the top tile `{x: 5, y: 5}` (and `ids[4]` to `{x: 8, y: 5}` if the west sofa should show it too; keep one bottom-tile sitter if desired), update the comment at 92-94 | Acceptance 3 | no |
-| `work/tickets/BUG-044/screenshots/*.png` | Playwright screenshot of the lobby | UI PR rule | no |
+| `work/tickets/BUG-045/screenshots/*.png` | Playwright screenshot of the lobby | UI PR rule | no |
 
 The implementer should check that a fixture at (5,5) is not also where `ids[0]`'s pet rest or label lands (comment at 92-93); adjust only if the demo breaks.
 
@@ -47,10 +47,10 @@ None.
 ## Tests to write
 | Test (file › name) | Covers |
 |---|---|
-| `placement.test.ts` › "BUG-044: a sofa at (5,5) rotation 90 has its occluder line under the top sit row (6*32), not 7*32" (FIRST; `buildDrawList(..., { depth: true })`, filter occluders by `key.startsWith("sofa")`) | Regression; fails before fix |
-| `placement.test.ts` › "BUG-044: masksFor of a character with feet on the top tile (6*32) and on the bottom tile (7*32) returns no sofa op, rotations 90 and 270" | Both sit tiles, east and west (rect from the sofa column) |
-| `placement.test.ts` › "BUG-044: a walker one row above the vertical sofa (feet 5*32) is still masked by the sofa op" | Walkers behind stay masked |
-| `placement.test.ts` › "BUG-044: horizontal sofa (rotation 0) and a non-sittable 2-deep item keep baseY at their bottom row" | Unchanged cases; the non-sittable item guards scope |
+| `placement.test.ts` › "BUG-045: a sofa at (5,5) rotation 90 has its occluder line under the top sit row (6*32), not 7*32" (FIRST; `buildDrawList(..., { depth: true })`, filter occluders by `key.startsWith("sofa")`) | Regression; fails before fix |
+| `placement.test.ts` › "BUG-045: masksFor of a character with feet on the top tile (6*32) and on the bottom tile (7*32) returns no sofa op, rotations 90 and 270" | Both sit tiles, east and west (rect from the sofa column) |
+| `placement.test.ts` › "BUG-045: a walker one row above the vertical sofa (feet 5*32) is still masked by the sofa op" | Walkers behind stay masked |
+| `placement.test.ts` › "BUG-045: horizontal sofa (rotation 0) and a non-sittable 2-deep item keep baseY at their bottom row" | Unchanged cases; the non-sittable item guards scope |
 
 ## Approach
 1. Write the regression test first; confirm it fails on HEAD.
