@@ -7427,6 +7427,35 @@ try {
         );
       }, false)) === null,
     );
+    const entered = async (number, set) => {
+      const id = await anyDraw();
+      const tid = randomUUID();
+      const ledgerId = (
+        await c.query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+           values ($1, $2, -10, 'lottery_ticket', $3, 'system', '2000-01-01') returning id`,
+          [A.org, m1.id, tid],
+        )
+      ).rows[0].id;
+      await c.query(
+        `insert into lottery_tickets (id, org_id, draw_id, member_id, number, digit_set, price_paid, request_id,
+                                      ledger_id)
+         values ($1, $2, $3, $4, $5, $6, 10, $7, $8)`,
+        [tid, A.org, id, m1.id, number, set, randomUUID(), ledgerId],
+      );
+    };
+    check(
+      "47 any_order ticket keeps the entered number (581, '158') accepted",
+      (await tx(() => entered(581, "158"), false)) === null,
+    );
+    check(
+      "47 digit_set must be the sorted digits of number (581, '581') -> 23514 lottery_tickets_digit_set_check",
+      refused(
+        await tx(() => entered(581, "581"), false),
+        "23514",
+        "lottery_tickets_digit_set_check",
+      ),
+    );
   }
 
   // 48 lottery interval minutes (SIM-243, SIM-247.1 contract)

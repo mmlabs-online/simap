@@ -650,16 +650,30 @@ describe("any_order purchase (db, SIM-235)", () => {
     expect(await rows(w)).toEqual([]);
   });
 
-  it("stored sorted with digit_set: 581 -> 158 / '158'; 105 -> 15 / '015'", async () => {
+  it("stored as entered with sorted digit_set: 581 -> 581 / '158'; 105 -> 105 / '015'; 51 refused as same", async () => {
     const w = await world({ matchRule: "any_order" });
     const m = await member(w);
     const r = await buy(m, input(w, nums(581, 105)));
     if (!r.ok) throw new Error("buy refused");
-    expect(r.value.tickets.map((t) => t.number)).toEqual(["015", "158"]);
+    expect(r.value.tickets.map((t) => t.number)).toEqual(["105", "581"]);
     expect(await rows(w)).toEqual([
-      { number: 15, digit_set: "015" },
-      { number: 158, digit_set: "158" },
+      { number: 105, digit_set: "015" },
+      { number: 581, digit_set: "158" },
     ]);
+    await refused(m, input(w, nums(51)), 422, "number_taken");
+  });
+
+  it("replay returns the entered numbers", async () => {
+    const w = await world({ matchRule: "any_order" });
+    const m = await member(w);
+    const i = input(w, nums(581));
+    const a = await buy(m, i);
+    const spent = await spend(w.orgId, m.id);
+    const b = await buy(m, i);
+    if (!a.ok || !b.ok) throw new Error("buy refused");
+    expect(b.replay).toBe(true);
+    expect(b.value.tickets[0]!.number).toBe("581");
+    expect(await spend(w.orgId, m.id)).toBe(spent);
   });
 
   it("another member may hold the same set", async () => {

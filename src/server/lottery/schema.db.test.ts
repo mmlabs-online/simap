@@ -1232,16 +1232,30 @@ describe("SIM-234 any-order schema (db)", () => {
     expect(rows[0].two_digit_total_paid).toBe("3000000000");
   });
 
-  it("tickets on any_order: sorted digit sets accepted; unsorted, mismatched number, wrong shape -> lottery_tickets_digit_set_check", async () => {
+  it("tickets on any_order: digit_set must be the sorted digits of number; wrong set or shape -> lottery_tickets_digit_set_check", async () => {
     const o = await org();
     const id = await anyDraw(o.orgId);
-    await anyTicket(o.orgId, id, o.memberId, "158");
-    await anyTicket(o.orgId, id, o.memberId, "015");
     for (const [number, digitSet] of [
-      [185, "185"],
       [581, "158"],
+      [185, "158"],
+      [158, "158"],
+      [15, "015"],
+      [105, "015"],
+      [0, "000"],
+      [500, "005"],
+      [50, "005"],
+      [5, "005"],
+      [990, "099"],
+    ] as const) {
+      await ticket(o.orgId, id, await addMember(pool, o.orgId), { number, digitSet });
+    }
+    for (const [number, digitSet] of [
+      [581, "581"],
+      [581, "159"],
+      [158, "185"],
       [15, "15"],
       [15, "abc"],
+      [500, "500"],
     ] as const) {
       await expectRefused(
         ticket(o.orgId, id, o.memberId, { number, digitSet }),
@@ -1257,6 +1271,11 @@ describe("SIM-234 any-order schema (db)", () => {
     const id = await anyDraw(o.orgId, 1);
     const id2 = await anyDraw(o.orgId, 2);
     await anyTicket(o.orgId, id, o.memberId, "158");
+    await expectRefused(
+      ticket(o.orgId, id, o.memberId, { number: 581, digitSet: "158" }),
+      "23505",
+      "lottery_tickets_org_draw_member_digit_set_key",
+    );
     const e = await anyTicket(o.orgId, id, o.memberId, "158").then(
       () => null,
       (err) => err as { code?: string; constraint?: string },

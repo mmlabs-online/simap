@@ -114,21 +114,21 @@ const once = (first: number) => {
 };
 
 describe("any_order picker (D219)", () => {
-  it("addToSlip any_order: 581 over held 158 / slip 158 refused as same 158; exact keeps 581", () => {
-    expect(addToSlip([], "581", ["158"], "any_order")).toEqual({
+  it("addToSlip any_order: keeps the picked order; 158 over held 581 / slip 581 refused as same 581; exact unchanged", () => {
+    expect(addToSlip([], "158", ["581"], "any_order")).toEqual({
       ok: false,
       reason: "same",
-      as: "158",
+      as: "581",
       held: true,
     });
-    expect(addToSlip(["158"], "581", [], "any_order")).toEqual({
+    expect(addToSlip(["581"], "158", [], "any_order")).toEqual({
       ok: false,
       reason: "same",
-      as: "158",
+      as: "581",
       held: false,
     });
-    expect(addToSlip(["001"], "581", [], "any_order")).toEqual({ ok: true, slip: ["001", "158"] });
-    expect(addToSlip(["158"], "158", [], "any_order")).toEqual({ ok: false, reason: "duplicate" });
+    expect(addToSlip(["001"], "581", [], "any_order")).toEqual({ ok: true, slip: ["001", "581"] });
+    expect(addToSlip(["581"], "581", [], "any_order")).toEqual({ ok: false, reason: "duplicate" });
     expect(addToSlip(["158"], "581", [], "exact")).toEqual({ ok: true, slip: ["158", "581"] });
   });
 

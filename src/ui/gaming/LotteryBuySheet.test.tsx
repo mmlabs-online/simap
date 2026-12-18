@@ -102,17 +102,17 @@ describe("LotteryBuySheetView", () => {
     }
   });
 
-  it("same-set refusal shows 'Same as 1 5 8' (slip and held) as role=alert", () => {
+  it("same-set refusal shows 'Same as 5 8 1' (slip and held) as role=alert", () => {
     const onSlip = html(
       {},
-      { rule: "any_order", addIssue: { reason: "same", as: "158", held: false } },
+      { rule: "any_order", addIssue: { reason: "same", as: "581", held: false } },
     );
-    expect(onSlip).toContain('<p role="alert" class="text-label text-danger">Same as 1 5 8.</p>');
+    expect(onSlip).toContain('<p role="alert" class="text-label text-danger">Same as 5 8 1.</p>');
     const held = html(
       {},
-      { rule: "any_order", addIssue: { reason: "same", as: "158", held: true } },
+      { rule: "any_order", addIssue: { reason: "same", as: "581", held: true } },
     );
-    expect(held).toContain("Same as 1 5 8, which you already hold.");
+    expect(held).toContain("Same as 5 8 1, which you already hold.");
   });
 
   it("odds and rule lines: any_order shows both, exact shows the exact label and no odds", () => {
