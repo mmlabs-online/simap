@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T09:01:11Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/558 |
 
 ## Goal
 With Tết on, the mouse arrow and hand become a red arrow with a gold rim and a small yellow mai blossom.
@@ -56,3 +56,8 @@ Plan approved (2026-12-18): Ming "Duyệt cả hai plan" — decisions 1–4 acc
 - Done: consult-frontend-developer.md; plan.md Status READY (no High path, no migration).
 - In progress / next: Ming approves plan.md and its decisions (P1 gate); then build, review, screenshots, PR.
 - Gotchas: SIM-255 (other session) owns scripts/sprites/tet.mjs and `sprites:tet`; SIM-256 and SIM-257 both add files under public/seasons/tet/ (no shared file).
+### 2026-12-18 — claude — DONE
+- Agent calls: 4 (frontend-developer×1 46k; planner×1 65k; implementer×1 100k; reviewer×1 52k; default models)
+- Done: attempt 1 PASS; checks green (test 10940, build); review sheet + overlays; PR #558.
+- In progress / next: Ming approves the cursor art (OQ-339) and merges #558; real OS cursor check after merge.
+- Gotchas: Turbopack cannot follow a symlinked node_modules in a worktree (real install needed); the mai blossom is blocky at 1x (plus/X fallback, decision 4).
