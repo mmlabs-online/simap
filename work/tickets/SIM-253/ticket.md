@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-18T02:32:43Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -66,5 +66,12 @@ slip, in "My tickets", on the results and everywhere else) instead of being reor
 
 ## Notes / answers from Ming
 - 2026-12-18: "không đảo vị trí các số khi user đã chọn mua"; "Tạo ticket và chạy".
+- Waiting for Ming: plan approval (High tier) — M-253.
 
 ## Handoff
+
+### 2026-12-18 — claude — BLOCKED
+- Agent calls: 3, tokens ~167k total (database-optimizer×1 default 36k, api-platform-engineer×1 default 51k, planner×1 default 79k)
+- Done: consult (db, api), plan.md READY (new migration replacing lottery_tickets_digit_set_check; buy.ts stores the entered number; addToSlip keeps the picked order; spec + D228; tests).
+- In progress / next: Ming approves the plan (M-253), then /run SIM-253 implements.
+- Gotchas: session-mandated branch claude/magical-lamport-g8ry4q (not ticket/SIM-253); board row changed on this branch, not on main.
