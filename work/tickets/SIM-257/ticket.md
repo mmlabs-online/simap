@@ -1,0 +1,51 @@
+# SIM-257: Tết season cursor (SHL-07)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P1 |
+| Size | S |
+| Areas | ui |
+| Gate | plan-approval |
+| Depends on | SIM-254 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-18 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+With Tết on, the mouse arrow and hand become a red arrow with a gold rim and a small yellow mai blossom.
+
+## Scope reference
+- `docs/spec-v1.md` SHL-07 *Effects → Season cursor* and *Art*; SHL-06 season cursor rules; D154.
+- D229 (OQ-333, OQ-339 defaults).
+
+## Scope
+- Original code-drawn cursor art like `scripts/seasons/christmas-cursor.mjs`: `scripts/seasons/tet-cursor.mjs`
+  writing `public/seasons/tet/cursor.png` and `cursor@2x.png` (32 × 32 and 64 × 64, hotspot 2 2 at the tip).
+- Cursor CSS in `src/styles/seasons/tet.css` scoped to `data-season="tet"` and `data-season-cursor="on"`, replacing
+  the default arrow and the hand exactly as the Christmas cursor does (fine pointer with hover, not forced colours).
+
+## Out of scope
+- Other cursors (I-beam, grab, resize...) stay the browser's; a lì xì or lantern cursor (OQ-333 alternatives).
+
+## Acceptance criteria
+- [ ] With Tết on and its cursor switch on, the arrow and the hand (links, `cursor-pointer`) show the Tết art with
+      the hotspot at the tip; other cursors are unchanged.
+- [ ] The Tết cursor never shows with Christmas on, and the Christmas cursor never shows with Tết on.
+- [ ] No custom cursor with a coarse pointer, without hover or in forced-colours mode.
+- [ ] The art script test pins the art; Ming approves the review sheet before merge (OQ-339).
+
+## Technical notes
+- Files: `scripts/seasons/tet-cursor.mjs` (+ test), `public/seasons/tet/cursor*.png`, `src/styles/seasons/tet.css`,
+  `package.json` if a script is added (and CLAUDE.md Commands).
+
+## Test plan
+- Unit: cursor art test (size, hotspot pixel, palette); CSS scoping test if the Christmas one has one.
+- Manual: screenshots of the cursor on a link and on the map in `work/tickets/SIM-257/screenshots/`.
+
+## Notes / answers from Ming
+Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt mặc định" (D229).
+
+## Handoff

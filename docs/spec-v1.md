@@ -151,7 +151,7 @@ needs to show.
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
-| OrgSeason (SHL-04, SHL-06, SHL-07) | org (one per org), season key (optional; empty = off; `christmas`, proposed `tet`), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
+| OrgSeason (SHL-04, SHL-06, SHL-07) | org (one per org), season key (optional; empty = off; `christmas`, `tet`), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). LAY-08 phase 3 (D203): a suggest run for a new room is a `size` run recorded against a server-reserved room id before that room exists (`room` has no foreign key); if the room is never created the run stays like a run of a deleted room (OQ-241). No new columns. |
 | Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. LAY-08 phase 3 (D203): may also be written in the room's create transaction (version 1); never stored before the room exists (OQ-240). |
 | AiLayoutLease | org, room, lease id, actor (Identity `sub`), started at, expires at | D114 server check (D191): at most one AI run per room at a time. Ephemeral, one row per room; it expires on its own, and release deletes only the matching lease id. |
@@ -880,7 +880,7 @@ Creating new item kinds is Phase 3 below (D151).
   `decor.xmas.snowqueen` (group "decor", 1 × 1, blocking, resizable like `plant.tall`); no behaviour; seeded per org
   like the other decor. They stay on the map until an Admin removes them (no season auto-show or hide), and the
   LAY-08 AI generator never places them. The Snow Queen is an original character.
-- [ ] **Tết decor** (proposed with SHL-07, 2026-12-18; not yet approved; list OQ-335, sizes OQ-336): library keys
+- [ ] **Tết decor** (SHL-07, D229, 2026-12-18; list OQ-335, sizes OQ-336): library keys
   `decor.tet.mai` (a potted yellow apricot tree; group "decor", 2 × 2 footprint drawn 2 × 4 tiles tall like
   `decor.xmas.tree`, blocking, fixed size), `decor.tet.dao` (a potted pink peach branch) and `decor.tet.banhchung`
   (a stack of bánh chưng on a red tray) (group "decor", 1 × 1, blocking, resizable like `plant.tall`),
@@ -1461,7 +1461,7 @@ A season (Christmas first, later Tet, Halloween and others) changes a few brand 
 a while. It is a framework with a list of seasons, not a Christmas one-off (Ming, 2026-12-06).
 - [ ] **Season list in code.** simap keeps a list of seasons in code. Each season has a stable key (e.g.
   `christmas`), an English display name and a light and a dark palette. Christmas was the first season; Tết (key
-  `tet`) is proposed as the second (SHL-07, proposed 2026-12-18, not yet approved).
+  `tet`) is the second (SHL-07, D229).
   To add a season you add a list entry and its palette file, with no schema change and no migration. Only one season
   can be on for an org at a time.
 - [ ] **Org setting (Admin).** An org Admin (including the D86 super-admin grant, Admin in the token's `org` only)
@@ -1529,7 +1529,7 @@ decoration only: they never change colours, data, permissions or what a control 
 - [ ] **Effects in the season list.** Each season entry in the code list (SHL-04) declares which effects it defines,
   from a fixed set of effect kinds: **Snowfall** and **Season cursor** (the cursor art and its hotspot come with the
   season). Christmas defines both. A season may define none. Giving an existing effect kind to another season is a
-  list change with no migration; a new effect kind is new code (OQ-127). (Proposed with SHL-07, 2026-12-18: the season
+  list change with no migration; a new effect kind is new code (OQ-127). (SHL-07, D229: the season
   entry also gives each of its effects the look and the Admin switch label and hint, so the Snowfall kind can carry
   another season's falling art under another name, e.g. Tết "Falling blossoms"; the stored effect key stays
   `snowfall`, so no data change and no migration.)
@@ -1582,8 +1582,8 @@ decoration only: they never change colours, data, permissions or what a control 
   logos (§10); the Christmas decor items on the map are LAY-07 *Christmas decor* (SIM-250); other effect kinds (e.g. fireworks for Tet) are later list entries
   and code.
 
-**SHL-07 Tết season (Admin; proposed from Ming's idea 2026-12-18: "bắt đầu plan làm theme mới cho Tết Holiday"; not
-yet approved; open questions OQ-328 to OQ-342)**
+**SHL-07 Tết season (Admin; Ming's idea 2026-12-18: "bắt đầu plan làm theme mới cho Tết Holiday"; approved the same
+day with every default of OQ-328 to OQ-342, D229)**
 
 *Problem.* Christmas is the only season in the list. Vietnamese offices decorate for Tết (Lunar New Year) for about
 two weeks around Mùng 1, much more than for Christmas, and today an org can only turn Christmas off. Tết 2027
@@ -1612,7 +1612,7 @@ expand-only seed migration (like SIM-250).
     where the Christmas arrow has its bow), replacing the default arrow and the hand exactly as the Christmas cursor
     does (D154), hotspot at the tip, 32 × 32 and 64 × 64, original pixel art made for simap (D138). Each season's
     cursor applies only while that season is on (the Christmas arrow never shows with Tết, and the reverse).
-- [ ] **Decor.** Tết decor items for the room map are LAY-07 *Tết decor* (proposed): catalog items the Admin places
+- [ ] **Decor.** Tết decor items for the room map are LAY-07 *Tết decor*: catalog items the Admin places
   and removes by hand, independent of the season switch (as for Christmas, OQ-337).
 - [ ] **Art.** All Tết art (blossoms, cursor, decor, floors) is original pixel art drawn by code in simap (D138; a
   `pnpm sprites:tet` script like `sprites:xmas`), in the style-guide palette (§3, a new "seasonal: Tết" row), with a
@@ -1620,7 +1620,7 @@ expand-only seed migration (like SIM-250).
   characters (couplets and "Phúc" shapes are abstract gold strokes, so nothing can be miswritten).
 - [ ] **Lucky money (lì xì).** No new cookie mechanic in this scope (OQ-338). An Admin who wants to give lì xì uses the
   existing PTS-15 bulk grant (reason e.g. "Lì xì Tết"); it reads "The system gave you N cookies" (D217).
-- [ ] **Out of scope (proposed):** fireworks or a Giao thừa countdown effect (a new effect kind, OQ-334), sounds,
+- [ ] **Out of scope:** fireworks or a Giao thừa countdown effect (a new effect kind, OQ-334), sounds,
   automatic dates, a lì xì or red-envelope mechanic in PTS or GAM, Tết outfits (áo dài) or props on characters
   (VIS-01 wardrobe), Tết banners, copy or logos, a Year of the Goat mascot. See §10.
 
@@ -3931,8 +3931,8 @@ anything involving money or real lottery data.
   kinds other than snowfall and the season cursor. The Christmas decor items on the map (tree, snowman, Santa, Snow
   Queen) are LAY-07 *Christmas decor* (SIM-250, Ming, 2026-12-17). Falling snow and the
   season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
-  entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects. Tết is proposed as
-  SHL-07 with LAY-07 *Tết decor* (2026-12-18, not yet approved). Tết extras kept here, each needing Ming's go:
+  entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects. Tết is SHL-07
+  with LAY-07 *Tết decor* (D229). Tết extras kept here, each needing Ming's go:
   fireworks or a Giao thừa countdown (a new effect kind, OQ-334), a lì xì / red-envelope cookie mechanic beyond the
   PTS-15 bulk grant (OQ-338), Tết outfits (áo dài) and props on characters, a Year of the Goat mascot, banners and
   sounds.
@@ -5280,7 +5280,8 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
   org can add up to 1,440 rows a day (about 525,000 a year), small for Postgres; the panel shows the last 10 results as
   today. Alternative: a retention rule for settled draws with no tickets. *Blocks: nothing in P1.*
 
-**Tết season (SHL-07, LAY-07 *Tết decor*; proposed from Ming's idea 2026-12-18).** Open; each has a PM default.
+**Tết season (SHL-07, LAY-07 *Tết decor*; Ming's idea 2026-12-18).** *Answered 2026-12-18 (Ming: "Chốt mặc
+định", D229): every default below; the alternatives are not taken.*
 - **OQ-328 Season name.** Default: key `tet`, display name "Tết (Lunar New Year)" in the Theme dropdown. Alternative:
   "Tết" only, or "Lunar New Year" only (no diacritics). *Blocks: the season entry ticket.*
 - **OQ-329 Switching on and off.** Default: manual only, as D146 (OQ-103 "bằng tay"): the Admin switches from Christmas
@@ -5343,7 +5344,7 @@ New questions get the next free number (OQ-343).
 
 | Date | Change |
 |---|---|
-| 2026-12-18 | Tết season proposed from Ming's idea ("bắt đầu plan làm theme mới cho Tết Holiday"): new SHL-07 (season `tet` on the SHL-04 / SHL-06 framework: red and gold palette, Falling blossoms on the `snowfall` effect kind, a Tết cursor; no migration) and LAY-07 *Tết decor* (mai, đào, bánh chưng, lanterns, câu đối, optional Tết floors; expand-only seed migration). SHL-04 season list, SHL-06 effect labels per season, §4 OrgSeason and §10 amended. OQ-328 to OQ-342 opened with PM defaults. Not approved; no decision recorded. |
+| 2026-12-18 | Tết season proposed from Ming's idea ("bắt đầu plan làm theme mới cho Tết Holiday"): new SHL-07 (season `tet` on the SHL-04 / SHL-06 framework: red and gold palette, Falling blossoms on the `snowfall` effect kind, a Tết cursor; no migration) and LAY-07 *Tết decor* (mai, đào, bánh chưng, lanterns, câu đối, optional Tết floors; expand-only seed migration). SHL-04 season list, SHL-06 effect labels per season, §4 OrgSeason and §10 amended. OQ-328 to OQ-342 opened with PM defaults; Ming accepted every default the same day ("Chốt mặc định", D229). Tickets SIM-254 to SIM-257. |
 | 2026-12-18 | D228 (Ming, SIM-253): on `any_order` draws a ticket's number is stored and shown as entered (581 stays 5 8 1); the sorted digit set stays the uniqueness and settlement key. §4 LotteryTicket, GAM-03, GAM-05 and OQ-303 amended; D219 unchanged. |
 | 2026-12-17 | D226 (Ming): the monthly ranking is replaced by three cookie boards, none counting Admins: richest (current balance), top earners of the week (earned cookies, Mon-Sun UTC+7, current week only) and top spenders of the week (spends minus refunds). PTS-08, §2 *Member*, PTS-05, PTS-13 and OQ-151 amended. |
 | 2026-12-17 | SiLoteri custom draw interval (D222, Ming: "cho phép config custome time cho mỗi kì quay, có thể cách nhau 1 phút"; answers "Giờ + phút", "Ngừng bán 10 giây trước", "Tính từ lúc bật"): the Admin sets the interval as hours + minutes, 1 minute to 24 hours (replaces 1, 2, 3, 4, 6, 8, 12, 24 h); sales close 10 s before the draw under a 10-minute interval, else 1 minute; draw times are counted from the enable moment (anchor rounded up to the minute) instead of 00:00 UTC+7. §4 LotterySettings and LotteryDraw rows; GAM status, decisions 2 and 19–21, GAM-01 (fields, hint, player wording, interval change), GAM-02 (*Schedule*, *Off*, *Short intervals*, *Migration*, *Tests*), GAM-04 (lights, draw moment), GAM-05 (cues), GAM-06, GAM-07, PTS-13 SiLoteri line, OQ-261, OQ-267 (superseded), OQ-268 amended. OQ-321 to OQ-327 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). |
