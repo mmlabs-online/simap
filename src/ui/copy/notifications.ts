@@ -84,6 +84,8 @@ export const notificationsCopy = {
     mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
     kudos_received: (p) =>
       `${p.sender || "Someone"} sent you a cookie${p.amount ? `: +${cookies(p.amount)}` : ""}.`,
+    gift_received: (p) =>
+      `${p.sender || "Someone"} gave you ${cookies(p.amount ?? 0)}${p.excerpt ? `: "${p.excerpt}"` : "."}`,
     lottery_result: (p) => {
       if (!p.drawNo || !p.number) return "Your SiLoteri draw has a result.";
       const head = `SiLoteri draw #${p.drawNo}: ${[...p.number].join(" ")}.`;

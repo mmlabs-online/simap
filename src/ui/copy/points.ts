@@ -160,6 +160,8 @@ export const pointsCopy = {
     music_refund: "Track refund",
     lottery_ticket: "SiLoteri ticket",
     lottery_prize: "SiLoteri prize",
+    gift_sent: "Cookies given",
+    gift_received: "Cookies received",
   } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",

@@ -249,7 +249,7 @@ describe("earners board (db)", () => {
     expect((await read(s, b, "earners")).own).toEqual({ rank: null, points: 0 });
   });
 
-  it("only kudos rows count: checkin, mission, grant, profile, device, spends, refunds and lottery rows do not", async () => {
+  it("only kudos and gift_received rows count: checkin, mission, grant, profile, device, spends, refunds and lottery rows do not", async () => {
     const s = await setup();
     const a = await member(s.orgId, "A");
     const noise = await member(s.orgId, "Noise");
@@ -265,6 +265,7 @@ describe("earners board (db)", () => {
     await earn(s.orgId, noise.id, -40, { source: "purchase" });
     await earn(s.orgId, noise.id, 3, { source: "music_refund" });
     await earn(s.orgId, noise.id, 25, { source: "lottery_prize" });
+    await earn(s.orgId, noise.id, -9, { source: "gift_sent" });
     await kudos(s.orgId, a.id, 5);
     await kudos(s.orgId, a.id, 2);
     const v = await read(s, noise, "earners");
@@ -311,6 +312,43 @@ describe("earners board (db)", () => {
     await kudos(s.orgId, a.id, 2147483647);
     await kudos(s.orgId, a.id, 5);
     expect((await read(s, a, "earners")).items[0].points).toBe(2147483647);
+  });
+});
+
+describe("cookie gifts on the boards (db, PTS-16)", () => {
+  it("earners: gift_received rows count with kudos; gift_sent does not; a reversal of a gift_received subtracts", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 10, { source: "gift_received" });
+    await kudos(s.orgId, a.id, 5);
+    await earn(s.orgId, a.id, -50, { source: "gift_sent" });
+    const g = await earn(s.orgId, b.id, 8, { source: "gift_received" });
+    await earn(s.orgId, b.id, -8, { source: "reversal", reverses: g });
+    const v = await read(s, a, "earners");
+    expect(v.items.map((i) => [i.displayName, i.points])).toEqual([["A", 15]]);
+  });
+
+  it("spenders: gift_sent counts as a spend", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, -12, { source: "gift_sent" });
+    const v = await read(s, a, "spenders");
+    expect(v.items.map((i) => [i.displayName, i.points])).toEqual([["A", 12]]);
+  });
+
+  it("richest: both balances change", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 30);
+    await earn(s.orgId, a.id, -10, { source: "gift_sent" });
+    await earn(s.orgId, b.id, 10, { source: "gift_received" });
+    const v = await read(s, a, "richest");
+    expect(v.items.map((i) => [i.displayName, i.points])).toEqual([
+      ["A", 20],
+      ["B", 10],
+    ]);
   });
 });
 

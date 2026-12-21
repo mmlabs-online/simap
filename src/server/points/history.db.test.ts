@@ -140,6 +140,62 @@ describe("points history (db)", () => {
     expect(JSON.stringify(h.value)).not.toContain("17:00");
   });
 
+  it("gift rows carry the other member (recipient on gift_sent, giver on gift_received); other rows have no gift key; a check-in row next to a gift does not break the uuid cast", async () => {
+    const s = await setup();
+    const other = await addMember(pool, s.orgId);
+    await pool.query("update members set display_name = 'Lan' where id = $1", [other]);
+    const out = randomUUID();
+    const inn = randomUUID();
+    await pool.query(
+      `insert into cookie_gifts (org_id, id, from_member_id, to_member_id, amount, message)
+       values ($1, $2, $3, $4, 4, 'Thanks'), ($1, $5, $4, $3, 6, null)`,
+      [s.orgId, out, s.memberId, other, inn],
+    );
+    const sent = await row(s.orgId, s.memberId, {
+      source: "gift_sent",
+      amount: -4,
+      ref: out,
+      at: "2026-12-03T03:00:00Z",
+    });
+    const got = await row(s.orgId, s.memberId, {
+      source: "gift_received",
+      amount: 6,
+      ref: inn,
+      at: "2026-12-04T03:00:00Z",
+    });
+    const checkin = await row(s.orgId, s.memberId, {
+      source: "checkin",
+      ref: "2026-12-02",
+      amount: 2,
+      at: "2026-12-02T03:00:00Z",
+    });
+    const lan = { member: { id: other, displayName: "Lan" } };
+    for (const h of [
+      await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 10, before: null }),
+      await listMemberHistory(pool, s.scope, s.memberId, { limit: 10, before: null }),
+    ]) {
+      expect(h.ok).toBe(true);
+      if (!h.ok) return;
+      const by = (id: string) => h.value.items.find((i) => i.id === id);
+      expect(by(sent)?.gift).toEqual(lan);
+      expect(by(got)?.gift).toEqual(lan);
+      expect(by(checkin) && "gift" in by(checkin)!).toBe(false);
+    }
+    // The other member's own view names this member the other way round.
+    const sub2: string = (await pool.query("select sub from members where id = $1", [other]))
+      .rows[0].sub;
+    await row(s.orgId, other, {
+      source: "gift_received",
+      amount: 4,
+      ref: out,
+      at: "2026-12-03T03:00:00Z",
+    });
+    const h2 = await listOwnHistory(pool, s.scope, sub2, "member", { limit: 10, before: null });
+    expect(h2.ok && h2.value.items[0].gift).toEqual({
+      member: { id: s.memberId, displayName: "Test Member" },
+    });
+  });
+
   it("super-admin (no member row) -> empty / zeros", async () => {
     const s = await setup();
     const h = await listOwnHistory(pool, s.scope, randomUUID(), "super_admin", {

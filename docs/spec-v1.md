@@ -170,10 +170,11 @@ needs to show.
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)); cookie gifts per PTS-16 (D233): `gift_sent` (−amount, sender) and `gift_received` (+amount, recipient), both ref = the request id, ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
+| CookieGift (PTS-16, D233) | org, from member, to member, amount (whole number > 0), message (optional, 1–200 code points, NFC), request id, created at | from ≠ to (DB check); unique (org, request id). Writes one `gift_sent` ledger row for the sender and one `gift_received` row for the recipient in the same transaction; the sender's balance is checked under a per-member lock. |
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
 | LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (D222: hours + minutes stored as whole minutes, 1–1,440, default 240 = 4 hours; was hours 1, 2, 3, 4, 6, 8, 12 or 24, kept during the expand phase, OQ-322), schedule anchor (D222: the instant draw times are counted from, set on enable and on an interval change, OQ-321), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
 | LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at (draw at − 10 s when the interval at opening is under 10 minutes, else − 1 minute; D222), draw at (schedule anchor + a whole number of intervals, D222, OQ-321; was an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
@@ -2902,14 +2903,15 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   and ranking are per org. The only cross-org view is the account's own total across its orgs (PTS-08), which the
   browser adds up from per-org calls made with each org's own token; no server query reads or sums points across
   orgs, and an Admin never sees cross-org totals.
-- Points are never bought with money, never turned into money and never sold or transferred between members (kudos
-  come from a free budget, not from the sender's balance). A music skip fee (PTS-12) goes to nobody; the skipped
+- Points are never bought with money, never turned into money and never sold between members (kudos come from a
+  free budget, not from the sender's balance). The one transfer between members is a cookie gift (PTS-16, D233): a
+  member gives cookies from their own balance to another member of the same org. A music skip fee (PTS-12) goes to nobody; the skipped
   owner's refund comes from their own payment, so a skip moves no cookies between members.
 - Points are never used for performance evaluation: not on the Dashboard (DSH), not in any export (DSH-02), not in
   reports. The UI says so on the Points page and on the Admin settings page.
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
-  sum of all rows; earned = sum of every row except spends and their refunds (`purchase` and the PTS-12 music rows,
-  Ming 2026-12-10) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272): luck
+  sum of all rows; earned = sum of every row except spends and their refunds (`purchase`, the PTS-12 music rows,
+  Ming 2026-12-10, and `gift_sent`, PTS-16) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272): luck
   never counts as earned and never moves the ranking.
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
@@ -3066,9 +3068,11 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   - **Top Hoa Hậu** (top earners): cookies given to the member by other members in the current week (D226, Ming
     2026-12-18): `kudos` (Thanks) rows received, whose giver is always another member (`kudos_not_self_check`). No
     other source counts (check-in, missions, grants, device and profile rows, and every spend, refund and SiLoteri row
-    are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149).
+    are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149). Cookie gifts
+    received (`gift_received`, PTS-16, D233) count too: their giver is always another member.
   - **Kẻ hủy diệt cookie** (top spenders): cookies spent in the current week minus `music_refund` rows of the week
-    (spends: `purchase`, music upload, queue and skip, SiLoteri tickets). A SiLoteri prize is not subtracted.
+    (spends: `purchase`, music upload, queue and skip, SiLoteri tickets, cookie gifts sent `gift_sent`, PTS-16, D233).
+    A SiLoteri prize is not subtracted.
   - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).
 - [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
   members, members who left or are leaving, super-admin accounts and Admins (`members.tier = admin`, D187, on every
@@ -3425,6 +3429,45 @@ member.
   write of ledger, audit and notification rows.
 - *Out of scope:* different amounts per member, scheduled or recurring gifts, bulk reversal, Manager bulk grants,
   selection by group or room (beyond the list's filter plus checkboxes), and a gift to several orgs at once (R6).
+
+**PTS-16 Gift cookies to another member** (2026-12-21 from Ming's idea: "Cho phép user tặng cookie của mình cho user
+khác"; decided D233; needs PTS-01, PTS-07 and NTF-01)
+
+*Problem.* Kudos (PTS-07) come from a free weekly budget, so a member cannot share their own cookies with a colleague
+(a thank-you bigger than one kudos, help to buy an item). PTS-16 lets a member give part of their own balance.
+
+*Success signal* (checked by hand, no new analytics, §9): gifts sent per week.
+
+- [ ] **Who and to whom.** Any active member (every tier) gives cookies to another active member of the same org.
+  Giving to oneself: 422 `self_gift` (and a DB check). A recipient who is deactivated, left, has a pending removal, is
+  a pending invitation or belongs to another org: 422 `not_found` (R6). While points are off the action is hidden and
+  the API answers 409 `points_off` (PTS-02).
+- [ ] **Amount.** A whole positive number. The only limit is the sender's balance (Ming 2026-12-21: no Admin switch, no
+  weekly cap): more than the current spend balance is 422 `not_enough_points`, nothing written. Two gifts sent at the
+  same time can never take the balance below 0 (the balance check and the write run under one per-member lock in one
+  transaction, SYS-02).
+- [ ] **Message.** Optional, 0–200 code points after NFC and trimming; empty is stored as no message.
+- [ ] **Writes.** One CookieGift row (§4), one `gift_sent` ledger row for the sender (−amount) and one `gift_received`
+  row for the recipient (+amount), both with ref = the browser request id (UUID, D168), one audit row (SYS-03) and one
+  NTF-01 notification to the recipient ("<sender> gave you N cookies" with the message), all in one transaction. A
+  re-send or double click writes nothing new and returns the first result. Every query is org-scoped (R6); domain
+  refusals are 409/422, never 401/403 (R7).
+- [ ] **Earned and boards** (Ming 2026-12-21: "tính cả"). `gift_received` counts as earned for the recipient
+  (PTS-01) and in **Top Hoa Hậu**; `gift_sent` is a spend: not earned, and it counts in **Kẻ hủy diệt cookie**
+  (PTS-08). Balances, and so **Top đại gia**, change on both sides.
+- [ ] **What people see.** The sender's and the recipient's history show the gift with the other member's name and the
+  message (unlike grants, D217, the giver is named). The recipient gets the NTF-01 notification and the PTS-14
+  celebration. Admins see gifts in a member's history like kudos (OQ-145); there is no public gift feed.
+- [ ] **UI and copy.** A **Gift cookies** action next to **Send a cookie** in the same places (member card, Online card,
+  seat detail of an occupied seat, chat author menu; PTS-07) opens a dialog with the recipient, the amount (shows the
+  sender's balance), the optional message and a confirmation ("Give 20 cookies to An?"). Clean UI kit (D52),
+  keyboard-operable, screen-reader labelled, works at 390 px. Words in `src/ui/copy/points.ts` (D36), cookie wording
+  per PTS-11. The Cookie rules page (PTS-13) mentions gifts.
+- [ ] **Tests.** Unit tests for the validator (amount, message, self) and refusal order; DB integration tests
+  (`pnpm test:db`) for the one-transaction write, the idempotent re-send, the balance check under two concurrent gifts
+  and the board sums.
+- *Out of scope:* gifts to several members at once, gifts across orgs (R6), scheduled gifts, taking a gift back by
+  the sender (an Admin reversal, PTS-09, stays the only correction), Admin limits or a switch for gifts.
 
 ### GAM — Games (paid in cookies)
 
@@ -5349,6 +5392,7 @@ New questions get the next free number (OQ-343).
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | D233 (Ming): members may gift cookies from their own balance to another member of the same org (new PTS-16). The PTS constraint "never transferred between members" is amended; `gift_received` counts as earned and in Top Hoa Hậu, `gift_sent` as a spend in Kẻ hủy diệt cookie (PTS-08); new §4 CookieGift and ledger sources. |
 | 2026-12-18 | Tết season proposed from Ming's idea ("bắt đầu plan làm theme mới cho Tết Holiday"): new SHL-07 (season `tet` on the SHL-04 / SHL-06 framework: red and gold palette, Falling blossoms on the `snowfall` effect kind, a Tết cursor; no migration) and LAY-07 *Tết decor* (mai, đào, bánh chưng, lanterns, câu đối, optional Tết floors; expand-only seed migration). SHL-04 season list, SHL-06 effect labels per season, §4 OrgSeason and §10 amended. OQ-328 to OQ-342 opened with PM defaults; Ming accepted every default the same day ("Chốt mặc định", D229). Tickets SIM-254 to SIM-257. |
 | 2026-12-18 | D228 (Ming, SIM-253): on `any_order` draws a ticket's number is stored and shown as entered (581 stays 5 8 1); the sorted digit set stays the uniqueness and settlement key. §4 LotteryTicket, GAM-03, GAM-05 and OQ-303 amended; D219 unchanged. |
 | 2026-12-17 | D226 (Ming): the monthly ranking is replaced by three cookie boards, none counting Admins: richest (current balance), top earners of the week (earned cookies, Mon-Sun UTC+7, current week only) and top spenders of the week (spends minus refunds). PTS-08, §2 *Member*, PTS-05, PTS-13 and OQ-151 amended. |

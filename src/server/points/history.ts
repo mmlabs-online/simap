@@ -56,6 +56,17 @@ const HISTORY_LOTTERY_JOIN = `left join lottery_tickets k on k.org_id = l.org_id
     where l.source = 'lottery_prize' and t.org_id = l.org_id and t.draw_id = d.id and t.member_id = l.member_id
   ) p on true`;
 
+/**
+ * PTS-16: a gift row names the other member (the recipient on `gift_sent`, the giver on `gift_received`). The `uuid`
+ * cast sits inside a CASE guarded by the source: other `ref` values (check-in dates) are never cast.
+ */
+const HISTORY_GIFT_COLUMNS = `, gm.id as gift_member_id, gm.display_name as gift_member_name`;
+const HISTORY_GIFT_JOIN = `left join cookie_gifts g on g.org_id = l.org_id
+    and g.id = case when l.source in ('gift_sent', 'gift_received') then l.ref::uuid end
+    and l.member_id = case when l.source = 'gift_sent' then g.from_member_id else g.to_member_id end
+  left join members gm on gm.org_id = l.org_id
+    and gm.id = case when l.source = 'gift_sent' then g.to_member_id else g.from_member_id end`;
+
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
   return !(await readPointsSettings(db, scope)).enabled;
@@ -96,8 +107,8 @@ async function memberPage(
   const { rows } = await orgQuery<PointsHistoryRow>(
     db,
     scope,
-    `select ${HISTORY_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
-     from points_ledger l ${HISTORY_ACTOR_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
+    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
+     from points_ledger l ${HISTORY_ACTOR_JOIN} ${HISTORY_GIFT_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
      where l.org_id = $1 and l.member_id = $2
        and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
             where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))

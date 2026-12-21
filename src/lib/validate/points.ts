@@ -16,6 +16,7 @@ import {
 } from "@/lib/points/settings";
 import { BULK_GRANT_MAX_IDS } from "@/lib/points/bulk-grant";
 import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
+import { GIFT_AMOUNT_MAX, GIFT_MESSAGE_MAX } from "@/lib/points/gifts";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
 
@@ -200,6 +201,52 @@ export function validateKudosBody(body: unknown): Result<KudosInput> {
   const reason = pointsReason(body.reason);
   if (reason === null) return { ok: false, field: "reason" };
   return { ok: true, value: { memberId: body.memberId, reason, requestId: body.requestId } };
+}
+
+export type GiftInput = {
+  memberId: string;
+  amount: number;
+  requestId: string;
+  message: string | null;
+};
+export type GiftField = "body" | "amount" | "message";
+
+/** PTS-16: NFC, trimmed, one line, 0-200 code points; empty is no message. `undefined` when invalid. */
+export function giftMessage(v: unknown): string | null | undefined {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string") return undefined;
+  const s = v.normalize("NFC").trim();
+  if (s === "") return null;
+  if ([...s].length > GIFT_MESSAGE_MAX || CONTROL.test(s)) return undefined;
+  return s;
+}
+
+/** PTS-16: the recipient, a whole positive amount, the browser request id (= the gift id, D168), an optional message. */
+export function validateGiftBody(
+  body: unknown,
+): { ok: true; value: GiftInput } | { ok: false; field: GiftField } {
+  if (!isRecord(body)) return { ok: false, field: "body" };
+  const keys =
+    "message" in body
+      ? ["memberId", "amount", "requestId", "message"]
+      : ["memberId", "amount", "requestId"];
+  if (!hasExactKeys(body, keys)) return { ok: false, field: "body" };
+  if (!isCanonicalUuid(body.memberId) || !isCanonicalUuid(body.requestId)) {
+    return { ok: false, field: "body" };
+  }
+  if (typeof body.amount !== "number") return { ok: false, field: "body" };
+  if (!Number.isSafeInteger(body.amount) || body.amount < 1 || body.amount > GIFT_AMOUNT_MAX) {
+    return { ok: false, field: "amount" };
+  }
+  if ("message" in body && body.message !== null && typeof body.message !== "string") {
+    return { ok: false, field: "body" };
+  }
+  const message = giftMessage(body.message);
+  if (message === undefined) return { ok: false, field: "message" };
+  return {
+    ok: true,
+    value: { memberId: body.memberId, amount: body.amount, requestId: body.requestId, message },
+  };
 }
 
 export type UnlockInput = { requestId: string; expectedPrice: number | null };

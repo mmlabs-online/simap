@@ -29,6 +29,8 @@ export type PointsHistoryItem = {
     /** `lottery_prize` rows only: the member's 2-digit tickets in the draw (D219). */
     twoDigitCount?: number | null;
   } | null;
+  /** PTS-16: the other member of a `gift_sent` (the recipient) or `gift_received` (the giver) row; absent on other rows. */
+  gift?: { member: { id: string; displayName: string | null } };
 };
 
 export type GrantedItem = PointsHistoryItem & {
@@ -64,6 +66,8 @@ export type PointsHistoryRow = {
   lottery_number?: number | null;
   lottery_jackpot_share?: number | null;
   lottery_two_digit_count?: number | null;
+  gift_member_id?: string | null;
+  gift_member_name?: string | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
@@ -93,6 +97,9 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
                 }
               : {}),
           },
+    ...(r.gift_member_id
+      ? { gift: { member: { id: r.gift_member_id, displayName: r.gift_member_name ?? null } } }
+      : {}),
   };
 }
 

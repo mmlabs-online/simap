@@ -492,6 +492,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
 | SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | MERGED | P1 | M | ui | SIM-254 | plan-approval | 1 | 2026-12-18 |
 | SIM-257 | Tết season cursor (SHL-07) | DONE | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
+| SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | DONE | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
+| SIM-259 | Gift cookies dialog and entry points (PTS-16) | BACKLOG | P2 | M | ui, ux | SIM-258 | none | 0 | 2026-12-21 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -516,3 +518,5 @@ SIM-234…SIM-238 are the SiLoteri rule change (spec GAM, D219): any-order match
 SIM-254…SIM-257 are the Tết season (spec SHL-07, LAY-07 *Tết decor*, D229): season and palette first, then decor, falling blossoms and the cursor; all on `main` by about 2027-01-22 (Mùng 1 = 2027-02-06).
 
 SIM-243…SIM-247 are the SiLoteri custom draw interval (spec GAM, D222): hours + minutes from 1 minute to 24 hours, counted from enabling, 10 s sales close under 10 minutes; SIM-247 (contract) runs only after SIM-243…SIM-245 are live.
+
+SIM-258 and SIM-259 are cookie gifts between members (spec PTS-16, D233): server and boards first, then the UI.

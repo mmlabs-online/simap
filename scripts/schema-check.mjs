@@ -7644,6 +7644,211 @@ try {
     );
   }
 
+  // 49 cookie gifts (SIM-258, PTS-16, D233)
+  {
+    const b = seedRows(B);
+    const [bm1] = b.members;
+    const cols = JSON.stringify(
+      (
+        await rows(
+          `select column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default, '') as n
+             from information_schema.columns
+            where table_schema = current_schema() and table_name = 'cookie_gifts'`,
+        )
+      )
+        .map((r) => r.n)
+        .sort(),
+    );
+    check(
+      "49 cookie_gifts columns and types",
+      cols ===
+        JSON.stringify(
+          [
+            "amount:integer:NO:",
+            "created_at:timestamp with time zone:NO:now()",
+            "from_member_id:uuid:NO:",
+            "id:uuid:NO:",
+            "message:text:YES:",
+            "org_id:uuid:NO:",
+            "to_member_id:uuid:NO:",
+          ].sort(),
+        ),
+    );
+    const gift = (
+      /** @type {{ org?: string, id?: string, from?: string, to?: string, amount?: number, message?: string | null }} */ o = {},
+    ) =>
+      q(
+        `insert into cookie_gifts (org_id, id, from_member_id, to_member_id, amount, message)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [
+          o.org ?? A.org,
+          o.id ?? randomUUID(),
+          o.from ?? m1.id,
+          o.to ?? m2.id,
+          o.amount ?? 5,
+          o.message === undefined ? null : o.message,
+        ],
+      );
+    check("49 a gift with no message accepted", (await tx(gift(), false)) === null);
+    check(
+      "49 a gift with a 200-char message accepted",
+      (await tx(gift({ message: "x".repeat(200) }), false)) === null,
+    );
+    check(
+      "49 self gift refused (cookie_gifts_not_self_check)",
+      refused(await tx(gift({ to: m1.id }), false), "23514", "cookie_gifts_not_self_check"),
+    );
+    check(
+      "49 amount 0 refused (cookie_gifts_amount_check)",
+      refused(await tx(gift({ amount: 0 }), false), "23514", "cookie_gifts_amount_check"),
+    );
+    for (const [label, message] of /** @type {[string, string][]} */ ([
+      ["leading space", " x"],
+      ["empty", ""],
+      ["201 chars", "x".repeat(201)],
+    ])) {
+      check(
+        `49 message ${label} refused (cookie_gifts_message_check)`,
+        refused(await tx(gift({ message }), false), "23514", "cookie_gifts_message_check"),
+      );
+    }
+    check(
+      "49 duplicate (org, id) refused (cookie_gifts_pkey)",
+      refused(
+        await tx(async () => {
+          const id = randomUUID();
+          await gift({ id })();
+          await gift({ id })();
+        }, false),
+        "23505",
+        "cookie_gifts_pkey",
+      ),
+    );
+    check(
+      "49 a member of another org refused (FK)",
+      refused(await tx(gift({ to: bm1.id }), false), "23503", "cookie_gifts_to_member_fkey"),
+    );
+    check(
+      "49 update and delete refused (cookie_gifts_append_only)",
+      refused(
+        await tx(async () => {
+          await gift()();
+          await c.query("update cookie_gifts set amount = 9");
+        }, false),
+        "55000",
+        "cookie_gifts_append_only",
+      ) &&
+        refused(
+          await tx(async () => {
+            await gift()();
+            await c.query("delete from cookie_gifts");
+          }, false),
+          "55000",
+          "cookie_gifts_append_only",
+        ),
+    );
+
+    const led = async (
+      /** @type {string} */ source,
+      /** @type {number} */ amount,
+      /** @type {string | null} */ reverses = null,
+    ) =>
+      (
+        await c.query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, earn_month)
+           values ($1, $2, $3, $4, $5, $6, 'system', $7, '2000-01-01') returning id`,
+          [
+            A.org,
+            m1.id,
+            amount,
+            source,
+            randomUUID(),
+            source === "reversal" ? "why" : null,
+            reverses,
+          ],
+        )
+      ).rows[0].id;
+    check(
+      "49 ledger gift_sent -5 accepted",
+      (await tx(async () => void (await led("gift_sent", -5)), false)) === null,
+    );
+    check(
+      "49 ledger gift_sent +5 refused (points_ledger_sign_check)",
+      refused(
+        await tx(async () => void (await led("gift_sent", 5)), false),
+        "23514",
+        "points_ledger_sign_check",
+      ),
+    );
+    check(
+      "49 ledger gift_received +5 accepted",
+      (await tx(async () => void (await led("gift_received", 5)), false)) === null,
+    );
+    check(
+      "49 ledger gift_received -5 refused (points_ledger_sign_check)",
+      refused(
+        await tx(async () => void (await led("gift_received", -5)), false),
+        "23514",
+        "points_ledger_sign_check",
+      ),
+    );
+    check(
+      "49 reversal of a gift_sent row refused (points_ledger_reversal_rule)",
+      refused(
+        await tx(async () => {
+          const id = await led("gift_sent", -5);
+          await led("reversal", 5, id);
+        }, false),
+        "23514",
+        "points_ledger_reversal_rule",
+      ),
+    );
+    check(
+      "49 reversal of a gift_received row accepted",
+      (await tx(async () => {
+        const id = await led("gift_received", 5);
+        await led("reversal", -5, id);
+      }, false)) === null,
+    );
+
+    const ntf = (/** @type {string} */ kind) =>
+      q(
+        `insert into notifications (org_id, member_id, kind, entity_type, entity_id, payload)
+         values ($1, $2, $3, 'points', $4, '{}'::jsonb)`,
+        [A.org, m1.id, kind, randomUUID()],
+      );
+    check(
+      "49 gift_received with entity type points accepted; every previous kind still accepted; unknown refused",
+      (await tx(async () => {
+        for (const k of [
+          "gift_received",
+          "seat_request_approved",
+          "seat_request_rejected",
+          "seat_assigned",
+          "seat_released",
+          "device_transfer_waiting",
+          "device_return_confirmed",
+          "device_extension_approved",
+          "device_extension_rejected",
+          "work_seat_request",
+          "work_device_return",
+          "work_device_extension",
+          "device_import_assigned",
+          "chat_mention",
+          "points_granted",
+          "points_reversed",
+          "mission_claim_approved",
+          "mission_claim_rejected",
+          "kudos_received",
+          "lottery_result",
+        ]) {
+          await ntf(k)();
+        }
+      }, false)) === null &&
+        refused(await tx(ntf("gift_other"), false), "23514", "notifications_kind_check"),
+    );
+  }
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,
