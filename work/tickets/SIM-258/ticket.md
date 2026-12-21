@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-21 |
-| Claimed by | claude@2026-12-21T06:33:29Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/560 |
 
 ## Goal
 A member can give cookies from their own balance to another active member of the same org through the API, so
@@ -75,3 +75,10 @@ Plan approved (2026-12-21, Ming: "Duyệt plan SIM-258"; one cycle, no split).
 - Done: consult (db, api), plan.md READY.
 - In progress / next: Ming approves the plan (M-257), then `/run SIM-258` resumes at IMPLEMENT.
 - Gotchas: runs on the session branch `claude/sweet-cray-m0f504` (not `ticket/SIM-258`); GAME-051 also edits `scripts/schema-check.mjs` and `db/migrations/README.md` (rebase risk).
+
+### 2026-12-21 — claude — DONE
+- Agent calls: 4 since approval (implementer×1 126k, reviewer×1 78k, security-ai-generated-code-auditor×1 42k; default models); 7 in total with consult + plan.
+- Done: attempt 1 implemented, review PASS, security review no blockers; PR #560.
+- In progress / next: Ming reviews and merges PR #560; then SIM-259 (UI).
+- Gotchas: session branch `claude/sweet-cray-m0f504` also carries the D233 spec change and both tickets; no Docker, DB checks ran on the system Postgres 16; open decision on Admin reversal of a gift (no sender refund).
+
