@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-21 |
-| Claimed by | claude@2026-12-21T03:21:17Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -67,4 +67,11 @@ R7, R2.
 Ming 2026-12-21 (D233): change the spec and allow gifts; gifts count on the boards ("Tính cả"); only limit is the
 balance; optional message + notification.
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+### 2026-12-21 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 61k, api-platform-engineer×1 40k, planner×1 164k; default models)
+- Done: consult (db, api), plan.md READY.
+- In progress / next: Ming approves the plan (M-257), then `/run SIM-258` resumes at IMPLEMENT.
+- Gotchas: runs on the session branch `claude/sweet-cray-m0f504` (not `ticket/SIM-258`); GAME-051 also edits `scripts/schema-check.mjs` and `db/migrations/README.md` (rebase risk).
