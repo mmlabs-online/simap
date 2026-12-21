@@ -112,6 +112,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         notice={notice}
         bulk={bulk.control}
         thank={thanks.control}
+        gift={thanks.gift}
       />
       {thanks.dialog}
       <GrantPointsDialog

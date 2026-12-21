@@ -36,6 +36,8 @@ export function celebrationLineText(
       };
     case "grant":
       return { text: copy.grantSystem(line.amount), quote: line.reason };
+    case "gift":
+      return { text: copy.gift(line.from, line.amount), quote: line.reason };
     case "mission":
       return { text: copy.mission(line.amount), quote: line.reason };
     case "lottery":

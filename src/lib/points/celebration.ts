@@ -16,6 +16,7 @@ export const CELEBRATED_SOURCES: readonly PointsSource[] = [
   "grant",
   "mission",
   "lottery_prize",
+  "gift_received",
 ];
 
 /** One read of up to 50 own history rows (OQ-214). */
@@ -39,6 +40,7 @@ export type CelebrationLine =
     }
   | { kind: "kudos" | "grant"; amount: number; from: CelebrationFrom; reason: string | null }
   | { kind: "mission"; amount: number; reason: string | null }
+  | { kind: "gift"; amount: number; from: string | null; reason: string | null }
   | {
       kind: "lottery";
       amount: number;
@@ -107,6 +109,13 @@ export function selectCelebration(input: {
         });
     } else if (c.source === "kudos" || c.source === "grant") {
       lines.push({ kind: c.source, amount: c.amount, from: from(c), reason: c.reason });
+    } else if (c.source === "gift_received") {
+      lines.push({
+        kind: "gift",
+        amount: c.amount,
+        from: c.gift?.member.displayName ?? c.actor?.displayName ?? null,
+        reason: c.reason,
+      });
     } else if (c.source === "mission") {
       lines.push({ kind: "mission", amount: c.amount, reason: c.reason });
     } else if (c.source === "lottery_prize") {

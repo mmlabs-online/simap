@@ -199,6 +199,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
       />
       <SeatDetailPanel
         thank={thanks.control}
+        gift={thanks.gift}
         view={view}
         seatCode={openCode}
         onClose={() => router.replace(seatHref(pathname, null), { scroll: false })}

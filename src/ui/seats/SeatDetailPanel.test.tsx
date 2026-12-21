@@ -195,3 +195,32 @@ describe("SeatDetailPanel Thanks (PTS-07)", () => {
     expect(renderThank({ kind: "ready", seat })).not.toContain("Send a cookie to ");
   });
 });
+
+describe("SeatDetailPanel Gift cookies (PTS-16)", () => {
+  const gift = { can: (id: string) => id !== "none", open: () => {} };
+  const renderGift = (view: PanelView, g?: typeof gift) =>
+    renderToStaticMarkup(
+      <SeatDetailPanel
+        view={view}
+        seatCode="C302-01"
+        onClose={() => {}}
+        onRetry={() => {}}
+        gift={g}
+      />,
+    );
+  it("shows Gift cookies beside the occupant of another member's seat", () => {
+    expect(renderGift({ kind: "ready", seat }, gift)).toContain(
+      'aria-label="Gift cookies to Nguyễn Văn Ân"',
+    );
+  });
+  it("is hidden for an empty seat, my own seat, when can is false, and without gift", () => {
+    const empty = { ...seat, occupant: null, status: "free" } as unknown as SeatDto;
+    expect(renderGift({ kind: "ready", seat: empty }, gift)).not.toContain("Gift cookies to ");
+    expect(renderGift({ kind: "ready", seat: { ...seat, mine: true } }, gift)).not.toContain(
+      "Gift cookies to ",
+    );
+    const no = { can: () => false, open: () => {} };
+    expect(renderGift({ kind: "ready", seat }, no)).not.toContain("Gift cookies to ");
+    expect(renderGift({ kind: "ready", seat })).not.toContain("Gift cookies to ");
+  });
+});

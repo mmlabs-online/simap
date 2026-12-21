@@ -28,10 +28,13 @@ import { createPointsMemberApi } from "./points-member-api";
 type CookieCelebrationContextValue = {
   /** Call after the member's own check-in succeeded and its control has closed (PTS-14, OQ-213). */
   ownCheckedIn: () => void;
+  /** Call after the member's own balance dropped (a gift, PTS-16): the shell re-reads it; no celebration check. */
+  balanceChanged: () => void;
 };
 
 const CookieCelebrationContext = createContext<CookieCelebrationContextValue>({
   ownCheckedIn: () => {},
+  balanceChanged: () => {},
 });
 
 export function useCookieCelebration(): CookieCelebrationContextValue {
@@ -196,7 +199,8 @@ export function CookieCelebrationProvider({
     onOwnCheckIn();
     dispatch({ type: "ownCheckIn" });
   }, [onOwnCheckIn, dispatch]);
-  const value = useMemo(() => ({ ownCheckedIn }), [ownCheckedIn]);
+  const balanceChanged = useCallback(() => onOwnCheckIn(), [onOwnCheckIn]);
+  const value = useMemo(() => ({ ownCheckedIn, balanceChanged }), [ownCheckedIn, balanceChanged]);
 
   const open = flow.current.open;
   return (

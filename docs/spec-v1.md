@@ -3257,7 +3257,8 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
     (the 2-digit part only while the 2-digit prize is above 0, D219; the interval in the GAM-01 player wording, e.g.
     "every minute", "every 90 minutes", D222). Read from the public lottery settings (GAM-01).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
-  work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
+  work"), "Cookies cannot be bought, sold or turned into money" (the rows list cookie gifts, PTS-16, D233), and the
+  OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
   on the next open. No live update and no notification of rule changes.
 - [ ] **Entry points** (OQ-208, D185 as amended by D188): one shared pair of shortcut cards, **Cookie ranking** (pixel

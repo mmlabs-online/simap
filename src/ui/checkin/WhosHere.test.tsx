@@ -213,3 +213,24 @@ describe("WhosHere avatar (D227)", () => {
     expect(render({ photoUrl: () => null })).not.toContain("<img");
   });
 });
+
+describe("WhosHere Gift cookies (PTS-16)", () => {
+  const thank = { can: (id: string) => id !== "m1", open: () => {} };
+  const gift = { can: (id: string) => id !== "m1", open: () => {} };
+  const two = [row(), row({ memberId: "m2", name: "Lan" })];
+  const label = 'aria-label="Gift cookies to Lan"';
+
+  it("shows Gift cookies for another member, next to Send a cookie", () => {
+    const html = render({ rows: two, thank, gift });
+    expect(html).toContain(label);
+    expect(html).toContain('aria-label="Send a cookie to Lan"');
+    expect(html.indexOf('aria-label="Send a cookie to Lan"')).toBeLessThan(html.indexOf(label));
+  });
+  it("is hidden on the viewer's own row, when can is false and without the prop", () => {
+    expect(render({ rows: [row()], gift })).not.toContain("Gift cookies to ");
+    expect(render({ rows: two, gift: { can: () => false, open: () => {} } })).not.toContain(
+      "Gift cookies to ",
+    );
+    expect(render({ rows: two, thank })).not.toContain("Gift cookies to ");
+  });
+});

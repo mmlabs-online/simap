@@ -54,11 +54,12 @@ export function granterText(
     : pointsCopy.history.fromPerson(item.actor.displayName);
 }
 
-/** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), else the source label. */
+/** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), "Gift to/from Lan" for gifts (PTS-16), else the source label. */
 export function entryLabel(
   item: Pick<PointsHistoryItem, "source" | "actor"> & {
     amount?: number;
     lottery?: PointsHistoryItem["lottery"];
+    gift?: PointsHistoryItem["gift"];
   },
 ): string {
   if (item.lottery && item.source === "lottery_ticket" && item.lottery.number !== null) {
@@ -69,6 +70,13 @@ export function entryLabel(
       item.lottery.drawNo,
       lotteryPrizeParts({ source: item.source, amount: item.amount ?? 0, lottery: item.lottery }),
     );
+  }
+  if (item.source === "gift_sent" || item.source === "gift_received") {
+    const name = item.gift?.member.displayName;
+    if (!name) return sourceLabel(item.source);
+    return item.source === "gift_sent"
+      ? pointsCopy.history.giftTo(name)
+      : pointsCopy.history.giftFrom(name);
   }
   if (item.source !== "kudos") return sourceLabel(item.source);
   return item.actor?.displayName

@@ -80,7 +80,13 @@ describe("CookieRulesView", () => {
   it("fair play lines", () => {
     const html = render();
     expect(html).toContain(pointsCopy.tab.notEvaluated);
-    expect(html).toContain("Cookies cannot be bought, sold or given away from your balance.");
+    expect(html).toContain("Cookies cannot be bought, sold or turned into money.");
     expect(html).toContain(pointsCopy.tab.browserNote);
+  });
+
+  it("lists the gift rows", () => {
+    const html = render();
+    expect(html).toContain("A colleague gives you some of their cookies");
+    expect(html).toContain("Give cookies to a colleague");
   });
 });

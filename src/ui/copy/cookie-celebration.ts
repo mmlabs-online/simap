@@ -16,6 +16,7 @@ export const cookieCelebrationCopy = {
       : `First check-in ${amount(first)} and before ${cutoff} ${amount(early)}`,
   onDate: (date: string) => `on ${date}`,
   kudos: (name: string | null, n: number) => `${name ?? "Someone"} sent you ${count(n)}`,
+  gift: (name: string | null, n: number) => `${name ?? "Someone"} gave you ${count(n)}`,
   grantSystem: (n: number) => `The system gave you ${cookies(n)}`,
   mission: (n: number) => `Mission approved ${amount(n)}`,
   /** PTS-14 (D219): a row holding 2-digit prizes names the tickets; otherwise "won +N". */

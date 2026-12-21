@@ -9,6 +9,7 @@ import { seatsCopy } from "../copy/seats";
 import { Avatar } from "../Avatar";
 import { Button, IconButton } from "../Button";
 import { Icon } from "../Icon";
+import { GiftButton, type GiftControl } from "../gifts/GiftButton";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { isOutsideRect, splitDevices, statusView, type PanelView } from "./seat-view";
 import { CLIP } from "../clip";
@@ -47,10 +48,12 @@ function SeatBody({
   seat,
   occupantPhoto,
   thank,
+  gift,
 }: {
   seat: SeatDto;
   occupantPhoto: string | null;
   thank?: ThanksControl;
+  gift?: GiftControl;
 }) {
   const status = statusView(seat);
   const { primary, secondary } = splitDevices(seat.devices);
@@ -89,6 +92,16 @@ function SeatBody({
                 onClick={() =>
                   seat.occupant &&
                   thank.open({ id: seat.occupant.id, displayName: seat.occupant.displayName })
+                }
+              />
+            )}
+            {!seat.mine && gift?.can(seat.occupant.id) && (
+              <GiftButton
+                variant="text"
+                name={seat.occupant.displayName}
+                onClick={() =>
+                  seat.occupant &&
+                  gift.open({ id: seat.occupant.id, displayName: seat.occupant.displayName })
                 }
               />
             )}
@@ -164,6 +177,7 @@ export function SeatDetailPanel({
   focusSignal = 0,
   occupantPhoto = null,
   thank,
+  gift,
 }: {
   view: PanelView;
   seatCode: string | null;
@@ -175,6 +189,8 @@ export function SeatDetailPanel({
   occupantPhoto?: string | null;
   /** Thanks (PTS-07): a Thank button beside the occupant of another member's seat. */
   thank?: ThanksControl;
+  /** Gift cookies (PTS-16): a Gift button after the Thank button. */
+  gift?: GiftControl;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
@@ -277,7 +293,7 @@ export function SeatDetailPanel({
           </div>
         )}
         {view.kind === "ready" && (
-          <SeatBody seat={view.seat} occupantPhoto={occupantPhoto} thank={thank} />
+          <SeatBody seat={view.seat} occupantPhoto={occupantPhoto} thank={thank} gift={gift} />
         )}
         {actions}
       </div>

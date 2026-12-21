@@ -889,6 +889,7 @@ function CheckinPageInner() {
                 <RoomChat
                   {...chatPanel.view}
                   thank={thanks.control}
+                  gift={thanks.gift}
                   photoUrl={(a) => {
                     const r = chatPhotos.byId.get(a.memberId);
                     return r ? photoUrl(r) : null;
@@ -922,6 +923,7 @@ function CheckinPageInner() {
             whosHere={
               <WhosHere
                 thank={thanks.control}
+                gift={thanks.gift}
                 photoUrl={(id) => {
                   const r = chatPhotos.byId.get(id);
                   return r ? photoUrl(r) : null;
@@ -968,6 +970,7 @@ function CheckinPageInner() {
       {shown.kind === "room" && (
         <SeatDetailPanel
           thank={thanks.control}
+          gift={thanks.gift}
           view={view}
           seatCode={openCode}
           onClose={() =>

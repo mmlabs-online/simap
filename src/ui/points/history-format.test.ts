@@ -126,6 +126,20 @@ describe("entryLabel", () => {
   });
 });
 
+describe("entryLabel gift (PTS-16)", () => {
+  const gift = (displayName: string | null) => ({ member: { id: "m", displayName } });
+  it("gift rows name the other member; a null name or no gift falls back", () => {
+    expect(entryLabel({ source: "gift_sent", actor: null, gift: gift("An") })).toBe("Gift to An");
+    expect(entryLabel({ source: "gift_received", actor: null, gift: gift("Lan") })).toBe(
+      "Gift from Lan",
+    );
+    expect(entryLabel({ source: "gift_sent", actor: null, gift: gift(null) })).toBe(
+      "Cookies given",
+    );
+    expect(entryLabel({ source: "gift_received", actor: null })).toBe("Cookies received");
+  });
+});
+
 describe("entryLabel lottery", () => {
   const actor = null;
   it("prize rows name their parts (PTS-05, D219); bad or missing fields fall back to the plain label", () => {
