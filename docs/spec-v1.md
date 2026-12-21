@@ -1608,10 +1608,12 @@ expand-only seed migration (like SIM-250).
     holds unchanged: one canvas, the density and cap of OQ-131 (or fewer, larger pieces: OQ-332), 30 fps, nothing on a
     hidden tab, never takes input, above the map and below dialogs (OQ-129), no layer with reduced motion or forced
     colours (OQ-134), no member opt-out (D153). The Theme page labels the switch "Falling blossoms" with its own hint.
-  - **Season cursor** (OQ-333): a Tết arrow (default: red arrow, gold rim, a small yellow five-petal mai blossom
-    where the Christmas arrow has its bow), replacing the default arrow and the hand exactly as the Christmas cursor
-    does (D154), hotspot at the tip, 32 × 32 and 64 × 64, original pixel art made for simap (D138). Each season's
-    cursor applies only while that season is on (the Christmas arrow never shows with Tết, and the reverse).
+  - **Season cursor** (OQ-333, D232): two Tết cursors. The arrow is a string of red firecrackers hanging from a red
+    hexagonal tag, the tag's top-left corner being the tip (hotspot 2 2); the hand (links, buttons with
+    `cursor-pointer`) is a gold firework burst with its hotspot at the burst's centre. Both replace the default arrow
+    and the hand exactly as the Christmas cursor does (D154), 32 × 32 and 64 × 64, original pixel art made for simap
+    (D138). Each season's cursor applies only while that season is on (the Christmas arrow never shows with Tết, and
+    the reverse).
 - [ ] **Decor.** Tết decor items for the room map are LAY-07 *Tết decor*: catalog items the Admin places
   and removes by hand, independent of the season switch (as for Christmas, OQ-337).
 - [ ] **Art.** All Tết art is original and drawn by code in simap (D138), in the style-guide palette (§3, "seasonal:
@@ -5307,6 +5309,7 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
 - **OQ-333 Tết cursor art.** Default: the Christmas arrow's shape in red with a gold rim and a small yellow mai blossom
   at its tail, hotspot at the tip (2, 2); arrow and hand, same rules as D154. Alternative: a tilted red envelope
   (lì xì) whose corner is the tip, or a small red lantern. *Blocks: the cursor ticket.*
+  *Superseded by D232 (2026-12-21): firecrackers arrow and firework hand.*
 - **OQ-334 Fireworks.** Default: out of scope (a new effect kind with a new layer, timing around Giao thừa and more
   WCAG 2.2.2 and flashing risk, WCAG 2.3.1); listed in §10. Alternative: a third Tết switch "Fireworks" with short
   bursts at the screen edges, never flashing more than 3 times a second. *Blocks: nothing.*
