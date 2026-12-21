@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-21 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/561 |
 
 ## Goal
 Members can gift cookies from the places they already send a cookie (kudos), with a clear amount, balance and
@@ -56,3 +56,9 @@ confirmation.
 Ming 2026-12-21 (D233).
 
 ## Handoff
+### 2026-12-21 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 60k, ux-architect×1 52k, planner×1 159k, implementer×1 129k, reviewer×1 85k; default models).
+- Done: consult, plan READY (no gate), attempt 1 implemented, review PASS; PR #561 with 10 screenshots.
+- In progress / next: Ming reviews and merges PR #561.
+- Gotchas: session branch `claude/sweet-cray-m0f504` also carries the SIM-258 MERGED board row; follow-up: new request id after close/reopen following a network error.
+

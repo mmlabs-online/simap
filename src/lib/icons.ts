@@ -52,6 +52,7 @@ export const ICON_NAMES = [
   "qr_code",
   "question_mark",
   "queue_music",
+  "redeem",
   "restart_alt",
   "schedule",
   "search",

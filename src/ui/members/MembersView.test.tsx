@@ -483,3 +483,34 @@ describe("MembersView bulk grant (PTS-15)", () => {
     expect(html).not.toContain('type="checkbox"');
   });
 });
+
+describe("MembersView Gift cookies (PTS-16)", () => {
+  const other: MemberDto = { ...base, id: "3", displayName: "Lan" };
+  const gift = {
+    can: (id: string, active?: boolean) => id !== "1" && active !== false,
+    open: () => {},
+  };
+  const label = (n: string) => `aria-label="Gift cookies to ${n}"`;
+
+  it("a non-manager gets the actions column with only Gift on active other members", () => {
+    const html = render({
+      canManage: false,
+      gift,
+      items: [
+        base,
+        other,
+        { ...other, id: "4", displayName: "Hoa", leftOrgAt: "2026-01-01" },
+        { ...other, id: "5", displayName: "Binh", removalPending: true },
+      ],
+    });
+    expect(html).toContain(membersCopy.columns.actions);
+    expect(html).toContain(label("Lan"));
+    expect(html).not.toContain(label("Nguyễn Thị Ánh"));
+    expect(html).not.toContain(label("Hoa"));
+    expect(html).not.toContain(label("Binh"));
+  });
+
+  it("without gift there is no Gift button", () => {
+    expect(render({ items: [other] })).not.toContain("Gift cookies to ");
+  });
+});

@@ -10,6 +10,7 @@ import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
+import { GiftButton, type GiftControl } from "../gifts/GiftButton";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { MessageActions } from "./MessageActions";
 import { ChatAvatar } from "./ChatAvatar";
@@ -73,6 +74,7 @@ function MessageRow({
   photoUrl,
   actions,
   thank,
+  gift,
   revealed,
   onReveal,
   images,
@@ -88,6 +90,7 @@ function MessageRow({
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   actions?: RoomChatActions;
   thank?: ThanksControl;
+  gift?: GiftControl;
   revealed: boolean;
   onReveal: (id: string) => void;
 }) {
@@ -147,6 +150,13 @@ function MessageRow({
                 variant="inline"
                 name={name}
                 onClick={() => thank.open({ id: author.memberId, displayName: name })}
+              />
+            )}
+            {!own && gift?.can(author.memberId) && (
+              <GiftButton
+                variant="inline"
+                name={name}
+                onClick={() => gift.open({ id: author.memberId, displayName: name })}
               />
             )}
           </p>
@@ -227,6 +237,7 @@ export function RoomChat({
   hint,
   actions,
   thank,
+  gift,
   photoUrl,
   images,
   onRetry,
@@ -253,6 +264,8 @@ export function RoomChat({
   actions?: RoomChatActions;
   /** Thanks (PTS-07): a Thank button after another author's name. */
   thank?: ThanksControl;
+  /** Gift cookies (PTS-16): a Gift button after the Thank button. */
+  gift?: GiftControl;
   /** The author's photo URL, or null; absent = the pixel head everywhere. */
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   /** Blob URLs of image messages; absent = placeholders only. */
@@ -338,6 +351,7 @@ export function RoomChat({
                   photoUrl={photoUrl}
                   actions={actions}
                   thank={thank}
+                  gift={gift}
                   images={images}
                   lobby={lobby}
                   revealed={revealedId === m.id}

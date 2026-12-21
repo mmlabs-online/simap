@@ -1,6 +1,7 @@
 import type { WhosHereRow } from "@/lib/presence/whos-here";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
+import { GiftButton, type GiftControl } from "../gifts/GiftButton";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { presenceCopy } from "../copy/presence";
 import { StatusIcon } from "../presence/StatusIcon";
@@ -16,6 +17,7 @@ export function WhosHere({
   onFocusMember,
   onRetry,
   thank,
+  gift,
   photoUrl,
 }: {
   status: "loading" | "ready" | "error";
@@ -28,6 +30,8 @@ export function WhosHere({
   onRetry: () => void;
   /** Thanks (PTS-07): a sibling Thank button on other members' rows. */
   thank?: ThanksControl;
+  /** Gift cookies (PTS-16): a sibling button after Thanks. */
+  gift?: GiftControl;
   /** The member's profile photo URL, or null; absent = the pixel head everywhere (D227). */
   photoUrl?: (memberId: string) => string | null;
 }) {
@@ -130,6 +134,13 @@ export function WhosHere({
                     variant="icon"
                     name={name}
                     onClick={() => thank.open({ id: row.memberId, displayName: name })}
+                  />
+                )}
+                {gift?.can(row.memberId) && (
+                  <GiftButton
+                    variant="icon"
+                    name={name}
+                    onClick={() => gift.open({ id: row.memberId, displayName: name })}
                   />
                 )}
               </li>

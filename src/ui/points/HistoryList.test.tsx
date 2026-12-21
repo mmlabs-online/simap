@@ -138,6 +138,25 @@ describe("HistoryList kudos row", () => {
   });
 });
 
+describe("HistoryList gift row", () => {
+  it("shows the label, the amount and the message", () => {
+    const html = render({
+      items: [
+        item({
+          source: "gift_received",
+          amount: 20,
+          reason: "For the coffee",
+          actor: null,
+          gift: { member: { id: "m", displayName: "Lan" } },
+        }),
+      ],
+    });
+    expect(html).toContain("Gift from Lan");
+    expect(html).toContain("20");
+    expect(html).toContain("For the coffee");
+  });
+});
+
 describe("HistoryList variant", () => {
   it("grant granter: Admin view shows the real granter, member view shows the system", () => {
     const items = [item()];

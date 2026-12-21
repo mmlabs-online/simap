@@ -232,3 +232,34 @@ describe("SiLoteri prize celebration (PTS-14, OQ-266)", () => {
     }
   });
 });
+
+describe("gift_received (PTS-16)", () => {
+  it("is celebrated with the giver's name and the message", () => {
+    const g = row({
+      id: "g",
+      source: "gift_received",
+      amount: 20,
+      reason: "Thanks for the help",
+      actor: null,
+      gift: { member: { id: "m1", displayName: "Lan" } },
+    });
+    expect(isCelebratedCredit(g)).toBe(true);
+    const r = sel([g, row({ id: "old" })], at("old"));
+    expect(r.kind).toBe("celebrate");
+    if (r.kind === "celebrate") {
+      expect(r.total).toBe(20);
+      expect(r.lines[0]).toEqual({
+        kind: "gift",
+        amount: 20,
+        from: "Lan",
+        reason: "Thanks for the help",
+      });
+    }
+  });
+  it("a reversed gift is skipped and gift_sent is never celebrated", () => {
+    expect(isCelebratedCredit(row({ id: "r", source: "gift_received", reversed: true }))).toBe(
+      false,
+    );
+    expect(isCelebratedCredit(row({ id: "s", source: "gift_sent", amount: -5 }))).toBe(false);
+  });
+});

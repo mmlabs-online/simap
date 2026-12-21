@@ -17,7 +17,8 @@ import {
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingBoard } from "@/lib/points/ranking";
 import type { BulkGrantPreview, BulkGrantReport } from "@/lib/points/bulk-grant";
-import type { GrantInput, ReversalInput } from "@/lib/validate/points";
+import type { GiftSendResponse } from "@/lib/points/gifts";
+import type { GiftInput, GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { BulkGrantBody } from "./bulk-grant-form";
 import type { GrantLimits } from "./grant-form";
 import type { LotteryRule } from "./cookie-rules-rows";
@@ -161,6 +162,14 @@ const readUnlock = (b: unknown) =>
   isNum(b.spend)
     ? (b as unknown as UnlockResponse)
     : undefined;
+const readGift = (b: unknown) =>
+  isRecord(b) &&
+  isRecord(b.gift) &&
+  typeof b.gift.id === "string" &&
+  isNum(b.gift.amount) &&
+  isNum(b.spend)
+    ? (b as unknown as GiftSendResponse)
+    : undefined;
 const readOwned = (b: unknown) =>
   isRecord(b) && Array.isArray(b.itemIds) && b.itemIds.every((i) => typeof i === "string")
     ? (b as unknown as OwnedItemsDto)
@@ -296,6 +305,8 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         readUnlock,
         post(expectedPrice === undefined ? { requestId } : { requestId, expectedPrice }),
       ),
+    /** PTS-16: the request id is the ledger ref, so a re-send replays the first gift (201 new, 200 replay). */
+    gift: (input: GiftInput) => call("/api/points/gifts", readGift, post(input)),
     ownedItems: () => call("/api/me/wardrobe-unlocks", readOwned),
     reverse: (input: ReversalInput) => call("/api/admin/points/reversals", readEntry, post(input)),
     /** PTS-04 "on opening My Portal"; the answer is ignored. */

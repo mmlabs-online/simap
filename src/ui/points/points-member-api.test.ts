@@ -182,6 +182,42 @@ describe("errors", () => {
   });
 });
 
+describe("gift (PTS-16)", () => {
+  const GIFT = {
+    gift: { id: ID, to: { id: ID, displayName: "An" }, amount: 20, message: null, createdAt: "x" },
+    spend: 30,
+  };
+  const input = { memberId: ID, amount: 20, requestId: ID, message: "Hi" };
+
+  it("posts the exact body to the gifts path; 201 and 200 are ok", async () => {
+    for (const status of [201, 200]) {
+      const a = fake(() => jsonRes(GIFT, status));
+      expect(await a.api.gift(input)).toEqual({ ok: true, value: GIFT, status });
+      expect(a.calls[0][0]).toBe("/api/points/gifts");
+      expect(a.calls[0][1]?.method).toBe("POST");
+      expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual(input);
+    }
+  });
+
+  it("keeps the code and status of a refusal; malformed 2xx is internal; network error has status null", async () => {
+    const err = (code: string, status: number) => jsonRes({ error: { code } }, status);
+    expect(await fake(() => err("not_enough_points", 422)).api.gift(input)).toEqual({
+      ok: false,
+      code: "not_enough_points",
+      status: 422,
+    });
+    expect(await fake(() => jsonRes({ spend: 1 }, 201)).api.gift(input)).toEqual({
+      ok: false,
+      code: "internal",
+      status: 201,
+    });
+    const down = createPointsMemberApi((async () => {
+      throw new Error("x");
+    }) as unknown as ApiFetch);
+    expect(await down.gift(input)).toEqual({ ok: false, code: "unavailable", status: null });
+  });
+});
+
 describe("wardrobe shop", () => {
   const UNLOCK = {
     unlock: { itemId: "a/b", price: 250, unlockedAt: "2026-12-10T00:00:00Z" },

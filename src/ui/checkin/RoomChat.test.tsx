@@ -506,3 +506,20 @@ describe("RoomChat Thanks (PTS-07)", () => {
     });
   });
 });
+
+describe("RoomChat Gift cookies (PTS-16)", () => {
+  const gift = { can: (id: string) => id !== "m1", open: () => {} };
+  it("shows Gift cookies in the header of another author's first message only", () => {
+    const html = render({ messages: [msg("1"), msg("2")], gift });
+    expect(html.match(/aria-label="Gift cookies to Nguyễn An"/g)).toHaveLength(1);
+  });
+  it("none on own messages, when can is false, or without gift", () => {
+    expect(render({ messages: [msg("1")], ownMemberId: "m2", gift })).not.toContain(
+      "Gift cookies to ",
+    );
+    expect(
+      render({ messages: [msg("1")], gift: { can: () => false, open: () => {} } }),
+    ).not.toContain("Gift cookies to ");
+    expect(render({ messages: [msg("1")] })).not.toContain("Gift cookies to ");
+  });
+});

@@ -109,6 +109,20 @@ describe("templates agree in number", () => {
     expect(rankingCopy.yourRank(3, 2)).toBe("Your rank: 3 · 2 cookies");
   });
 
+  it("gift copy singular/plural", () => {
+    const g = pointsCopy.gift;
+    expect(g.confirm(1, "An")).toBe("Give 1 cookie to An?");
+    expect(g.confirm(20, "An")).toBe("Give 20 cookies to An?");
+    expect(g.give(1)).toBe("Give 1 cookie");
+    expect(g.give(2)).toBe("Give 2 cookies");
+    expect(g.sent(1, "An")).toBe("You gave 1 cookie to An.");
+    expect(g.balance(0)).toBe("Your balance: 0 cookies.");
+    expect(g.balance(1)).toBe("Your balance: 1 cookie.");
+    expect(g.refusals.overBalance(1)).toBe("You have only 1 cookie.");
+    expect(g.refusals.overBalance(0)).toBe("You have only 0 cookies.");
+    expect(g.refusals.overBalance(2)).toBe("You have only 2 cookies.");
+  });
+
   it("points and missions", () => {
     expect(pointsCopy.history.minus(1)).toBe("minus 1 cookie");
     expect(pointsCopy.history.plus(2)).toBe("plus 2 cookies");

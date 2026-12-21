@@ -42,6 +42,20 @@ describe("celebration lines", () => {
     expect(t(k(null, 3, null)).text).toBe("Someone sent you 3 cookies");
     expect(t(k("Nguyễn Thị Hương", 3, null)).text).toBe("Nguyễn Thị Hương sent you 3 cookies");
   });
+  it("gift", () => {
+    const g = (from: string | null, amount: number, reason: string | null): CelebrationLine => ({
+      kind: "gift",
+      amount,
+      from,
+      reason,
+    });
+    expect(t(g("Lan", 20, "Thanks!"))).toEqual({
+      text: "Lan gave you 20 cookies",
+      quote: "Thanks!",
+    });
+    expect(t(g("Lan", 1, null)).text).toBe("Lan gave you a cookie");
+    expect(t(g(null, 3, null)).text).toBe("Someone gave you 3 cookies");
+  });
   it("grant", () => {
     const g = (from: CelebrationFrom): CelebrationLine => ({
       kind: "grant",

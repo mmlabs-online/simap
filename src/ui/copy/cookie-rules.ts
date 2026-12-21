@@ -52,6 +52,7 @@ export const cookieRulesCopy = {
         `The same two people can exchange at most ${n} ${n === 1 ? "send" : "sends"} per week.`,
       free: "Sending costs you nothing.",
     },
+    gift: { label: "A colleague gives you some of their cookies" },
     missions: {
       label: "Do a mission and a Manager approves it",
       reward: "The reward is set per mission.",
@@ -80,6 +81,10 @@ export const cookieRulesCopy = {
           : "Match all 3 digits in any order to share the jackpot.",
       notEarned: "Prizes are not earnings.",
     },
+    gift: {
+      label: "Give cookies to a colleague",
+      details: "Any amount up to your balance, with an optional message.",
+    },
     shop: {
       label: "Unlock wardrobe items",
       pricedItems: (n: number) => `${n} priced ${n === 1 ? "item" : "items"}`,
@@ -100,6 +105,6 @@ export const cookieRulesCopy = {
     upload: "The upload price is not refunded.",
   },
   fairPlay: {
-    noTrade: "Cookies cannot be bought, sold or given away from your balance.",
+    noTrade: "Cookies cannot be bought, sold or turned into money.",
   },
 };

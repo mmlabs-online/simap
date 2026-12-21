@@ -45,6 +45,7 @@ describe("buildCookieRules", () => {
       "device_return",
       "profile",
       "kudos",
+      "gift_received",
       "missions",
       "grants",
     ]);
@@ -79,7 +80,7 @@ describe("buildCookieRules", () => {
       profileCompleteOn: false,
     });
     expect(r.earnEmpty).toBe(true);
-    expect(earnKeys(r)).toEqual(["kudos", "missions", "grants"]);
+    expect(earnKeys(r)).toEqual(["kudos", "gift_received", "missions", "grants"]);
     expect(build().earnEmpty).toBe(false);
   });
 
@@ -160,9 +161,22 @@ describe("buildCookieRules", () => {
 
   it("fair play lines", () => {
     expect(build().fairPlay).toHaveLength(3);
-    expect(build().fairPlay[1]).toBe(
-      "Cookies cannot be bought, sold or given away from your balance.",
-    );
+    expect(build().fairPlay[1]).toBe("Cookies cannot be bought, sold or turned into money.");
+  });
+
+  it("lists cookie gifts: an earn row and a cost row, both without an amount", () => {
+    const r = build();
+    expect(row(r, "gift_received")).toMatchObject({
+      label: "A colleague gives you some of their cookies",
+      amount: null,
+    });
+    expect(r.costs.map((x) => x.key)).toContain("gift");
+    expect(r.costs.find((x) => x.key === "gift")).toMatchObject({
+      label: "Give cookies to a colleague",
+      details: ["Any amount up to your balance, with an optional message."],
+      amount: null,
+    });
+    expect(earnKeys(build({ kudosWeeklyBudget: 0 }))).toContain("gift_received");
   });
 
   it("no grant limit in the output", () => {

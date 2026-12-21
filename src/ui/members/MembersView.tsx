@@ -11,6 +11,7 @@ import { FilterChips, Pill } from "../Chip";
 import { FilledInput } from "../FilledInput";
 import { TABLE_CELL, TABLE_HEAD, TABLE_REFS, TABLE_ROW } from "../table";
 import { syncErrorMessage, syncLabel } from "./member-sync-state";
+import { GiftButton, type GiftControl } from "../gifts/GiftButton";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { canGrantTo } from "../points/grant-form";
 import { moreCount, STATUS_FILTERS } from "./members-state";
@@ -53,6 +54,8 @@ export type MembersViewProps = {
   canGrantPoints?: boolean;
   /** Thanks (PTS-07): a Thank button on active other members' rows, for every tier. */
   thank?: ThanksControl;
+  /** Gift cookies (PTS-16): a Gift button after the Thank button, same rule. */
+  gift?: GiftControl;
   /** Points are on and the viewer is a Manager+: the Points button on every row. */
   canViewPoints?: boolean;
   onGrantPoints?: (member: MemberDto) => void;
@@ -157,7 +160,7 @@ export function MembersView(p: MembersViewProps) {
                 <th className={TABLE_HEAD}>{membersCopy.columns.status}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.seats}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.devices}</th>
-                {(p.canManage || p.thank) && (
+                {(p.canManage || p.thank || p.gift) && (
                   <th className={TABLE_HEAD}>{membersCopy.columns.actions}</th>
                 )}
               </tr>
@@ -314,7 +317,7 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
           </ul>
         )}
       </td>
-      {(p.canManage || p.thank) && (
+      {(p.canManage || p.thank || p.gift) && (
         <td className={TABLE_CELL}>
           <div className="flex flex-wrap items-center gap-2">
             {p.thank?.can(m.id, canGrantTo(m)) && (
@@ -322,6 +325,13 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
                 variant="text"
                 name={m.displayName}
                 onClick={() => p.thank?.open({ id: m.id, displayName: m.displayName })}
+              />
+            )}
+            {p.gift?.can(m.id, canGrantTo(m)) && (
+              <GiftButton
+                variant="text"
+                name={m.displayName}
+                onClick={() => p.gift?.open({ id: m.id, displayName: m.displayName })}
               />
             )}
             {p.canManage && (

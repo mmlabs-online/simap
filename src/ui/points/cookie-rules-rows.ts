@@ -124,6 +124,7 @@ export function buildCookieRules(
       amount: { kind: "reward", n: s.kudosPoints },
     });
   }
+  earn.push({ key: "gift_received", label: e.gift.label, details: [], amount: null });
   earn.push({
     key: "missions",
     label: e.missions.label,
@@ -149,6 +150,7 @@ export function buildCookieRules(
     { key: "skip", label: c.skip, details: [], amount: price(s.musicSkipPrice) },
     { key: "skip_own", label: c.skipOwn, details: [], amount: { kind: "free" } },
     shopRow(items),
+    { key: "gift", label: c.gift.label, details: [c.gift.details], amount: null },
   ];
   if (lottery) {
     costs.push({
