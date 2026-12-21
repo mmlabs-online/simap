@@ -64,3 +64,82 @@ None.
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-21
+Verdict: PASS
+
+Scope: design change D232 (firecrackers arrow, firework hand), plan.md "## Attempt 2", impl-log.md "## Attempt 2".
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck && pnpm check:layers`: exit 0 / exit 0.
+- `pnpm test`: exit 0, Test Files 1020 passed | 1 skipped; Tests 10967 passed | 7 skipped (matches impl-log).
+- `pnpm build`: exit 0.
+- `pnpm test:db`: not applicable (no DB change; CI-only).
+
+### Reference image (D138, D232)
+- Every image the branch adds or changes (`git log --name-status origin/main..HEAD`): `public/seasons/tet/{cursor,cursor@2x,pointer,pointer@2x}.png`
+  (generator output, pinned byte for byte by `tet-cursor.test.ts` "committed PNGs equal the generator output byte for byte"),
+  `tet-cursor-contact.png` (generator sheet) and the two Playwright overlays (app screenshots with the generated cursor
+  drawn on top). None is the reference image: its sha256 matches no tracked image, and it sits in the session scratchpad
+  outside the repo (290x145 RGBA, a different size from every committed file). No untracked or ignored copy is in the repo tree.
+- Art is drawn as 32-character rows: `scripts/seasons/tet-cursor.mjs` `ARROW_ROWS` (5-colour `ARROW_PALETTE`) and
+  `HAND_ROWS` (7-colour `HAND_PALETTE`), turned into pixels by `rowsToImg`. No image input, no sampling, no import of
+  the Christmas renderer.
+
+### Acceptance criteria
+- [x] 1 Arrow = firecrackers (hotspot 2 2), hand = firework (hotspot 15 15); other cursors unchanged. Evidence:
+  `tet-cursor.test.ts` css tests (html rule alone with cursor.png 2 2; `:where(a:any-link)` and the two utilities with pointer.png
+  at `HAND_HOTSPOT`; 6 url declarations; resets unchanged) and art hotspot tests (arrow tip unique min x+y; hand
+  bounding box centred on (15,15), core colour). Reviewer Playwright, `next dev` on :3258, `/dev/theme?season=tet`, dpr 2:
+  html and a plain `<button>` give `image-set(.../tet/cursor.png 1dppx, .../cursor@2x.png 2dppx) 2 2, auto`; link, `.cursor-pointer`
+  and a UI `Button` give `.../tet/pointer.png ... 15 15, auto`; text input `text`; disabled cursor-pointer button
+  `not-allowed`; `cursor-grab` `grab`; attribute removed `auto`.
+- [x] 2 Never with Christmas, and the reverse. Evidence: `christmas-cursor.test.ts` cross-season guard and "tet.css cursor
+  block mentions no other season" pass. Playwright `?season=christmas`: html, link, button, cursor-pointer, Button all
+  `/seasons/christmas/cursor.png` only; the `?season=tet` probe shows only `/seasons/tet/` urls.
+- [x] 3 No custom cursor with coarse pointer, no hover or forced colours. Evidence: media-query tests ("no season cursor rule
+  exists outside the media queries"). Playwright forced-colors: html `auto`, link/cursor-pointer `pointer` (the browser's);
+  hasTouch+isMobile: the same.
+- [x] 4 Art test pins the art. Evidence: byte-equality, size/alpha/8-colour-per-image, 2x nearest-neighbour, halo/outline,
+  firecracker (6 red groups, tag red/gold), firework (gold-family count, at least 8 rays), no Christmas crimson, contact-sheet tests all pass.
+  Sheet `work/tickets/SIM-257/screenshots/tet-cursor-contact.png` checked: white, dark and Tết red columns, both cursors
+  at 32/64 px x4 with magenta hotspot frames, real-size row; the halo reads on all three. Overlays checked: arrow over an
+  empty floor tile on `/dev/roommap-busy`, firework centred on the Save button on `/dev/theme`, both with the
+  "Overlay ... the real OS cursor is not captured" caption.
+
+Ming verification (carry into the PR):
+- Before merge (OQ-339, D232): approve the look from the regenerated contact sheet and the two overlays, plus the plan's
+  "Choices for Ming at art review" (raw `<button>` without `cursor-pointer` shows the firecrackers, UI Buttons and seats show
+  the firework; hand hotspot 15 15; file names; composition). impl-log notes the tag reads as a rounded
+  octagon at 32 px, not a sharp hexagon; Ming may ask for a crisper hexagon.
+- After merge: on a real desktop browser (one high-density screen; Chrome/Safari and Windows/Firefox), with Tết and the
+  cursor switch on: firecrackers on the page and the map floor, the firework on a link, a button and a map seat; the click
+  lands on the tag tip and on the burst centre.
+
+### Issues
+None.
+
+Scope: attempt-2 files (`git diff --stat 90ed115c HEAD`) are exactly the plan's file table: script, four PNGs, tet.css,
+tet-cursor.test.ts, spec SHL-07 text + OQ-333 annotation (wording matches the plan text), contact sheet, two new overlays,
+two mai overlays removed, impl-log/plan/ticket workflow files. `christmas-cursor.test.ts` changed in attempt 1 only. No
+High path, no `package.json` / `CLAUDE.md` change.
+
+### Rules (CLAUDE.md)
+No violations. R1: scripts, CSS, docs only; layer check green. R2/R6/R7: no DB or API change. R3: no config. R4: planned
+files only. R5: checks green, art and CSS tests rewritten for both cursors. D138/D232: original art in code rows, reference
+image not in the repo.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- The Theme page hint (`src/ui/copy/theme.ts:51`, "Replaces the mouse arrow with a red and gold Lunar New Year one")
+  still describes one arrow; with D232 it also replaces the hand. Not in the attempt-2 plan, so it goes to Follow-ups.
+- Ming's reference image is still at the session scratchpad `ref/tet-cursor-reference.png` (outside the repo). Delete it
+  when the ticket closes so no later step can stage it by mistake.
+- Reviewer's `next dev` on :3258 was stopped after the probe.
+
+### Follow-ups (out of scope)
+- Update the Tết "Season cursor" hint copy to mention both cursors (firecrackers arrow and firework hand), for example
+  "Replaces the mouse arrow and hand with Lunar New Year firecrackers and fireworks."

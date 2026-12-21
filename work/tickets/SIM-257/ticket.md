@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-21T01:43:33Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/558 |
 
 ## Goal
@@ -65,3 +65,8 @@ Design change (2026-12-21, Ming, on PR #558): "cursor đổi design thành như 
 - Done: attempt 1 PASS; checks green (test 10940, build); review sheet + overlays; PR #558.
 - In progress / next: Ming approves the cursor art (OQ-339) and merges #558; real OS cursor check after merge.
 - Gotchas: Turbopack cannot follow a symlinked node_modules in a worktree (real install needed); the mai blossom is blocky at 1x (plus/X fallback, decision 4).
+### 2026-12-21 — claude — DONE
+- Agent calls: 3 (planner×1 72k; implementer×1 125k; reviewer×1 default models)
+- Done: attempt 2 for Ming's design change (D232): firecracker arrow + firework hand, spec SHL-07 amended; review PASS; checks green (test 10967, build); new review sheet and overlays; PR #558 updated.
+- In progress / next: Ming approves the new art and merges #558; real OS cursor check after merge.
+- Gotchas: the tag reads as a rounded octagon at 32 px; follow-up: Theme hint for the Tết cursor (`src/ui/copy/theme.ts:51`) mentions only the arrow.
