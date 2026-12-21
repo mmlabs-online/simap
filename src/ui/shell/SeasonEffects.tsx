@@ -12,17 +12,24 @@ const subscribe = (cb: () => void) =>
 const getSnapshot = () => snowGateOn(document.documentElement, getMql());
 
 const sprites = new Map<string, HTMLImageElement>();
-/** The look's flake image, loaded once per URL; null until it has decoded (or when it fails to load). */
-function flakeSprite(look: SnowLook): HTMLImageElement | null {
-  if (!look.sprite) return null;
-  let img = sprites.get(look.sprite);
+/** An image loaded once per URL; null until it has decoded (or when it fails to load). */
+function loadSprite(url: string): HTMLImageElement | null {
+  let img = sprites.get(url);
   if (!img) {
     img = new Image();
     img.decoding = "async";
-    img.src = look.sprite;
-    sprites.set(look.sprite, img);
+    img.src = url;
+    sprites.set(url, img);
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
+}
+/** The look's flake image, or null until it has decoded. */
+const flakeSprite = (look: SnowLook) => (look.sprite ? loadSprite(look.sprite) : null);
+/** A blossom look's three images, or null until every one has decoded. */
+function blossomSprites(look: SnowLook): HTMLImageElement[] | null {
+  if (!look.blossom) return null;
+  const imgs = look.blossom.sprites.map(loadSprite);
+  return imgs.every((i) => i !== null) ? imgs : null;
 }
 
 /** Decorative snow layer: no text, never focusable, never takes input; z-25 is SNOW_Z (drift test). */
@@ -55,6 +62,7 @@ export function SeasonEffects() {
       rng: Math.random,
       look: () => snowLook(root.dataset.season, root.dataset.theme),
       sprite: flakeSprite,
+      sprites: blossomSprites,
     });
     const onVisible = () => loop.setVisible(!document.hidden);
     const onResize = () => loop.resize(innerWidth, innerHeight);

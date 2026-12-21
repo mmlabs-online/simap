@@ -1614,10 +1614,12 @@ expand-only seed migration (like SIM-250).
     cursor applies only while that season is on (the Christmas arrow never shows with Tết, and the reverse).
 - [ ] **Decor.** Tết decor items for the room map are LAY-07 *Tết decor*: catalog items the Admin places
   and removes by hand, independent of the season switch (as for Christmas, OQ-337).
-- [ ] **Art.** All Tết art (blossoms, cursor, decor, floors) is original pixel art drawn by code in simap (D138; a
-  `pnpm sprites:tet` script like `sprites:xmas`), in the style-guide palette (§3, a new "seasonal: Tết" row), with a
-  review sheet Ming checks before merge (OQ-339). No third-party art, no AI image generator, no readable Hán or Nôm
-  characters (couplets and "Phúc" shapes are abstract gold strokes, so nothing can be miswritten).
+- [ ] **Art.** All Tết art is original and drawn by code in simap (D138), in the style-guide palette (§3, "seasonal:
+  Tết" rows), with a review sheet Ming checks before merge (OQ-339). The cursor, decor and floors are pixel art (a
+  `pnpm sprites:tet` script like `sprites:xmas`); the falling blossoms are code-drawn vector images (SVG, like the
+  Christmas snowflake of D154) from `scripts/seasons/tet-blossoms.mjs`, so they stay clean when they turn (D231). No
+  third-party art, no AI image generator, no readable Hán or Nôm characters (couplets and "Phúc" shapes are abstract
+  gold strokes, so nothing can be miswritten).
 - [ ] **Lucky money (lì xì).** No new cookie mechanic in this scope (OQ-338). An Admin who wants to give lì xì uses the
   existing PTS-15 bulk grant (reason e.g. "Lì xì Tết"); it reads "The system gave you N cookies" (D217).
 - [ ] **Out of scope:** fireworks or a Giao thừa countdown effect (a new effect kind, OQ-334), sounds,

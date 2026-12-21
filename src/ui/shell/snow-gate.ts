@@ -5,7 +5,7 @@ type Root = { dataset: Record<string, string | undefined> };
 type Mq = { matches: boolean };
 
 /**
- * Snow shows only with `data-season-snow="on"`, a season that has a snow look (Tết has none until SIM-256) and no
+ * Snow shows only with `data-season-snow="on"`, a season that has a snow look and no
  * reduced motion / forced colours (SHL-06, OQ-134).
  */
 export function snowGateOn(root: Root, mq: Mq): boolean {
