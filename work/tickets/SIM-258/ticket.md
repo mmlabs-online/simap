@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-21 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-21T06:33:29Z |
 | PR | — |
 
 ## Goal
@@ -67,7 +67,7 @@ R7, R2.
 Ming 2026-12-21 (D233): change the spec and allow gifts; gifts count on the boards ("Tính cả"); only limit is the
 balance; optional message + notification.
 
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-21, Ming: "Duyệt plan SIM-258"; one cycle, no split).
 
 ## Handoff
 ### 2026-12-21 — claude — BLOCKED

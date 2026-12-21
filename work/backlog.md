@@ -492,7 +492,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
 | SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | MERGED | P1 | M | ui | SIM-254 | plan-approval | 1 | 2026-12-18 |
 | SIM-257 | Tết season cursor (SHL-07) | DONE | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
-| SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | BLOCKED | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-21 |
+| SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | IN_PROGRESS | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-21 |
 | SIM-259 | Gift cookies dialog and entry points (PTS-16) | BACKLOG | P2 | M | ui, ux | SIM-258 | none | 0 | 2026-12-21 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
