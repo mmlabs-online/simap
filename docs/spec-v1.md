@@ -3467,6 +3467,9 @@ khác"; decided D233; needs PTS-01, PTS-07 and NTF-01)
 - [ ] **Tests.** Unit tests for the validator (amount, message, self) and refusal order; DB integration tests
   (`pnpm test:db`) for the one-transaction write, the idempotent re-send, the balance check under two concurrent gifts
   and the board sums.
+- [ ] **Reversal** (D233, Ming 2026-12-21). An Admin may reverse the recipient's `gift_received` row (PTS-09): it
+  takes the cookies back from the recipient only, the recipient's balance may go below 0, and the sender is not
+  refunded. The sender's `gift_sent` row is never reversible.
 - *Out of scope:* gifts to several members at once, gifts across orgs (R6), scheduled gifts, taking a gift back by
   the sender (an Admin reversal, PTS-09, stays the only correction), Admin limits or a switch for gifts.
 
