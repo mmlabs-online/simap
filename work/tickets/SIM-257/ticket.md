@@ -15,7 +15,7 @@
 | PR | https://github.com/mmlabs-online/simap/pull/558 |
 
 ## Goal
-With Tết on, the mouse arrow and hand become a red arrow with a gold rim and a small yellow mai blossom.
+With Tết on, the mouse arrow becomes a string of red firecrackers and the hand becomes a gold firework burst (D232; originally a red arrow with a mai blossom).
 
 ## Scope reference
 - `docs/spec-v1.md` SHL-07 *Effects → Season cursor* and *Art*; SHL-06 season cursor rules; D154.
