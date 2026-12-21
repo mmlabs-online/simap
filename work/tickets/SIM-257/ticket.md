@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-21T01:43:33Z |
 | PR | https://github.com/mmlabs-online/simap/pull/558 |
 
 ## Goal
@@ -51,6 +51,8 @@ Waiting for Ming: plan approval (P1 gate)
 Plan approved (2026-12-18): Ming "Duyệt cả hai plan" — decisions 1–4 accepted.
 
 Art approved (2026-12-18): Ming "Duyệt hình cả hai" — review sheet and screenshots accepted (OQ-339).
+
+Design change (2026-12-21, Ming, on PR #558): "cursor đổi design thành như này" (a reference image of a firecracker string and a firework burst) + "2 loại cursor". Recorded as D232: the arrow becomes a string of red firecrackers hanging from a red hexagonal tag (tip = the tag's top-left corner, hotspot 2 2); the hand (links, buttons, `cursor-pointer`) becomes a gold firework burst, hotspot at the burst centre. Original code-drawn pixel art following the idea only (D138); the reference image is not committed or copied. Supersedes decision 4 (mai blossom) and the earlier art approval.
 
 ## Handoff
 ### 2026-12-18 — claude — BLOCKED
