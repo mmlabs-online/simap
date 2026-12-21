@@ -90,6 +90,7 @@ Add a colour only by updating this table.
 | Floor (seasonal): Winter frost | `#f4f6f8` `#a9c2d4` `#7b9bb2` `#c9d3db` | `floor.winter.frost` |
 | Floor (seasonal): Gingerbread | `#fbf7f0` `#a86d36` `#e9ecef` `#c98a4b` `#3a2a20` `#e8b8a0` `#fffaf2` | `floor.xmas.gingerbread` |
 | Floor (seasonal): Gingerbread house | `#b98450` `#d29a62` | `floor.xmas.gingerbread.house` |
+| Effect (seasonal): Tết blossoms | `#f7c61c` `#c98a00` `#c4561a` `#f6a5bd` `#d4577d` `#b03060` | `public/seasons/tet/{mai,dao,petal}.svg` (code-drawn vector, SIM-256; regenerate with `node scripts/seasons/tet-blossoms.mjs`) |
 | State: mine / pending / cannot | `#14b8a6` `#f59e0b` `#ef4444` | overlays (section 6) |
 
 Avatars use their own small ramps (section 5); they still take the outline colour.

@@ -10,9 +10,10 @@ describe("snow gate", () => {
     expect(
       snowGateOn({ dataset: { season: "christmas", seasonSnow: "off" } }, { matches: false }),
     ).toBe(false);
-    expect(snowGateOn({ dataset: { season: "tet", seasonSnow: "on" } }, { matches: false })).toBe(
-      false,
-    );
+    const tet = { dataset: { season: "tet", seasonSnow: "on" } };
+    expect(snowGateOn(tet, { matches: false })).toBe(true);
+    expect(snowGateOn(tet, { matches: true })).toBe(false);
+    expect(snowGateOn({ dataset: { season: "tet" } }, { matches: false })).toBe(false);
     expect(snowGateOn({ dataset: { seasonSnow: "on" } }, { matches: false })).toBe(false);
   });
 

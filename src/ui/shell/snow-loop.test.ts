@@ -39,6 +39,110 @@ const setup = (
   return { canvas, calls, cbs, cancelled, loop, tick };
 };
 
+type Look = ReturnType<typeof snowLook>;
+const setupPieces = (look: () => Look, sprites?: () => CanvasImageSource[] | null) => {
+  const canvas = { width: 0, height: 0 };
+  const calls = { clear: 0, rect: 0, img: 0, tf: 0, rng: 0 };
+  const ctx = {
+    fillStyle: "",
+    globalAlpha: 1,
+    clearRect: () => calls.clear++,
+    fillRect: () => calls.rect++,
+    drawImage: () => calls.img++,
+    setTransform: () => calls.tf++,
+  };
+  const cbs = new Map<number, (t: number) => void>();
+  let next = 1;
+  const raf = (cb: (t: number) => void) => (cbs.set(next, cb), next++);
+  const loop = createSnowLoop({
+    canvas,
+    ctx,
+    raf,
+    caf: (id) => cbs.delete(id),
+    rng: () => (calls.rng++, 0.5),
+    look,
+    sprites,
+  });
+  const tick = (t: number) => {
+    const e = [...cbs.entries()][0];
+    if (!e) return false;
+    cbs.delete(e[0]);
+    e[1](t);
+    return true;
+  };
+  return { canvas, calls, loop, tick };
+};
+const imgs = () => [{}, {}, {}] as CanvasImageSource[];
+
+describe("createSnowLoop blossoms", () => {
+  it("Tết: 15 pieces at 390x844: one drawImage per piece, setTransform per piece + one reset, no squares", () => {
+    const s = setupPieces(() => snowLook("tet", "dark"), imgs);
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.tick(40);
+    expect(s.calls.img).toBe(15);
+    expect(s.calls.tf).toBe(16);
+    expect(s.calls.rect).toBe(0);
+  });
+
+  it("Tết images not loaded yet -> 15 squares", () => {
+    const s = setupPieces(
+      () => snowLook("tet", "dark"),
+      () => null,
+    );
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.tick(40);
+    expect(s.calls.img).toBe(0);
+    expect(s.calls.rect).toBe(15);
+  });
+
+  it("season switch Christmas -> Tết reseeds to the Tết count and draws pieces; Tết -> Christmas back to 22 flakes", () => {
+    let season = "christmas";
+    const s = setupPieces(() => snowLook(season, "dark"), imgs);
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.tick(40);
+    expect(s.calls.rect).toBe(22);
+    expect(s.calls.img).toBe(0);
+    season = "tet";
+    s.tick(80);
+    expect(s.calls.img).toBe(15);
+    expect(s.calls.rect).toBe(22);
+    season = "christmas";
+    s.tick(120);
+    expect(s.calls.rect).toBe(44);
+  });
+
+  it("Tết dark -> light keeps the same pieces (no rng calls on the switch)", () => {
+    let theme = "dark";
+    const s = setupPieces(() => snowLook("tet", theme), imgs);
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.tick(40);
+    const before = s.calls.rng;
+    theme = "light";
+    s.tick(80);
+    expect(s.calls.rng).toBe(before);
+    expect(s.calls.img).toBe(30);
+  });
+
+  it("Christmas start calls rng exactly 110 times at 390x844 (22 flakes x 5)", () => {
+    const s = setupPieces(() => snowLook("christmas", "dark"));
+    s.loop.start(390, 844, true);
+    expect(s.calls.rng).toBe(110);
+  });
+
+  it("Tết resize to 1920x1080 gives 80 pieces", () => {
+    const s = setupPieces(() => snowLook("tet", "dark"), imgs);
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.loop.resize(1920, 1080);
+    s.tick(40);
+    expect(s.calls.img).toBe(80);
+  });
+});
+
 describe("createSnowLoop", () => {
   it("start sizes the canvas at DPR 1 (CSS px) and requests one frame", () => {
     const s = setup();
