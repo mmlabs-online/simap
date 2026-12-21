@@ -33,14 +33,15 @@ export const RICHEST_SQL = `with x as (
      ${SELECT} ${MEMBER_FILTER}`;
 
 /**
- * Top earners: cookies given by other members (`kudos` rows, always from another member: kudos_not_self_check) in the
- * week, plus reversals of `kudos` rows; a reversal counts at the time of the row it reverses. `earn_month` is the
+ * Top earners: cookies given by other members (`kudos` and `gift_received` rows, always from another member:
+ * kudos_not_self_check, cookie_gifts_not_self_check, PTS-16) in the week, plus reversals of those rows; a reversal counts at the time of the row it reverses. `earn_month` is the
  * reversed row's, so the two-month pre-filter is exact. Params: from, to, first and last month of the week.
  */
 export const EARNERS_SQL = `with x as (
        select l.member_id, least(sum(l.amount), 2147483647)::int as points from points_ledger l
         left join points_ledger o on o.org_id = $1 and o.id = l.reverses
-        where l.org_id = $1 and (l.source = 'kudos' or (l.source = 'reversal' and o.source = 'kudos'))
+        where l.org_id = $1 and (l.source in ('kudos', 'gift_received')
+               or (l.source = 'reversal' and o.source in ('kudos', 'gift_received')))
           and l.earn_month in ($4::date, $5::date)
           and coalesce(o.created_at, l.created_at) >= $2::timestamptz
           and coalesce(o.created_at, l.created_at) < $3::timestamptz

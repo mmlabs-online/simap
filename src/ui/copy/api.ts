@@ -159,6 +159,8 @@ export const apiCopy = {
     self_grant: "You cannot grant cookies to yourself.",
     grant_limit: "This grant is above your limit.",
     self_kudos: "You cannot send a cookie to yourself.",
+    self_gift: "You cannot give cookies to yourself.",
+    invalid_gift_message: "A message can be up to 200 characters on one line.",
     kudos_budget: "You have no sends left this week.",
     kudos_pair_limit: "You two have reached this week's send limit.",
     price_changed: "The price changed. Check the new price and try again.",

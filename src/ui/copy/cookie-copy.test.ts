@@ -36,6 +36,14 @@ describe("templates agree in number", () => {
     expect(kinds.kudos_received({ amount: 5 })).toBe("Someone sent you a cookie: +5 cookies.");
   });
 
+  it("gift_received", () => {
+    expect(kinds.gift_received({ amount: 20, sender: "Lan", excerpt: "Thanks" })).toBe(
+      'Lan gave you 20 cookies: "Thanks"',
+    );
+    expect(kinds.gift_received({ amount: 1, sender: "Lan" })).toBe("Lan gave you 1 cookie.");
+    expect(kinds.gift_received({ amount: 5 })).toBe("Someone gave you 5 cookies.");
+  });
+
   it("lottery_result", () => {
     expect(kinds.lottery_result({ drawNo: 12, number: "472", amount: 1234 })).toBe(
       "SiLoteri draw #12: 4 7 2. You won 1,234 cookies!",

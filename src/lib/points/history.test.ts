@@ -25,6 +25,14 @@ const row = (o: Partial<PointsHistoryRow> = {}): PointsHistoryRow => ({
 });
 
 describe("toHistoryItem", () => {
+  it("gift: names the other member only when gift_member_id is set (PTS-16)", () => {
+    const g = toHistoryItem(
+      row({ source: "gift_received", gift_member_id: "m-1", gift_member_name: "Lan" }),
+    );
+    expect(g.gift).toEqual({ member: { id: "m-1", displayName: "Lan" } });
+    expect("gift" in toHistoryItem(row({ source: "kudos" }))).toBe(false);
+    expect("gift" in toHistoryItem(row({ source: "gift_sent", gift_member_id: null }))).toBe(false);
+  });
   it("checkin_early: date = work date, createdAt null even if a created_at is passed", () => {
     const i = toHistoryItem(
       row({

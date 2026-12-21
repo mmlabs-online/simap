@@ -15,6 +15,8 @@ export const POINTS_SOURCES = [
   "music_refund",
   "lottery_ticket",
   "lottery_prize",
+  "gift_sent",
+  "gift_received",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -26,13 +28,14 @@ export function isWorkDateSource(source: string): boolean {
   return (WORK_DATE_SOURCES as readonly string[]).includes(source);
 }
 
-/** Negative spend rows (PTS-09 shop, PTS-12 music, GAM-03 SiLoteri ticket). */
+/** Negative spend rows (PTS-09 shop, PTS-12 music, GAM-03 SiLoteri ticket, PTS-16 cookie gift sent). */
 export const SPEND_SOURCES: readonly PointsSource[] = [
   "purchase",
   "music_upload",
   "music_queue",
   "music_skip",
   "lottery_ticket",
+  "gift_sent",
 ];
 
 /**

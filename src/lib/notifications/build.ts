@@ -188,6 +188,18 @@ export function kudosReceived(
   };
 }
 
+/** NTF-01 / PTS-16: a member received a cookie gift. Entity = the recipient's ledger row; `excerpt` = the message (80 code points). */
+export function giftReceived(
+  memberId: string,
+  ledgerId: string,
+  p: { amount: number; sender: string | null; message: string | null },
+): NotificationEvent {
+  const payload: NotificationPayload = { amount: p.amount };
+  if (p.sender) payload.sender = [...p.sender].slice(0, SENDER_MAX).join("");
+  if (p.message) payload.excerpt = excerpt(p.message);
+  return { memberId, kind: "gift_received", entityType: "points", entityId: ledgerId, payload };
+}
+
 /**
  * NTF-01: the result of a SiLoteri draw for one ticket holder. Entity = the draw id. `amount` (only when > 0) is the
  * member's whole prize row, jackpot share plus 2-digit part; `twoDigitCount` / `twoDigitAmount` (only when > 0) carry

@@ -11,6 +11,7 @@ import {
   deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
+  giftReceived,
   kudosReceived,
   lotteryResult,
   pointsGranted,
@@ -430,6 +431,30 @@ describe("kudosReceived (SIM-171)", () => {
     expect(kudosReceived(M, E, { amount: 5, sender: null }).payload).toEqual({ amount: 5 });
     const p = kudosReceived(M, E, { amount: 5, sender: "😀".repeat(100) }).payload;
     expect([...(p.sender ?? "")]).toHaveLength(80);
+  });
+});
+
+describe("giftReceived (SIM-258)", () => {
+  it("kind, entity (points, ledger id), payload {amount, sender, excerpt}", () => {
+    expect(giftReceived(M, E, { amount: 20, sender: "Lan", message: "Thanks" })).toEqual({
+      memberId: M,
+      kind: "gift_received",
+      entityType: "points",
+      entityId: E,
+      payload: { amount: 20, sender: "Lan", excerpt: "Thanks" },
+    });
+  });
+  it("no message has no excerpt key; sender cut to 80 code points; excerpt cut to 80", () => {
+    expect(giftReceived(M, E, { amount: 5, sender: null, message: null }).payload).toEqual({
+      amount: 5,
+    });
+    const p = giftReceived(M, E, {
+      amount: 5,
+      sender: "😀".repeat(100),
+      message: "x".repeat(200),
+    }).payload;
+    expect([...(p.sender ?? "")]).toHaveLength(80);
+    expect([...(p.excerpt ?? "")].length).toBeLessThanOrEqual(80);
   });
 });
 

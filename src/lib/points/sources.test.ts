@@ -61,14 +61,23 @@ describe("points sources", () => {
       "music_refund",
       "lottery_ticket",
       "lottery_prize",
+      "gift_sent",
     ] as const) {
       expect(EARNING_SOURCES).not.toContain(s);
     }
+    expect(EARNING_SOURCES).toContain("gift_received");
   });
 
-  it("SPEND_SOURCES are purchase, the three negative music sources and lottery_ticket; music_refund and lottery_prize are not-earned but not spends", () => {
+  it("SPEND_SOURCES are purchase, the three negative music sources, lottery_ticket and gift_sent; music_refund and lottery_prize are not-earned but not spends", () => {
     expect(sorted(SPEND_SOURCES)).toEqual(
-      sorted(["purchase", "music_upload", "music_queue", "music_skip", "lottery_ticket"]),
+      sorted([
+        "purchase",
+        "music_upload",
+        "music_queue",
+        "music_skip",
+        "lottery_ticket",
+        "gift_sent",
+      ]),
     );
     expect(NOT_EARNED_SOURCES).toContain("music_refund");
     expect(NOT_EARNED_SOURCES).toContain("lottery_prize");
@@ -88,10 +97,12 @@ describe("points sources", () => {
       "music_refund",
       "lottery_ticket",
       "lottery_prize",
+      "gift_sent",
     ]) {
       expect(isNotReversible(s)).toBe(true);
     }
-    for (const s of ["grant", "checkin", "kudos"]) expect(isNotReversible(s)).toBe(false);
+    for (const s of ["grant", "checkin", "kudos", "gift_received"])
+      expect(isNotReversible(s)).toBe(false);
   });
 
   it("every source name is a safe SQL literal", () => {

@@ -533,3 +533,15 @@ The app never migrates.
   passes the old and the new check. Rollback note: forward-only; rolling the app back needs nothing (the older image
   only shows new tickets in the entered order). Undoing needs a new migration that restores `digit_set =
   lpad(number::text, 3, '0')` after rewriting unsorted rows.
+- Cookie gifts (SIM-258, PTS-16, NTF-01, D233, D168, `20261221100000_cookie_gifts.sql`): new table `cookie_gifts` (`id` is
+  the browser request id, so the key `(org_id, id)` is the spec's unique (org, request id); FKs to the sender and
+  recipient in the same org; checks `from <> to`, `amount > 0`, message null or trimmed 1-200 characters) with an
+  append-only guard (55000 `cookie_gifts_append_only`; a future org purge must drop or disable it).
+  `notifications_kind_check` gains `gift_received`; `points_ledger_source_check` and `_sign_check` gain `gift_sent`
+  (negative) and `gift_received` (positive); `points_ledger_before_insert()` refuses reversing `gift_sent`
+  (`gift_received` stays reversible). Expand-only: the previous image never reads the table and never writes the new
+  sources or kind. Rollback note: forward-only; rolling the app back after gifts exist makes the older image count
+  `gift_sent` in the sender's earned figure and ignore gift rows on the boards; a withdrawn feature needs a later
+  migration that drops the guard, function and table (backup first) and narrows the kind check only after deleting
+  `gift_received` notifications; the ledger checks stay wide while gift rows exist. The ledger checks are widened last
+  (ACCESS EXCLUSIVE, `lock_timeout 5s`): take the pre-release DB backup before `pnpm migrate` on production.

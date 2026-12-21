@@ -151,6 +151,8 @@ export const API_ERROR_CODES = [
   "claim_not_pending",
   "invalid_mission",
   "self_kudos",
+  "self_gift",
+  "invalid_gift_message",
   "kudos_budget",
   "kudos_pair_limit",
   "not_enough_points",
