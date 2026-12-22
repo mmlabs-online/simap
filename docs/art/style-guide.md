@@ -418,19 +418,19 @@ table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wo
 SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
 gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).
 
-### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050, GAME-052)
+### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050, GAME-052, GAME-054)
 
-The 11 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake; D234 adds the Chibi girl) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 13 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake; D234 adds the Chibi girl; D235 adds the Dress girl and the Suit boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
-- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`, `snake_white`, `chibi_girl`.
+- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`, `snake_white`, `chibi_girl`, `dress_girl`, `suit_boy`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
-  (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17), the Coat boy (D224) and the
-  Chibi girl (D234) are standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
+  (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17), the Coat boy (D224), the
+  Chibi girl (D234), the Dress girl and the Suit boy (D235) are standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
   row 47, anchor `[0, -16]`, registry `tiles [1, 1]`) and a 32 x 16 cell for sleep (anchor `[0, 16]`, sub-tile). The upload
-  template stays 16 x 16. Both boys stand about 20 px wide, the girl 22 px (her bob).
+  template stays 16 x 16. The boys stand about 20 px wide, the girls 22 px (their bobs).
 - Frames (OQ-252): `pet.<id>.walk.{s,e,n}.{0..3}` (frame 0 doubles as standing), `pet.<id>.sit.{s,e,n}`,
   `pet.<id>.sleep` (side view facing `e`): 16 per pet. There is no `w` key; the renderer draws `e` mirrored.
 - Palette: section 3 colours only, outline `#2a3140` (black cat: light rim `#8b95a7`, see below), never an index grey. A pet is never recoloured (VIS-08).
@@ -473,8 +473,16 @@ The 11 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the C
   `#f6a5bd`, bow knot `#d4577d`, iris `#3b7dd4` over `#6aa3ee` with highlight `#ffffff`, mouth `#e86a5a`, blouse, stripes and socks `#fbf7f0`
   with shade `#d2d8e0`, collar, cuffs and skirt `#6aa3ee` with pleats `#3b7dd4`, yellow clips `#f2c14e`, notebook
   `#fff6d8` with spiral `#8b95a7`, loafers `#a86d36`; outline `#2a3140` elsewhere. Original art, not traced.
+- The Dress girl (D235, GAME-054) shares the Chibi girl's build: black bob `#262b33` with a loose strand, highlight
+  `#4a515d` and the light rim `#8b95a7`, skin `#f3e6d0`, blush `#e8b8a0`, eyes `#3a2a20` over `#a86d36` with lids
+  `#262b33` and highlight `#ffffff`, smile `#a86d36`, pink strap dress `#f6a5bd` with folds `#d9837a`, frill and socks
+  `#f4dbd1`, shoes `#d4577d`. `sit` = standing with both hands behind her back.
+- The Suit boy (D235, GAME-054): swept-up black hair (same ramp and rim), skin `#f3e6d0`, ear shade `#e8b8a0`, sunglasses `#262b33` with lens shade `#4a515d`
+  and highlight `#ffffff`, a smirk `#3a2a20`, black suit `#3a4250` with lapels, seams, tie and shoes
+  `#262b33`, shirt and cuffs `#fbf7f0`, button and rim `#8b95a7`. `sit` = one hand at the ear, the other giving a thumbs
+  up; he sleeps with the sunglasses on. Both are original art, not traced.
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
-  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14; Chibi girl walk 36-40, sit 36-42, sleep 13.
+  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14; Chibi girl, Dress girl and Suit boy walk 36-40, sit 36-42, sleep 13.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.
