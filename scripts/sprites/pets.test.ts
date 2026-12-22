@@ -48,8 +48,8 @@ const bbox = (img: { w: number; h: number; data: Uint8Array }) => {
         [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
   return [x0, x1, y0, y1];
 };
-const HUMAN_PETS = ["chibi_boy", "coat_boy"] as const;
-const isHuman = (k: string) => /^pet\.(chibi_boy|coat_boy)\./.test(k);
+const HUMAN_PETS = ["chibi_boy", "coat_boy", "chibi_girl"] as const;
+const isHuman = (k: string) => /^pet\.(chibi_boy|coat_boy|chibi_girl)\./.test(k);
 // The 16 frame names of a pet (GAME-050: the snake and the White snake share them).
 const NAMES = PET_KEYS.filter((k) => k.startsWith("pet.snake.")).map((k) =>
   k.slice("pet.snake.".length),
@@ -58,7 +58,7 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 161 keys in OQ-256/D218/D223/D224/GAME-050 order, no .w key", () => {
+  it("PET_KEYS is exactly the 177 keys in OQ-256/D218/D223/D224/GAME-050/D234 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -70,6 +70,7 @@ describe("pet keys", () => {
       "chibi_boy",
       "coat_boy",
       "snake_white",
+      "chibi_girl",
     ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
@@ -78,12 +79,14 @@ describe("pet keys", () => {
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
     expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
-    expect(PET_KEYS).toHaveLength(161);
+    expect(PET_KEYS).toHaveLength(177);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS equals script PET_IDS", () => {
-    expect(PET_IDS).toEqual([...LIB_PET_IDS]);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS", () => {
+    // GAME-053 seeds chibi_girl and restores equality.
+    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual(["chibi_girl"]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -97,7 +100,7 @@ describe("pet keys", () => {
         group: "pet",
         dir: null,
         layer: "avatar",
-        tiles: /^pet\.(chibi_boy|coat_boy)\.(walk|sit)\./.test(k) ? [1, 1] : null,
+        tiles: /^pet\.(chibi_boy|coat_boy|chibi_girl)\.(walk|sit)\./.test(k) ? [1, 1] : null,
         blocks: false,
         shadow: false,
         optional: true,
@@ -364,7 +367,7 @@ describe("pet drawings", () => {
     }
   });
 
-  it("the 10 pets differ in every frame", () => {
+  it("the 11 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -465,7 +468,7 @@ describe.each(HUMAN_PETS)("%s in the committed manifest", (id) => {
       expect(bbox(buildFrame(k))[3] - bbox(buildFrame(k))[2] + 1, k).toBeGreaterThanOrEqual(36);
   });
 
-  it("stands with its feet on the tile bottom, centred; zzz just above the lying boy; click box is the frame", () => {
+  it("stands with its feet on the tile bottom, centred; zzz just above the lying pet; click box is the frame", () => {
     const [sit] = petOps(manifest, rest, false);
     expect(sit.y + sit.h).toBe(5 * TILE);
     expect(sit.x + sit.w / 2).toBe(3 * TILE + 16);
@@ -595,6 +598,58 @@ describe("white snake (GAME-050)", () => {
         Buffer.from(encodePng(sheet)),
       ),
     ).toBe(0);
+  });
+});
+
+describe("chibi girl (GAME-052, D234)", () => {
+  const L = PET_LEGENDS.chibi_girl;
+  const girl = PET_KEYS.filter((k) => k.startsWith("pet.chibi_girl."));
+
+  it("PET_BANDS.chibi_girl literal", () => {
+    expect(PET_BANDS.chibi_girl).toEqual({
+      walk: [36, 40],
+      sit: [36, 42],
+      sleep: [13, 13],
+      walkY1: [47, 47],
+    });
+  });
+
+  it("look: light brown hair, blue eyes, pink bow, blue skirt below the blouse, brown loafers", () => {
+    expect([L.H, L.Y, L.K, L.B, L.X]).toEqual([
+      "#c9a27a",
+      "#3b7dd4",
+      "#f6a5bd",
+      "#6aa3ee",
+      "#a86d36",
+    ]);
+    const rows = keyRows("pet.chibi_girl.walk.s.0");
+    const first = (c: string) => rows.findIndex((r) => r.includes(c));
+    const order = ["H", "Y", "T", "M", "N", "B", "X"].map(first);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("sit holds the notebook in both hands in s, shows it in e, hides it from behind; walk has no notebook", () => {
+    const has = (k: string) => keyRows(k).join("").includes("Z");
+    expect(["s", "e", "n"].map((d) => has(`pet.chibi_girl.sit.${d}`))).toEqual([true, true, false]);
+    for (const k of girl.filter((k) => k.includes(".walk."))) expect(has(k), k).toBe(false);
+    const hands = keyRows("pet.chibi_girl.sit.s").flatMap((r) =>
+      [...r].flatMap((c, x) => (c === "P" ? [x] : [])),
+    );
+    expect(hands.some((x) => x < 16)).toBe(true);
+    expect(hands.some((x) => x >= 16)).toBe(true);
+    expect(same(buildFrame("pet.chibi_girl.sit.n"), buildFrame("pet.chibi_girl.walk.n.0"))).toBe(
+      false,
+    );
+  });
+
+  it("standing width 18-22 px, centred", () => {
+    for (const k of girl.filter((k) => !k.endsWith(".sleep"))) {
+      const [x0, x1] = bbox(buildFrame(k));
+      expect(x1 - x0 + 1, k).toBeGreaterThanOrEqual(18);
+      expect(x1 - x0 + 1, k).toBeLessThanOrEqual(22);
+      expect(Math.abs((x0 + x1) / 2 - 15.5), k).toBeLessThanOrEqual(2);
+    }
   });
 });
 

@@ -144,6 +144,7 @@ describe("fliers (GAME-046)", () => {
       "pet.snake_white",
       "pet.chibi_boy",
       "pet.coat_boy",
+      "pet.chibi_girl",
       "pet.shiba",
       "pet.cat_orange",
       "pet.u-abc-1",
