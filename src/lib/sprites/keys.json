@@ -4347,6 +4347,150 @@
     "shadow": false,
     "optional": true
   },
+  "pet.chibi_girl.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.chibi_girl.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "pet.coat_boy.sit.e": {
     "group": "pet",
     "dir": null,
