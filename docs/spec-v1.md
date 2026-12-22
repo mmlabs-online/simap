@@ -5015,7 +5015,7 @@ by Ming 2026-12-14 (D203).
   the cookie ranking or management screens (D52). The pet's name (the item name) shows only in the picker, the shop
   and the Characters page; no name tag on the map. Alternative: a small pet icon on the member's Online card.
 - **OQ-256 Starter set names and keys (VIS-08).** Default: "Orange cat" (`pet.cat_orange`), "Black cat"
-  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), then "Butterfly" (`pet.butterfly`), "Snake" (`pet.snake`) and "Snowman" (`pet.snowman`) (D218), "Chibi boy" (`pet.chibi_boy`) (D223) and "Coat boy" (`pet.coat_boy`) (D224) and "White snake" (`pet.snake_white`) (D230), "Chibi girl" (`pet.chibi_girl`) (D234), "Dress girl" (`pet.dress_girl`) and "Suit boy" (`pet.suit_boy`) (D235), in that order, visible, 500 cookies each (D208).
+  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), then "Butterfly" (`pet.butterfly`), "Snake" (`pet.snake`) and "Snowman" (`pet.snowman`) (D218), "Chibi boy" (`pet.chibi_boy`) (D223), "Coat boy" (`pet.coat_boy`) (D224), "White snake" (`pet.snake_white`) (D230), "Chibi girl" (`pet.chibi_girl`) (D234), "Dress girl" (`pet.dress_girl`) and "Suit boy" (`pet.suit_boy`) (D235), in that order, visible, 500 cookies each (D208).
   Alternative: other breeds or more pets in the starter set (each adds about 16 frames of drawing and one Ming review).
 
 **SiLoteri (GAM, D210; opened 2026-12-16 with PM defaults; OQ-258, OQ-263, OQ-271 and OQ-274 answered the same day;
