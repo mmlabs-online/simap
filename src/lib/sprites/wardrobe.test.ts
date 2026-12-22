@@ -81,6 +81,9 @@ describe("bundled wardrobe items (GAME-016)", () => {
       "chibi_boy",
       "coat_boy",
       "snake_white",
+      "chibi_girl",
+      "dress_girl",
+      "suit_boy",
     ]);
   });
 });

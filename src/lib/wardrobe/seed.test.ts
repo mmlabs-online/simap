@@ -37,7 +37,7 @@ describe("SEED_WARDROBE_ITEMS", () => {
 });
 
 describe("SEED_PET_ITEMS", () => {
-  it("equals PET_IDS in order with OQ-256/D218/D223/D224/D230 names, sort 0..9, price 500, hairMode null, not recolourable", () => {
+  it("equals PET_IDS in order with OQ-256/D218/D223/D224/D230/D234/D235 names, sort 0..12, price 500, hairMode null, not recolourable", () => {
     expect(SEED_PET_ITEMS.map((p) => p.builtinKey)).toEqual([...PET_IDS]);
     expect(SEED_PET_ITEMS.map((p) => p.name)).toEqual([
       "Orange cat",
@@ -50,6 +50,9 @@ describe("SEED_PET_ITEMS", () => {
       "Chibi boy",
       "Coat boy",
       "White snake",
+      "Chibi girl",
+      "Dress girl",
+      "Suit boy",
     ]);
     SEED_PET_ITEMS.forEach((p, i) => {
       expect(p).toMatchObject({
