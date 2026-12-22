@@ -33,7 +33,7 @@ Spec VIS-08 *Art*; D235; D223 as amended (32 x 48 human pet cell); D138 (Claude 
 - [ ] 16 frames per pet (OQ-252 frame set) in the D223 cells, in the committed atlas.
 - [ ] Both stand and walk upright, taller than the owner's character, readable on light and dark; every pixel outlined.
 - [ ] No other atlas frame changes (fixture of the pre-GAME-054 atlas).
-- [ ] Ming reviews the preview and the in-map screenshot before merge (D138); the answer is recorded here.
+- [x] Ming reviews the preview and the in-map screenshot before merge (D138); the answer is recorded here.
 
 ## Test plan
 - Vitest: `scripts/sprites/pets.test.ts`, `committed-atlas.test.ts`.
@@ -41,6 +41,7 @@ Spec VIS-08 *Art*; D235; D223 as amended (32 x 48 human pet cell); D138 (Claude 
 
 ## Notes / answers from Ming
 - 2026-12-22: "thêm nhân vât này vào pet" (girl in a pink dress), then "thêm con này nữa" (man in a black suit with sunglasses).
+- 2026-12-22 Ming, asked to approve the art and the names Dress girl and Suit boy (pets-preview.png, pets-map.png): "Duyệt hình, mở PR".
 
 ## Handoff
 - 2026-12-22 — claude — REVIEW: drawn on `claude/epic-newton-sebipk` (restarted from `main` after PR #563 merged). Waiting for Ming's art review (D138); reviewer agent not run yet.
