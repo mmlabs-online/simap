@@ -4779,6 +4779,150 @@
     "shadow": false,
     "optional": true
   },
+  "pet.dress_girl.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dress_girl.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "pet.shadow": {
     "group": "pet",
     "dir": null,
@@ -5360,6 +5504,150 @@
     "dir": null,
     "layer": "avatar",
     "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.suit_boy.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
     "blocks": false,
     "shadow": false,
     "optional": true
