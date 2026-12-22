@@ -56,7 +56,7 @@ export const BUNDLED_ITEMS: readonly BundledItem[] = [
   { id: "sunglasses", slot: "face", name: "Sunglasses", recolourable: false, source: "in-house" },
 ];
 
-/** The bundled pets (GAME-038 starters, GAME-044/045 the D218 three, GAME-047/049/048 the Chibi boy and Coat boy, GAME-050/051 the White snake, OQ-256, D223, D224, D230); frames `pet.<id>.*`, art by scripts/sprites/pets.mjs. */
+/** The bundled pets (GAME-038 starters, GAME-044/045 the D218 three, GAME-047/049/048 the Chibi boy and Coat boy, GAME-050/051 the White snake, GAME-052/054/053 the Chibi girl, Dress girl and Suit boy, OQ-256, D223, D224, D230, D234, D235); frames `pet.<id>.*`, art by scripts/sprites/pets.mjs. */
 export const PET_IDS = [
   "cat_orange",
   "cat_black",
@@ -68,6 +68,9 @@ export const PET_IDS = [
   "chibi_boy",
   "coat_boy",
   "snake_white",
+  "chibi_girl",
+  "dress_girl",
+  "suit_boy",
 ] as const;
 
 const DIRS = ["s", "e", "n", "w"] as const;
