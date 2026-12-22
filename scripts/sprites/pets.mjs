@@ -25,7 +25,7 @@ export const PET_IDS = [
 ];
 
 const SIZE = 16;
-/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy and the Coat boy (D224) are 32 x 48 standing humans, 32 x 16 asleep. */
+/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy, the Coat boy (D224) and the Chibi girl (D234) are 32 x 48 standing humans, 32 x 16 asleep. */
 export const PET_CELLS = {
   chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   coat_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },

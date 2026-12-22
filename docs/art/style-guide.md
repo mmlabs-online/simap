@@ -470,7 +470,7 @@ The 11 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the C
   pleated skirt with a white stripe, white socks and brown loafers. `sit` = standing with a notebook in both hands (from
   behind only the elbows show), `sleep` = lying down, eyes closed. Palette: hair `#c9a27a` with strands `#a5805c`,
   highlight `#ead9c0` and outline `#3a2a20` (also the eye lids), skin `#f3e6d0`, blush, bow, heart clip and cover heart
-  `#f6a5bd`, bow knot `#d4577d`, iris `#3b7dd4` over `#6aa3ee`, mouth `#e86a5a`, blouse, stripes and socks `#fbf7f0`
+  `#f6a5bd`, bow knot `#d4577d`, iris `#3b7dd4` over `#6aa3ee` with highlight `#ffffff`, mouth `#e86a5a`, blouse, stripes and socks `#fbf7f0`
   with shade `#d2d8e0`, collar, cuffs and skirt `#6aa3ee` with pleats `#3b7dd4`, yellow clips `#f2c14e`, notebook
   `#fff6d8` with spiral `#8b95a7`, loafers `#a86d36`; outline `#2a3140` elsewhere. Original art, not traced.
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
