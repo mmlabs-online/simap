@@ -35,7 +35,7 @@ Spec VIS-08 *Art*; D234; D223 as amended (32 x 48 human pet cell); D138 (Claude 
 - [ ] 16 frames (OQ-252 frame set) in the D223 cells, in the committed atlas.
 - [ ] Stands and walks upright, taller than the owner's character, readable on light and dark; every pixel outlined.
 - [ ] No other atlas frame changes (fixture of the pre-GAME-052 atlas).
-- [ ] Ming reviews the preview and the in-map screenshot before merge (D138); the answer is recorded here.
+- [x] Ming reviews the preview and the in-map screenshot before merge (D138); the answer is recorded here.
 
 ## Test plan
 - Vitest: `scripts/sprites/pets.test.ts` (human-pet suite plus `chibi girl`), `committed-atlas.test.ts`.
@@ -43,6 +43,7 @@ Spec VIS-08 *Art*; D234; D223 as amended (32 x 48 human pet cell); D138 (Claude 
 
 ## Notes / answers from Ming
 - 2026-12-22: "tôi muốn thêm pet dạng con người nhưng mà là nữ"; reference picture sent; name "Chibi girl"; rest pose question skipped (default: as in the picture).
+- 2026-12-22 Ming (D138 review of girl-preview.png and girl-map.png): "Duyệt hình, mở PR" — art approved as drawn, including the rest pose.
 
 ## Handoff
 - 2026-12-22 — claude — REVIEW: drawn on `claude/epic-newton-sebipk`; format, typecheck, layers and `pnpm test` green (11055 passed); `pnpm build` and the reviewer agent not run. Waiting for Ming's art review (D138). The board rows for GAME-052 and GAME-053 are not on `main` yet.
