@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -51,3 +51,4 @@ Spec VIS-08 *Art*; D235; D223 as amended (32 x 48 human pet cell); D138 (Claude 
 - Done: Ming approved the art; review PASS, all checks green; the review's nits fixed (comment and docs only).
 - In progress / next: Ming merges the PR; then GAME-053 (seed migration for the three pets, plan approval).
 - Gotchas: board rows for GAME-052, GAME-053 and GAME-054 still have to be added on `main`.
+- 2026-12-22 — claude — MERGED: Ming merged PR #564 (verified on GitHub).

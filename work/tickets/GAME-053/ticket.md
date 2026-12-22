@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | GAME-052, GAME-054 |
-| Needs Ming | — |
+| Needs Ming | M-G53 |
 | Attempts | 0 |
 | Created | 2026-12-22 |
 | Claimed by | — |
@@ -48,3 +48,10 @@ Spec VIS-08 *Starter set* and *Buying*; D234, D235; PTS-09; R2, R6. Same pattern
 ## Notes / answers from Ming
 
 ## Handoff
+### 2026-12-22 — claude — BLOCKED
+Waiting for Ming: plan approval (High tier).
+- Agent calls: 1 (planner; default model). No database-optimizer consult, as in GAME-051: the migration repeats a shipped pattern.
+- Done: plan READY, defaults DM-1 to DM-7. GAME-052 and GAME-054 are merged (PRs #563, #564).
+- DM-5: tag `v0.6.5` (134a0a3) already holds the 48 frames of the three pets. If it is live before this migration is released, the previous image can draw them and the missing-picture case cannot happen. Production was not checked.
+- In progress / next: on approval, implement `plan.md`. The release item the plan calls M-G53 is added then as M-G53R; M-G53 is the plan approval.
+- Gotchas: board rows for GAME-052, GAME-053 and GAME-054 still have to be added on `main`.
