@@ -420,12 +420,12 @@ gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture)
 
 ### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050, GAME-052, GAME-054)
 
-The 13 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake; D234 adds the Chibi girl; D235 adds the Dress girl and the Suit boy) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
+The 19 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake; D234 adds the Chibi girl; D235 adds the Dress girl and the Suit boy; D236 adds the Dino, Bell cat, Bear kid, Kung fu kid, Detective kid and Magician) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
 (D138: Ming reviews every sheet before it ships). Then `pnpm sprites:pack --keep-atlas` (never without
 `--keep-atlas`). No AI pixel-art generators; no CREDITS row (Claude-drawn).
 
-- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`, `snake_white`, `chibi_girl`, `dress_girl`, `suit_boy`.
+- Ids and order (OQ-256, D218): `cat_orange`, `cat_black`, `shiba`, `corgi`, `butterfly`, `snake`, `snowman`, `chibi_boy`, `coat_boy`, `snake_white`, `chibi_girl`, `dress_girl`, `suit_boy`, `dino`, `bell_cat`, `bear_kid`, `kungfu_kid`, `detective_kid`, `magician`.
 - Cell 16 x 16 px at 1x map scale (OQ-251), pet about 10-14 px tall, feet on the bottom row. Export anchor `[8, 16]`
   (section 8 sub-tile rule): feet at the bottom centre of the tile. The Chibi boy (D223 amendment, Ming 2026-12-17), the Coat boy (D224), the
   Chibi girl (D234), the Dress girl and the Suit boy (D235) are standing humans taller than a character (26-28 px, D134): a 32 x 48 cell for walk and sit (about 36-40 px tall, feet on
@@ -481,6 +481,11 @@ The 13 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the C
   and highlight `#ffffff`, a smirk `#3a2a20`, black suit `#3a4250` with lapels, seams, tie and shoes
   `#262b33`, shirt and cuffs `#fbf7f0`, button and rim `#8b95a7`. `sit` = one hand at the ear, the other giving a thumbs
   up; he sleeps with the sunglasses on. Both are original art, not traced.
+- The Dino, the Bell cat and the Bear kid (D236, GAME-055) are standing critters about as tall as a character: a 32 x 32 cell for walk and sit
+  (25-30 px tall, feet on row 31) and 32 x 16 asleep. They share one stand (`critterRows`); back views are the front views with the face filled in.
+- The Kung fu kid, the Detective kid and the Magician (D236, GAME-055) use the 32 x 48 human cell and share one stand (`kidRows`); 36-37 px tall.
+  Rest: a guard stance, a magnifying glass, a star wand.
+- Never draw a well-known copyrighted character as a pet; make our own with its own name, shape and colours (D236).
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
   sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14; Chibi girl, Dress girl and Suit boy walk 36-40, sit 36-42, sleep 13.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of

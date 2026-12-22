@@ -1,5 +1,6 @@
 // GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D223, D224, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D223 amendment; D138).
 // GAME-050: the White snake (snake shape, white palette). GAME-052, GAME-054: the Chibi girl (D234), the Dress girl and the Suit boy (D235), same cells as the boys.
+// GAME-055: the Dino, the Bell cat and the Bear kid (D236), 32 x 32 cells.
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -24,16 +25,28 @@ export const PET_IDS = [
   "chibi_girl",
   "dress_girl",
   "suit_boy",
+  "dino",
+  "bell_cat",
+  "bear_kid",
+  "kungfu_kid",
+  "detective_kid",
+  "magician",
 ];
 
 const SIZE = 16;
-/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy, the Coat boy (D224), the Chibi girl (D234), the Dress girl and the Suit boy (D235) are 32 x 48 standing humans, 32 x 16 asleep. */
+/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy, the Coat boy (D224), the Chibi girl (D234), the Dress girl and the Suit boy (D235) are 32 x 48 standing humans, 32 x 16 asleep; the Dino, the Bell cat and the Bear kid (D236) are 32 x 32 critters, 32 x 16 asleep; the Kung fu kid, the Detective kid and the Magician (D236) are humans again. */
 export const PET_CELLS = {
   chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   coat_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   chibi_girl: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   dress_girl: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   suit_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
+  dino: { walk: [32, 32], sit: [32, 32], sleep: [32, 16] },
+  bell_cat: { walk: [32, 32], sit: [32, 32], sleep: [32, 16] },
+  bear_kid: { walk: [32, 32], sit: [32, 32], sleep: [32, 16] },
+  kungfu_kid: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
+  detective_kid: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
+  magician: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
 };
 /** The [w, h] cell of an export key. @param {string} key */
 export function cellOf(key) {
@@ -248,6 +261,107 @@ export const PET_LEGENDS = {
     S: "#8b95a7",
     X: "#262b33",
   },
+  // GAME-055 (D236), the three critters: O outline, B fur, skin or coat, S shade, H highlight, L belly or face, T blush
+  // and inner ear, E eye, I eye highlight and teeth, U closed eye, N nose, M mouth, Z spikes, C collar, A bell, P soles.
+  // All section 3 colours.
+  dino: {
+    O: OUTLINE,
+    B: "#5ee08f",
+    S: "#4ea56b",
+    H: "#d3ebdf",
+    L: "#fff3c4",
+    T: "#e58a80",
+    E: "#262b33",
+    I: "#ffffff",
+    U: "#262b33",
+    M: "#e86a5a",
+    Z: "#f2c14e",
+  },
+  bell_cat: {
+    O: OUTLINE,
+    B: "#fbf7f0",
+    S: "#d2d8e0",
+    H: "#ffffff",
+    L: "#ffffff",
+    T: "#f6a5bd",
+    E: "#236e6b",
+    I: "#ffffff",
+    U: "#3a4250",
+    N: "#e86a5a",
+    M: "#3a4250",
+    C: "#2f8f8a",
+    A: "#f2c14e",
+    P: "#f6a5bd",
+  },
+  bear_kid: {
+    O: OUTLINE,
+    B: "#d29a62",
+    S: "#b98450",
+    H: "#ead9c0",
+    L: "#fff6d8",
+    T: "#f6a5bd",
+    E: "#262b33",
+    U: "#262b33",
+    M: "#a86d36",
+    P: "#ead9c0",
+  },
+  // GAME-055 (D236), the three humans: O outline, H hair, J highlight, L skin, P hands, T blush or freckles, E eye,
+  // I eye and lens highlight, U closed eye, M mouth, X shoes, then the clothes. All section 3 colours.
+  kungfu_kid: {
+    O: OUTLINE,
+    H: "#a86d36",
+    J: "#d29a62",
+    L: "#f4dbd1",
+    P: "#f4dbd1",
+    T: "#e58a80",
+    E: "#262b33",
+    I: "#ffffff",
+    U: "#262b33",
+    M: "#a8343c",
+    B: "#d64a52",
+    V: "#a8343c",
+    W: "#fbf7f0",
+    S: "#d2d8e0",
+    D: "#2f8f8a",
+    X: "#4a515d",
+  },
+  detective_kid: {
+    O: OUTLINE,
+    H: "#c4561a",
+    L: "#f3e6d0",
+    P: "#f3e6d0",
+    T: "#c98a4b",
+    E: "#337a4d",
+    I: "#ffffff",
+    U: "#3a2a20",
+    M: "#a86d36",
+    C: "#7cc893",
+    D: "#337a4d",
+    A: "#fff3c4",
+    N: "#f2c14e",
+    Z: "#f2c14e",
+    V: "#bfe3f5",
+    F: "#a5805c",
+    X: "#a86d36",
+  },
+  magician: {
+    O: OUTLINE,
+    G: "#8b95a7",
+    L: "#f4dbd1",
+    T: "#e8b8a0",
+    E: "#262b33",
+    I: "#ffffff",
+    U: "#262b33",
+    M: "#a8343c",
+    K: "#4462b5",
+    J: "#7d98e3",
+    C: "#b03060",
+    D: "#f1dfae",
+    S: "#f7c61c",
+    W: "#fbf7f0",
+    N: "#3e4f78",
+    X: "#8b95a7",
+  },
 };
 
 /** Which drawing a pet uses: the two cats share their geometry. */
@@ -265,6 +379,12 @@ const SHAPE = {
   chibi_girl: "chibi_girl",
   dress_girl: "dress_girl",
   suit_boy: "suit_boy",
+  dino: "critter",
+  bell_cat: "critter",
+  bear_kid: "critter",
+  kungfu_kid: "kid",
+  detective_kid: "kid",
+  magician: "kid",
 };
 
 // Shared sit and sleep bodies (below each pet's own head rows). Rows are right-padded with "." to 16.
@@ -1810,6 +1930,892 @@ function suitRows(anim, dir, frame) {
   );
 }
 
+// ---- GAME-055 (D236): the Dino, the Bell cat and the Bear kid. Three round standing critters about as tall as a
+// character, in a 32 x 32 cell (sleep 32 x 16): big head, short body, stubby feet. Original art; the Bell cat is our own
+// character. Back views are the front views with the face filled in. ----
+
+/** The back of a front view: outline runs at both ends stay, everything between them becomes fur. @param {string[]} rows */
+const furBack = (rows) =>
+  rows.map((r) =>
+    r.replace(/^(\.*O+)(.*?)(O+\.*)$/, (_, a, mid, b) => a + mid.replace(/[^S.]/g, "B") + b),
+  );
+
+/**
+ * @typedef {[string[], number, number]} Part rows, x, y
+ * @typedef {{ head: Record<string, Part[]>, body: Record<string, string[]>, behind: Record<string, Part[]>,
+ *   over: Record<string, Part[]>, arm: string[], armX: number, armE: string[], rest: Record<string, Part[]>,
+ *   restFeet: boolean, sleep: Part[] }} Critter
+ */
+
+const CR_FOOT = ["OBBBBO", "OBBBBO", "OBBBBO", "OOOOOO"];
+const CR_FOOT_FAR = back(CR_FOOT, { B: "S" });
+// Seated: the soles face the viewer, or the feet point forward in the side view.
+const CR_SOLE = [".OOOO.", "OBBBBO", "OBPPBO", "OBBBBO", ".OOOO."];
+const CR_SOLE_E = ["OOOOOO.", "BBBBBBO", "BBBBBBO", "OOOOOO."];
+// Side view feet per walk frame: [far x, near x, far lifted, near lifted].
+const CR_E_FEET = [
+  [12, 14, 0, 0],
+  [10, 16, 1, 0],
+  [12, 14, 0, 0],
+  [16, 10, 0, 1],
+];
+
+/** The rows of a critter frame. @param {Critter} c @param {string} anim @param {string} dir @param {number} frame */
+function critterRows(c, anim, dir, frame) {
+  const h = anim === "sleep" ? 16 : 32;
+  const cv = Array.from({ length: h }, () => Array(32).fill("."));
+  const put = (/** @type {Part[]} */ parts, dy = 0) => {
+    for (const [rows, x, y] of parts) stamp(cv, rows, x, y + dy);
+  };
+  if (anim === "sleep") {
+    put(c.sleep);
+    return cv.map((r) => r.join(""));
+  }
+  const walk = anim === "walk";
+  const f = walk ? frame : 0;
+  const bob = f === 2 ? 1 : 0;
+  const seated = !walk && c.restFeet;
+  put(c.behind[dir], bob);
+  if (!seated) {
+    if (dir === "e") {
+      const [far, near, fl, nl] = CR_E_FEET[f];
+      stamp(cv, CR_FOOT_FAR, far, 28 - fl);
+      stamp(cv, CR_FOOT, near, 28 - nl);
+    } else {
+      const [ll, rl] = walk ? CB_S_LEGS[f] : [0, 1];
+      stamp(cv, CR_FOOT, 10, 28 - ll);
+      stamp(cv, CR_FOOT, 16, 28 - rl);
+    }
+  }
+  const body = c.body[dir];
+  // A seated body reaches the floor.
+  stamp(cv, body, 16 - body[0].length / 2, 19 + bob + (seated ? 3 : 0));
+  if (seated) stamp(cv, body.slice(0, 5), 16 - body[0].length / 2, 19);
+  put(c.over[dir], bob);
+  if (!walk) put(c.rest[dir]);
+  else if (dir === "e") stamp(cv, c.armE, 14 + [0, 2, 0, -2][f], 20 + bob);
+  else {
+    const [dl, dr] = CB_S_SWING[f];
+    stamp(cv, c.arm, c.armX, 20 + bob + dl);
+    stamp(cv, mirror(c.arm), 29 - c.armX, 20 + bob + dr);
+  }
+  if (seated && dir === "s") {
+    stamp(cv, CR_SOLE, 9, 27);
+    stamp(cv, CR_SOLE, 17, 27);
+  }
+  if (seated && dir === "e") stamp(cv, CR_SOLE_E, 18, 28);
+  put(c.head[dir], bob);
+  return cv.map((r) => r.join(""));
+}
+
+const CR_ARM = [".OO", "OBB", "OBB", "OBB", "OBS", ".OO"];
+const CR_ARM_E = ["OBBO", "OBBO", "OBBO", "OBSO", ".OO."];
+
+// Dino: green, yellow back spikes, cream belly, angry brows, a fanged grin, a thick tail.
+const DI_HEAD_S = [
+  "..........OO..........",
+  ".........OZZO.........",
+  "......OOOOZZOOOO......",
+  "....OOBHHHBBBBBBOO....",
+  "...OBHHBBBBBBBBBBBO...",
+  "..OBHBBBBBBBBBBBBBBO..",
+  "..OBBBBBBBBBBBBBBBBO..",
+  ".OBBBEBBBBBBBBBBEBBBO.",
+  ".OBBBEEEBBBBBBEEEBBBO.",
+  "OBBBBEIEBBBBBBEIEBBBBO",
+  "OBTTBEEEBOOOOBEEEBTTBO",
+  "OBTTTBBBOIMMIOBBBTTTBO",
+  "OBBBBBBBBOMMOBBBBBBBBO",
+  ".OSBBBBBBBOOBBBBBBBSO.",
+  "..OOSSSSSSSSSSSSSSOO..",
+  "....OOOOOOOOOOOOOO....",
+];
+const DI_HEAD_N = [...DI_HEAD_S.slice(0, 3), ...furBack(DI_HEAD_S.slice(3))];
+const DI_HEAD_E = [
+  "......OO..............",
+  ".....OZZOOOOOO........",
+  "..OO.OZOBHHHBBOO......",
+  ".OZZOOBBHHBBBBBBOO....",
+  ".OZZOBBBBBBBBBBBBBO...",
+  "..OOBBBBBBBBBBBBBBBO..",
+  "OOOBBBBBBBBBBBBBBBBO..",
+  "OZZOBBBBBBBBEBBBBBBBO.",
+  "OZZOBBBBBBBBEEEBBBBBO.",
+  ".OOBBBBBBBBBEIEBBBBBBO",
+  "..OBBBBBBBBBEEEBBOOOOO",
+  "..OBBBBBBBTTBBBBBOIMIO",
+  "..OBBBBBBTTTTBBBBBOMMO",
+  "..OSBBBBBBTTBBBBBBBOO.",
+  "...OOSSSSSSSSSSSSSOO..",
+  ".....OOOOOOOOOOOOO....",
+];
+const DI_SPIKE = [".OO.", "OZZO", "OZZO", ".OO."];
+const DI_BODY_S = [
+  "OBBLLLLLLLLBBO",
+  ...Array(3).fill("OBBLLLLLLLLBBO"),
+  ...Array(4).fill("OBLLLLLLLLLLBO"),
+  "OSBLLLLLLLLBSO",
+  "OOOOOOOOOOOOOO",
+];
+const DI_BODY_N = [...Array(8).fill("OBBBBBBBBBBBBO"), "OSSBBBBBBBBSSO", "OOOOOOOOOOOOOO"];
+const DI_BODY_E = [
+  ...Array(4).fill("OBBBBBBBLLLO"),
+  ...Array(4).fill("OBBBBBBLLLLO"),
+  "OSSBBBBBLLLO",
+  "OOOOOOOOOOOO",
+];
+const DI_TAIL_E = [
+  "..OO......",
+  ".OZZO.....",
+  ".OOZOO..OO",
+  "OBBOZZOOBB",
+  "OBBBOOBBBB",
+  ".OBBBBBBBB",
+  "..OSSSSSSS",
+  "...OOOOOOO",
+];
+const DI_TAIL_S = ["...OO", "..OBO", "OOBBO", "BBBBO", "SSSO.", "OOO.."];
+const DI_TAIL_N = [
+  "...OOOO...",
+  "..OBZZBO..",
+  "..OBZZBO..",
+  ".OBBBBBBO.",
+  ".OSBBBBSO.",
+  "..OSSSSO..",
+  "...OOOO...",
+];
+// Rest: both claws up, one foot stomping.
+const DI_CLAW = [".OOO..", "OBBBO.", "OBBBBO", ".OBBBB", "..OBBB", "...OOO"];
+const DI_CLAW_E = ["OOOOO..", "BBBBBO.", "BBBBBBO", "OOOBBBO", "...OOO."];
+
+// Bell cat: our own white cat with green eyes, pink ears, a teal collar with a gold bell and a long tail.
+const BC_HEAD_S = [
+  ".OO................OO.",
+  "OBBOO............OOBBO",
+  "OBTBBOOOOOOOOOOOOBBTBO",
+  "OBTTBBBBBBBBBBBBBBTTBO",
+  "OBBBBBBBBBBBBBBBBBBBBO",
+  "OBBBBBBBBBBBBBBBBBBBBO",
+  "OBBBEEBBBBBBBBBBEEBBBO",
+  "OBBEIEEBBBBBBBBEIEEBBO",
+  "OBBEEEEBBBBBBBBEEEEBBO",
+  "OBBBEEBBBBNNBBBBEEBBBO",
+  "OBTTBBBBMBMMBMBBBBTTBO",
+  "OBTTBBBBBMBBMBBBBBTTBO",
+  ".OBBBBBBBBBBBBBBBBBBO.",
+  "..OOSSSSSSSSSSSSSSOO..",
+  "....OOOOOOOOOOOOOO....",
+];
+const BC_HEAD_N = [BC_HEAD_S[0], BC_HEAD_S[1], ...furBack(BC_HEAD_S.slice(2))].map((r, i) =>
+  i === 2 ? "OBBBBOOOOOOOOOOOOBBBBO" : r,
+);
+const BC_HEAD_E = [
+  ".....OO......OO.......",
+  "....OBBO....OBBO......",
+  "....OBTBOOOOOBTBO.....",
+  "...OBBTBBBBBBBBBBO....",
+  "..OBBBBBBBBBBBBBBBO...",
+  ".OBBBBBBBBBBBBBBBBO...",
+  ".OBBBBBBBBBBBEEBBBO...",
+  ".OBBBBBBBBBBEIEEBBO...",
+  ".OBBBBBBBBBBEEEEBBO...",
+  ".OBBBBBBBBBBBEEBBNNO..",
+  ".OBBBBBBBBBTTBBBMBBO..",
+  ".OBBBBBBBBBTTBBBBMMO..",
+  ".OBBBBBBBBBBBBBBBBO...",
+  "..OOSSSSSSSSSSSSOO....",
+  "....OOOOOOOOOOOO......",
+];
+const BC_BODY_S = [
+  "OCCCCCCCCCCCCO",
+  "OCCCCCAACCCCCO",
+  "OBBBBBAABBBBBO",
+  "OBBBLLLLLLBBBO",
+  ...Array(4).fill("OBBLLLLLLLLBBO"),
+  "OSBBLLLLLLBBSO",
+  "OOOOOOOOOOOOOO",
+];
+const BC_BODY_N = [
+  "OCCCCCCCCCCCCO",
+  "OCCCCCCCCCCCCO",
+  ...Array(6).fill("OBBBBBBBBBBBBO"),
+  "OSSBBBBBBBBSSO",
+  "OOOOOOOOOOOOOO",
+];
+const BC_BODY_E = [
+  "OCCCCCCCCCCO",
+  "OCCCCCCCCAAO",
+  "OBBBBBBBBAAO",
+  ...Array(5).fill("OBBBBBBBLLLO"),
+  "OSSBBBBBLLLO",
+  "OOOOOOOOOOOO",
+];
+const BC_TAIL = [
+  ".OO....",
+  "OBBO...",
+  "OBBO...",
+  "OBBO...",
+  ".OBBOOO",
+  "..OBBBB",
+  "...OSSS",
+  "....OOO",
+];
+// Rest, side view: a paw in the lap.
+const CR_PAW_E = ["OBBO...", "OBBBOO.", ".OBBBBO", "..OOOO."];
+
+// Bear kid: a small round face in a bear hood, a buttoned coat.
+const BK_HEAD_S = [
+  "...OO..............OO...",
+  "..OBBOOOOOOOOOOOOOOBBO..",
+  "..OBOBBBBBBBBBBBBBBOBO..",
+  "...OBBHHBBBBBBBBBBBBO...",
+  "..OBBHBBBBBBBBBBBBBBBO..",
+  "..OBBBBBBBBBBBBBBBBBBO..",
+  ".OBBBBBOOOOOOOOOOBBBBBO.",
+  ".OBBBOOLLLLLLLLLLOOBBBO.",
+  ".OBBOLLLLLLLLLLLLLLOBBO.",
+  ".OBBOLLEELLLLLLEELLOBBO.",
+  ".OBBOLLEELMLLMLEELLOBBO.",
+  ".OBBOLTTLLLMMLLLTTLOBBO.",
+  ".OSBBOLTLLLLLLLLTLOBBSO.",
+  ".OSSBBOOLLLLLLLLOOBBSSO.",
+  "..OSSSSSOOOOOOOOSSSSSO..",
+  "...OOOOOOOOOOOOOOOOOO...",
+];
+const BK_HEAD_N = [...BK_HEAD_S.slice(0, 3), ...furBack(BK_HEAD_S.slice(3))];
+const BK_HEAD_E = [
+  "......OO..............",
+  ".....OBBOOOOOOO.......",
+  "....OOBBOBBBBBBOO.....",
+  "...OBBOOBBBBBBBBBO....",
+  "..OBBBHHBBBBBBBBBBO...",
+  "..OBBHBBBBBBBBBBBBO...",
+  ".OBBBBBBBBBBBOOOOOOO..",
+  ".OBBBBBBBBBOOLLLLLLO..",
+  ".OBBBBBBBBOLLLLLLLLO..",
+  ".OBBBBBBBBOLLLEELLLO..",
+  ".OBBBBBBBBOLLLEELLMO..",
+  ".OBBBBBBBBOLLTTLLMLO..",
+  ".OSBBBBBBBOLLTTLLLLO..",
+  ".OSSBBBBBBBOOLLLLLOO..",
+  "..OSSSSSSSSSSOOOOO....",
+  "...OOOOOOOOOOOO.......",
+];
+const BK_BODY_S = [
+  "OBBBBBBBOBBBBBBO",
+  "OBBBBBEBOBEBBBBO",
+  ...Array(5).fill("OBBBBBBBOBBBBBBO"),
+  "OBBBBBBBOBEBBBBO",
+  "OSSSSSSSOSSSSSSO",
+  "OOOOOOOOOOOOOOOO",
+];
+const BK_BODY_N = [...Array(8).fill("OBBBBBBBBBBBBBBO"), "OSSSSSSSSSSSSSSO", "OOOOOOOOOOOOOOOO"];
+const BK_BODY_E = [...Array(8).fill("OBBBBBBBBBBO"), "OSSSSSSSSSSO", "OOOOOOOOOOOO"];
+
+// Sleep: the front head on the floor with closed eyes, the body low behind it.
+const CR_LID = ["U..U", ".UU."];
+const crSleepBody = (/** @type {string} */ belly) => [
+  "....OOOOOOOO",
+  "..OOBBBBBBBB",
+  ".OBBBBBBBBBB",
+  "OBBBBBBBBBBB",
+  "OBBBBBBBBBBB",
+  "OB" + belly.repeat(10),
+  "OS" + belly.repeat(10),
+  ".OOOOOOOOOOO",
+];
+
+/** @type {Record<string, Critter>} */
+const CRITTERS = {
+  dino: {
+    head: {
+      s: [[DI_HEAD_S, 5, 4]],
+      e: [[DI_HEAD_E, 6, 4]],
+      n: [
+        [DI_HEAD_N, 5, 4],
+        [DI_SPIKE, 14, 7],
+        [DI_SPIKE, 14, 11],
+        [DI_SPIKE, 14, 15],
+      ],
+    },
+    body: { s: DI_BODY_S, e: DI_BODY_E, n: DI_BODY_N },
+    behind: { s: [[DI_TAIL_S, 22, 23]], e: [[DI_TAIL_E, 2, 21]], n: [] },
+    over: { s: [], e: [], n: [[DI_TAIL_N, 11, 22]] },
+    arm: CR_ARM,
+    armX: 7,
+    armE: CR_ARM_E,
+    rest: {
+      s: [
+        [DI_CLAW, 4, 18],
+        [mirror(DI_CLAW), 22, 18],
+      ],
+      e: [[DI_CLAW_E, 19, 20]],
+      n: [
+        [DI_CLAW, 4, 18],
+        [mirror(DI_CLAW), 22, 18],
+      ],
+    },
+    restFeet: false,
+    sleep: [
+      [crSleepBody("L"), 0, 8],
+      [[...DI_HEAD_S.slice(0, 3), ...furBack(DI_HEAD_S.slice(3))], 10, 0],
+      [CR_LID, 14, 9],
+      [CR_LID, 24, 9],
+      [["TT", "TT"], 12, 11],
+      [["TT", "TT"], 28, 11],
+      [["MM"], 20, 12],
+    ],
+  },
+  bell_cat: {
+    head: { s: [[BC_HEAD_S, 5, 5]], e: [[BC_HEAD_E, 6, 5]], n: [[BC_HEAD_N, 5, 5]] },
+    body: { s: BC_BODY_S, e: BC_BODY_E, n: BC_BODY_N },
+    behind: { s: [[mirror(BC_TAIL), 22, 20]], e: [[BC_TAIL, 4, 20]], n: [[BC_TAIL, 3, 20]] },
+    over: { s: [], e: [], n: [] },
+    arm: CR_ARM,
+    armX: 7,
+    armE: CR_ARM_E,
+    rest: {
+      s: [
+        [CR_ARM, 7, 21],
+        [mirror(CR_ARM), 22, 21],
+      ],
+      e: [[CR_PAW_E, 15, 21]],
+      n: [
+        [CR_ARM, 7, 21],
+        [mirror(CR_ARM), 22, 21],
+      ],
+    },
+    restFeet: true,
+    sleep: [
+      [crSleepBody("B"), 0, 8],
+      [[...BC_HEAD_S.slice(0, 4), ...furBack(BC_HEAD_S.slice(4))], 10, 1],
+      [CR_LID, 13, 8],
+      [CR_LID, 25, 8],
+      [["NN"], 20, 10],
+      [["MM"], 20, 12],
+      [["TT", "TT"], 12, 11],
+      [["TT", "TT"], 28, 11],
+    ],
+  },
+  bear_kid: {
+    head: { s: [[BK_HEAD_S, 4, 4]], e: [[BK_HEAD_E, 6, 4]], n: [[BK_HEAD_N, 4, 4]] },
+    body: { s: BK_BODY_S, e: BK_BODY_E, n: BK_BODY_N },
+    behind: { s: [], e: [], n: [] },
+    over: { s: [], e: [], n: [] },
+    arm: CR_ARM,
+    armX: 6,
+    armE: CR_ARM_E,
+    rest: {
+      s: [
+        [CR_ARM, 6, 21],
+        [mirror(CR_ARM), 23, 21],
+      ],
+      e: [[CR_PAW_E, 15, 21]],
+      n: [
+        [CR_ARM, 6, 21],
+        [mirror(CR_ARM), 23, 21],
+      ],
+    },
+    restFeet: true,
+    sleep: [
+      [crSleepBody("B"), 0, 8],
+      [BK_HEAD_S.map((r) => r.replace(/EE/g, "LL")), 8, 0],
+      [["UUU"], 14, 10],
+      [["UUU"], 23, 10],
+    ],
+  },
+};
+
+// ---- GAME-055 (D236): the Kung fu kid, the Detective kid and the Magician. Three original standing humans in the
+// 32 x 48 cell (sleep 32 x 16), our own characters with their own names, shapes and colours. One shared stand. ----
+
+/**
+ * @typedef {{ headS: string[], headE: string[], torsoS: string[], torsoN: string[], torsoE: string[], arm: string[],
+ *   armE: string[], leg: string, legFar: string, cape: Part[], capeN: Part[], capeE: Part[], restS: Part[], restE: Part[],
+ *   restHidesRight: boolean, restHidesLeft: boolean, sleepHead: string[], sleep: Record<string, string>, hair: string }} Kid
+ */
+
+const KID_TY = 30;
+/** One leg, 5 wide, with its shoe. @param {number} n @param {string} row */
+const kidLeg = (n, row) => [...Array(n).fill(row), "OXXXO", "OOOOO"];
+
+/** The 48 rows of a standing, walking or resting kid. @param {Kid} k @param {string} anim @param {string} dir @param {number} frame */
+function kidStand(k, anim, dir, frame) {
+  const cv = Array.from({ length: 48 }, () => Array(32).fill("."));
+  const walk = anim === "walk";
+  const f = walk ? frame : 0;
+  const bob = f === 2 ? 1 : 0;
+  const ty = KID_TY + bob;
+  const nl = 5 - bob;
+  const put = (/** @type {Part[]} */ parts) => {
+    for (const [rows, x, y] of parts) stamp(cv, rows, x, y + bob);
+  };
+  if (dir === "e") {
+    const [bx, fx, bl, fl] = CB_E_LEGS[f];
+    stamp(cv, kidLeg(nl - bl, k.legFar), bx, ty + 11);
+    stamp(cv, kidLeg(nl - fl, k.leg), fx, ty + 11);
+    stamp(cv, k.torsoE, 12, ty);
+    if (walk) stamp(cv, k.armE, 14 + [0, 2, 0, -2][f], ty + 1);
+    put(k.capeE);
+    stamp(cv, k.headE, 6, ty - 19);
+    if (!walk) put(k.restE);
+    return cv.map((r) => r.join(""));
+  }
+  const [ll, rl] = CB_S_LEGS[f];
+  stamp(cv, kidLeg(nl - ll, k.leg), 11, ty + 11);
+  stamp(cv, kidLeg(nl - rl, mirror([k.leg])[0]), 16, ty + 11);
+  stamp(cv, dir === "s" ? k.torsoS : k.torsoN, 10, ty);
+  const [dl, dr] = walk ? CB_S_SWING[f] : [0, 0];
+  const n = dir === "n";
+  // From behind the resting arms swap sides.
+  if (walk || !(n ? k.restHidesRight : k.restHidesLeft)) stamp(cv, k.arm, 7, ty + 1 + dl);
+  if (walk || !(n ? k.restHidesLeft : k.restHidesRight)) stamp(cv, mirror(k.arm), 22, ty + 1 + dr);
+  put(n ? k.capeN : k.cape);
+  const head = n
+    ? back(k.headS, { L: k.hair, E: k.hair, I: k.hair, M: k.hair, T: k.hair, G: k.hair })
+    : k.headS;
+  stamp(cv, head, 6, ty - 19);
+  if (!walk)
+    put(
+      n
+        ? k.restS.map(
+            ([rows, x, y]) => /** @type {Part} */ ([mirror(rows), 32 - x - rows[0].length, y]),
+          )
+        : k.restS,
+    );
+  return cv.map((r) => r.join(""));
+}
+
+// Asleep: lying down, legs to the left. c top, l leg, x shoe.
+const KID_SLEEP_BODY = [
+  ".......OOOOOOOO",
+  ".......Occccccc",
+  "..OOOOOOccccccc",
+  ".OlllllOccccccc",
+  "OxlllllOccccccc",
+  "OxOOOOOOccccccc",
+  "OxlllllOccccccc",
+  ".OOOOOOOccccccc",
+  ".......OOOOOOOO",
+];
+/** The rows of a kid frame. @param {Kid} k @param {string} anim @param {string} dir @param {number} frame */
+function kidRows(k, anim, dir, frame) {
+  if (anim !== "sleep") return kidStand(k, anim, dir, frame);
+  const cv = Array.from({ length: 13 }, () => Array(32).fill("."));
+  stamp(cv, back(KID_SLEEP_BODY, k.sleep), 3, 4);
+  stamp(cv, k.sleepHead, 15, 0);
+  return atCell(
+    cv.map((r) => r.join("")),
+    15,
+    32,
+    16,
+  );
+}
+
+// Kung fu kid: two hair buns, a red headband with tails, a white suit with teal trim and a red belt.
+const KF_HEAD_S = [
+  "..OOO..........OOO..",
+  ".OHHHO........OHHHO.",
+  ".OHJHOOOOOOOOOOHJHO.",
+  ".OHHOHHHHHHHHHHOHHO.",
+  "..OOHHJJHHHHHHHHOO..",
+  ".OHHHJHHHHHHHHHHHHO.",
+  ".OHHHHHHHHHHHHHHHHO.",
+  ".OBBBBBBBBBBBBBBBBO.",
+  ".OBBBBBBBBBBBBBBBBO.",
+  ".OHHLHHLLLHHLLLHHHO.",
+  ".OHLLLLLLLLLLLLLLHO.",
+  ".OHLLEELLLLLLEELLHO.",
+  ".OLLLEILLLLLLEILLLO.",
+  ".OLLLEELLLLLLEELLLO.",
+  ".OLTTLLLLLLLLLLTTLO.",
+  ".OLTTLLLLMMLLLLTTLO.",
+  "..OLLLLLLLLLLLLLLO..",
+  "...OLLLLLLLLLLLLO...",
+  "....OOOOOOOOOOOO....",
+];
+const KF_HEAD_E = [
+  ".....OOO............",
+  "....OHHHO...........",
+  "....OHJHOOOOOOO.....",
+  "....OHHOHHHHHHHO....",
+  "....OOOHHJJHHHHHO...",
+  "...OHHHHJHHHHHHHO...",
+  "...OHHHHHHHHHHHHO...",
+  ".OOOBBBBBBBBBBBBO...",
+  "OBBBBBBBBBBBBBBBO...",
+  "OBOOHHHHHHHLHHLLO...",
+  ".O.OHHHHHLLLLLLLO...",
+  "...OHHHHLLLLLEELO...",
+  "...OHHHLLLLLLEILO...",
+  "...OHHLLLLLLLEELO...",
+  "...OHHLLLLTTLLLLO...",
+  "....OHLLLLTTLLLMO...",
+  "....OLLLLLLLLLLO....",
+  ".....OLLLLLLLLO.....",
+  "......OOOOOOOO......",
+];
+const KF_BELT = ["OBBBVVBBBBBO", "OWWWBWBWWWWO", "OWWWBWBWWWWO", "OSSSSSSSSSSO", "OOOOOOOOOOOO"];
+const KF_PALM = [
+  "..OOO....",
+  ".OPPPO...",
+  "OPPPPO...",
+  "OPPPPO...",
+  ".ODDDO...",
+  "..OWWO...",
+  "..OWWWO..",
+  "...OWWWO.",
+  "....OWWWO",
+  "....OWWWO",
+  "....OOOOO",
+];
+const KF_FIST = [
+  "....OOO.",
+  "...OPPPO",
+  "OO.OPPPO",
+  "WWOOPPPO",
+  "WWWODDO.",
+  "OWWWWWO.",
+  ".OWWWO..",
+  "..OOO...",
+];
+const KF_PUNCH = ["OOOOOOOO..", "OWWWWDOOO.", "OWWWWDPPPO", "OOOOOOPPPO", "......OOO."];
+
+// Detective kid: auburn hair, freckles, a green check cap and shoulder cape, a magnifying glass.
+const DK_HEAD_S = [
+  "......OOO..OOO......",
+  ".....ODDDOODDDO.....",
+  "....OOODDAADDOOO....",
+  "...OOCCCCDDCCCCOO...",
+  "..OCCDCCCDDCCCDCCO..",
+  "..OCCDCCCDDCCCDCCO..",
+  ".ODDDDDDDDDDDDDDDDO.",
+  ".OCCDCCCCDDCCCCDCCO.",
+  "ODDDDDDDDDDDDDDDDDDO",
+  ".OOOOOOOOOOOOOOOOOO.",
+  ".OHHLLHHLLLLHHLLHHO.",
+  ".OHLLEELLLLLLEELLHO.",
+  ".OHLLEILLLLLLEILLHO.",
+  ".OHLLEELLLLLLEELLHO.",
+  ".OHLTLTLLLLLLTLTLHO.",
+  ".OHHLLLLLMMLLLLLHHO.",
+  ".OHHLLLLLLLLLLLLHHO.",
+  ".OHHOLLLLLLLLLLOHHO.",
+  "..OO.OOOOOOOOOO.OO..",
+];
+const DK_HEAD_E = [
+  "......OOO..OOO......",
+  ".....ODDDOODDDO.....",
+  "....OOODDAADDOOO....",
+  "....OCCCCDCCCCCO....",
+  "...OCCDCCDCCCDCCO...",
+  "...OCCDCCDCCCDCCO...",
+  "...ODDDDDDDDDDDDO...",
+  ".OOOCCDCCDCCCDCCOOO.",
+  "ODDDDDDDDDDDDDDDDDDO",
+  ".OOOOOOOOOOOOOOOOOO.",
+  "...OHHHHHHHLLHHLO...",
+  "...OHHHHHHLLLEELO...",
+  "...OHHHHHLLLLEILO...",
+  "...OHHHHHLLLLEELO...",
+  "...OHHHHLLLTLTLLO...",
+  "...OHHHHLLLLLLLMO...",
+  "...OHHHHLLLLLLLO....",
+  "....OHHOLLLLLLO.....",
+  ".....OO.OOOOOO......",
+];
+const DK_CAPE = [
+  "..OCCCCAACCCCO..",
+  ".OCCDCCAACCDCCO.",
+  "OCCCDCCNNCCDCCCO",
+  "OCCCDCCCCCCDCCCO",
+  "ODDDDDDDDDDDDDDO",
+  "OOOOOOOOOOOOOOOO",
+];
+const DK_CAPE_E = [
+  "..OCCCCAO.",
+  ".OCCDCCAO.",
+  "OCCCDCCCCO",
+  "OCCCDCCCCO",
+  "ODDDDDDDDO",
+  "OOOOOOOOOO",
+];
+const DK_LENS = [
+  "..OOOO..",
+  ".OZZZZO.",
+  "OZVVIVZO",
+  "OZVVVIZO",
+  "OZVVVVZO",
+  ".OZZZZO.",
+  "..OZZO..",
+  "..OPPPO.",
+  ".OPPPPO.",
+  "..OCCO..",
+  ".OCCCO..",
+  "OCCCO...",
+  "OOOO....",
+];
+
+// Magician: a night-blue top hat with a gold star, a curled grey moustache, a plum tailcoat, a star wand.
+const MG_HAT = [
+  ".....OOOOOOOOOO.....",
+  "....OKKJJKKKKKKO....",
+  "....OKJKKKKKKKKO....",
+  "....OKJKKKKKKKKO....",
+  "....OKKKKKSKKKKO....",
+  "....OCCCCSSSCCCO....",
+  "....OCCCCCSCCCCO....",
+  ".OOOKKKKKKKKKKKKOOO.",
+  "OKKKKKKKKKKKKKKKKKKO",
+  ".OOOOOOOOOOOOOOOOOO.",
+];
+const MG_HEAD_S = [
+  ...MG_HAT,
+  "..OGGLLLLLLLLLLGGO..",
+  "..OGLLEELLLLEELLGO..",
+  "..OGLLEILLLLEILLGO..",
+  "..OLLLEELLLLEELLLO..",
+  "..OLTTLLLLLLLLTTLO..",
+  "..OLGLGGGLLGGGLGLO..",
+  "..OLLGGLGGGGLGGLLO..",
+  "...OLLLLLMMLLLLLO...",
+  "....OOOOOOOOOOOO....",
+];
+const MG_HEAD_E = [
+  ...MG_HAT,
+  "...OGGGGGLLLLLLLO...",
+  "...OGGGGLLLLLEELO...",
+  "...OGGGLLLLLLEILO...",
+  "...OGGLLLLLLLEELO...",
+  "...OGLLLLTTLLLLLO...",
+  "...OLLLLLTTGLGGGO...",
+  "...OLLLLLLLLGGGLO...",
+  "....OLLLLLLLLLMO....",
+  ".....OOOOOOOOOO.....",
+];
+const MG_WAND = [
+  "...OOO...",
+  "..OSSSO..",
+  "..OSSSO..",
+  "...OWO...",
+  "...OKO...",
+  "...OKO...",
+  "..OWWWO..",
+  "..OWWWO..",
+  "..OCCO...",
+  ".OCCCO...",
+  "OCCCO....",
+  "OOOO.....",
+];
+/** The other hand on the hip, left side. */
+const KID_HIP = back(CO_ELBOW, { D: "C" });
+/** A sleeve reaching forward, side view. */
+const KID_REACH = ["OOOOOO", "OCCCCC", "OCCCCC", "OOOOOO"];
+
+/** @type {Record<string, Kid>} */
+const KIDS = {
+  kungfu_kid: {
+    headS: KF_HEAD_S,
+    headE: KF_HEAD_E,
+    torsoS: [
+      "OWWDPPPPDWWO",
+      "OWWWDPPDWWWO",
+      "OWWWWDDWWWWO",
+      "OWWWWWDWWWWO",
+      "OWWWWWWDWWWO",
+      "OBBBBBBBBBBO",
+      ...KF_BELT,
+    ],
+    torsoN: [
+      "ODDDDDDDDDDO",
+      ...Array(4).fill("OWWWWWWWWWWO"),
+      "OBBBBBBBBBBO",
+      "OBBBBBBBBBBO",
+      ...Array(2).fill("OWWWWWWWWWWO"),
+      "OSSSSSSSSSSO",
+      "OOOOOOOOOOOO",
+    ],
+    torsoE: [
+      "OOOOOOOO",
+      "OWWWWWDO",
+      "OWWWWWDO",
+      "OWWWWDWO",
+      "OWWWWDWO",
+      "OBBBBBBO",
+      "OBBBBVBO",
+      "OWWWWBWO",
+      "OWWWWBWO",
+      "OSSSSSSO",
+      "OOOOOOOO",
+    ],
+    arm: [".OO", "OWW", "OWW", "OWW", "OWS", "ODD", "OPP", "OPP", "OOO"],
+    armE: ["OWWO", "OWWO", "OWWO", "OWSO", "ODDO", "OPPO", "OPPO", "OOOO"],
+    leg: "OWWWO",
+    legFar: "OSSSO",
+    cape: [],
+    capeN: [],
+    capeE: [],
+    restS: [
+      [KF_PALM, 2, 23],
+      [KF_FIST, 21, 29],
+    ],
+    restE: [[KF_PUNCH, 14, 31]],
+    restHidesRight: true,
+    restHidesLeft: true,
+    sleepHead: [
+      "..OO......OO..",
+      ".OHHOOOOOOHHO.",
+      ".OHHHHHHHHHHO.",
+      "OHHJJHHHHHHHHO",
+      "OHHHHHHHHHHHHO",
+      "OBBBBBBBBBBBBO",
+      "OHHLLHHLLHLLHO",
+      "OHLLLLLLLLLLHO",
+      "OLUUULLLLUUULO",
+      "OLTTLLLLLLTTLO",
+      ".OLLLLMMLLLLO.",
+      "..OLLLLLLLLO..",
+      "...OOOOOOOO...",
+    ],
+    sleep: { c: "W", l: "S", x: "X" },
+    hair: "H",
+  },
+  detective_kid: {
+    headS: DK_HEAD_S,
+    headE: DK_HEAD_E,
+    torsoS: [
+      "OCCCCAACCCCO",
+      ...Array(5).fill("OCCCCCCCCCCO"),
+      "OCCCCNCCCCCO",
+      "OCDDCCCCDDCO",
+      "OCCCCNCCCCCO",
+      "ODDDDDDDDDDO",
+      "OOOOOOOOOOOO",
+    ],
+    torsoN: [
+      ...Array(6).fill("OCCCCCCCCCCO"),
+      "ODDDDDDDDDDO",
+      ...Array(2).fill("OCCCCDCCCCCO"),
+      "ODDDDDDDDDDO",
+      "OOOOOOOOOOOO",
+    ],
+    torsoE: [
+      "OOOOOOOO",
+      ...Array(5).fill("OCCCCCCO"),
+      "OCCCCCNO",
+      "OCDDCCCO",
+      "OCCCCCNO",
+      "ODDDDDDO",
+      "OOOOOOOO",
+    ],
+    arm: [".OO", "OCC", "OCC", "OCC", "OCC", "OCC", "ODD", "OPP", "OOO"],
+    armE: ["OCCO", "OCCO", "OCCO", "OCCO", "OCCO", "ODDO", "OPPO", "OOOO"],
+    leg: "OFFFO",
+    legFar: "OXXXO",
+    cape: [[DK_CAPE, 8, 30]],
+    capeN: [[back(DK_CAPE, { A: "C", N: "C" }), 8, 30]],
+    capeE: [[DK_CAPE_E, 11, 30]],
+    restS: [
+      [DK_LENS, 22, 22],
+      [KID_HIP.map((r) => r + r[4]), 4, 31],
+    ],
+    restE: [
+      [KID_REACH, 17, 32],
+      [DK_LENS, 23, 22],
+    ],
+    restHidesRight: true,
+    restHidesLeft: true,
+    sleepHead: [
+      "......OO......",
+      "...OOOCCOOO...",
+      "..OCCCDDCCCO..",
+      ".OCDCCDDCCDCO.",
+      "ODDDDDDDDDDDDO",
+      "OOOOOOOOOOOOOO",
+      "OHHLLLLLLLLHHO",
+      "OHLLLLLLLLLLHO",
+      "OHUUULLLLUUUHO",
+      "OHLTLTLLTLTLHO",
+      ".OHLLLMMLLLHO.",
+      "..OLLLLLLLLO..",
+      "...OOOOOOOO...",
+    ],
+    sleep: { c: "C", l: "F", x: "X" },
+    hair: "H",
+  },
+  magician: {
+    headS: MG_HEAD_S,
+    headE: MG_HEAD_E,
+    torsoS: [
+      "OCCDWNNWDCCO",
+      "OCCDWWWWDCCO",
+      "OCCCDWWDCCCO",
+      "OCCCDWWDCCCO",
+      "OCCCCDDCCCCO",
+      "OCCCCSSCCCCO",
+      "OCCCCDDCCCCO",
+      "OCCCCSSCCCCO",
+      "OCCCDKKDCCCO",
+      "OCCDKKKKDCCO",
+      "OOOOOOOOOOOO",
+    ],
+    torsoN: [
+      "ODDDDDDDDDDO",
+      ...Array(6).fill("OCCCCCCCCCCO"),
+      "OCCCSDDSCCCO",
+      ...Array(2).fill("OCCCCDDCCCCO"),
+      "OOOOOOOOOOOO",
+    ],
+    torsoE: [
+      "OOOOOOOO",
+      "OCCCCDNO",
+      "OCCCCDWO",
+      "OCCCCDWO",
+      "OCCCCCDO",
+      "OCCCCCSO",
+      "OCCCCCDO",
+      "OCCCCCSO",
+      "OCCCCDKO",
+      "OCCCDKKO",
+      "OOOOOOOO",
+    ],
+    arm: [".OO", "OCC", "OCC", "OCC", "OCC", "ODD", "OWW", "OWW", "OOO"],
+    armE: ["OCCO", "OCCO", "OCCO", "OCCO", "ODDO", "OWWO", "OWWO", "OOOO"],
+    leg: "OKKKO",
+    legFar: "ONNNO",
+    cape: [],
+    capeN: [],
+    capeE: [],
+    restS: [
+      [MG_WAND, 22, 22],
+      [KID_HIP, 5, 31],
+    ],
+    restE: [
+      [KID_REACH, 16, 31],
+      [MG_WAND, 22, 22],
+    ],
+    restHidesRight: true,
+    restHidesLeft: true,
+    sleepHead: [
+      "...OOOOOOOO...",
+      "...OKJKKKKO...",
+      "...OKKKKKKO...",
+      "...OCCSSCCO...",
+      "OOOOKKKKKKOOOO",
+      "OKKKKKKKKKKKKO",
+      "OOOOOOOOOOOOOO",
+      "OGLLLLLLLLLLGO",
+      "OLUUULLLLUUULO",
+      "OLTTLGLLGLTTLO",
+      ".OLLGGGGGGLLO.",
+      "..OLLLLLLLLO..",
+      "...OOOOOOOO...",
+    ],
+    sleep: { c: "C", l: "K", x: "X" },
+    hair: "G",
+  },
+};
+
 /** @param {string} id @param {string} anim @param {string} dir @param {number} frame */
 function fullRows(id, anim, dir, frame) {
   if (id === "chibi_boy") return chibiRows(anim, dir, frame);
@@ -1817,6 +2823,8 @@ function fullRows(id, anim, dir, frame) {
   if (id === "chibi_girl") return girlRows(CG_PARTS, anim, dir, frame);
   if (id === "dress_girl") return girlRows(DG_PARTS, anim, dir, frame);
   if (id === "suit_boy") return suitRows(anim, dir, frame);
+  if (SHAPE[id] === "kid") return kidRows(KIDS[id], anim, dir, frame);
+  if (SHAPE[id] === "critter") return critterRows(CRITTERS[id], anim, dir, frame);
   if (id === "butterfly") {
     if (anim === "walk") {
       const [shape, y1] = BF_GAIT[frame];
@@ -1884,6 +2892,12 @@ export const PET_BANDS = {
   chibi_girl: { walk: [36, 40], sit: [36, 42], sleep: [13, 13], walkY1: [47, 47] },
   dress_girl: { walk: [36, 40], sit: [36, 42], sleep: [13, 13], walkY1: [47, 47] },
   suit_boy: { walk: [36, 40], sit: [36, 42], sleep: [13, 13], walkY1: [47, 47] },
+  dino: { walk: [26, 28], sit: [26, 30], sleep: [14, 16], walkY1: [31, 31] },
+  bell_cat: { walk: [25, 28], sit: [25, 28], sleep: [14, 16], walkY1: [31, 31] },
+  bear_kid: { walk: [26, 28], sit: [26, 28], sleep: [14, 16], walkY1: [31, 31] },
+  kungfu_kid: { walk: [36, 37], sit: [37, 37], sleep: [13, 13], walkY1: [47, 47] },
+  detective_kid: { walk: [36, 37], sit: [37, 37], sleep: [13, 13], walkY1: [47, 47] },
+  magician: { walk: [36, 37], sit: [37, 37], sleep: [13, 13], walkY1: [47, 47] },
 };
 
 /** All 16 rows of a pet frame (rows of 16 letters and dots). @param {string} id @param {string} anim @param {string} dir @param {number} frame */
@@ -1896,7 +2910,9 @@ export function gridRows(id, anim, dir, frame) {
     id === "coat_boy" ||
     id === "chibi_girl" ||
     id === "dress_girl" ||
-    id === "suit_boy"
+    id === "suit_boy" ||
+    SHAPE[id] === "critter" ||
+    SHAPE[id] === "kid"
   )
     return fullRows(id, anim, dir, frame);
   const shape = SHAPES[SHAPE[id]];
