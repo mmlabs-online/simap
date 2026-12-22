@@ -477,7 +477,7 @@ The 13 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the C
   `#4a515d` and the light rim `#8b95a7`, skin `#f3e6d0`, blush `#e8b8a0`, eyes `#3a2a20` over `#a86d36` with lids
   `#262b33` and highlight `#ffffff`, smile `#a86d36`, pink strap dress `#f6a5bd` with folds `#d9837a`, frill and socks
   `#f4dbd1`, shoes `#d4577d`. `sit` = standing with both hands behind her back.
-- The Suit boy (D235, GAME-054): swept-up black hair (same ramp and rim), sunglasses `#262b33` with lens shade `#4a515d`
+- The Suit boy (D235, GAME-054): swept-up black hair (same ramp and rim), skin `#f3e6d0`, ear shade `#e8b8a0`, sunglasses `#262b33` with lens shade `#4a515d`
   and highlight `#ffffff`, a smirk `#3a2a20`, black suit `#3a4250` with lapels, seams, tie and shoes
   `#262b33`, shirt and cuffs `#fbf7f0`, button and rim `#8b95a7`. `sit` = one hand at the ear, the other giving a thumbs
   up; he sleeps with the sunglasses on. Both are original art, not traced.

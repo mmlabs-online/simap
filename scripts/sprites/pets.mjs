@@ -204,7 +204,7 @@ export const PET_LEGENDS = {
   },
   // GAME-054 (D235): O outline, R light rim of the black hair (reads on the dark map), H hair, J hair highlight, L skin,
   // Q neck, arms and legs, P hands, T blush, E eye lid and pupil, Y iris, V lower iris, I eye highlight, U closed eye,
-  // M smile, B dress, D dress fold, K frill and socks, N shoes. All section 3 colours.
+  // M smile, B dress, D dress fold and far sock, K frill and socks, N shoes. All section 3 colours.
   dress_girl: {
     O: OUTLINE,
     R: "#8b95a7",
