@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-22 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/563 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
