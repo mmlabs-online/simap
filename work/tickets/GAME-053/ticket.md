@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-G53 |
 | Attempts | 0 |
 | Created | 2026-12-22 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-22T06:20Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
@@ -46,6 +46,7 @@ Spec VIS-08 *Starter set* and *Buying*; D234, D235; PTS-09; R2, R6. Same pattern
 - `pnpm test:db`, `pnpm schema:check`, `pnpm migrate:smoke`.
 
 ## Notes / answers from Ming
+- 2026-12-22 Ming: "Duyệt plan GAME-053" — Plan approved with the defaults DM-1 to DM-7 (500 cookies each, visible, not recolourable, order Chibi girl, Dress girl, Suit boy after White snake). Ming merges the PR (High).
 
 ## Handoff
 ### 2026-12-22 — claude — BLOCKED
