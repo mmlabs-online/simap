@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T03:00:08Z |
 | PR | — |
 
 ## Goal
@@ -42,5 +42,8 @@ One pure, tested library decides every pet battle, so the result is the same who
 ## Notes / answers from Ming
 Ming 2026-12-23 (D236): tactical rock-paper-scissors, arena on the map, both sides stake cookies, all pets equally
 strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight tickets approved ("Duyệt và tạo 8 ticket").
+
+Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge").
+Merge approved (2026-12-23, batch 2026-12-23-1).
 
 ## Handoff

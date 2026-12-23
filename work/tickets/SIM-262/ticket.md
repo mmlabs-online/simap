@@ -44,4 +44,6 @@ The arena on the map looks like a small fighting ring instead of a placeholder.
 Ming 2026-12-23 (D236): tactical rock-paper-scissors, arena on the map, both sides stake cookies, all pets equally
 strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight tickets approved ("Duyệt và tạo 8 ticket").
 
+Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge").
+
 ## Handoff
