@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T07:43:54Z |
 | PR | — |
 
 ## Report
@@ -57,7 +57,7 @@ The member appears in the closed pocket. Every `goto` is refused as `unreachable
 
 ## Notes / answers from Ming
 - 2026-12-18 — Ming reported it with a production screenshot (red X cue in the lobby).
-- Waiting for Ming: plan approval (P1, policy `high-paths+P1`; tier Medium)
+- Plan approved (2026-12-23, Ming: "Duyệt plan BUG-044")
 
 ## Handoff
 
