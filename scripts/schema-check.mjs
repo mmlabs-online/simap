@@ -7268,13 +7268,13 @@ try {
       ),
     );
     check(
-      "46 previous-image member insert seeds 7 clothing items and 13 pets",
+      "46 previous-image member insert seeds 7 clothing items and 19 pets",
       oldInsert46 === null && (await clothingN(newOrg46)) === 7 && (await petsOk(newOrg46)),
     );
     const bareOrg46 = randomUUID();
     await c.query(`select wardrobe_items_seed($1)`, [bareOrg46]);
     check(
-      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 13 pets",
+      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 19 pets",
       (await clothingN(bareOrg46)) === 7 && (await petsOk(bareOrg46)),
     );
     await c.query(
@@ -7284,7 +7284,7 @@ try {
     await c.query(`select wardrobe_items_seed($1)`, [A.org]);
     await c.query(`select wardrobe_pets_seed($1)`, [A.org]);
     check(
-      "46 an edited pet survives a re-seed; still 13 pets",
+      "46 an edited pet survives a re-seed; still 19 pets",
       (
         await rows(
           `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
@@ -7303,7 +7303,7 @@ try {
     ]);
     await c.query(`select wardrobe_items_seed($1)`, [A.org]);
     check(
-      "46 a marker reset gives still 13 pets and sets pets_seeded_at again",
+      "46 a marker reset gives still 19 pets and sets pets_seeded_at again",
       (
         await rows(
           `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
