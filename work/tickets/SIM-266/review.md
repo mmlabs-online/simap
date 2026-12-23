@@ -107,3 +107,82 @@ None.
 - `Ming verification after merge` (plan): two members and a spectator; one match on a real phone; an Admin removing the arena
   mid-match. Add: frame times of `/dev/roommap-busy?battle=1` on a real device.
 - A fighter's pet in another room during the match (plan question 1).
+## Attempt 2 — 2026-12-23
+Verdict: REWORK
+
+Issue 1 of attempt 1 is fixed. The fix for the board nit causes a new fault: on a phone, in ordinary room sizes, the match
+board now covers the arena and both pets for every checked-in viewer. Attempt 1 did not do this.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, 2867 files
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, 2721 files, no violations
+- `pnpm test`: exit 0, 1067 files passed, 1 skipped; 11591 tests passed, 7 skipped (same as impl-log)
+- `pnpm build`: exit 0; `check:dev-bundle`: no dev-token strings
+- `pnpm test:db`: exit 0, 103 files, 1803 tests, on a throwaway local Postgres 16
+
+### Acceptance criteria
+- [x] 1. Open challenge — evidence: browser probe; the stake is whole and name and pet are readable with long names.
+- [ ] 2. Both pets on the arena for every viewer — FAILED for checked-in viewers of small maps, see Issue 1.
+- [x] 3, 4, 5 — evidence: attempt 1; the delta does not change them. Stake and announcer probed again below.
+- [x] 6. Reduced motion, flashes, announcer — evidence: probe below. VIS-05 as judged in attempt 1: the spec's wording is
+  supported, the plan's "0.0%" line is not provable here. The delta adds no work per frame, so it was not measured again.
+
+### Browser probe (same harness as attempt 1, real `arenaButton`)
+- Announcer, with and without reduced motion: the arena removed and put back, and the match gone from the answer and back, each
+  for an open challenge, a running match and a result; offline past `STALE_MS` and back; a second and third match right after
+  another. Each event was said once (7 lines for 3 matches). A fighter heard nothing. 26 of 26.
+- No stake in the live region or the DOM after the start, also with a fighter's read.
+- Layout at 390 and 1100 px, zoom 0.6, 0.8, 1 and 3, nine arena positions including the top edge, near, far and not checked
+  in, long names: **Accept** and **Battle** stay off the board, and the match board does not move when the result appears.
+  1730 of 1730. The same run showed how much of the arena the board covers, see Issue 1.
+
+### Trade-offs stated in impl-log
+- Board below the arena for checked-in viewers with 96 to 143 px above it: **accepted** where it fits below. A steady board
+  is better than a jump at the result, and the pets stay visible.
+- Lower clamped place when it fits neither above nor below: **not accepted**, see Issue 1. impl-log gives one case (34 px
+  against 25 px); other arena rows are far worse.
+- Name tags over the board at zoom 0.6 in a small room: **accepted**. Tags are drawn on top by plan and the state line has
+  the names. It is worse in the lower place, so Issue 1's fix also helps.
+
+### Issues
+#### Issue 1 — 🔴 blocker — AC 2, regression of attempt 2
+- **Where**: `src/lib/sprites/arena-board.ts:45-51` (`!o.button &&` in `onTop`), with `buttonRoom` in
+  `src/ui/roomlayout/RoomMap.tsx:759-763`
+- **Expected**: every viewer sees the two pets on the arena during the match.
+- **Actual**: when the board fits neither below nor above with the button's 48 px, it is clamped to the bottom of the map, over
+  the arena. In a 10 x 9 room at zoom 0.6 with the arena in row 5, the board covers all of the arena and both pets for the
+  whole match, near or far. A viewer who is not checked in sees both pets there. The check-in map opens at its fit zoom, so
+  phones get this by default. Arena rows where a 16 px pet is at least half hidden, by the real function in a 356 x 590 frame:
+
+  | Room (tiles) | Fit zoom | Attempt 2 | Attempt 1 |
+  |---|---|---|---|
+  | 12 x 9 | 0.9 | 5 | none |
+  | 14 x 10 | 0.7 | 5, 6 | none |
+  | 16 x 10 | 0.6 | 5, 6, 7 | none |
+  | 20 x 12 | 0.5 | 6 to 9 | none |
+  | 24 x 16 | 0.4 | 8 to 11 | none |
+
+- **Fix instruction**: for `kind: "match"`, when the board does not fit below, ignore the button's space: put it above when
+  `art.top >= height + ARENA_BOARD_GAP`, else use attempt 1's rule (the clamped place that covers less of the arena). Keep the
+  present rule for `kind: "open"`, where no pet is on the arena. **Battle** then overlaps the top of the board (names and
+  hearts, not the result line) in these small maps, only for a near member and only while the result shows; that is
+  acceptable. Tried in the copy: no row in the table is hidden any more, the board still does not move, and the only overlaps
+  are those. Add a test that a 16 px pet (bottom-centre in its box) is clear of the match board in a 10 x 9 room at zoom 0.6, rows 4 and 5, with
+  `button: true`, and limit the existing "keeps the button off the board" cases to positions where both fit.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None.
+
+### Screenshots
+The seven retaken screenshots and a late frame of the GIF were viewed and are correct; Hà's corgi is the extra pet in
+`zoom-06.png`. None shows a checked-in viewer's match board, which is why Issue 1 is not visible in them.
+
+### Nits (do not block)
+- An open challenge's board can still move when a member walks up and **Accept** appears. No pet is on the arena then.
+
+### Follow-ups (out of scope)
+- As in attempt 1.
