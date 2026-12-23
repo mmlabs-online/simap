@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T07:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/581 |
 
 ## Goal
 Two members near an arena can fight a full match through the API, with both stakes taken and paid out exactly once.
@@ -62,3 +62,9 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 - Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 10, tokens as reported (last total of each resumed agent): consults 102k + 108k, planner 229k, implementer×2 288k, reviewer×2 about 165k after the first run, security×2 181k
+- Done: service and API; review PASS on attempt 1. Attempt 2 is not a rework: it closes security findings 3 and 8, parts of 1 and 7, and a test gap before the PR; reviewed again, PASS.
+- In progress / next: merge when CI is green (Ming approved), then SIM-265.
+- Gotchas: before any org turns battles on, Ming decides on a rate limit for opening challenges and an index for recent results by room.
