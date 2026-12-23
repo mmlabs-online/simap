@@ -328,7 +328,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-049 | Draw the Coat boy pet | MERGED | P2 | M | ui | GAME-047 | none | 0 | 2026-12-17 |
 | GAME-048 | Seed the Chibi boy and Coat boy pets for every org | MERGED | P2 | S | db, security | GAME-047, GAME-049 | plan-approval | 0 | 2026-12-17 |
 | GAME-050 | Draw the White snake pet | MERGED | P2 | S | ui | — | none | 0 | 2026-12-18 |
-| GAME-051 | Seed the White snake pet for every org | DONE | P2 | S | db, security | GAME-050 | plan-approval | 0 | 2026-12-18 |
+| GAME-051 | Seed the White snake pet for every org | MERGED | P2 | S | db, security | GAME-050 | plan-approval | 0 | 2026-12-18 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
@@ -489,11 +489,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
 | SIM-253 | Keep SiLoteri ticket digits in the order the member picked (GAM-03, OQ-303) | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-18 |
 | SIM-254 | Tết season entry and palette (SHL-07) | MERGED | P1 | S | ui | — | plan-approval | 1 | 2026-12-18 |
-| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | BACKLOG | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
+| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | PLANNING | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
 | SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | MERGED | P1 | M | ui | SIM-254 | plan-approval | 1 | 2026-12-18 |
-| SIM-257 | Tết season cursor (SHL-07) | DONE | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
+| SIM-257 | Tết season cursor (SHL-07) | MERGED | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
 | SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
-| SIM-259 | Gift cookies dialog and entry points (PTS-16) | DONE | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
+| SIM-259 | Gift cookies dialog and entry points (PTS-16) | MERGED | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
 | SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | BACKLOG | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
 | SIM-261 | Pet battle rules library (GAM-10) | BACKLOG | P2 | S | architecture | — | none | 0 | 2026-12-23 |
 | SIM-262 | Draw the pet arena (LAY-07) | BACKLOG | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
