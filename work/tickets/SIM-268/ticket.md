@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-265 |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -61,5 +61,13 @@ ticket adds the spec text and a decision row (next free D number).
 - Manual: screenshots of the ranking page in both modes and of the settings switch.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 3, tokens 350k total (database-optimizer×1 52k, frontend-developer×1 79k, planner×1 220k)
+- Done: ticket, two consults, plan.md (READY).
+- In progress / next: Ming approves the plan and answers Q1–Q4, then implement on claude/pensive-knuth-e695hw.
+- Gotchas: the board row for SIM-268 is not on main yet (this session may push only its own branch). Migration name
+  20261223140000 and D241 were free on origin/main and claude/inspiring-heisenberg-iy2uio on 2026-12-23; check again.
