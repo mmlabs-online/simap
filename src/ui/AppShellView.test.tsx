@@ -510,6 +510,7 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
         "/configurations/gaming",
         "/configurations/announcements",
         "/configurations/ai",
+        "/configurations/maintenance",
       ]);
       for (const l of subs)
         expect(l).toContain("pl-[calc(var(--space-3)+var(--space-8)+var(--space-3))]");
@@ -782,5 +783,44 @@ describe("AppShellView cookie balance (BUG-024)", () => {
     expect(headings("admin")).toEqual(["Workspace", "Me", "Admin"]);
     const p = /<p id="nav-section-workspace"[^>]*>/.exec(render("user"))![0];
     expect(p).toContain("hidden md:block md:rail:sr-only");
+  });
+});
+
+describe("maintenance notice (SHL-08)", () => {
+  const shell = (tier: Tier | null, maintenance: boolean) =>
+    renderToStaticMarkup(
+      <AppShellView
+        session={
+          tier
+            ? { tier, email: "a@example.invalid", ...(maintenance && { maintenance: true }) }
+            : null
+        }
+        pathname="/"
+        actions={{}}
+      >
+        <p>x</p>
+      </AppShellView>,
+    );
+
+  it("an Admin with the flag sees a labelled section with a link, before main", () => {
+    const html = shell("admin", true);
+    const copy = shellCopy.maintenanceNotice;
+    const notice = new RegExp(`<section aria-label="${copy.label}"[\\s\\S]*?</section>`).exec(
+      html,
+    )!;
+    expect(notice[0]).toContain(copy.body);
+    expect(notice[0]).toContain('href="/configurations/maintenance"');
+    expect(notice.index).toBeLessThan(html.indexOf("<main"));
+    expect(notice.index).toBeGreaterThan(html.indexOf("</header>"));
+  });
+
+  it("is not shown without the flag, to Managers and Users, or signed out", () => {
+    for (const html of [
+      shell("admin", false),
+      shell("manager", true),
+      shell("user", true),
+      shell(null, true),
+    ])
+      expect(html).not.toContain(shellCopy.maintenanceNotice.label);
   });
 });

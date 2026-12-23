@@ -15,6 +15,7 @@ export type DevView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      maintenance?: true;
       displayName?: string;
       announcement?: MemberAnnouncement | null;
     }

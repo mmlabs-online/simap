@@ -14,6 +14,7 @@ import {
   ANNOUNCEMENTS_PATH,
   MUSIC_PATH,
   GAMING_PATH,
+  MAINTENANCE_PATH,
   POINTS_PATH,
   THEME_PATH,
 } from "./nav";
@@ -65,6 +66,7 @@ describe("navItemsFor", () => {
         "gaming",
         "announcements",
         "ai",
+        "maintenance",
       ])
         expect(ids(tier)).not.toContain(id);
     for (const id of [
@@ -77,6 +79,7 @@ describe("navItemsFor", () => {
       "gaming",
       "announcements",
       "ai",
+      "maintenance",
     ])
       expect(ids("admin")).not.toContain(id);
   });
@@ -94,14 +97,17 @@ describe("navItemsFor", () => {
       "gaming",
       "announcements",
       "ai",
+      "maintenance",
     ]);
-    expect(group.children!.at(-5)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
-    expect(group.children!.at(-4)).toMatchObject({ href: POINTS_PATH, icon: "star" });
-    expect(group.children!.at(-3)).toMatchObject({ href: GAMING_PATH, icon: "sports_esports" });
-    expect(group.children!.at(-2)).toMatchObject({
+    expect(group.children!.at(-6)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(group.children!.at(-5)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-4)).toMatchObject({ href: GAMING_PATH, icon: "sports_esports" });
+    expect(group.children!.at(-3)).toMatchObject({
       href: ANNOUNCEMENTS_PATH,
       icon: "auto_awesome",
     });
+    expect(group.children!.at(-1)).toMatchObject({ href: MAINTENANCE_PATH, icon: "lock" });
+    expect(MAINTENANCE_PATH).toBe("/configurations/maintenance");
     expect(POINTS_PATH).toBe("/configurations/points");
     expect(MUSIC_PATH).toBe("/configurations/music");
     expect(THEME_PATH).toBe("/configurations/theme");
@@ -118,6 +124,7 @@ describe("navItemsFor", () => {
       "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
+      "/configurations/maintenance",
     ]);
   });
   it("rail items keep seatMGT order", () => {
@@ -174,6 +181,7 @@ describe("isGroupActive", () => {
       "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
+      "/configurations/maintenance",
     ])
       expect(isGroupActive(group, p), p).toBe(true);
     for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
@@ -198,6 +206,7 @@ describe("configurationItemsFor", () => {
       "gaming",
       "announcements",
       "ai",
+      "maintenance",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);

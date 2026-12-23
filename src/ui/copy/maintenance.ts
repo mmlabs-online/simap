@@ -1,0 +1,27 @@
+/** English strings of the Maintenance page and its confirmation (SHL-08, D36). */
+export const maintenanceCopy = {
+  title: "Maintenance",
+  lead: "Close the organization to everyone except admins for a while.",
+  noAccess: "Only admins can change maintenance mode.",
+  loading: "Loading…",
+  retry: "Retry",
+  stateOn: "Maintenance is on",
+  stateOff: "Maintenance is off",
+  stateUnknown: "State unknown",
+  hintOn: "Only admins can use this organization until an admin turns maintenance off.",
+  hintOff: "Everyone with access can use this organization.",
+  turnOn: "Turn on maintenance",
+  turnOff: "Turn off maintenance",
+  checkAgain: "Check again",
+  saving: "Saving…",
+  checking: "Checking…",
+  turnedOn: "Maintenance was turned on.",
+  turnedOff: "Maintenance was turned off.",
+  unconfirmed: "Could not confirm whether the change was saved.",
+  confirm: {
+    title: "Turn on maintenance?",
+    body: "Managers and users can't use this organization until an admin turns maintenance off. Admins keep access. Notifications are still sent.",
+    submit: "Turn on",
+    submitting: "Turning on…",
+  },
+};

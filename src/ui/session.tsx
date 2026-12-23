@@ -9,6 +9,8 @@ export type ShellActions = {
   signOut?: () => void;
   /** Keeps the header initials in sync after the member saves a new name. */
   setDisplayName?: (name: string) => void;
+  /** Updates the maintenance notice of `orgId`'s session after a read or a save (SHL-08). */
+  setMaintenance?: (orgId: string | undefined, on: boolean) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);

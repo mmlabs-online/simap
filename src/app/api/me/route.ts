@@ -34,6 +34,7 @@ const body = (ctx: AuthContext, member: unknown, [settings, announcement]: Extra
       season: settings.season,
       effects: settings.effects,
       announcement,
+      ...(ctx.maintenance && { maintenance: true as const }),
     },
     { headers: NO_STORE },
   );

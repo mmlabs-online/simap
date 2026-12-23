@@ -28,7 +28,11 @@ const ISSUER = "https://api.mmlabs.online";
 const MEMBER = { id: "m1", displayName: "a", status: "active", needsProfile: true };
 
 const SA_KEY = "simap:super-admin";
-const fakeAuth = (orgRoles: string[] = ["simap:user"], superAdmin = false) => {
+const fakeAuth = (
+  orgRoles: string[] = ["simap:user"],
+  superAdmin = false,
+  gate: "active" | "maintenance" = "active",
+) => {
   vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
   globalThis.__simapAuth = {
     issuer: ISSUER,
@@ -45,7 +49,7 @@ const fakeAuth = (orgRoles: string[] = ["simap:user"], superAdmin = false) => {
           },
         }),
       },
-      memberGate: async () => "active",
+      memberGate: async () => gate,
       log: () => {},
       superAdminRole: SA_KEY,
       accessAudit: async () => {},
@@ -406,5 +410,27 @@ describe("announcement field (NTF-02)", () => {
     expect(Object.keys(j.announcement).sort()).toEqual(
       ["body", "closed", "id", "publishedAt", "title", "versionLabel"].sort(),
     );
+  });
+});
+
+describe("maintenance field (SHL-08)", () => {
+  it("an Admin and the D86 grant get maintenance: true on GET and PATCH while the switch is on", async () => {
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    setOwnDisplayName.mockResolvedValue({ ok: true, value: MEMBER });
+    getMember.mockResolvedValue(MEMBER);
+    for (const [roles, superAdmin] of [
+      [["simap:admin"], false],
+      [[], true],
+    ] as const) {
+      fakeAuth([...roles], superAdmin, "maintenance");
+      expect((await (await get()).json()).maintenance).toBe(true);
+      expect((await (await patch({ displayName: "An" })).json()).maintenance).toBe(true);
+    }
+  });
+
+  it("the key is absent while the switch is off", async () => {
+    fakeAuth(["simap:admin"]);
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    expect("maintenance" in (await (await get()).json())).toBe(false);
   });
 });

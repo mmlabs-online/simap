@@ -13,5 +13,6 @@ export const configurationsCopy = {
     gaming: "Set up SiLoteri and other games played with cookies.",
     announcements: "Publish or withdraw the What's new message everyone sees.",
     ai: "Connect your own AI provider key for AI helpers.",
+    maintenance: "Close the organization to everyone except admins for a while.",
   } satisfies Record<ConfigChildId, string>,
 };

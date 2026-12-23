@@ -122,3 +122,13 @@ describe("createSingleFlight", () => {
     });
   });
 });
+
+describe("maintenance (SHL-08)", () => {
+  it("maintenance reaches the ready DevView", () => {
+    const r = devViewForMe({
+      status: 200,
+      me: { tier: "admin", email: "a@b.co", maintenance: true },
+    });
+    expect(r).toMatchObject({ kind: "ready", maintenance: true });
+  });
+});

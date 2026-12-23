@@ -10,6 +10,7 @@ import { CookieIcon } from "./CookieIcon";
 import { shellCopy } from "./copy/shell";
 import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
+import { MaintenanceNotice } from "./MaintenanceNotice";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
 import { formatPoints } from "./points/history-format";
@@ -233,6 +234,8 @@ export function AppShellView({
             </>
           )}
         </header>
+
+        {session?.tier === "admin" && session.maintenance && <MaintenanceNotice />}
 
         <main
           id="main"
