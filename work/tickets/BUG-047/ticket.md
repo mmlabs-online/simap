@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -58,6 +58,7 @@ question 2 is a separate bug ticket.
 - One line in `cancel()`; it can ship with any later pet battle change.
 
 ## Notes / answers from Ming
+- 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D246).
 
 ## Handoff
 - 2026-12-23 — claude — recorded on `main` with the approval of the SIM-270 plan
