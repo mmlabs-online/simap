@@ -1,17 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Zoom } from "@/lib/sprites/layout";
+import type { MoveHandle } from "@/lib/sprites/move-input";
 import { ApiFetchProvider } from "@/ui/auth/api-fetch-context";
 import { RoomMap } from "@/ui/roomlayout";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
-import { LOBBY_LAYOUT, LOBBY_NAMES, lobbyIds } from "./lobby-fixture";
+import {
+  LOBBY_LAYOUT,
+  LOBBY_NAMES,
+  POCKET_LOBBY_LAYOUT,
+  lobbyIds,
+  pocketMemberId,
+} from "./lobby-fixture";
 
 /**
  * Dev-only lobby map (SIM-229.3, PRE-16): the real map with seatless members at their spawn tiles, one chat bubble
  * and one emote, three members standing away from the door, pets on the first four. "Check in" adds a member (a walk-in),
  * "Check out" removes the first one (a walk-out from where it stands), "Check out the newest" removes the last one
- * (a walk-out from its spawn, SIM-248.1). Fixture data, no API.
+ * (a walk-out from its spawn, SIM-248.1). "Pocketed door" shows one own member, movable by click, in a lobby whose
+ * first door entry is closed off (BUG-044). Fixture data, no API.
  */
 // SIM-248: members 1-4 wear a pet (the second a Butterfly), by index; the fifth has none.
 const PETS = ["pet.cat_orange", "pet.butterfly", "pet.shiba", "pet.cat_orange"];
@@ -28,6 +36,9 @@ export function LobbyDemo() {
   const [zoom, setZoom] = useState<Zoom>(2);
   const [count, setCount] = useState(3);
   const [gone, setGone] = useState(0);
+  const [pocket, setPocket] = useState(false);
+  const me = useMemo(() => pocketMemberId(), []);
+  const handle = useRef<MoveHandle | null>(null);
   const members = ids.slice(gone, count).map((id) => ({
     memberId: id,
     name: LOBBY_NAMES[ids.indexOf(id)],
@@ -36,6 +47,7 @@ export function LobbyDemo() {
     ...(id === ids[1] ? { bubble: { text: "Chào buổi sáng!", image: false } } : {}),
     ...(id === ids[0] ? { emote: { emote: "wave" as const, seq: 1, startedAt: Date.now() } } : {}),
   }));
+  const own = { memberId: me, name: LOBBY_NAMES[0], who: { seed: me, look: null }, status: null };
   return (
     <main className="space-y-3 p-4" data-demo-fixture={DEMO_FIXTURE_MARKER}>
       <div className="flex items-center gap-3 font-mono text-sm">
@@ -53,7 +65,7 @@ export function LobbyDemo() {
         <button
           type="button"
           className="rounded border px-2 py-1"
-          disabled={count >= ids.length}
+          disabled={pocket || count >= ids.length}
           onClick={() => setCount((c) => c + 1)}
         >
           {"Check in one more"}
@@ -61,7 +73,7 @@ export function LobbyDemo() {
         <button
           type="button"
           className="rounded border px-2 py-1"
-          disabled={gone >= count}
+          disabled={pocket || gone >= count}
           onClick={() => setGone((g) => g + 1)}
         >
           {"Check out"}
@@ -69,15 +81,24 @@ export function LobbyDemo() {
         <button
           type="button"
           className="rounded border px-2 py-1"
-          disabled={count <= gone}
+          disabled={pocket || count <= gone}
           onClick={() => setCount((c) => c - 1)}
         >
           {"Check out the newest"}
         </button>
+        <button
+          type="button"
+          aria-pressed={pocket}
+          className="rounded border px-2 py-1 aria-pressed:bg-slate-200"
+          onClick={() => setPocket((p) => !p)}
+        >
+          {"Pocketed door"}
+        </button>
       </div>
       <ApiFetchProvider value={noApi}>
         <RoomMap
-          layout={LOBBY_LAYOUT}
+          key={pocket ? "pocket" : "lounge"}
+          layout={pocket ? POCKET_LOBBY_LAYOUT : LOBBY_LAYOUT}
           seatViews={{}}
           items={[]}
           zoom={zoom}
@@ -88,18 +109,23 @@ export function LobbyDemo() {
             onOpenTag: () => {},
             busy: false,
             focusSeat: null,
-            lobby: members,
+            lobby: pocket ? [own] : members,
             // Three members stand on open floor away from the door and the canvas edge; two of them on tiles whose north tile
             // is blocked (below the sofa, below the plant), so their pets rest beside them and not under the name label.
             // The fourth and fifth sit on the top tiles of the vertical sofas, facing east and west (SIM-252, BUG-045).
             // Later check-ins are at their spawn tiles.
-            positions: {
-              [ids[0]]: { x: 6, y: 5, sit: false },
-              [ids[1]]: { x: 3, y: 3, sit: false },
-              [ids[2]]: { x: 8, y: 1, sit: false },
-              [ids[3]]: { x: 5, y: 5, sit: true },
-              [ids[4]]: { x: 8, y: 5, sit: true },
-            },
+            positions: pocket
+              ? {}
+              : {
+                  [ids[0]]: { x: 6, y: 5, sit: false },
+                  [ids[1]]: { x: 3, y: 3, sit: false },
+                  [ids[2]]: { x: 8, y: 1, sit: false },
+                  [ids[3]]: { x: 5, y: 5, sit: true },
+                  [ids[4]]: { x: 8, y: 5, sit: true },
+                },
+            ...(pocket
+              ? { move: { ownSeatId: null, ownMemberId: me, onAwayChange: () => {}, handle } }
+              : {}),
           }}
         />
       </ApiFetchProvider>
