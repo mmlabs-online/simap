@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | architecture |
@@ -27,11 +27,11 @@ One pure, tested library decides every pet battle, so the result is the same who
 - Database, API, locking and payouts (SIM-264); UI.
 
 ## Acceptance criteria
-- [ ] All nine move pairs give the GAM-10 damage: Attack beats Special (1), Guard beats Attack (1), Special beats Guard (2), same move 0; HP starts at 3 and never goes below 0.
-- [ ] A fighter who misses a round loses 1 HP if the opponent chose; if neither chose, nothing happens.
-- [ ] The end rules apply in the GAM-10 order: 0 HP, both at two misses (void), one at two misses (void if they never chose, else forfeit), round 10 (higher HP, equal = draw).
-- [ ] Several overdue rounds resolve in order from their stored deadlines, with the same result at any read time.
-- [ ] Every match ends at most 105 s after it starts.
+- [x] All nine move pairs give the GAM-10 damage: Attack beats Special (1), Guard beats Attack (1), Special beats Guard (2), same move 0; HP starts at 3 and never goes below 0.
+- [x] A fighter who misses a round loses 1 HP if the opponent chose; if neither chose, nothing happens.
+- [x] The end rules apply in the GAM-10 order: 0 HP, both at two misses (void), one at two misses (void if they never chose, else forfeit), round 10 (higher HP, equal = draw).
+- [x] Several overdue rounds resolve in order from their stored deadlines, with the same result at any read time.
+- [x] Every match ends at most 105 s after it starts.
 
 ## Technical notes
 - Files: `src/lib/pet-battle/*` (R1: lib imports only lib). The current time is a parameter, never read inside.
