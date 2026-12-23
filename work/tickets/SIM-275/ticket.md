@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T20:47Z |
-| PR | — |
+| Claimed by | — |
+| PR |  |
 
 ## Goal
 Fights look different from round to round, and the pets really hit each other instead of stopping short.
@@ -64,3 +64,4 @@ Fights look different from round to round, and the pets really hit each other in
 - 2026-12-23 — Ming: "Duyệt hết, cho merge", before the plan was written. Plan approved with its defaults, merge approved for Medium (2026-12-23, batch 2026-12-23-4).
 
 ## Handoff
+- 2026-12-23 — claude — DONE: attempt 1 PASS, one small fix after the review, confirmed. Tokens: ux-architect 82k, frontend-developer 132k, planner 173k, implementer 222k, reviewer 161k at attempt 1. Follow-up is in the PR.
