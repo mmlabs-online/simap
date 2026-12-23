@@ -66,3 +66,25 @@ This was a static read of the code. I had no shell, so I did not run the tests, 
 - **SIM-264:** check `pointsOn`, `enabled` and "room not disabled" inside the challenge and accept transactions. Do not rely on the stored `enabled` value alone. If it reuses `listArenas`, pass the tier.
 - **SIM-267:** hiding the section is not a server lock. An Admin can already turn battles on through the API, and the plan accepts this. Before release, check for orgs that already have `enabled = true`.
 - **AI room resize:** for a room that already has two arenas, `src/server/layout/resize.ts:72-86` answers 409 `layout_out_of_bounds`, not `arena_limit`. The write is safely refused, but the message is misleading.
+
+## Attempt 2: security re-review of SIM-263
+
+**Verdict: 🔴 1 is fixed, and the fix adds no new problem. No open blockers from this review.**
+
+This was a static read again. I did not run any tests; `impl-log.md` reports all checks green after the fix.
+
+### 🔴 1. Disabled rooms visible to Users: resolved
+- **Query:** `listArenas` now requires a `tier` and applies the shared `visibleRoomSql("r", tier)` rule (`/home/user/simap/src/server/pet-battle/settings.ts:32-44`). `readPetBattleView` passes the tier on (`:47-57`).
+- **Route:** GET and PUT both pass `ctx.tier`, which comes from the verified token (`/home/user/simap/src/app/api/pet-battles/settings/route.ts:18,38`).
+- **DB test:** a User gets only the enabled room, from both `listArenas` and the full view. Manager and Admin still get the disabled room, flagged (`/home/user/simap/src/server/pet-battle/settings.db.test.ts:162-176`).
+- **Route test:** checks that GET passes `user` and PUT passes `admin` (`/home/user/simap/src/app/api/pet-battles/settings/route.test.ts:67,144`).
+
+### Checked for new problems
+- The added SQL is one of two fixed strings with a fixed alias, so no request input reaches it.
+- Org scoping, auth order, validation, the save lock and the audit row are unchanged.
+- `tier` is a required parameter, and the route is the only non-test caller outside `settings.ts`. A later caller such as SIM-264 cannot leave it out without a type error.
+
+### Still open, not blocking
+- 💭 2 (last save wins) and 💭 3 (`enabled` can stay on while points are off) are unchanged and need nothing in this ticket.
+- 💭 4: `/dev/gaming` and `/dev/arena-limit` still have no production-guard test. The guards were correct when I read them in attempt 1.
+- The attempt 1 follow-ups for SIM-264, SIM-267 and the AI room resize still apply.
