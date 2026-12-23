@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -61,5 +61,6 @@ Fights look different from round to round, and the pets really hit each other in
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "với lại thay đổi animation lúc 2 con pet đấu nhau cho đa dạng hơn và đụng chạm nhau".
 - 2026-12-23 — Answers: "Ngẫu nhiên mỗi hiệp"; "Chạm và văng ra" (D249).
+- 2026-12-23 — Ming: "Duyệt hết, cho merge", before the plan was written. Plan approved with its defaults, merge approved for Medium (2026-12-23, batch 2026-12-23-4).
 
 ## Handoff
