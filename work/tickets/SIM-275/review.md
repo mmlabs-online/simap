@@ -55,3 +55,16 @@ None
 ### Follow-ups (out of scope)
 - Issue 1, if not fixed before the merge.
 - At zoom 0.4 name tags cover much of the arena (existing).
+
+## After review — 2026-12-23
+Verdict: PASS
+
+Short confirmation of the fix for Issue 1 (commit `2af30d34`) and of the merge of `origin/main` (`8d42566d`).
+
+- **Diff**: only the limit suggested in Issue 1 (a pet that lost the round and is over 32 px high is lifted at most 4 px), its test, the two tests lost in the nits, new GIFs and the impl-log.
+- **New test**: with the limit removed in a separate copy it fails ("expected 10 to be 4"); the other 30 tests of the file pass.
+- **Browser**, 390 px, zoom 1, headbutt, steps 10-13: the eyes of chibi_girl and magician are free in every frame, as losers on the left and on the right. The "-1" touches only hat or hair. The throw still reads as up and back: the pet leaves its shadow at step 11 and is furthest back at step 12.
+- **Merge**: no source file of this ticket changed in it, and the diff against `origin/main` holds only this ticket's files, with the GAM-11 text intact.
+- **Checks**: `pnpm typecheck` exit 0; `pnpm test` exit 0, 1082 files passed / 1 skipped, 11776 tests passed / 7 skipped. format:check, check:layers and build were not run again by the reviewer.
+
+Issue 1 is closed; no open issues.
