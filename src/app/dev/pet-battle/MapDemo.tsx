@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ATTACK_STYLES, attackStyle } from "@/lib/pet-battle/attack-style";
 import { roundDamage, type BySide, type PetMove } from "@/lib/pet-battle/rules";
 import type { BattleView, RoomBattleState, SpectatorBattle } from "@/lib/pet-battle/view";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
-import { uploadedItemKey } from "@/lib/sprites/wardrobe";
+import { PET_IDS, uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { ApiFetchProvider } from "@/ui/auth/api-fetch-context";
 import type { BattleApi } from "@/ui/pet-battle/battle-api";
@@ -22,6 +23,8 @@ export type MapDemoParams = {
   top: boolean;
   /** `map-fight`: the resolved round is read this many ms late. */
   late: number;
+  /** `map-fight`: the attack style, or `all` to step through them; without it the match id decides. */
+  style?: string;
 };
 
 const UPLOADS = ["00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2"];
@@ -104,10 +107,32 @@ const NOW = Date.parse(fx.FIXTURE_NOW);
 /** A still state keeps its next change an hour ahead. */
 const HOUR = 3_600_000;
 
+/** `<a>,<b>`: two bundled pet ids, each of which may be `upload`. */
+function pairOf(pets: string): [string, string, string, string] | null {
+  const of = (id: string | undefined, n: number): [string, string] | null => {
+    if (id === "upload") return [PETS.upload![n * 2]!, PETS.upload![n * 2 + 1]!];
+    const known = PET_IDS.find((p) => p === id);
+    return known ? [`pet.${known}`, known] : null;
+  };
+  const [a, b] = pets.split(",");
+  const left = of(a, 0);
+  const right = of(b, 1);
+  return left && right ? [...left, ...right] : null;
+}
+
+/** The first made-up match id whose round 1 has the style asked for. */
+function fightId(loop: number, style: string | undefined): string {
+  const wanted = style === "all" ? ATTACK_STYLES[loop % ATTACK_STYLES.length] : style;
+  if (!ATTACK_STYLES.some((s) => s === wanted)) return `fight-${loop}`;
+  let k = 0;
+  while (attackStyle(`fight-${loop}-${k}`, 1) !== wanted) k++;
+  return `fight-${loop}-${k}`;
+}
+
 type Fighters = Pick<SpectatorBattle, "challenger" | "opponent">;
 
 function fightersOf(pets: string): Fighters {
-  const [a, aName, b, bName] = PETS[pets] ?? PETS.small!;
+  const [a, aName, b, bName] = PETS[pets] ?? pairOf(pets) ?? PETS.small!;
   return {
     challenger: { memberId: "m-lan", name: "Lan", pet: { key: a, name: aName }, hp: 3 },
     opponent: { memberId: "m-minh", name: "Minh", pet: { key: b, name: bName }, hp: 3 },
@@ -250,7 +275,7 @@ function fightState(t: number, base: number, loop: number, p: MapDemoParams): Ba
           [round(1, moves, base + FIGHT.resolved)],
           base + HOUR,
         );
-  return { ...state, id: `fight-${loop}` };
+  return { ...state, id: fightId(loop, p.style) };
 }
 
 /** The map as a member watching sees it, on the real room read hook. */

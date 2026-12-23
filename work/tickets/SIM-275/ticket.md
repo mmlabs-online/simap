@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T20:47Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/595 |
 
 ## Goal
 Fights look different from round to round, and the pets really hit each other instead of stopping short.
@@ -61,5 +61,7 @@ Fights look different from round to round, and the pets really hit each other in
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "với lại thay đổi animation lúc 2 con pet đấu nhau cho đa dạng hơn và đụng chạm nhau".
 - 2026-12-23 — Answers: "Ngẫu nhiên mỗi hiệp"; "Chạm và văng ra" (D249).
+- 2026-12-23 — Ming: "Duyệt hết, cho merge", before the plan was written. Plan approved with its defaults, merge approved for Medium (2026-12-23, batch 2026-12-23-4).
 
 ## Handoff
+- 2026-12-23 — claude — DONE: attempt 1 PASS, one small fix after the review, confirmed. Tokens: ux-architect 82k, frontend-developer 132k, planner 173k, implementer 222k, reviewer 161k at attempt 1. Follow-up is in the PR.

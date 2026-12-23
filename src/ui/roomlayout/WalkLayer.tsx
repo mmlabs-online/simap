@@ -9,6 +9,7 @@ import {
   walksDone,
 } from "@/lib/sprites/idle";
 import { arenaFrameKey, arenaMoves, type ArenaStage } from "@/lib/sprites/arena-painters";
+import { petFront } from "./pet-front";
 import { nextSince, petKey, type PetRest } from "@/lib/sprites/pet";
 import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
 import { layerPainters, type Occluder } from "@/lib/sprites/depth";
@@ -249,6 +250,7 @@ export function WalkLayer({
       fly: { clock: Date.now(), still: cur.reduced },
       hiddenPets: cur.hiddenPets,
       arena: cur.arena,
+      front: (key) => petFront(cur.atlas, key),
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,

@@ -1,6 +1,7 @@
 import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { arenaPainters, type ArenaStage } from "./arena-painters";
+import type { Front } from "./silhouette";
 import { idlePainters } from "./idle";
 import { followKey, motionFrame, type Motion } from "./move";
 import { offSeatRests, petFrame, petRestFrame, type PetFrame } from "./pet-follow";
@@ -234,6 +235,8 @@ export function layerPainters(o: {
   hiddenPets?: ReadonlySet<string>;
   /** GAM-11: the two fighters' pets and the move effects on the arena. */
   arena?: ArenaStage | null;
+  /** GAM-11: the visible front of a pet frame, so the fighters touch; without it a part of the frame counts. */
+  front?: (key: string) => Front | null;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const flyClock = o.fly?.still ? null : (o.fly?.clock ?? o.now);
@@ -258,6 +261,7 @@ export function layerPainters(o: {
           now: o.now,
           clock: o.fly?.clock ?? o.now,
           still: o.fly?.still === true,
+          front: o.front,
         })
       : []),
   ];

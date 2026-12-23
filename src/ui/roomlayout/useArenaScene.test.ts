@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arenaScene } from "@/lib/pet-battle/arena-scene";
+import { attackStyle } from "@/lib/pet-battle/attack-style";
 import * as fx from "../pet-battle/battle-fixtures";
 import { arenaStageOf, keepT0 } from "./useArenaScene";
 
@@ -29,9 +30,38 @@ describe("arenaStageOf", () => {
     });
     const scene = arenaScene(b, T);
     const stage = arenaStageOf(scene, rect, keepT0(null, scene, clock)!.t0)!;
-    expect(stage.reveal).toEqual({ moves: past[0]!.moves, t0: -500 });
+    expect(stage.reveal).toEqual({
+      moves: past[0]!.moves,
+      t0: -500,
+      style: attackStyle(b.id, 1),
+    });
     expect(stage.loser).toBeNull();
     expect(stage.pets.challenger).toEqual({ prefix: "pet.cat_black", seed: "m-lan" });
+  });
+
+  it("the style follows the match and the round, not the moves", () => {
+    const styleOf = (id: string, no: number, challenger: "attack" | "special") => {
+      const last = fx.pastRound(
+        no,
+        { challenger, opponent: "guard" },
+        { challenger: 0, opponent: 1 },
+        -1,
+      );
+      const b = fx.spectatorBattle({
+        id,
+        past: [last],
+        round: {
+          no: no + 1,
+          opensAt: new Date(T + 1000).toISOString(),
+          deadlineAt: new Date(T + 9000).toISOString(),
+        },
+      });
+      return arenaStageOf(arenaScene(b, T), rect, 0)!.reveal!.style;
+    };
+    for (const no of [1, 2, 3]) {
+      expect(styleOf("b1", no, "attack")).toBe(attackStyle("b1", no));
+      expect(styleOf("b1", no, "special")).toBe(attackStyle("b1", no));
+    }
   });
 
   it("the other side of the winner lies down; an open challenge has no stage", () => {
