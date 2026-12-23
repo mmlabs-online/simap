@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/591 |
 
 ## Report
 Found by the API consult of SIM-270 and checked by its planner. Ming, 2026-12-23: "Duyệt plan SIM-270", whose default for
@@ -58,6 +58,8 @@ question 2 is a separate bug ticket.
 - One line in `cancel()`; it can ship with any later pet battle change.
 
 ## Notes / answers from Ming
+- 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D248).
 
 ## Handoff
 - 2026-12-23 — claude — recorded on `main` with the approval of the SIM-270 plan
+- 2026-12-23 — claude — DONE: one-line fix, attempt 1 PASS, PR open; merged by the batch when CI is green. Tokens: planner 197k (with SIM-272), implementer 37k, reviewer not known when this was written. Follow-up without a ticket: the recovery read can cancel a new challenge.
