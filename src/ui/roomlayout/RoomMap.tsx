@@ -70,6 +70,7 @@ import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { JukeboxOverlay } from "./JukeboxOverlay";
+import { ArenaOverlay } from "./ArenaOverlay";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
@@ -181,6 +182,11 @@ export type PresenceMapProps = {
     /** The Buy button above the kiosk (GAM-04): set only for the near, checked-in member's own screen. */
     buy?: { onBuy: () => void; lifted: boolean };
   };
+  /**
+   * The pet arena of the shown room (GAM-09): `button` is null when the member's own screen shows none; `lift` keeps
+   * the button clear of what floats above the arena.
+   */
+  arena?: { button: "battle" | "accept" | null; onPress: () => void; lift?: number };
 };
 
 type Props = {
@@ -513,6 +519,7 @@ export function RoomMap({
   );
   const jukeboxPlaying = presenceView?.jukebox?.playing;
   const kioskOn = presenceView?.kiosk !== undefined;
+  const arenaOn = presenceView?.arena !== undefined;
   const list = useMemo(
     () =>
       atlas
@@ -527,6 +534,7 @@ export function RoomMap({
             depth: presenceView !== undefined,
             jukebox: jukeboxPlaying === undefined ? undefined : { playing: jukeboxPlaying },
             kiosk: kioskOn ? true : undefined,
+            arena: arenaOn ? true : undefined,
             shapes: seatShapes,
             seatArt,
             setImage: catalogImages?.sizeOf,
@@ -547,6 +555,7 @@ export function RoomMap({
       ambientEnabled,
       jukeboxPlaying,
       kioskOn,
+      arenaOn,
       waving,
       catalogImages?.version,
     ],
@@ -892,6 +901,9 @@ export function RoomMap({
               onOpen={presenceView.kiosk.onOpen}
               buy={presenceView.kiosk.buy}
             />
+          )}
+          {presenceView?.arena && (
+            <ArenaOverlay list={list} zoom={effective} {...presenceView.arena} />
           )}
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags

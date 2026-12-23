@@ -40,3 +40,15 @@ describe("kioskBuyAnchor", () => {
     expect(kioskBuyAnchor(kiosk, bounds, 2, { ...o, lift: 999 }).top).toBe(0);
   });
 });
+
+describe("kioskBuyAnchor headroom", () => {
+  const bounds = { x: 0, y: 0, w: 192, h: 128 };
+  const box = { x: 48, y: 64, w: 16, h: 16 };
+  const o = { width: 64, height: 44, gap: 4, lift: 0 };
+
+  it("the default headroom is unchanged; a given one moves the anchor", () => {
+    const base = kioskBuyAnchor(box, bounds, 1, o);
+    expect(kioskBuyAnchor(box, bounds, 1, { ...o, headroom: KIOSK_HEADROOM })).toEqual(base);
+    expect(kioskBuyAnchor(box, bounds, 1, { ...o, headroom: 0 }).top).toBe(base.top + 16);
+  });
+});

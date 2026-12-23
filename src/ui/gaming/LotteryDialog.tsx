@@ -7,7 +7,7 @@ import { lotteryCopy } from "../copy/lottery";
 /**
  * The modal shell of the SiLoteri panel and the Buy sheet (GAM-05): a native dialog opened with `showModal`, closed by
  * Escape or a press on the scrim, with focus returned to the previous element (else the kiosk button). The body
- * scrolls; the optional footer stays in view.
+ * scrolls; the optional footer stays in view. The pet battle sheets use the same shell (GAM-09).
  */
 export function LotteryDialog(p: {
   open: boolean;
@@ -17,10 +17,18 @@ export function LotteryDialog(p: {
   footer?: ReactNode;
   /** `lg` fits a row of ten balls from `sm` up. */
   size?: "md" | "lg";
+  closeLabel?: string;
+  /** Where focus goes when the element that opened the dialog is gone. */
+  fallbackFocus?: string;
+  /** false = a press beside the dialog does nothing. */
+  scrimCloses?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
   const titleId = useId();
+  const fallback = p.fallbackFocus ?? "[data-map-kiosk]";
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
 
   useEffect(() => {
     const el = ref.current;
@@ -32,7 +40,7 @@ export function LotteryDialog(p: {
       const target =
         previous && previous.isConnected && previous !== document.body
           ? previous
-          : document.querySelector<HTMLElement>("[data-map-kiosk]");
+          : document.querySelector<HTMLElement>(fallbackRef.current);
       target?.focus?.();
     };
   }, [p.open]);
@@ -47,11 +55,17 @@ export function LotteryDialog(p: {
         e.preventDefault();
         p.onClose();
       }}
+      // The browser can close the dialog despite `preventDefault` (a second Escape). The close and reopen of an effect
+      // re-run leaves it open, and a removed dialog is no longer connected.
+      onClose={(e) => {
+        if (e.currentTarget.isConnected && !e.currentTarget.open) p.onClose();
+      }}
       onPointerDown={(e) => {
         pressedOnScrim.current = e.target === e.currentTarget;
       }}
       onPointerUp={(e) => {
-        if (pressedOnScrim.current && e.target === e.currentTarget) p.onClose();
+        const onScrim = pressedOnScrim.current && e.target === e.currentTarget;
+        if (onScrim && p.scrimCloses !== false) p.onClose();
         pressedOnScrim.current = false;
       }}
       className={`m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] ${p.size === "lg" ? "max-w-lg" : "max-w-md"} overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog`}
@@ -62,7 +76,7 @@ export function LotteryDialog(p: {
           <h2 id={titleId} className="text-subtitle text-text-primary">
             {p.title}
           </h2>
-          <IconButton icon="close" label={lotteryCopy.close} onClick={p.onClose} />
+          <IconButton icon="close" label={p.closeLabel ?? lotteryCopy.close} onClick={p.onClose} />
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
           {p.children}

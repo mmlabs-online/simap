@@ -33,6 +33,7 @@ import {
 import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
 import { atLeast } from "@/lib/auth/tier";
 import { jukeboxRect } from "@/lib/music/falloff";
+import { arenaRect } from "@/lib/sprites/arena";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomDto } from "@/lib/rooms/types";
 import { defaultLobby, offeredRooms } from "@/lib/rooms/visibility";
@@ -101,6 +102,10 @@ import { NowPlaying } from "../music/NowPlaying";
 import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
+import { createBattleApi } from "../pet-battle/battle-api";
+import { PetBattleHost } from "../pet-battle/PetBattleHost";
+import { usePetBattle } from "../pet-battle/usePetBattle";
+import { useRoomBattle } from "../pet-battle/useRoomBattle";
 import { kioskPlaced } from "@/lib/sprites/kiosk";
 import { buyGate, kioskFaceDir, kioskNearFor } from "@/lib/lottery/panel";
 import { winnerEffects } from "@/lib/lottery/winner-moment";
@@ -213,6 +218,7 @@ function CheckinPageInner() {
     emotes: () => {},
     music: () => {},
     lottery: () => {},
+    battle: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
@@ -221,6 +227,7 @@ function CheckinPageInner() {
     onEmotes: () => refetch.current.emotes(),
     onMusic: () => refetch.current.music(),
     onLottery: () => refetch.current.lottery(),
+    onBattle: () => refetch.current.battle(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
@@ -228,6 +235,7 @@ function CheckinPageInner() {
       refetch.current.emotes();
       refetch.current.music();
       refetch.current.lottery();
+      refetch.current.battle();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -274,6 +282,10 @@ function CheckinPageInner() {
       emotes: () => emotes.refresh(),
       music: () => music.refresh(),
       lottery: () => lottery.refresh(),
+      battle: () => {
+        roomBattle.refresh();
+        petBattle.refresh();
+      },
     };
   });
   const { atlas: office } = useAtlas();
@@ -549,6 +561,34 @@ function CheckinPageInner() {
     tile: ownTile,
     kiosk,
   });
+  // Pet battles (GAM-09, GAM-11): the arena is read only in a room that has one; near is a hint, the server decides.
+  const arena = useMemo(
+    () =>
+      mapView && map.roomId === roomId
+        ? arenaRect(mapView.layout.fixtures, catalogSpecs(mapView.items ?? [], registrySpecs))
+        : null,
+    [mapView, map.roomId, roomId],
+  );
+  const battleApi = useMemo(() => createBattleApi(apiFetch), [apiFetch]);
+  const roomBattle = useRoomBattle(battleApi, roomId, {
+    active: arena !== null,
+    live: events.live,
+  });
+  const petBattle = usePetBattle(battleApi, {
+    roomId,
+    superAdmin: !!session?.superAdmin,
+    live: events.live,
+    room: roomBattle.state,
+    near: kioskNearFor({
+      steer,
+      tileRoomId: ownTile?.roomId ?? null,
+      roomId,
+      tile: ownTile,
+      kiosk: arena,
+    }),
+    refreshRoom: roomBattle.refresh,
+  });
+  const petBattleHost = <PetBattleHost battle={petBattle} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -636,6 +676,7 @@ function CheckinPageInner() {
                   : undefined,
               }
             : undefined,
+          arena: arena ? { button: petBattle.button, onPress: petBattle.press } : undefined,
           move:
             steer && my
               ? {
@@ -742,35 +783,41 @@ function CheckinPageInner() {
     })
   ) {
     return (
-      <RequestSeatCardContainer
-        rooms={requestCardRooms(offered)}
-        requested={requested}
-        lobbyCheckIn={flow.lobbyCheckIn}
-        onChoose={(code) => {
-          setBrowsing(true);
-          router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });
-        }}
-      />
+      <>
+        <RequestSeatCardContainer
+          rooms={requestCardRooms(offered)}
+          requested={requested}
+          lobbyCheckIn={flow.lobbyCheckIn}
+          onChoose={(code) => {
+            setBrowsing(true);
+            router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });
+          }}
+        />
+        {petBattleHost}
+      </>
     );
   }
   // Until the member checks in, the welcome card takes the room view's place (PRE-02, D99).
   if (flow.popup.open) {
     return (
-      <CheckinWelcome
-        {...flow.popup}
-        name={me.name}
-        character={
-          me.character ? (
-            <LookPreview
-              atlas={atlas}
-              character={me.character}
-              view="front"
-              scale={2}
-              label={checkinPopupCopy.characterLabel}
-            />
-          ) : null
-        }
-      />
+      <>
+        <CheckinWelcome
+          {...flow.popup}
+          name={me.name}
+          character={
+            me.character ? (
+              <LookPreview
+                atlas={atlas}
+                character={me.character}
+                view="front"
+                scale={2}
+                label={checkinPopupCopy.characterLabel}
+              />
+            ) : null
+          }
+        />
+        {petBattleHost}
+      </>
     );
   }
 
@@ -1044,6 +1091,7 @@ function CheckinPageInner() {
           }
         />
       )}
+      {petBattleHost}
     </>
   );
 }

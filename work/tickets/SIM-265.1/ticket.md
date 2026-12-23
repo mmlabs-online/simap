@@ -33,6 +33,9 @@ A fighter can choose moves, give up, see the result and return to a running matc
 
 ## Technical notes
 - Consults: `work/tickets/SIM-265/consult-*.md`. Exact cut: `work/tickets/SIM-265/plan.md` → Split proposal. The PR needs screenshots.
+- From the SIM-265 review (attempt 2, issue 5), fix here with a test: press **Challenge**, close before the answer, reopen
+  before that answer arrives, and the sheet stays on "Loading battle…". Clear a `match` intent whose id is in `flowState.cancelling`.
+- `resumeIntent` reopens only the own waiting challenge today; extend it for a running match.
 
 ## Test plan
 - Unit: sheet phases, countdown, keyboard, announcements, resume.

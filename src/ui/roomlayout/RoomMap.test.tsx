@@ -615,3 +615,32 @@ describe("RoomMap bottomRight and cover slots (D211)", () => {
     expect(open).toContain("absolute bottom-3 left-3");
   });
 });
+
+describe("RoomMap pet arena (GAM-09)", () => {
+  const base = {
+    layout: {
+      w: 8,
+      h: 6,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "a", sprite: "arena.pet", x: 2, y: 2, rotation: 0 as const }],
+    },
+    seatViews: {},
+    zoom: 1 as const,
+  };
+  const view = { roomId: "r", openTags: [], onOpenTag: () => {}, busy: false, focusSeat: null };
+
+  it("the arena button renders only with presenceView.arena", () => {
+    loaded.on = true;
+    const without = renderToStaticMarkup(<RoomMap {...base} presenceView={view} />);
+    const withArena = renderToStaticMarkup(
+      <RoomMap
+        {...base}
+        presenceView={{ ...view, arena: { button: "battle", onPress: () => {} } }}
+      />,
+    );
+    expect(without).not.toContain("data-map-arena");
+    expect(withArena).toContain("data-map-arena");
+    expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-arena");
+  });
+});

@@ -39,15 +39,16 @@ export const LED_COLOURS = {
 
 /**
  * The screen box of the Buy button: centred above the kiosk art top (footprint top minus the headroom), `gap` px
- * clear of it, lifted by `lift` px, and kept inside the canvas (GAM-04 *Buy button*).
+ * clear of it, lifted by `lift` px, and kept inside the canvas (GAM-04 *Buy button*). The arena button uses it too,
+ * with its own `headroom` (GAM-09).
  */
 export function kioskBuyAnchor(
   kiosk: Rect,
   bounds: { x: number; y: number; w: number; h: number },
   zoom: Zoom,
-  o: { width: number; height: number; gap: number; lift: number },
+  o: { width: number; height: number; gap: number; lift: number; headroom?: number },
 ): { left: number; top: number } {
-  const art = screenRect({ ...kiosk, y: kiosk.y - KIOSK_HEADROOM }, bounds, zoom);
+  const art = screenRect({ ...kiosk, y: kiosk.y - (o.headroom ?? KIOSK_HEADROOM) }, bounds, zoom);
   const canvas = canvasSize(bounds, zoom);
   const centred = art.left + art.width / 2 - o.width / 2;
   return {
