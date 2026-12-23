@@ -9,10 +9,14 @@ import {
   revealPose,
   type ArenaStage,
 } from "./arena-painters";
+import { decodePng } from "../../../scripts/sprites/png.mjs";
+import { ATTACK_STYLES, type AttackStyle } from "@/lib/pet-battle/attack-style";
 import { HAND_SHAPES } from "@/lib/pet-battle/hands";
 import { sortPainters, type DepthPainter, type Occluder } from "./depth";
 import { TILE } from "./placement";
-import type { SpriteManifest } from "./types";
+import { frontProfile, type Front } from "./silhouette";
+import type { SpriteFrame, SpriteManifest } from "./types";
+import { PET_IDS } from "./wardrobe";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -39,8 +43,11 @@ type Op = {
 };
 const ops = (list: DepthPainter[], id: string) =>
   (list.find((p) => p.id === id)?.ops ?? []) as unknown as Op[];
+/** The body of `arena:left` or `arena:right`, which is `arena:up:<side>` while it attacks. */
 const body = (list: DepthPainter[], id: string) =>
-  ops(list, id).find((op) => op.key !== "pet.shadow")!;
+  [...ops(list, id), ...ops(list, id.replace("arena:", "arena:up:"))].find(
+    (op) => op.key !== "pet.shadow",
+  )!;
 
 describe("arenaPainters: place", () => {
   it.each([
@@ -140,7 +147,7 @@ describe("arenaPainters: depth", () => {
   it("the hands are behind both pets; furniture masks them and a character in front sorts after", () => {
     const front = occluder(rect.y + rect.h + TILE);
     const s = stage("pet.cat_black", "pet.shiba", {
-      reveal: { moves: { challenger: "attack", opponent: "guard" }, t0: 0 },
+      reveal: { moves: { challenger: "attack", opponent: "guard" }, t0: 0, style: "dash" },
     });
     const out = run(s, { occluders: [front], now: 5000 });
     for (const p of out) expect(p.mask).toEqual([front.op]);
@@ -174,7 +181,7 @@ describe("arenaPainters: depth", () => {
 
 describe("arenaPainters: effects", () => {
   const reveal = (challenger: "attack" | "guard" | "special" | null) => ({
-    reveal: { moves: { challenger, opponent: "guard" as const }, t0: 1000 },
+    reveal: { moves: { challenger, opponent: "guard" as const }, t0: 1000, style: "dash" as const },
   });
   const late = { now: 5000 };
 
@@ -213,7 +220,7 @@ describe("arenaPainters: effects", () => {
 
 describe("arenaFrameKey", () => {
   const revealing = stage("pet.cat_black", "pet.shiba", {
-    reveal: { moves: { challenger: "attack", opponent: "guard" }, t0: 1000 },
+    reveal: { moves: { challenger: "attack", opponent: "guard" }, t0: 1000, style: "dash" },
   });
   const keys = (s: ArenaStage | null, still = false) =>
     new Set(
@@ -222,17 +229,26 @@ describe("arenaFrameKey", () => {
       ),
     );
 
-  it("at most 10 frames in a reveal", () => {
+  it("at most 13 repaints in a reveal", () => {
     const hands = ["attack", "guard", "special", null] as const;
-    for (const challenger of hands) {
-      for (const opponent of hands) {
-        const s = stage("pet.cat_black", "pet.shiba", {
-          reveal: { moves: { challenger, opponent }, t0: 1000 },
-        });
-        expect(keys(s).size, `${challenger} ${opponent}`).toBeLessThanOrEqual(10);
+    /** Changes after the first paint: a set of keys would miss a pose that comes back. */
+    const repaints = (s: ArenaStage) => {
+      const all = Array.from({ length: 200 }, (_, i) =>
+        arenaFrameKey(s, { now: 1000 + i * 20, clock: i * 20, still: false }),
+      );
+      return all.filter((k, i) => i > 0 && k !== all[i - 1]).length;
+    };
+    for (const style of ATTACK_STYLES) {
+      for (const challenger of hands) {
+        for (const opponent of hands) {
+          const s = stage("pet.cat_black", "pet.shiba", {
+            reveal: { moves: { challenger, opponent }, t0: 1000, style },
+          });
+          expect(repaints(s), `${style} ${challenger} ${opponent}`).toBeLessThanOrEqual(13);
+        }
       }
     }
-    expect(keys(revealing).size).toBe(10);
+    expect(repaints(revealing)).toBe(13);
   });
 
   it("is constant while choosing without a Butterfly, when reduced and without a stage", () => {
@@ -249,8 +265,13 @@ describe("arenaFrameKey", () => {
 });
 
 type Move = "attack" | "guard" | "special" | null;
-const revealStage = (challenger: Move, opponent: Move, a?: string, b?: string) =>
-  stage(a, b, { reveal: { moves: { challenger, opponent }, t0: 0 } });
+const revealStage = (
+  challenger: Move,
+  opponent: Move,
+  a?: string,
+  b?: string,
+  style: AttackStyle = "headbutt",
+) => stage(a, b, { reveal: { moves: { challenger, opponent }, t0: 0, style } });
 /** The painters in step `n` of the reveal. */
 const step = (s: ArenaStage, n: number, o: Partial<Parameters<typeof arenaPainters>[1]> = {}) =>
   run(s, { now: n * EFFECT_STEP_MS, ...o });
@@ -261,66 +282,284 @@ const moved = (s: ArenaStage, n: number, side: "left" | "right") => {
   return side === "left" ? d : 0 - d;
 };
 
+/** The committed atlas, and two made-up uploads on their own pixels: 4 px wide in a wide margin, and 5 rows high. */
+const atlas = decodePng(
+  readFileSync(new URL("../../../public/sprites/office.png", import.meta.url)),
+);
+type Pixels = { w: number; h: number; on: (x: number, y: number) => boolean };
+const atlasPixels = (f: SpriteFrame): Pixels => ({
+  w: f.w,
+  h: f.h,
+  on: (x, y) => atlas.data[((f.y + y) * atlas.w + f.x + x) * 4 + 3]! >= 128,
+});
+const THIN = "pet.u-thin";
+const LOW = "pet.u-low";
+const made: Record<string, Pixels> = {
+  [THIN]: { w: 16, h: 16, on: (x, y) => x >= 6 && x < 10 && y >= 4 },
+  [LOW]: { w: 16, h: 16, on: (x, y) => x >= 2 && x < 14 && y >= 11 },
+};
+const withMade: SpriteManifest = {
+  ...manifest,
+  frames: {
+    ...manifest.frames,
+    [`${THIN}.sit.e`]: { ...manifest.frames["pet.shiba.sit.e"]!, x: 0, y: 0 },
+    [`${LOW}.sit.e`]: { ...manifest.frames["pet.shiba.sit.e"]!, x: 0, y: 0 },
+  },
+};
+const read = new Map<string, Pixels>();
+const pixelsOf = (key: string): Pixels => {
+  let p = read.get(key);
+  if (!p) {
+    p = made[key.replace(".sit.e", "")] ?? atlasPixels(manifest.frames[key]!);
+    read.set(key, p);
+  }
+  return p;
+};
+const fronts = new Map<string, Front>();
+const front = (key: string): Front => {
+  let f = fronts.get(key);
+  if (!f) {
+    const p = pixelsOf(key);
+    const rgba = new Uint8Array(p.w * p.h * 4);
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) rgba[(y * p.w + x) * 4 + 3] = p.on(x, y) ? 255 : 0;
+    f = frontProfile(rgba, p.w, p.h);
+    fronts.set(key, f);
+  }
+  return f;
+};
+/** The visible pixels of a pet's body as drawn, by row. */
+function raster(op: Op): Map<number, Set<number>> {
+  const p = pixelsOf(op.key!);
+  const rows = new Map<number, Set<number>>();
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++) {
+      if (!p.on(op.flip ? p.w - 1 - x : x, y)) continue;
+      let row = rows.get(op.y + y);
+      if (!row) rows.set(op.y + y, (row = new Set()));
+      row.add(op.x + x);
+    }
+  return rows;
+}
+/** The rows both pets have, and the most pixels they share in one of them. */
+function contact(out: DepthPainter[]) {
+  const l = raster(body(out, "arena:left"));
+  const r = raster(body(out, "arena:right"));
+  let rows = 0;
+  let over = 0;
+  for (const [y, xs] of l) {
+    const other = r.get(y);
+    if (!other) continue;
+    rows++;
+    over = Math.max(over, [...xs].filter((x) => other.has(x)).length);
+  }
+  return { rows, over };
+}
+
+const PETS = PET_IDS.map((id) => `pet.${id}`);
+const SOME = ["pet.cat_black", "pet.snake", "pet.butterfly", "pet.dino", "pet.magician", THIN, LOW];
+/** A win of each side per style, and a tie. */
+const FIGHTS = [
+  ...ATTACK_STYLES.flatMap((style) => [
+    ["attack", "special", style] as const,
+    ["special", "attack", style] as const,
+  ]),
+  ["guard", "guard", "headbutt"] as const,
+];
+const real = { front, manifest: withMade };
+
 describe("the fight", () => {
   const hands = ["attack", "guard", "special", null] as const;
-  /** Rows: the challenger's move; columns: the opponent's. L and R lunge and the other recoils; T is a tie. */
+  /** Rows: the challenger's move; columns: the opponent's. L and R attack and the other is thrown; T is a tie. */
   const table = ["T R L L", "L T R L", "R L T L", "R R R -"].map((row) => row.split(" "));
 
-  it("who lunges and who recoils in all 16 pairs", () => {
-    const expected = { L: [16, -8], R: [-8, 16], T: [8, 8], "-": [0, 0] } as const;
-    for (const [i, a] of hands.entries()) {
-      for (const [j, b] of hands.entries()) {
-        const pose = revealPose(10, { challenger: a, opponent: b });
-        expect([pose.challenger.dx, pose.opponent.dx], `${a} ${b}`).toEqual(
-          expected[table[i]![j] as keyof typeof expected],
-        );
-      }
-    }
-  });
-
-  it("steps: pull back, lunge, hit at 1250 ms, recoil, still from 1625 ms", () => {
-    expect(HIT_MS).toBe(10 * EFFECT_STEP_MS);
-    const s = revealStage("attack", "special");
-    const steps = [0, 3, 4, 7, 8, 9, 10, 11, 12, 13, 15];
-    expect(steps.map((n) => moved(s, n, "left"))).toEqual([0, 0, -3, -3, 8, 16, 16, 8, 0, 0, 0]);
-    expect(steps.map((n) => moved(s, n, "right"))).toEqual([0, 0, 0, 0, 0, 0, -8, -8, -4, 0, 0]);
-    const frames = [8, 9, 11].map((n) => body(step(s, n), "arena:left").key);
-    expect(frames).toEqual([1, 2, 3].map((n) => `pet.cat_black.walk.e.${n}`));
-    // Body and shadow move together.
-    const gap = (n: number) => {
-      const out = step(s, n);
-      const shadow = ops(out, "arena:left").find((op) => op.key === "pet.shadow")!;
-      return body(out, "arena:left").x - shadow.x;
-    };
-    expect(new Set([0, 4, 9].map(gap)).size).toBe(1);
-  });
-
-  it("two 32 px pets touch and never overlap; a recoil stays on the arena", () => {
-    for (const a of hands) {
-      for (const b of hands) {
-        const s = revealStage(a, b, "pet.chibi_girl", "pet.chibi_girl");
-        for (let n = 0; n <= 13; n++) {
-          const out = step(s, n);
-          const l = body(out, "arena:left");
-          const r = body(out, "arena:right");
-          expect(l.x + l.w, `${a} ${b} ${n}`).toBeLessThanOrEqual(r.x);
-          expect(l.x).toBeGreaterThanOrEqual(rect.x);
-          expect(r.x + r.w).toBeLessThanOrEqual(rect.x + rect.w);
+  it("who attacks and who is thrown in all 16 pairs", () => {
+    const expected = { L: [1, 0], R: [0, 1], T: [0.5, 0.5], "-": [0, 0] } as const;
+    for (const style of ATTACK_STYLES) {
+      for (const [i, a] of hands.entries()) {
+        for (const [j, b] of hands.entries()) {
+          const moves = { challenger: a, opponent: b };
+          const cell = table[i]![j] as keyof typeof expected;
+          const hit = revealPose(10, moves, style);
+          expect([hit.challenger.part, hit.opponent.part], `${a} ${b}`).toEqual(expected[cell]);
+          const after = revealPose(11, moves, style);
+          if (cell === "L") expect(after.opponent).toMatchObject({ px: -6, lift: 10 });
+          if (cell === "R") expect(after.challenger).toMatchObject({ px: -6, lift: 10 });
+          if (cell === "-") expect(after).toEqual(revealPose(0, moves, style));
         }
       }
     }
-    const win = step(revealStage("attack", "special", "pet.chibi_girl", "pet.chibi_girl"), 9);
-    const tie = step(revealStage("guard", "guard", "pet.chibi_girl", "pet.chibi_girl"), 9);
-    const gap = (out: DepthPainter[]) =>
-      body(out, "arena:right").x - body(out, "arena:left").x - body(out, "arena:left").w;
-    expect([gap(win), gap(tie)]).toEqual([0, 0]);
   });
 
-  it("the hands stay above a 16 px pet at full lunge and below the hearts", () => {
+  it("steps: each style, the loser and a tie; still from 1750 ms", () => {
+    expect(HIT_MS).toBe(10 * EFFECT_STEP_MS);
+    const track = (style: AttackStyle, side: "challenger" | "opponent", b: Move = "special") =>
+      [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 20].map((n) => {
+        const p = revealPose(n, { challenger: "attack", opponent: b }, style)[side];
+        return `${p.px || p.part.toFixed(2)},${p.lift},${p.frame}${p.turn ? "t" : ""}`;
+      });
+    const rest = "0.00,0,0";
+    expect(track("headbutt", "challenger")).toEqual([
+      ...[rest, "-4,0,1", "-8,0,0", "0.33,0,1", "0.67,0,3", "1.00,0,2"],
+      ...["1.00,0,2", "0.50,0,3", "0.25,0,1", rest, rest],
+    ]);
+    expect(track("pounce", "challenger")).toEqual([
+      ...[rest, "-4,0,0", "0.25,12,1", "0.50,18,1", "0.75,16,1", "1.00,8,2"],
+      ...["0.67,8,1", "0.33,0,3", "0.17,0,1", rest, rest],
+    ]);
+    expect(track("dash", "challenger")).toEqual([
+      ...[rest, "0.33,0,1", "0.25,0,1t", "-6,0,0", "0.50,0,1", "1.00,0,2"],
+      ...["0.67,0,0", "0.33,0,1t", "0.13,0,3t", rest, rest],
+    ]);
+    for (const style of ATTACK_STYLES) {
+      expect(track(style, "opponent")).toEqual([
+        ...[rest, rest, rest, rest, rest, rest],
+        ...["-6,10,0", "-12,0,0", "-6,2,1", rest, rest],
+      ]);
+      expect(track(style, "challenger", "attack")).toEqual([
+        ...[rest, "-4,0,0", "-4,0,0", "0.17,0,1", "0.33,0,3", "0.50,0,2"],
+        ...["0.17,6,2", "-4,0,0", "-2,0,0", rest, rest],
+      ]);
+    }
+  });
+
+  it("at the hit the visible pixels touch, for every pair of pets", () => {
+    const fights = [
+      ...ATTACK_STYLES.map((style) => ["attack", "special", style] as const),
+      ...ATTACK_STYLES.map((style) => ["special", "attack", style] as const),
+      ["guard", "guard", "headbutt"] as const,
+    ];
+    const missed: string[] = [];
+    for (const a of PETS) {
+      for (const b of PETS) {
+        for (const [x, y, style] of fights) {
+          const s = revealStage(x, y, a, b, style);
+          // The wing frames only matter to a flier.
+          const clocks = [a, b].includes("pet.butterfly") ? [0, 1, 2, 3] : [0];
+          for (const n of clocks) {
+            const c = contact(step(s, 10, { front, clock: n * 125 }));
+            if (c.over < 1 || c.rows < 4) missed.push(`${a} ${b} ${x} ${style} ${n}`);
+          }
+        }
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it("never more than 1 px over each other in any step", () => {
+    const deep: string[] = [];
+    for (const a of SOME) {
+      for (const b of SOME) {
+        for (const [x, y, style] of FIGHTS) {
+          const s = revealStage(x, y, a, b, style);
+          for (let n = 4; n <= 13; n++) {
+            const { over } = contact(step(s, n, real));
+            if (over > 1) deep.push(`${a} ${b} ${x} ${style} step ${n}: ${over}`);
+          }
+        }
+      }
+    }
+    expect(deep).toEqual([]);
+  });
+
+  it("stays inside the arena and below the hearts", () => {
+    const out: string[] = [];
+    for (const a of SOME) {
+      for (const b of SOME) {
+        for (const [x, y, style] of FIGHTS) {
+          const s = revealStage(x, y, a, b, style);
+          for (let n = 4; n <= 13; n++) {
+            const list = step(s, n, real);
+            for (const side of ["left", "right"]) {
+              const rows = raster(body(list, `arena:${side}`));
+              const xs = [...rows.values()].flatMap((r) => [...r]);
+              const shadow = [
+                ...ops(list, `arena:${side}`),
+                ...ops(list, `arena:down:${side}`),
+              ].find((op) => op.key === "pet.shadow")!;
+              const ok =
+                Math.min(...xs) >= rect.x &&
+                Math.max(...xs) < rect.x + rect.w &&
+                Math.min(...rows.keys()) >= rect.y - 3 &&
+                shadow.y + shadow.h === rect.y + 45;
+              if (!ok) out.push(`${a} ${b} ${x} ${style} step ${n} ${side}`);
+            }
+          }
+        }
+      }
+    }
+    expect(out).toEqual([]);
+  });
+
+  it("without readable pixels the pets still close in", () => {
+    const s = revealStage("attack", "special", "pet.chibi_girl", "pet.chibi_girl");
+    // 3/4 of each 32 px cell counts as visible: 48 - 24 + 1.
+    for (const o of [{}, { front: () => null }]) {
+      const at = (n: number) => body(step(s, n, o), "arena:left");
+      expect(at(10).x - at(0).x).toBe(25);
+    }
+  });
+
+  it("the attacker is in front, its shadow and the spark behind both pets", () => {
+    const order = (s: ArenaStage, n: number) => sortPainters(step(s, n, real)).map((p) => p.id);
+    const fx = ["arena:fx:left", "arena:fx:right"];
+    expect(order(revealStage("attack", "special"), 10)).toEqual([
+      ...["arena:down:left", ...fx, "arena:hit", "arena:right", "arena:up:left"],
+    ]);
+    expect(order(revealStage("special", "attack"), 10)).toEqual([
+      ...["arena:down:right", ...fx, "arena:hit", "arena:left", "arena:up:right"],
+    ]);
+    expect(order(revealStage("guard", "guard"), 10)).toEqual([
+      ...["arena:down:right", ...fx, "arena:hit", "arena:left", "arena:up:right"],
+    ]);
+    for (const n of [0, 3, 14]) {
+      expect(order(revealStage("attack", "special"), n)).toEqual([
+        ...fx,
+        "arena:left",
+        "arena:right",
+      ]);
+    }
+  });
+
+  it("the spark shows once, in steps 10 and 11, and can be seen", () => {
+    const steps = (s: ArenaStage, still = false) =>
+      Array.from({ length: 20 }, (_, n) => n).filter((n) =>
+        step(s, n, { ...real, still }).some((p) => p.id === "arena:hit"),
+      );
+    expect(steps(revealStage("attack", "special"))).toEqual([10, 11]);
+    expect(steps(revealStage(null, null))).toEqual([]);
+    expect(steps(revealStage("attack", "special"), true)).toEqual([]);
+
+    const hidden: string[] = [];
+    for (const a of SOME) {
+      for (const b of SOME) {
+        for (const [x, y, style] of FIGHTS) {
+          for (const n of [10, 11]) {
+            const list = step(revealStage(x, y, a, b, style), n, real);
+            const pets = ["arena:left", "arena:right"].map((id) => raster(body(list, id)));
+            const seen = new Set<string>();
+            // The last op on a pixel wins.
+            const tone = new Map<string, string>();
+            for (const op of ops(list, "arena:hit") as (Op & { tone: string })[])
+              for (let py = op.y; py < op.y + op.h; py++)
+                for (let px = op.x; px < op.x + op.w; px++) tone.set(`${px},${py}`, op.tone);
+            for (const [key, t] of tone) {
+              const [px, py] = key.split(",").map(Number) as [number, number];
+              if (t === "ink" && !pets.some((p) => p.get(py)?.has(px))) seen.add(key);
+            }
+            if (seen.size < 8) hidden.push(`${a} ${b} ${x} ${style} step ${n}: ${seen.size}`);
+          }
+        }
+      }
+    }
+    expect(hidden).toEqual([]);
+  });
+
+  it("the hands stay above a 16 px pet and below the hearts", () => {
+    // Both sides with sparks.
+    const s = revealStage("guard", "guard", "pet.magician", "pet.snowman");
     for (const move of ["attack", "guard", "special"] as const) {
-      // Both sides with sparks.
-      const s = revealStage(move, move, "pet.magician", "pet.snowman");
-      const out = step(s, 10);
+      const out = step(revealStage(move, move, "pet.magician", "pet.snowman"), 10);
       for (const side of ["left", "right"]) {
         for (const op of ops(out, `arena:fx:${side}`)) {
           expect(op.y).toBeGreaterThanOrEqual(rect.y - 4);
@@ -330,6 +569,7 @@ describe("the fight", () => {
         }
       }
     }
+    expect(moved(s, 10, "left")).toBeGreaterThan(0);
   });
 
   it("reduced motion: the end pose at every moment, one frame key", () => {
@@ -341,15 +581,10 @@ describe("the fight", () => {
     }
   });
 
-  it("a Butterfly and a pet with only a sit frame move the same distance", () => {
-    const upload = "pet.u-00000000-0000-4000-8000-0000000000c1-1";
-    const sit = { ...manifest.frames["pet.shiba.sit.e"]!, x: 0, y: 0 };
-    const withSheet = { ...manifest, frames: { ...manifest.frames, [`${upload}.sit.e`]: sit } };
-    const s = revealStage("attack", "special", "pet.butterfly", upload);
-    const x = (n: number, id: string) => body(step(s, n, { manifest: withSheet }), id).x;
-    expect(x(9, "arena:left") - x(0, "arena:left")).toBe(16);
-    expect(x(10, "arena:right") - x(0, "arena:right")).toBe(8);
-    const fly = body(step(s, 9, { manifest: withSheet }), "arena:left");
-    expect(fly.y + fly.h).toBe(rect.y + 45 - 6);
+  it("a Butterfly and a pet with only a sit frame touch and are thrown", () => {
+    const s = revealStage("attack", "special", "pet.butterfly", THIN);
+    expect(contact(step(s, 10, real)).over).toBe(1);
+    const x = (n: number) => body(step(s, n, real), "arena:right").x;
+    expect(x(12) - x(10)).toBe(12);
   });
 });

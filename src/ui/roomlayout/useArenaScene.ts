@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { serverNowMs, type ServerClock } from "@/lib/lottery/clock";
 import { arenaScene, type ArenaScene } from "@/lib/pet-battle/arena-scene";
+import { attackStyle } from "@/lib/pet-battle/attack-style";
 import type { RoomBattleState } from "@/lib/pet-battle/view";
 import { HIT_MS, type ArenaStage } from "@/lib/sprites/arena-painters";
 import type { Rect } from "@/lib/sprites/placement";
@@ -73,7 +74,10 @@ export function arenaStageOf(
     rect,
     pets: { challenger: pet(fighters.challenger), opponent: pet(fighters.opponent) },
     loser: result?.winner ? (result.winner === "challenger" ? "opponent" : "challenger") : null,
-    reveal: phase === "reveal" && last && t0 !== null ? { moves: last.moves, t0 } : null,
+    reveal:
+      phase === "reveal" && last && t0 !== null
+        ? { moves: last.moves, t0, style: attackStyle(scene.battleId, last.no) }
+        : null,
   };
 }
 

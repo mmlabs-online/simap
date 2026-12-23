@@ -8,7 +8,8 @@ import { notFound } from "next/navigation";
 // with `&pets=small|large|butterfly|upload`, `&moves=attack-guard|…|none-attack`, `&end=win|forfeit|draw|void`,
 // `&zoom=0.6`, `&at=top` (the arena at the top edge).
 // `map-fight` (SIM-273) loops one revealed round: `&moves=all` steps through every pair, `&late=1500` holds the round
-// back that many ms after it resolved.
+// back that many ms after it resolved, `&style=headbutt|pounce|dash|all` picks the attack (SIM-275). `&pets=<a>,<b>`
+// also takes two bundled pet ids, or `upload`.
 export default async function DevPetBattlePage({
   searchParams,
 }: {
@@ -20,6 +21,7 @@ export default async function DevPetBattlePage({
     zoom?: string;
     at?: string;
     late?: string;
+    style?: string;
   }>;
 }) {
   if (process.env.NODE_ENV === "development") {
@@ -32,6 +34,7 @@ export default async function DevPetBattlePage({
       zoom: Number(q.zoom) || 1,
       top: q.at === "top",
       late: Number(q.late) || 0,
+      style: q.style,
     };
     return <PetBattleDemo state={q.state ?? "button"} map={map} />;
   }
