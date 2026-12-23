@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T03:00:08Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/569 |
 
 ## Goal
 One pure, tested library decides every pet battle, so the result is the same whoever reads it and whenever.
@@ -47,3 +47,9 @@ Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge")
 Merge approved (2026-12-23, batch 2026-12-23-1).
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 60k, implementer×1 43k, reviewer×1); totals as reported by the agents
+- Done: rules library, 39 tests, review PASS on attempt 1; PR opened
+- In progress / next: merge by the batch when CI is green
+- Gotchas: for SIM-264, a give-up must end the match in the same transaction, and a refused move can carry overdue rounds to save
