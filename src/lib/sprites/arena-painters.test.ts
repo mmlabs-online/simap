@@ -4,10 +4,10 @@ import {
   arenaFrameKey,
   arenaMoves,
   arenaPainters,
-  EFFECT_SHAPES,
   EFFECT_STEP_MS,
   type ArenaStage,
 } from "./arena-painters";
+import { HAND_SHAPES } from "@/lib/pet-battle/hands";
 import { sortPainters, type DepthPainter, type Occluder } from "./depth";
 import { TILE } from "./placement";
 import type { SpriteManifest } from "./types";
@@ -173,8 +173,8 @@ describe("arenaPainters: effects", () => {
   it("listed pets only get the extra sparks", () => {
     const s = stage("pet.magician", "pet.shiba", reveal("attack"));
     const out = run(s, late);
-    expect(ops(out, "arena:fx:left")).toHaveLength((EFFECT_SHAPES.attack.length + 4) * 2);
-    expect(ops(out, "arena:fx:right")).toHaveLength(EFFECT_SHAPES.guard.length * 2);
+    expect(ops(out, "arena:fx:left")).toHaveLength((HAND_SHAPES.attack.length + 4) * 2);
+    expect(ops(out, "arena:fx:right")).toHaveLength(HAND_SHAPES.guard.length * 2);
   });
 
   it("travel in steps and then stay; reduced motion starts at the end", () => {

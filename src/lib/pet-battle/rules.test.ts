@@ -23,9 +23,9 @@ describe("moves", () => {
     ["attack", "special", 0, 1],
     ["guard", "attack", 0, 1],
     ["guard", "guard", 0, 0],
-    ["guard", "special", 2, 0],
+    ["guard", "special", 1, 0],
     ["special", "attack", 1, 0],
-    ["special", "guard", 0, 2],
+    ["special", "guard", 0, 1],
     ["special", "special", 0, 0],
   ])("all nine move pairs: %s vs %s", (a, b, challenger, opponent) => {
     expect(roundDamage(moves([a, b]))).toEqual({ challenger, opponent });
@@ -38,7 +38,7 @@ describe("moves", () => {
     expect(isPetMove(null)).toBe(false);
   });
 
-  it("2 damage on 1 HP leaves 0", () => {
+  it("the third hit leaves 0 HP and wins, whatever the move", () => {
     const s = play(["guard", "attack"], ["guard", "attack"]);
     expect(s.hp).toEqual({ challenger: 3, opponent: 1 });
     const end = applyRound(s, moves(["special", "guard"]));

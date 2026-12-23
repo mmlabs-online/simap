@@ -71,6 +71,7 @@ describe("no notification (db)", () => {
     const won = await match();
     await playRound(won.a, won.b, won.id, 1, "special", "guard");
     await playRound(won.a, won.b, won.id, 2, "special", "guard");
+    await playRound(won.a, won.b, won.id, 3, "special", "guard");
     expect((await matchRow(won.w, won.id)).outcome).toBe("win");
     expect(await notifications(won.w)).toBe(0);
 
@@ -87,7 +88,8 @@ describe("results (db)", () => {
   it("win: the pot goes to the winner", async () => {
     const { w, a, b, id } = await match();
     await playRound(a, b, id, 1, "special", "guard");
-    const last = await playRound(a, b, id, 2, "special", "guard");
+    await playRound(a, b, id, 2, "special", "guard");
+    const last = await playRound(a, b, id, 3, "special", "guard");
     expect(battleOf(last)).toMatchObject({
       status: "finished",
       result: { outcome: "win", winner: "challenger" },
@@ -241,8 +243,9 @@ describe("parallel (db)", () => {
     for (let i = 0; i < 5; i++) {
       const { w, a, b, id } = await match();
       await playRound(a, b, id, 1, "special", "guard");
+      await playRound(a, b, id, 2, "special", "guard");
       await openNow(w, id);
-      const out = await Promise.all([move(a, id, 2, "special"), move(b, id, 2, "guard")]);
+      const out = await Promise.all([move(a, id, 3, "special"), move(b, id, 3, "guard")]);
       expect(out.every((r) => r.ok)).toBe(true);
       expect((await matchRow(w, id)).outcome).toBe("win");
       expect(await ledgerOf(w, id)).toHaveLength(3);
@@ -254,9 +257,10 @@ describe("parallel (db)", () => {
     for (let i = 0; i < 10; i++) {
       const { w, a, b, id } = await match();
       await playRound(a, b, id, 1, "special", "guard");
+      await playRound(a, b, id, 2, "special", "guard");
       await openNow(w, id);
-      await move(a, id, 2, "special");
-      const [m, g] = await Promise.all([move(b, id, 2, "guard"), giveUp(a, id)]);
+      await move(a, id, 3, "special");
+      const [m, g] = await Promise.all([move(b, id, 3, "guard"), giveUp(a, id)]);
       expect(g.ok).toBe(true);
       expect(m.ok || m.code === "round_closed").toBe(true);
       expect(await ledgerOf(w, id)).toHaveLength(3);
@@ -408,7 +412,8 @@ describe("switched off during a match (db)", () => {
     const { w, a, b, id } = await match();
     await playRound(a, b, id, 1, "special", "guard");
     await off(w);
-    const last = await playRound(a, b, id, 2, "special", "guard");
+    await playRound(a, b, id, 2, "special", "guard");
+    const last = await playRound(a, b, id, 3, "special", "guard");
     expect(battleOf(last).result).toMatchObject({ outcome: "win", winner: "challenger" });
     expect([await balanceOf(a), await balanceOf(b)]).toEqual([110, 90]);
   });

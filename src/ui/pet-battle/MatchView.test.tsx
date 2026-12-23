@@ -61,17 +61,17 @@ describe("match view", () => {
     const ready = render(fx.fighterBattle({ opponentReady: true }));
     expect(ready).toContain(">Ready<");
     expect(ready).not.toContain(">Choosing<");
-    expect(ready).not.toMatch(/Lan: (Attack|Guard|Special)/);
+    expect(ready).not.toMatch(/Lan: (Rock|Paper|Scissors)/);
   });
 
   it("icon and word: every button has its icon, word, key number and what it beats", () => {
     const [attack, guard, special] = moveButtons(render(fx.fighterBattle()));
     for (const [html, icon, key, word, beats, damage] of [
-      [attack, "swords", "1", "Attack", "Special", "1 heart"],
-      [guard, "shield", "2", "Guard", "Attack", "1 heart"],
-      [special, "bolt", "3", "Special", "Guard", "2 hearts"],
+      [attack, "attack", "1", "Rock", "Scissors", "1 heart"],
+      [guard, "guard", "2", "Paper", "Rock", "1 heart"],
+      [special, "special", "3", "Scissors", "Paper", "1 heart"],
     ]) {
-      expect(html).toContain(`>${icon}<`);
+      expect(html).toContain(`data-hand="${icon}"`);
       expect(html).toContain(`>${key}</span>${word}<`);
       expect(html).toContain(`Beats ${beats}<`);
       expect(html).toContain(`>${damage}<`);

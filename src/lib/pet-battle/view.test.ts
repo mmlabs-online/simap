@@ -133,12 +133,12 @@ describe("battleViewFor", () => {
   it("HP from resolved rounds, both moves of which are shown", () => {
     const rounds = picked("opponent", "guard", picked("challenger", "special"));
     const view = battleViewFor(null, record("running"), [...rounds].reverse());
-    expect([view.challenger.hp, view.opponent!.hp]).toEqual([3, 1]);
+    expect([view.challenger.hp, view.opponent!.hp]).toEqual([3, 2]);
     expect(view.past).toEqual([
       {
         no: 1,
         moves: { challenger: "special", opponent: "guard" },
-        damage: { challenger: 0, opponent: 2 },
+        damage: { challenger: 0, opponent: 1 },
         resolvedAt: new Date(PICK_AT).toISOString(),
       },
     ]);
