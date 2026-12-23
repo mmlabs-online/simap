@@ -57,6 +57,9 @@ const HIT_ROWS = 4;
 /** The impact spark's centre is this far above the lower pet's top, and never above this footprint row. */
 const SPARK_ABOVE = 6;
 const SPARK_MIN_Y = 5;
+/** A pet whose visible height is above this is large; thrown, it is lifted no higher than `THROWN_LARGE_LIFT`. */
+const LARGE_PX = 32;
+const THROWN_LARGE_LIFT = 4;
 /** Half the burst: how far it steps aside from a taller pet, which would else hide it. */
 const SPARK_ASIDE = 5;
 /** The arena footprint is 96 px wide: the right side mirrors the left around it. */
@@ -265,6 +268,7 @@ const shifted = (ops: readonly FrameOp[], side: Side, x: number, lift: number): 
 /** Both pets where their poses of `step` put them, measured by the visible pixels of the frames they are drawn with. */
 function placePets(stage: ArenaStage, o: PlaceOptions, step: number) {
   const pose = poseOf(stage, step);
+  const lost = stage.reveal ? roundDamage(stage.reveal.moves) : { challenger: 0, opponent: 0 };
   const measure = (side: Side) => {
     const drawn = fighterOps(stage, side, o, pose[side]);
     const body = bodyOf(drawn.ops);
@@ -275,7 +279,9 @@ function placePets(stage: ArenaStage, o: PlaceOptions, step: number) {
       : [];
     const top = front.findIndex((v) => v !== null);
     const height = top < 0 ? 0 : front.length - top;
-    const cap = Math.max(0, FLOOR_Y - TOP_Y - height);
+    let cap = Math.max(0, FLOOR_Y - TOP_Y - height);
+    // A large pet thrown higher would put its face behind the "-1".
+    if (lost[side] > 0 && height > LARGE_PX) cap = Math.min(cap, THROWN_LARGE_LIFT);
     const lift = drawn.lies ? 0 : Math.min(cap, pose[side].lift + drawn.hover);
     return { ...drawn, pose: pose[side], w, front, height, lift };
   };

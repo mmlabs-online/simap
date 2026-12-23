@@ -581,6 +581,41 @@ describe("the fight", () => {
     }
   });
 
+  it('a large pet is thrown lower, so the "-1" leaves its face free', () => {
+    const up = (pet: string, side: "left" | "right") => {
+      // The side that loses the round.
+      const [a, b]: [Move, Move] = side === "left" ? ["special", "attack"] : ["attack", "special"];
+      const s = revealStage(a, b, pet, pet);
+      const y = (n: number) => body(step(s, n, real), `arena:${side}`).y;
+      return y(14) - y(11);
+    };
+    for (const side of ["left", "right"] as const) {
+      expect(up("pet.chibi_girl", side)).toBe(4);
+      expect(up("pet.magician", side)).toBe(4);
+      expect(up("pet.cat_black", side)).toBe(10);
+    }
+  });
+
+  it("the shadow follows the body sideways", () => {
+    const s = revealStage("attack", "special");
+    const gap = (n: number) => {
+      const out = step(s, n, real);
+      const shadow = [...ops(out, "arena:left"), ...ops(out, "arena:down:left")].find(
+        (op) => op.key === "pet.shadow",
+      )!;
+      return body(out, "arena:left").x - shadow.x;
+    };
+    expect(new Set([0, 4, 9, 10].map(gap)).size).toBe(1);
+  });
+
+  it("a Butterfly keeps its hover during a reveal", () => {
+    const s = revealStage("attack", "special", "pet.butterfly");
+    for (const n of [4, 9]) {
+      const b = body(step(s, n, real), "arena:left");
+      expect(b.y + b.h).toBe(rect.y + 45 - 6);
+    }
+  });
+
   it("a Butterfly and a pet with only a sit frame touch and are thrown", () => {
     const s = revealStage("attack", "special", "pet.butterfly", THIN);
     expect(contact(step(s, 10, real)).over).toBe(1);

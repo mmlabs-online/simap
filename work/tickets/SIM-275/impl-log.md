@@ -76,3 +76,32 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan's list.
 - Diff size: see `git diff --stat` (about +700 / -160 in changed files, most of it tests, plus six new files).
+
+## After review — 2026-12-23
+
+### Fixed (review.md, Issue 1)
+- A thrown pet with a visible height over 32 px is lifted at most **4 px** (`LARGE_PX`, `THROWN_LARGE_LIFT` in
+  `placePets`); before, the "-1" pill covered the eyes of a large loser at step 11. Attackers, ties and small pets are
+  unchanged, and so are the repaint counts.
+- Chosen from pixels at 390 px / zoom 1, both sides, with the pill's animation set to the step's time: 10, 4, 3 and 2 px
+  compared. At 4 the eyes of chibi_girl and magician are free (the pill still touches hair or hat) and the pet still
+  leaves its shadow and moves back. dress_girl, suit_boy, chibi_boy, coat_boy, bear_kid, kungfu_kid, detective_kid and
+  dino were looked at at 4. Zoom 3: the pill is well clear of the face. Zoom 0.4: the pet is tiny and name tags overlap
+  the arena (existing).
+- The spec gives no height for the throw, so it is unchanged.
+
+### Tests added
+- `arena-painters.test.ts` › a large pet is thrown lower, so the "-1" leaves its face free (fails without the limit,
+  checked once); the shadow follows the body sideways; a Butterfly keeps its hover during a reveal (the two lost checks
+  from the nits)
+
+### Screenshots
+Re-recorded `headbutt.gif`, `pounce.gif`, `dash.gif`, `phone-390-three-styles.gif` and `upload-and-butterfly.gif`, now
+with the "-1" animation timed to each frame. `tie.gif` and `phone-390-hit.png` (the hit step) are unchanged.
+
+### Checks (actual output summary)
+- format:check: exit 0
+- typecheck: exit 0
+- check:layers: `2756 files, no violations`
+- test: `Test Files 1082 passed | 1 skipped (1083)`, `Tests 11776 passed | 7 skipped (11783)`
+- build: exit 0
