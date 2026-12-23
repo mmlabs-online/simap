@@ -164,6 +164,9 @@ export const pointsCopy = {
     lottery_prize: "SiLoteri prize",
     gift_sent: "Cookies given",
     gift_received: "Cookies received",
+    battle_stake: "Pet battle stake",
+    battle_payout: "Pet battle won",
+    battle_refund: "Pet battle returned",
   } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",

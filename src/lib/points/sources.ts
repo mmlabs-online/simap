@@ -17,6 +17,9 @@ export const POINTS_SOURCES = [
   "lottery_prize",
   "gift_sent",
   "gift_received",
+  "battle_stake",
+  "battle_payout",
+  "battle_refund",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -39,17 +42,25 @@ export const SPEND_SOURCES: readonly PointsSource[] = [
 ];
 
 /**
- * Rows that never count as earned or in the ranking: spends, their refunds and the SiLoteri prize (PTS-01, PTS-12 Not
- * earnings, OQ-272).
+ * Rows that never count as earned or on the earners board: spends, their refunds, the SiLoteri prize and the three pet
+ * battle sources (PTS-01, PTS-12 Not earnings, OQ-272, GAM-12 Not earned). The battle sources are not in SPEND_SOURCES,
+ * so they are not on the spenders board either.
  */
 export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
   ...SPEND_SOURCES,
   "music_refund",
   "lottery_prize",
+  "battle_stake",
+  "battle_payout",
+  "battle_refund",
 ];
 
 /** Negative rows (`points_ledger_sign_check`). */
-export const NEGATIVE_SOURCES: readonly PointsSource[] = [...SPEND_SOURCES, "reversal"];
+export const NEGATIVE_SOURCES: readonly PointsSource[] = [
+  ...SPEND_SOURCES,
+  "reversal",
+  "battle_stake",
+];
 
 /** Rows a reversal may not point at (PTS-03, OQ-204; the DB trigger is the backstop). */
 export const NOT_REVERSIBLE_SOURCES: readonly PointsSource[] = [...NOT_EARNED_SOURCES, "reversal"];
@@ -58,7 +69,7 @@ export function isNotReversible(source: string): boolean {
   return (NOT_REVERSIBLE_SOURCES as readonly string[]).includes(source);
 }
 
-/** Sources that count as earned: every source except spends and their refunds. */
+/** Sources that count as earned: every source except those in NOT_EARNED_SOURCES. */
 export const EARNING_SOURCES: readonly PointsSource[] = POINTS_SOURCES.filter(
   (s) => !NOT_EARNED_SOURCES.includes(s),
 );

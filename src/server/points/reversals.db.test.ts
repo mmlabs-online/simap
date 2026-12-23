@@ -207,3 +207,36 @@ describe("reversePoints lottery rows (db)", () => {
     ]).toEqual(before);
   });
 });
+
+describe("reversePoints battle rows (db)", () => {
+  it("battle rows -> 422 not_reversible, nothing written", async () => {
+    const s = await setup();
+    const rows: [string, number][] = [
+      ["battle_stake", -10],
+      ["battle_payout", 20],
+      ["battle_refund", 10],
+    ];
+    const ids: string[] = [];
+    for (const [source, amount] of rows) {
+      const r = await pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+         values ($1, $2, $3, $4, $5, 'system', '2000-01-01') returning id`,
+        [s.orgId, s.memberId, amount, source, randomUUID()],
+      );
+      ids.push(r.rows[0].id);
+    }
+    const before = [
+      await s.count("points_ledger"),
+      await s.count("audit_log"),
+      await s.count("notifications"),
+    ];
+    for (const id of ids) {
+      expect(await s.reverse(id)).toEqual({ ok: false, status: 422, code: "not_reversible" });
+    }
+    expect([
+      await s.count("points_ledger"),
+      await s.count("audit_log"),
+      await s.count("notifications"),
+    ]).toEqual(before);
+  });
+});

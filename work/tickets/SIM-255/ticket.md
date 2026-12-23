@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
-| Size | L |
+| Size | M |
 | Areas | db, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-18 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/570 |
 
 ## Goal
 Admins can decorate rooms for Tết from the layout editor: a mai tree, a đào branch, bánh chưng, red lanterns,
@@ -87,4 +87,15 @@ Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt m�
 - 2026-12-18 — Ming picked mai, đào, quất, the Goat 2027, mâm ngũ quả + bánh chưng and firecrackers (draft drawn,
   `draft-art/`), then "Merge both lists": keep this ticket's items and floors and add the drafted ones.
 
+Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge"). Split into slices 1 and 2 (SIM-255.1), đào as a fixed 2 × 2 tree, AI generator skips Tết decor and floors: accepted.
+
+- 2026-12-23: bánh chưng, lanterns, câu đối and the two floors move to SIM-255.1. This ticket ships mai, đào, kumquat, goat,
+  five-fruit tray and firecrackers; its plan.md holds the narrowed acceptance criteria.
+
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 6 (consults ×2 210k, planner×1 195k, implementer×1 157k, reviewer×1, security×1 79k); totals as reported by the agents
+- Done: six items, migration, dev page; review PASS on attempt 1, no security blockers; PR opened
+- In progress / next: Ming approves the art and merges (High); then the batch continues with SIM-260
+- Gotchas: SIM-260 must copy this ticket's 95-row seed body; atlas is now 740 frames; people seated behind tall items are painted over them (older bug)

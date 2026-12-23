@@ -489,19 +489,20 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
 | SIM-253 | Keep SiLoteri ticket digits in the order the member picked (GAM-03, OQ-303) | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-18 |
 | SIM-254 | Tết season entry and palette (SHL-07) | MERGED | P1 | S | ui | — | plan-approval | 1 | 2026-12-18 |
-| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | PLANNING | P1 | L | db, ui, security | — | plan-approval | 0 | 2026-12-18 |
+| SIM-255 | Tết decor items and floors for the room map (LAY-07 Tết decor) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-256 | Falling blossoms effect for the Tết season (SHL-07) | MERGED | P1 | M | ui | SIM-254 | plan-approval | 1 | 2026-12-18 |
 | SIM-257 | Tết season cursor (SHL-07) | MERGED | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
 | SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
 | SIM-259 | Gift cookies dialog and entry points (PTS-16) | MERGED | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
-| SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | BACKLOG | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
-| SIM-261 | Pet battle rules library (GAM-10) | BACKLOG | P2 | S | architecture | — | none | 0 | 2026-12-23 |
+| SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | MERGED | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
+| SIM-255.1 | Tết decor, second set: bánh chưng, lanterns, câu đối and floors (LAY-07 Tết decor) | BACKLOG | P1 | M | db, ui, security | SIM-255, SIM-260 | plan-approval | 0 | 2026-12-23 |
+| SIM-261 | Pet battle rules library (GAM-10) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-23 |
 | SIM-262 | Draw the pet arena (LAY-07) | BACKLOG | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
-| SIM-263 | Pet battle settings and arena placement (GAM-08) | BACKLOG | P2 | M | api, ui, ux, security | SIM-260 | none | 0 | 2026-12-23 |
+| SIM-263 | Pet battle settings and arena placement (GAM-08) | REWORK | P2 | M | api, ui, ux, security | SIM-260 | none | 1 | 2026-12-23 |
 | SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | BACKLOG | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
 | SIM-265 | Battle sheet for the two fighters (GAM-09, GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-264 | none | 0 | 2026-12-23 |
 | SIM-266 | Pet battle on the room map (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-262, SIM-264 | none | 0 | 2026-12-23 |
-| SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264 | none | 0 | 2026-12-23 |
+| SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-266 | none | 0 | 2026-12-23 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

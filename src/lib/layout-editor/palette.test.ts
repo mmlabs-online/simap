@@ -251,6 +251,13 @@ describe("kiosk in the palette (SIM-218)", () => {
   });
 });
 
+describe("pet arena in the palette (SIM-260)", () => {
+  it("the games group lists arena.pet", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "arena.pet");
+    expect(entry?.group).toBe("games");
+  });
+});
+
 describe("jukebox in the palette (SIM-156)", () => {
   it("the music group lists jukebox", () => {
     const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");
@@ -278,6 +285,16 @@ describe("SIM-250 xmas decor in the palette", () => {
   it("paletteEntries lists the four keys in group decor", () => {
     for (const k of ["santa", "snowman", "snowqueen", "tree"]) {
       const sprite = `decor.xmas.${k}`;
+      const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
+      expect(entry?.group, sprite).toBe("decor");
+    }
+  });
+});
+
+describe("SIM-255 tet decor in the palette", () => {
+  it("paletteEntries lists the six keys in group decor", () => {
+    for (const k of ["dao", "goat", "mai", "mam", "phao", "quat"]) {
+      const sprite = `decor.tet.${k}`;
       const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
       expect(entry?.group, sprite).toBe("decor");
     }

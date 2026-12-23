@@ -41,6 +41,12 @@ Two members near an arena can fight a full match through the API, with both stak
 - Do not release before SIM-260 is live in production (one release apart).
 - Reuse: `src/server/lottery/near.ts` (distance), `src/server/lottery/settle.ts` (lazy settlement), `src/server/points/gifts.ts` (two-member ledger write), `src/server/realtime/notify.ts`.
 - Risk: `src/server/identity/sync.ts` locks member rows without an order, so a two-member lock can deadlock with it; lock in a fixed order and plan a retry.
+- From the SIM-260 reviews (the database does not enforce these):
+  - Never update `stake`, the pets or `room_id` once a match runs; take payout amounts from the locked match row. The planner may add a database guard in a later migration.
+  - Settle in one transaction: lock the match, check it is still `running`, write the ledger rows, set `finished`. The ledger key does not stop a payout plus a refund, or a payout to each fighter.
+  - The pet foreign key accepts any wardrobe item of the org: read the pet from the member's saved look, or check slot and unlock. `room_id` has no foreign key: check the room's org.
+  - Settle overdue rows before opening or accepting: an expired challenge holds its slots until its status changes.
+  - Only the trigger writes `pet_battle_fighters`.
 - Size L: the planner may propose a split, but acceptance must never ship without settlement.
 
 ## Test plan

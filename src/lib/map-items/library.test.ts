@@ -38,9 +38,23 @@ describe("map item library", () => {
     expect(REGISTRY["kiosk.lottery"]!.blocks).toBe(true);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (89 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(89);
-    expect(new Set(keys).size).toBe(89);
+  it("arena.pet is a fixed-size 3 x 2 non-directional blocking fixture in group games (SIM-260)", () => {
+    expect(libraryItem("arena.pet")).toEqual({
+      builtinKey: "arena.pet",
+      name: "arena pet",
+      group: "games",
+      w: 3,
+      h: 2,
+      kind: "fixture",
+      directional: false,
+      fixedSize: true,
+    });
+    expect(REGISTRY["arena.pet"]!.blocks).toBe(true);
+  });
+
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (96 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(96);
+    expect(new Set(keys).size).toBe(96);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -49,7 +63,7 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(65);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(72);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
@@ -83,7 +97,7 @@ describe("map item library", () => {
     ]);
   });
 
-  it("SIM-250 xmas decor: santa/snowman/snowqueen 1x1 resizable, tree 2x2 fixed size; group decor; fixtures; names = mapItemName; order between counter.coffee and door", () => {
+  it("SIM-250 xmas decor: santa/snowman/snowqueen 1x1 resizable, tree 2x2 fixed size; group decor; fixtures; names = mapItemName; order between decor.tet.quat and door", () => {
     const want: [string, number, number, boolean][] = [
       ["decor.xmas.santa", 1, 1, false],
       ["decor.xmas.snowman", 1, 1, false],
@@ -103,12 +117,41 @@ describe("map item library", () => {
     }
     const i = keys.indexOf("decor.xmas.santa");
     expect(keys.slice(i - 1, i + 5)).toEqual([
-      "counter.coffee",
+      "decor.tet.quat",
       "decor.xmas.santa",
       "decor.xmas.snowman",
       "decor.xmas.snowqueen",
       "decor.xmas.tree",
       "door",
+    ]);
+  });
+
+  it("SIM-255 tet decor: dao and mai 2x2 fixed size, goat/mam/phao/quat 1x1 resizable; group decor; order between counter.coffee and decor.xmas.santa", () => {
+    const want: [string, number, boolean][] = [
+      ["decor.tet.dao", 2, true],
+      ["decor.tet.goat", 1, false],
+      ["decor.tet.mai", 2, true],
+      ["decor.tet.mam", 1, false],
+      ["decor.tet.phao", 1, false],
+      ["decor.tet.quat", 1, false],
+    ];
+    for (const [key, size, fixedSize] of want) {
+      expect(libraryItem(key), key).toEqual({
+        builtinKey: key,
+        name: mapItemName(key),
+        group: "decor",
+        w: size,
+        h: size,
+        kind: "fixture",
+        directional: false,
+        fixedSize,
+      });
+    }
+    const i = keys.indexOf("decor.tet.dao");
+    expect(keys.slice(i - 1, i + 7)).toEqual([
+      "counter.coffee",
+      ...want.map(([key]) => key),
+      "decor.xmas.santa",
     ]);
   });
 
@@ -146,7 +189,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(89);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(96);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);
