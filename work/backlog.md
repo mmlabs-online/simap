@@ -511,7 +511,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-266 | Pet battle on the room map (GAM-11) | IN_PROGRESS | P2 | M | ui, ux | SIM-262, SIM-264, SIM-265.1 | none | 0 | 2026-12-23 |
 | SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-265.1, SIM-266 | none | 0 | 2026-12-23 |
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
-| SIM-271.1 | Maintenance page and Admin notice (SHL-08) | IN_PROGRESS | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
+| SIM-271.1 | Maintenance page and Admin notice (SHL-08) | REVIEW | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
