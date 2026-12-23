@@ -54,6 +54,8 @@ Ming 2026-12-23: split of SIM-255 approved ("Duyệt hết, cho merge").
 
 Plan approved (2026-12-23, Ming: "Duyệt plan SIM-255.1"), Q1 to Q4 as their defaults.
 
+Art approved (2026-12-23, Ming, on `screenshots/tet-sheet-2.png` and `dev-tet-walled-room.png`): "Duyệt tranh Tết đợt 2".
+
 ## Handoff
 
 ### 2026-12-23 — claude — BLOCKED (plan approval)
@@ -65,5 +67,5 @@ Plan approved (2026-12-23, Ming: "Duyệt plan SIM-255.1"), Q1 to Q4 as their de
 ### 2026-12-23 — claude — DONE
 - Agent calls in BUILD: 4 (implementer 230k plus a docs fix, reviewer 116k, security 94k), as reported by the agents
 - Done: five items, migration, walled dev room; review PASS on attempt 1, no security blockers; PR opened
-- In progress / next: Ming approves the art and merges (High)
+- In progress / next: Ming merges (High); art approved
 - Gotchas: later seed changes copy this 101-row body; atlas is now 752 frames
