@@ -36,6 +36,9 @@ const SUB = {
   "clock.wall": [20, 12, 6],
   "picture.wall": [18, 14, 8],
   "lamp.desk": [12, 16, 12],
+  // SIM-255.1: full-tile wall views, so the drawing's place in the canvas decides where it hangs.
+  "decor.tet.lantern": [32, 32, 32],
+  "decor.tet.caudoi": [32, 32, 32],
   "prop.keyboard": [18, 8, 18],
   "prop.mouse": [8, 10, 8],
   "prop.mug": [10, 11, 10],
@@ -447,6 +450,14 @@ const DRAW = {
     ]);
   },
   decor: (img, w, h, _d, _t, key) => {
+    // SIM-255.1 wall items: two red shapes with a 1 px margin.
+    if (key.startsWith("decor.tet.lantern") || key.startsWith("decor.tet.caudoi")) {
+      rects(img, [
+        [4, 2, 9, 22, "#d64a52"],
+        [19, 2, 9, 22, "#d64a52"],
+      ]);
+      return;
+    }
     const tree = {
       "decor.xmas.tree": ["#4ea56b", "#337a4d", "#f2c14e"],
       "decor.tet.mai": ["#f2c14e", "#d4b46a", "#f59e0b"],
@@ -469,6 +480,7 @@ const DRAW = {
       {
         "decor.xmas.santa": "#d64a52",
         "decor.xmas.snowqueen": "#7d98e3",
+        "decor.tet.banhchung": "#4ea56b",
         "decor.tet.quat": "#f59e0b",
         "decor.tet.goat": "#d2d8e0",
         "decor.tet.mam": "#a8343c",

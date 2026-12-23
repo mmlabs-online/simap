@@ -36,6 +36,7 @@ const backfill167 = readFileSync(path.join(dir, "20261209140000_map_items_decor.
 /** The five decor keys SIM-178 added; frozen here because keys are permanent once released. */
 const backfill250 = readFileSync(path.join(dir, "20261217200100_map_items_xmas.sql"), "utf8");
 const backfill255 = readFileSync(path.join(dir, "20261223110000_map_items_tet.sql"), "utf8");
+const backfill2551 = readFileSync(path.join(dir, "20261223130000_map_items_tet_more.sql"), "utf8");
 const backfill260 = readFileSync(path.join(dir, "20261223120000_pet_battles.sql"), "utf8");
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
@@ -45,6 +46,13 @@ const SIM_255_KEYS = [
   "decor.tet.mam",
   "decor.tet.phao",
   "decor.tet.quat",
+];
+const SIM_255_1_KEYS = [
+  "decor.tet.banhchung",
+  "decor.tet.caudoi",
+  "decor.tet.lantern",
+  "floor.tet.blossom",
+  "floor.tet.red",
 ];
 // Frozen: the four SIM-250 decor keys, in LIBRARY_ITEMS order.
 const SIM_250_KEYS = [
@@ -145,6 +153,7 @@ describe("map_items migration equals the TS constants", () => {
       "arena.pet",
       ...SIM_250_KEYS,
       ...SIM_255_KEYS,
+      ...SIM_255_1_KEYS,
     ]);
     expect(backfillRows(backfill)).toEqual(
       libraryRows.filter((r) => !first.has(r.builtinKey) && !later.has(r.builtinKey)),
@@ -183,6 +192,12 @@ describe("map_items migration equals the TS constants", () => {
     const rows = backfillRows(backfill255.slice(backfill255.indexOf("-- 2.")));
     expect(rows).toEqual(libraryRows.filter((r) => SIM_255_KEYS.includes(r.builtinKey)));
     expect(rows.map((r) => r.builtinKey)).toEqual(SIM_255_KEYS);
+  });
+
+  it("the SIM-255.1 backfill rows equal the five LIBRARY_ITEMS rows, in order", () => {
+    const rows = backfillRows(backfill2551.slice(backfill2551.indexOf("-- 2.")));
+    expect(rows).toEqual(libraryRows.filter((r) => SIM_255_1_KEYS.includes(r.builtinKey)));
+    expect(rows.map((r) => r.builtinKey)).toEqual(SIM_255_1_KEYS);
   });
 
   it("the SIM-260 backfill row equals the arena.pet LIBRARY_ITEMS row", () => {

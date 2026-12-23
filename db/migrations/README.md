@@ -592,3 +592,15 @@ The app never migrates.
   service (SIM-264). Any later seed or ledger-check change must keep `arena.pet` and the three sources. The ledger
   checks are widened last (ACCESS EXCLUSIVE, `lock_timeout 5s`): take the pre-release DB backup before `pnpm migrate`
   on production.
+- Tết decor items, second set (SIM-255.1, LAY-07, D240, `20261223130000_map_items_tet_more.sql`): no DDL.
+  `map_items_seed` is redefined (the SIM-260 body, so `arena.pet` stays) with five more library rows (101 in all):
+  `decor.tet.banhchung`, `decor.tet.caudoi` and `decor.tet.lantern` (group `decor`, 1 x 1) and the floors
+  `floor.tet.blossom` and `floor.tet.red`. A backfill adds them once to every org that has a `map_item_catalogs` row. A
+  name clash (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505 and aborts the deploy by design
+  (check production first: `select org_id, count(*) from map_items where device_type_key(name) in ('decor tet
+  banhchung', 'decor tet caudoi', 'decor tet lantern', 'floor tet blossom', 'floor tet red', 'decor tet banhchung
+  (built-in)', 'decor tet caudoi (built-in)', 'decor tet lantern (built-in)', 'floor tet blossom (built-in)', 'floor tet
+  red (built-in)') group by org_id having count(*) > 1`). Expand-only: the previous image ignores the five unknown keys
+  (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration restores the
+  then-current seed body without these rows and deletes the five rows (placed fixtures and floor zones first: the
+  `map_items` row is `on delete restrict`); rolling the app back needs nothing.

@@ -1875,6 +1875,49 @@ describe("SIM-255 tet decor drawing", () => {
   });
 });
 
+describe("SIM-255.1 tet decor drawing", () => {
+  const draw = (fixtures: Placement[], floors: RoomLayout["floors"] = []) =>
+    buildDrawList(room({ fixtures, floors }), {}, manifest, {}, undefined, { depth: true });
+  const views = [
+    [0, "s"],
+    [90, "e"],
+    [180, "n"],
+    [270, "w"],
+  ] as const;
+
+  it.each(["decor.tet.lantern", "decor.tet.caudoi"])(
+    "%s at (3,3) draws its view at x 96, y 96, 32x32 and paints after a wall on the same tile",
+    (sprite) => {
+      for (const [rotation, dir] of views) {
+        const list = draw([place("wall", "wall.face", 3, 3), place("t", sprite, 3, 3, rotation)]);
+        const order = frames(list.ops);
+        const key = `${sprite}.${dir}`;
+        expect(
+          list.ops.find((o) => o.type === "frame" && o.key === key),
+          key,
+        ).toMatchObject({ x: 96, y: 96, w: 32, h: 32 });
+        expect(order.indexOf(key), key).toBeGreaterThan(order.indexOf("wall.face"));
+      }
+    },
+  );
+
+  it.each(["floor.tet.red", "floor.tet.blossom"])(
+    "a %s zone repeats its frame on every tile",
+    (key) => {
+      const list = draw([], [{ sprite: key, x: 1, y: 1, w: 3, h: 2 }]);
+      const at = list.ops.flatMap((o) => (o.type === "frame" && o.key === key ? [[o.x, o.y]] : []));
+      expect(at.sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!)).toEqual([
+        [32, 32],
+        [64, 32],
+        [96, 32],
+        [32, 64],
+        [64, 64],
+        [96, 64],
+      ]);
+    },
+  );
+});
+
 describe("SIM-250 xmas decor drawing", () => {
   it("a tree at (3,4) draws decor.xmas.tree at x 96, y 4*32-64, 64x128 on the furniture layer; its occluder baseY is 6*32; the shadow strip sits at 6*32-1", () => {
     const list = buildDrawList(

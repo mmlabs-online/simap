@@ -8,6 +8,11 @@ import { WARDROBE_KEYS } from "./wardrobe.mjs";
 // Style guide section 7 keys; directional groups are listed by their base key.
 const SECTION_7 = [
   "floor.carpet",
+  "floor.tet.blossom",
+  "floor.tet.red",
+  "decor.tet.banhchung",
+  "decor.tet.caudoi",
+  "decor.tet.lantern",
   "floor.carpet.alt",
   "floor.lavender",
   "floor.wood",

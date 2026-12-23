@@ -897,8 +897,8 @@ Creating new item kinds is Phase 3 below (D151).
   "decor", 1 × 1, blocking, resizable like `plant.tall`; D238), `decor.tet.banhchung`
   (a stack of bánh chưng on a red tray) (group "decor", 1 × 1, blocking, resizable like `plant.tall`),
   `decor.tet.lantern` (a pair of red lanterns) and `decor.tet.caudoi` (a pair of red couplet scrolls with abstract gold
-  strokes) (group "decor", wall-mounted like `picture.wall`, 1 × 1, not blocking, n/e/s/w); optionally two Tết floors
-  `floor.tet.*` (OQ-342). No behaviour; seeded per org like the other decor by an expand-only migration (R2, High
+  strokes) (group "decor", wall-mounted like `picture.wall`, 1 × 1, not blocking, n/e/s/w); and two Tết floors,
+  `floor.tet.red` and `floor.tet.blossom` (group "floor", 1 × 1, not blocking; OQ-342). No behaviour; seeded per org like the other decor by an expand-only migration (R2, High
   path). Like the Christmas decor they stay on the map until an Admin removes them (no season auto-show or hide,
   OQ-337), and the LAY-08 AI generator never places them.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show

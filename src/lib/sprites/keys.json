@@ -2714,6 +2714,46 @@
     "blocks": true,
     "shadow": true
   },
+  "decor.tet.banhchung": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
+  "decor.tet.caudoi.e": {
+    "group": "decor",
+    "dir": "e",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.caudoi.n": {
+    "group": "decor",
+    "dir": "n",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.caudoi.s": {
+    "group": "decor",
+    "dir": "s",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.caudoi.w": {
+    "group": "decor",
+    "dir": "w",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
   "decor.tet.dao": {
     "group": "decor",
     "dir": null,
@@ -2730,6 +2770,38 @@
     "tiles": [1, 1],
     "blocks": true,
     "shadow": true
+  },
+  "decor.tet.lantern.e": {
+    "group": "decor",
+    "dir": "e",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.lantern.n": {
+    "group": "decor",
+    "dir": "n",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.lantern.s": {
+    "group": "decor",
+    "dir": "s",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "decor.tet.lantern.w": {
+    "group": "decor",
+    "dir": "w",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
   },
   "decor.tet.mai": {
     "group": "decor",
@@ -3146,6 +3218,22 @@
     "shadow": false
   },
   "floor.sky": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.tet.blossom": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.tet.red": {
     "group": "floor",
     "dir": null,
     "layer": "floor",

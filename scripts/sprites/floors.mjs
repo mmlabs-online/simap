@@ -1,5 +1,5 @@
 // Code-drawn seasonal floor tiles (SIM-135): 13 Christmas / New Year 2027 tiles ported from the approved drafts in
-// work/tickets/SIM-135/preview (xmas.js, ref.js). Pure and deterministic, `fillRect` only, 32 x 32, fully opaque.
+// work/tickets/SIM-135/preview (xmas.js, ref.js), and the two Tết floors (SIM-255.1). Pure and deterministic, `fillRect` only, 32 x 32, fully opaque.
 // Every colour is in the style guide section 3 table (SECTION3 in recolour.mjs). The 5 pastel floors are plain
 // base + line tiles and live in FLOORS (placeholders.mjs).
 import { fillRect } from "./raster.mjs";
@@ -71,6 +71,10 @@ const C = {
   N: "#5f8088",
   c: "#e8b8a0",
   i: "#fffaf2",
+  // Tết: mai blossom yellows.
+  y: "#f2c14e",
+  Y: "#d4b46a",
+  l: "#fff6d8",
 };
 
 /**
@@ -119,6 +123,22 @@ const GINGER = [
   "..bb.bb..",
   ".bbb.bbb.",
 ];
+
+// Tết (SIM-255.1): a gold diamond for the red tiles, and mai flowers and petals for the cream floor.
+const DIAMOND = [
+  "....Y....",
+  "...YyY...",
+  "..Yy.yY..",
+  ".Yy.l.yY.",
+  "Yy.lyl.yY",
+  ".Yy.l.yY.",
+  "..Yy.yY..",
+  "...YyY...",
+  "....Y....",
+];
+const MAI = ["..lyy..", "..yyY..", "yyybyyy", "lybrbyY", ".yYbYy.", ".yy.yy.", ".YY.YY."];
+const MAI_S = [".y.", "yby", ".Y."];
+const PETAL = [".yy.", "yly.", "Yy.."];
 
 /** key -> draw function of a 32 x 32 tile. @type {Record<string, (img: Img) => void>} */
 export const SEASONAL_FLOORS = {
@@ -305,6 +325,30 @@ export const SEASONAL_FLOORS = {
         fillRect(t, 0, 0, 1, 32, "#b98450");
       },
     ),
+  "floor.tet.red": (img) =>
+    motifs(img, "#c96f66", [[DIAMOND, 11, 11]], (t) => {
+      fillRect(t, 0, 0, 32, 1, "#d9837a");
+      fillRect(t, 0, 0, 1, 32, "#d9837a");
+      fillRect(t, 0, 31, 32, 1, "#a8343c");
+      fillRect(t, 31, 0, 1, 32, "#a8343c");
+      for (const [x, y] of [
+        [3, 3],
+        [27, 3],
+        [3, 27],
+        [27, 27],
+      ])
+        fillRect(t, x, y, 2, 2, "#d4b46a");
+    }),
+  "floor.tet.blossom": (img) =>
+    motifs(img, "#fbf7f0", [
+      [MAI, 4, 5],
+      [MAI, 20, 19],
+      [MAI_S, 23, 6],
+      [MAI_S, 8, 24],
+      [PETAL, 14, 12],
+      [PETAL, 29, 14],
+      [PETAL, 31, 30],
+    ]),
 };
 
 /** Draws the seasonal tile of `key` into `img`; false when `key` is not one of them. @param {Img} img @param {string} key */
