@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -35,14 +35,14 @@ ticket adds the spec text and a decision row (next free D number).
 - Any change to how the current three boards are computed.
 
 ## Acceptance criteria
-- [ ] An Admin can turn the event ranking on and off in Configurations → Cookies; it is off by default, per org, audited.
-- [ ] On: the ranking page shows only the event Top đại gia and event Top Hoa Hậu; the current boards are hidden.
-- [ ] Off: the page shows the current three boards exactly as before; no data is changed by switching.
-- [ ] Event Top đại gia ranks by revenue: cookies earned since 2026-12-24 00:00 UTC+7, spending not deducted.
-- [ ] Event Top Hoa Hậu ranks by cookies received from other members since that time, with no weekly reset.
-- [ ] A row at 23:59:59.999 on Dec 23 (UTC+7) does not count, one at 00:00:00 on Dec 24 does; a reversal counts at the
+- [x] An Admin can turn the event ranking on and off in Configurations → Cookies; it is off by default, per org, audited.
+- [x] On: the ranking page shows only the event Top đại gia and event Top Hoa Hậu; the current boards are hidden.
+- [x] Off: the page shows the current three boards exactly as before; no data is changed by switching.
+- [x] Event Top đại gia ranks by revenue: cookies earned since 2026-12-24 00:00 UTC+7, spending not deducted.
+- [x] Event Top Hoa Hậu ranks by cookies received from other members since that time, with no weekly reset.
+- [x] A row at 23:59:59.999 on Dec 23 (UTC+7) does not count, one at 00:00:00 on Dec 24 does; a reversal counts at the
       time of the row it reverses.
-- [ ] Current rules stay: Admins, inactive and leaving members not listed, top 10 plus own rank, org-scoped (R6).
+- [x] Current rules stay: Admins, inactive and leaving members not listed, top 10 plus own rank, org-scoped (R6).
 
 ## Technical notes
 - Files: `src/lib/points/{ranking,settings,history}.ts`, `src/server/points/{ranking,settings,settings-write}.ts`,
