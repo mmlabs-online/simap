@@ -271,7 +271,7 @@ function Room({ state, ...p }: MapDemoParams & { state: string }) {
     return {
       "s-lan": seatView("m-lan", "Lan", f.challenger.pet.key),
       "s-minh": seatView("m-minh", "Minh", f.opponent!.pet.key),
-      "s-ha": seatView("m-ha", "Nguyễn Thu Hà", "pet.shiba"),
+      "s-ha": seatView("m-ha", "Nguyễn Thu Hà", "pet.corgi"),
     };
   }, [p.pets]);
   return (

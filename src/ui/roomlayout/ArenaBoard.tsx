@@ -109,11 +109,11 @@ export function ArenaBoard({ scene, at }: { scene: ArenaScene; at: BoardRect }) 
       style={{ left: at.left, top: at.top, width: at.width, height: at.height }}
     >
       {scene.kind === "open" ? (
-        <p className="flex min-w-0 justify-center gap-1 whitespace-nowrap">
+        <p className="flex min-w-0 justify-center whitespace-nowrap">
           <span className="min-w-0 truncate font-semibold">{scene.challenger.name}</span>
-          <span>·</span>
-          <span className="min-w-0 truncate">{scene.challenger.pet.name}</span>
-          <span>·</span>
+          <span className="px-px">·</span>
+          <span className="max-w-14 shrink-0 truncate">{scene.challenger.pet.name}</span>
+          <span className="px-px">·</span>
           <span className="shrink-0 font-semibold">{copy.stake(scene.stake)}</span>
         </p>
       ) : (
@@ -194,7 +194,7 @@ export function ArenaAnnouncer({ scene, loaded }: { scene: ArenaScene | null; lo
     }
     const step = announceStep(memory.current, scene);
     memory.current = step.memory;
-    if (step.said) setSaid(step.said);
+    setSaid(step.memory.said);
   }, [scene, loaded]);
   return (
     <p role="status" data-arena-announcer="" className="sr-only">

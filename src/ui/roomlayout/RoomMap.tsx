@@ -39,7 +39,7 @@ import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { arenaRect } from "@/lib/sprites/arena";
-import { ARENA_BOARD_GAP, arenaBoardRect } from "@/lib/sprites/arena-board";
+import { arenaBoardRect } from "@/lib/sprites/arena-board";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -756,12 +756,16 @@ export function RoomMap({
   if (effective === null) return <RoomMapStatus status="tooLarge" />;
 
   const { w: width, h: height } = canvasSize(list.bounds, effective);
+  // A viewer who can walk here can get the button at any moment (**Battle** returns as a match ends), so a match
+  // board keeps room for it from the start and does not move.
   const arenaButton = presenceView?.arena?.button ?? null;
+  const buttonRoom =
+    arenaButton !== null || (shownScene?.kind === "match" && presenceView?.move !== undefined);
   const board =
     shownScene && arenaPx
       ? arenaBoardRect(arenaPx, list.bounds, effective, {
           kind: shownScene.kind,
-          button: arenaButton !== null,
+          button: buttonRoom,
         })
       : null;
   const corner = zoomPlacement === "corner";
@@ -1009,11 +1013,8 @@ export function RoomMap({
               zoom={effective}
               button={presenceView.arena.button}
               onPress={presenceView.arena.onPress}
-              // The button goes above the board when the board is above the arena.
-              lift={Math.max(
-                presenceView.arena.lift ?? 0,
-                board?.above ? board.height + ARENA_BOARD_GAP : 0,
-              )}
+              // The button stays off the board.
+              lift={Math.max(presenceView.arena.lift ?? 0, board?.lift ?? 0)}
             />
           )}
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (

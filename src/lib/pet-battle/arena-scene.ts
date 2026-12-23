@@ -155,7 +155,12 @@ export function sceneEvent(prev: ArenaScene | null, next: ArenaScene | null): Sc
 }
 
 export type Announced = { battleId: string; event: SceneEvent };
-export type AnnouncerMemory = { prev: ArenaScene | null; told: ReadonlySet<string> };
+export type AnnouncerMemory = {
+  prev: ArenaScene | null;
+  told: ReadonlySet<string>;
+  /** The announcement in force: what the live region speaks while it is still true. */
+  said: Announced | null;
+};
 
 /**
  * One step of the announcer. `memory` is null until the first read of the room has been seen, so nothing is said about
@@ -177,7 +182,9 @@ export function announceStep(
     if (seen) told.add(`${scene.battleId}:${seen}`);
   }
   if (said) told.add(`${said.battleId}:${said.event}`);
-  return { memory: { prev: scene, told }, said };
+  // A line that is no longer true is dropped, so the same match coming back does not speak it again.
+  const kept = memory && stillTrue(memory.said, scene) ? memory.said : null;
+  return { memory: { prev: scene, told, said: said ?? kept }, said };
 }
 
 /** Whether an announcement still describes the scene; an outdated one (it may name the stake) leaves the page. */

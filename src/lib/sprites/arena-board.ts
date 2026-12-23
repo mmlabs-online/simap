@@ -19,6 +19,8 @@ export type BoardRect = {
   height: number;
   /** Above the arena art; otherwise below the arena. */
   above: boolean;
+  /** How far the arena button is raised from its resting place to stay off the board. */
+  lift: number;
 };
 
 /**
@@ -40,18 +42,23 @@ export function arenaBoardRect(
   const centred = art.left + art.width / 2 - width / 2;
   const under = foot.top + foot.height + ARENA_BOARD_GAP;
   const lowest = Math.max(0, canvas.h - height);
-  // A map too small for both: the clamped place that covers less of the arena.
+  // A map too small for both: the clamped place that covers less of the arena. With a button it is the lower one,
+  // which leaves the room above for the button.
   const onTop =
     above ||
-    (under > lowest &&
+    (!o.button &&
+      under > lowest &&
       Math.max(0, height - art.top) < Math.max(0, foot.top + foot.height - lowest));
+  const top = onTop
+    ? Math.max(0, art.top - ARENA_BOARD_GAP - height)
+    : Math.max(0, Math.min(under, lowest));
   return {
     left: Math.round(Math.max(0, Math.min(centred, canvas.w - width))),
-    top: onTop
-      ? Math.max(0, art.top - ARENA_BOARD_GAP - height)
-      : Math.max(0, Math.min(under, lowest)),
+    top,
     width,
     height,
     above,
+    // Above the arena the button goes over the board; a board clamped over the arena art pushes it up.
+    lift: above ? height + ARENA_BOARD_GAP : Math.max(0, art.top - top),
   };
 }

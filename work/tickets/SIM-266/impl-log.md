@@ -97,7 +97,8 @@ the `map-choose` demo state was really a reveal.
 ### Differences from the plan
 - `arenaStageOf` (in `useArenaScene.ts`) builds the overlay stage, so `RoomMap` and the busy demo share it.
 - The announcer's rules are pure functions in `arena-scene.ts` (`announceStep`, `stillTrue`), tested without a DOM. Each
-  event of a match is said once even if the match leaves the answer and returns.
+  event of a match is said once even if the match leaves the answer and returns. (Not true in attempt 1: the line was
+  spoken again; fixed in attempt 2.)
 - A map too small for the board both above and below the arena takes the clamped place that covers less of the arena.
 - The last round's marker reads "Last: Round 2" (plan: "Round 2"), so it is not read as the current round.
 - "No damage" is on the status line, when neither side was hit.
@@ -125,3 +126,57 @@ the `map-choose` demo state was really a reveal.
   asks for it.
 - Diff size: about +1410 / -29 non-test lines (about 400 of them demo), about +1040 test lines (plan estimated 550 to
   650 plus the demo).
+
+## Attempt 2 — 2026-12-23 (rework of review attempt 1)
+
+Correction to attempt 1: `announceStep` named each event once, but `ArenaAnnouncer` kept the old line, so the polite
+region spoke it again when the same match came back (arena removed and put back, offline past `STALE_MS` and back). The
+unit test only looked at `announceStep`'s new events. Attempt 1's "Not committed" line is also out of date: that work is
+in commit 23554359. Attempt 2 is handed over uncommitted.
+
+### Fixes
+| Review item | Change |
+|---|---|
+| Issue 1 | The line in force is now part of `announceStep`'s memory, and a line that is no longer true is dropped. The component only renders it. |
+| Nit: board jumps, button on the result | A viewer who can walk here (`presenceView.move`) has room for the button reserved on a match board from the start, so it does not move when **Battle** returns. `arenaBoardRect` returns `lift`, which raises the button clear of a board clamped over the arena. |
+| Nit: long name squeezes the pet | The pet's name on the open board keeps up to 56 px and does not shrink; the challenger's name gives way. The stake never truncates. Spacing moved from the row's gap to the separators, so "Lan" stays whole beside a 1,000 cookie stake. |
+| Nit: two shibas | `MapDemo.tsx` gives Hà `pet.corgi`. |
+
+Trade-offs of the board nit:
+- With 96 to 143 px above the arena, a checked-in viewer's match board now sits below the arena for the whole match, also
+  while far from it. Others keep the placement of attempt 1. Plan, Approach 1 reserved the button's space only while it
+  shows.
+- Where the board fits neither above nor below, a viewer with button room gets the lower clamped place, which covers more
+  of the arena than the upper one (about 34 px against 25 px at zoom 0.6 in a 10 x 9 room). The button stays off the board
+  while the map is at least 140 px high.
+
+### Tests, written first
+`ArenaBoard.test.tsx` *a match that goes away and comes back says nothing again*: the live region's text over match, null,
+same match, for an open challenge, a running match and a result, and that the next event is still said. The rule was first
+moved unchanged from the component into `announceStep`; before the fix all 4 failed (26 other tests in the two files
+passed), after it they pass. Also added: the open row's classes, and `arena-board.test.ts` cases for the button staying off
+the board.
+
+### Checks (actual output summary)
+- format:check: exit 0
+- typecheck: exit 0
+- check:layers: 2721 files, no violations
+- test: 1067 files passed, 1 skipped; 11591 tests passed, 7 skipped
+- build: exit 0; check:dev-bundle: no dev-token strings
+- test:db: not run (no server code changed)
+- VIS-05: not measured again
+
+### Browser checks (Chromium, `next dev`, temporary page removed afterwards)
+Real `RoomMap`, `useRoomBattle`, `createBattleApi` and `arenaButton`; 129 of 129 checks passed.
+- Announcer: open, match and result, each with the arena removed and put back; offline past `STALE_MS` and back
+  mid-match. Three lines were spoken in all: opened, started, result.
+- Layout: 390 and 900 px wide, zoom 0.6, 0.8 and 1, arena rows 3 and 4, near and not near. The match board did not move
+  as the result appeared; **Battle** and **Accept** did not overlap the board.
+- Open row with long names at zoom 0.6, 0.8 and 1: the stake is whole, and the name and pet keep readable widths.
+- At zoom 0.6 in this small room the name tags, drawn on top, cover the names on the board (unchanged limit).
+
+### Screenshots
+Retaken: `zoom-06`, `zoom-3`, `open`, `390-open`, `top-edge`, `arena-removed`, `pets-butterfly`, `map-play.gif`.
+
+### Out-of-plan files
+None new.

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { arenaScene, type ArenaScene } from "@/lib/pet-battle/arena-scene";
+import { announceStep, arenaScene, type ArenaScene } from "@/lib/pet-battle/arena-scene";
 import type { Side } from "@/lib/pet-battle/rules";
 import type { BattleView, PastRound } from "@/lib/pet-battle/view";
 import { petBattleCopy } from "../copy/pet-battle";
@@ -9,7 +9,7 @@ import { announcement, ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./Aren
 
 const copy = petBattleCopy.map;
 const T = Date.parse(fx.FIXTURE_NOW);
-const at = { left: 0, top: 0, width: 200, height: 92, above: true };
+const at = { left: 0, top: 0, width: 200, height: 92, above: true, lift: 96 };
 const scene = (b: BattleView, seconds = 0) => arenaScene(b, T + seconds * 1000)!;
 /** The text of the board and of the state line. */
 const markup = (s: ArenaScene) =>
@@ -50,6 +50,13 @@ describe("ArenaBoard", () => {
     const out = text(scene(fx.spectatorOpenFixture));
     expect(out).toContain("Lan · Black cat · 10 cookies");
     expect(out).toContain("Lan·Black cat·10 cookies");
+  });
+
+  it("open: a long name is cut before the pet's, and the stake never", () => {
+    const out = markup(scene(fx.spectatorOpenFixture));
+    expect(out).toContain('<span class="min-w-0 truncate font-semibold">Lan</span>');
+    expect(out).toContain('<span class="max-w-14 shrink-0 truncate">Black cat</span>');
+    expect(out).toContain('<span class="shrink-0 font-semibold">10 cookies</span>');
   });
 
   it("each phase has its status", () => {
@@ -153,6 +160,45 @@ describe("ArenaBoard", () => {
     expect(board).toMatch(/^<div aria-hidden="true"/);
     expect(board).toContain("pointer-events-none");
     expect(board).not.toMatch(/animat|transition/);
+  });
+
+  describe("a match that goes away and comes back says nothing again", () => {
+    /** The live region's text after each scene, as `ArenaAnnouncer` steps through them. */
+    const spoken = (scenes: (ArenaScene | null)[]) => {
+      let memory: Parameters<typeof announceStep>[0] = null;
+      return scenes.map((s) => {
+        memory = announceStep(memory, s).memory;
+        return announcement(memory.said, s);
+      });
+    };
+
+    it.each([
+      ["an open challenge", scene(fx.spectatorOpenFixture)],
+      ["a running match", scene(fx.spectatorBattle(), 1)],
+      ["a result", scene(finished("win", "challenger"))],
+    ])("%s", (_, s) => {
+      const [, first, gone, back, after] = spoken([null, s, null, s, s]);
+      expect(first).not.toBe("");
+      expect([gone, back, after]).toEqual(["", "", ""]);
+    });
+
+    it("the next event of that match is still said, and a round keeps the line", () => {
+      const open = scene(fx.spectatorOpenFixture);
+      const match = scene(fx.spectatorBattle(), 1);
+      const later = scene(fx.spectatorBattle({ past: [round()] }), 1);
+      const over = scene(finished("win", "challenger"));
+      const out = spoken([null, open, null, match, later, null, later, over]);
+      expect(out.map((line) => line.split(" ")[0])).toEqual([
+        "",
+        "Lan",
+        "",
+        "Pet",
+        "Pet",
+        "",
+        "",
+        "Lan’s",
+      ]);
+    });
   });
 
   it("the announcer is silent on the first render and for a fighter", () => {
