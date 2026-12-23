@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-265 |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23 |
 | PR | — |
 
 ## Goal
@@ -61,7 +61,7 @@ ticket adds the spec text and a decision row (next free D number).
 - Manual: screenshots of the ranking page in both modes and of the settings switch.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-23), Ming: "ok đồng ý", in answer to "Bạn có duyệt plan SIM-268 với các mặc định". Q1–Q4 = defaults.
 
 ## Handoff
 
