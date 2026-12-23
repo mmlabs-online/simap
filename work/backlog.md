@@ -494,6 +494,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-257 | Tết season cursor (SHL-07) | DONE | P1 | S | ui | SIM-254 | plan-approval | 2 | 2026-12-21 |
 | SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
 | SIM-259 | Gift cookies dialog and entry points (PTS-16) | DONE | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
+| SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | BACKLOG | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
+| SIM-261 | Pet battle rules library (GAM-10) | BACKLOG | P2 | S | architecture | — | none | 0 | 2026-12-23 |
+| SIM-262 | Draw the pet arena (LAY-07) | BACKLOG | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
+| SIM-263 | Pet battle settings and arena placement (GAM-08) | BACKLOG | P2 | M | api, ui, ux, security | SIM-260 | none | 0 | 2026-12-23 |
+| SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | BACKLOG | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
+| SIM-265 | Battle sheet for the two fighters (GAM-09, GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-264 | none | 0 | 2026-12-23 |
+| SIM-266 | Pet battle on the room map (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-262, SIM-264 | none | 0 | 2026-12-23 |
+| SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264 | none | 0 | 2026-12-23 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -520,3 +528,5 @@ SIM-254…SIM-257 are the Tết season (spec SHL-07, LAY-07 *Tết decor*, D229)
 SIM-243…SIM-247 are the SiLoteri custom draw interval (spec GAM, D222): hours + minutes from 1 minute to 24 hours, counted from enabling, 10 s sales close under 10 minutes; SIM-247 (contract) runs only after SIM-243…SIM-245 are live.
 
 SIM-258 and SIM-259 are cookie gifts between members (spec PTS-16, D233): server and boards first, then the UI.
+
+SIM-260…SIM-267 are pet battles (spec GAM-08 to GAM-12, D236), after SIM-255: SIM-260 must be live in production one release before SIM-264, and battles stay off in every org until SIM-265, SIM-266 and SIM-267 are live.

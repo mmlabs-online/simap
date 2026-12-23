@@ -146,7 +146,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -170,7 +170,7 @@ needs to show.
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)); cookie gifts per PTS-16 (D233): `gift_sent` (−amount, sender) and `gift_received` (+amount, recipient), both ref = the request id, ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)); cookie gifts per PTS-16 (D233): `gift_sent` (−amount, sender) and `gift_received` (+amount, recipient), both ref = the request id; pet battles per GAM-09 and GAM-10 (D236): `battle_stake` (−stake, each fighter), `battle_payout` (+2 × stake, winner) and `battle_refund` (+stake, each fighter after a draw or void match), all ref = match id, ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
@@ -179,6 +179,9 @@ needs to show.
 | LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (D222: hours + minutes stored as whole minutes, 1–1,440, default 240 = 4 hours; was hours 1, 2, 3, 4, 6, 8, 12 or 24, kept during the expand phase, OQ-322), schedule anchor (D222: the instant draw times are counted from, set on enable and on an interval change, OQ-321), ticket price (default 10), starting jackpot (default 1000), 2-digit prize (D219; default 100, range OQ-296; 0 = no 2-digit prize), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
 | LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at (draw at − 10 s when the interval at opening is under 10 minutes, else − 1 minute; D222), draw at (schedule anchor + a whole number of intervals, D222, OQ-321; was an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), match rule (`exact` for draws opened before the D219 deploy, `any_order` for draws opened after it; set when the draw opens and never changed, OQ-298), 2-digit prize (copied from the settings when the draw opens; 0 on `exact` draws), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, 2-digit ticket count and 2-digit total paid (D219; 0 on `exact` draws), settled at | Unique (org, draw no.). The drawn number is stored as today (0–999); under `any_order` it is read as three digits drawn one by one (GAM-02). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
 | LotteryTicket (GAM-03, D210, D219) | org, draw, member, number (0–999, shown as three digits; stored and shown as entered, also on `any_order` draws, D228), digit set (D219: the three digits sorted, e.g. 581 → "158"; set only on `any_order` draws, null on `exact` draws), price paid, purchase request id (D168), status (active / won / won_2 / lost; `won_2` = exactly 2 digits matched, D219), digits matched (0–3, set at settlement), created at | On `exact` draws: unique (org, draw, member, number). On `any_order` draws (D219): unique (org, draw, member, digit set), so 581 and 158 are one ticket and a member holds a digit set at most once per draw. A member holds at most 500 tickets per `exact` draw (OQ-257) and, by default, at most 80 per `any_order` draw (only 220 digit sets exist, OQ-302); no limit on the draw total. Expand migration (R2): new nullable columns and a unique index on the digit set (nulls never collide). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
+| PetBattleSettings (GAM-08, D236) | org (one per org), enabled (default off), highest stake (default 20), daily stake cap per member (default 50), updated by, updated at | Second section of Configurations → Gaming. No row = off. Ranges OQ-344. Expand-only migration (R2). Not used for authorization. |
+| PetBattle (GAM-09, GAM-10, D236) | org, room (plain value, so a deleted room keeps the record), challenger, opponent (empty until accepted), each fighter's pet (wardrobe item, fixed at the start), stake, request ids (D168), status (open / cancelled / expired / running / finished), outcome (win / forfeit / draw / void), winner, opened at, started at, ended at | One row per challenge and the match it becomes. At most one open or running per (org, room) and per member. Challenger ≠ opponent (DB check). A running match owns two `battle_stake` rows; a finished one also owns one `battle_payout` or two `battle_refund` rows, and its rows sum to 0. Kept indefinitely. |
+| PetBattleRound (GAM-10, D236) | org, match, round no. (1–10), deadline, each fighter's move (attack / guard / special; empty = not chosen), damage to each, resolved at | Unique (org, match, round no.). A move leaves the server only to its owner until the round is resolved. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -872,6 +875,11 @@ Creating new item kinds is Phase 3 below (D151).
   backed by a DB uniqueness rule (OQ-270). To move it to another room the Admin removes it from the first room
   first. The LAY-08 AI generator never places it. Removing it, disabling or deleting its room stops buying
   (GAM-03) but not the draws (GAM-02).
+- [ ] **Pet arena** (GAM-08, D236). `arena.pet` is a new library key seeded as a fixture row per org by an expand-only
+  migration (R2, like `jukebox`, not an Admin-created kind): shown in palette, group "games", 3 × 2, blocking, not
+  directional, not sittable, fixed size. At most **one per room**: a layout save that places a second is refused (422
+  `arena_limit`, OQ-347). The LAY-08 AI generator never places it. Removing it, disabling or deleting its room stops new
+  battles, but a running match finishes (GAM-08).
 - [ ] **Decor items** (SIM-178): library keys `rug` (group "rug", 2 × 1, not blocking, drawn on the floor layer under
   furniture and avatars, walkable), `picture.wall` (group "picture", wall-mounted like `clock.wall`, 1 × 1, not
   blocking, n/e/s/w), `plant.cactus` and `plant.tall` (group "plant", 1 × 1, blocking), `counter.coffee` (group
@@ -2832,6 +2840,8 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
   owner's path one tile behind. The pet's position is computed in each browser from the owner's drawn path and the
   room's saved layout only: no server call, no position sync, nothing stored, no audit (display-only, D78; PRE-09
   shared positions are unchanged). Pets do not block anyone and may overlap characters and each other.
+  Exception (GAM-11, D236): during a pet battle the two fighters' pets, a Butterfly too, are drawn on the arena on every
+  map surface that would show them, then return to their owners.
   The Butterfly flies instead (D221): on the check-in map it never walks behind its owner; it circles around the top of
   its owner's head (seated, standing or walking) with its wings flapping and its shadow on the floor below it.
 - [ ] **Resting.** When the owner stands still, the pet sits on the tile behind them. When the owner sits (own seat, a
@@ -2884,6 +2894,7 @@ added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211), and a **cookie 
 has just been credited cookies (PTS-14, Ming 2026-12-11: design B, marker in the browser; details OQ-212 to OQ-215).
 2026-12-16: cookies get a third sink, the
 **SiLoteri** lottery (GAM, D210); its ledger sources are excluded from earned totals and the ranking (PTS-01, PTS-08).
+2026-12-23: members may stake cookies against each other in **pet battles** (GAM-08 to GAM-12, D236).
 2026-12-17: an Admin **bulk grant** from the Members page (PTS-15, D217; moves "seasonal gifts" out of §10), and every
 manual grant is shown to its recipient as given by **the system**, never by the granter's name (D217, PTS-03).
 In this section "points" is the code and data name; every screen and notification says cookies.
@@ -2904,14 +2915,15 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   browser adds up from per-org calls made with each org's own token; no server query reads or sums points across
   orgs, and an Admin never sees cross-org totals.
 - Points are never bought with money, never turned into money and never sold between members (kudos come from a
-  free budget, not from the sender's balance). The one transfer between members is a cookie gift (PTS-16, D233): a
-  member gives cookies from their own balance to another member of the same org. A music skip fee (PTS-12) goes to nobody; the skipped
+  free budget, not from the sender's balance). Cookies pass between members in two ways only, both inside one org: a
+  cookie gift (PTS-16, D233), where a member gives cookies from their own balance, and the pot of a pet battle (GAM-10,
+  D236), where both fighters stake the same amount and the winner takes both stakes. A music skip fee (PTS-12) goes to nobody; the skipped
   owner's refund comes from their own payment, so a skip moves no cookies between members.
 - Points are never used for performance evaluation: not on the Dashboard (DSH), not in any export (DSH-02), not in
   reports. The UI says so on the Points page and on the Admin settings page.
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
   sum of all rows; earned = sum of every row except spends and their refunds (`purchase`, the PTS-12 music rows,
-  Ming 2026-12-10, and `gift_sent`, PTS-16) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272): luck
+  Ming 2026-12-10, and `gift_sent`, PTS-16) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272) and the pet battle rows (`battle_stake`, `battle_payout`, `battle_refund`; GAM-12, OQ-352): luck
   never counts as earned and never moves the ranking.
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
@@ -2941,7 +2953,7 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   the browser (UUID) and stored as the row's `ref`. A repeat with the same id (the `apiFetch` re-send after 401/403,
   a double click) writes nothing new and returns the first result (D168).
 - [ ] Balances are computed on read: spend balance (all rows), earned this month and earned all time (all rows except
-  `purchase`, the PTS-12 music spend and refund rows and the GAM-03 SiLoteri rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
+  `purchase`, the PTS-12 music spend and refund rows, `gift_sent`, the GAM-03 SiLoteri rows and the GAM-12 pet battle rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
 - [ ] Every paying or spending path writes its ledger row in the same transaction as its domain change (SYS-02).
   Spending locks the member's row so two parallel purchases cannot overspend.
 - [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
@@ -2970,7 +2982,7 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   per-grant cap and no weekly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
   (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed (music spends
-  and refunds: OQ-204; SiLoteri rows: OQ-273, default never) and a reversal
+  and refunds: OQ-204; SiLoteri rows: OQ-273, default never; pet battle rows: never, GAM-12) and a reversal
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
 - [ ] **Sender shown as the system** (D217, Ming 2026-12-17: "Hệ thống đã tặng" instead of the granter's name; every
@@ -3017,7 +3029,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   for a PTS-12 refund). Every tier
   sees only their own history. SiLoteri rows (GAM-03) read "SiLoteri ticket 472 · draw #12", "SiLoteri prize · draw
   #12"; under D219 the prize row names its parts from the ticket rows: "SiLoteri prize · draw #12 (jackpot 1,234 + 2
-  digits × 3 tickets 300)" or "SiLoteri prize · draw #12 (2 digits × 3 tickets)" (OQ-297).
+  digits × 3 tickets 300)" or "SiLoteri prize · draw #12 (2 digits × 3 tickets)" (OQ-297). Pet battle rows name the
+  opponent (GAM-12 *History*).
 - [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
   the tab shows a read-only SiLoteri section (GAM-05; Ming 2026-12-16: "chỉ xem"):
   no buying there.
@@ -3069,10 +3082,11 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
     2026-12-18): `kudos` (Thanks) rows received, whose giver is always another member (`kudos_not_self_check`). No
     other source counts (check-in, missions, grants, device and profile rows, and every spend, refund and SiLoteri row
     are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149). Cookie gifts
-    received (`gift_received`, PTS-16, D233) count too: their giver is always another member.
+    received (`gift_received`, PTS-16, D233) count too: their giver is always another member. A pet battle pot does
+    not count (GAM-12, OQ-352).
   - **Kẻ hủy diệt cookie** (top spenders): cookies spent in the current week minus `music_refund` rows of the week
     (spends: `purchase`, music upload, queue and skip, SiLoteri tickets, cookie gifts sent `gift_sent`, PTS-16, D233).
-    A SiLoteri prize is not subtracted.
+    A SiLoteri prize is not subtracted. Pet battle stakes, payouts and refunds do not count (GAM-12, OQ-352).
   - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).
 - [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
   members, members who left or are leaving, super-admin accounts and Admins (`members.tier = admin`, D187, on every
@@ -3256,6 +3270,9 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
     draw every 4 hours; match all 3 digits in any order to share the jackpot; match exactly 2 to win N cookies"
     (the 2-digit part only while the 2-digit prize is above 0, D219; the interval in the GAM-01 player wording, e.g.
     "every minute", "every 90 minutes", D222). Read from the public lottery settings (GAM-01).
+  - *Pet battles* (GAM-12, D236): while battles are on, "Battle another member's pet at an arena: both stake the same,
+    1 to N cookies, and the winner takes both stakes; a draw returns them", with the daily stake cap. Read from the
+    public battle settings (GAM-08).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
   work"), "Cookies cannot be bought, sold or turned into money" (the rows list cookie gifts, PTS-16, D233), and the
   OQ-188 browser-cookie note.
@@ -3310,7 +3327,7 @@ check-in time; it shows only the member's own rows, to the member.
   `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
   not celebrated). A SiLoteri prize (`lottery_prize`, GAM-06, D210) is celebrated with the line "SiLoteri draw #12
   won +1,234"; a prize row holding 2-digit prizes (D219, OQ-297) with "SiLoteri draw #12: 2 digits × 3 tickets
-  +300" (or "jackpot +1,234, 2 digits × 3 tickets +300"); SiLoteri tickets are not (OQ-266).
+  +300" (or "jackpot +1,234, 2 digits × 3 tickets +300"); SiLoteri tickets are not (OQ-266). Pet battle payouts and refunds are not (GAM-12, OQ-355).
 - [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
   the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
   survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
@@ -3477,9 +3494,11 @@ OQ-271 and OQ-274 answered the same day (D210, amended), plus a jackpot ceiling 
 and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the rest stay open. Rule change 2026-12-17
 (D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định"). Custom draw
 interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from the enable moment; OQ-321 to OQ-327
-opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222").** A new feature area
+opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). Second game 2026-12-23 (D236): pet
+battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day.** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
-org-wide jackpot and one kiosk on the map. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
+org-wide jackpot and one kiosk on the map; the second is **pet battles** at an arena on the map. The text up to GAM-07
+is about SiLoteri unless it says otherwise. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
 
 *Problem.* Cookies pile up: PTS has few sinks (wardrobe shop, pets, lounge music) and nothing a member does together
 with colleagues on the map at a fixed moment. Ming's idea (2026-12-16): a lottery "làm theo kiểu vietlot, nhưng chỉ
@@ -3545,8 +3564,9 @@ Odds per ticket under D219 (each draw 1,000 equally likely digit sequences): thr
 14.4% exactly 2; one pair 0.3% / 7.6%; a triple 0.1% / 2.7%; over all tickets 0.514% / 12.447%.
 
 *Constraints for every GAM requirement.*
-- **No money, ever.** SiLoteri is played only with cookies, which have no cash value and cannot be bought, sold or
-  moved between members (PTS). There are no prizes other than cookies, no real-money stakes, no external payment, and
+- **No money, ever.** Games are played only with cookies, which have no cash value and cannot be bought or sold. SiLoteri
+  moves no cookies between members; a pet battle moves the loser's stake to the winner (GAM-10, D236), which with cookie
+  gifts (PTS-16) is the only way cookies pass between members (PTS). There are no prizes other than cookies, no real-money stakes, no external payment, and
   no real lottery data: simap never fetches Vietlott or any other real draw result. The UI says "Just for fun. Cookies
   have no cash value."
 - **Points rule and R6.** Every lottery row has `org_id` and every read and write is scoped by the token's `org` (D161);
@@ -3660,7 +3680,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 - [ ] **Off** (OQ-263, answered D210: "chọn kiến trúc sư"). Disabling SiLoteri or points stops new purchases only.
   Draws that already have tickets settle at their draw time and pay out normally; settlement keeps working while off
   (the same triggers above; the SiLoteri reads stay available) and writes prize rows even while points are off, as
-  the one exception to PTS-02 "points off stops every earning path" (the cookies were spent while points were on).
+  an exception to PTS-02 "points off stops every earning path" (the cookies were spent while points were on; the only
+  other exception is a running pet battle, GAM-08).
   After the last such draw no new draw opens until SiLoteri is on again; re-enabling sets a new schedule anchor and
   opens a draw one interval later (*Schedule*, D222), with the carried jackpot and no new seed unless the last draw was
   won. If a draw from before the switch-off is still before its sales close at re-enable, it sells again and the
@@ -3810,10 +3831,153 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   are (OQ-279).
 - [ ] Unit tests cover that the API never returns an unrevealed number, and the R6 rule on every endpoint.
 
-*Out of scope (GAM P1):* other games, bigger number ranges, prize tiers beyond the jackpot and the fixed 2-digit
+*Out of scope (GAM P1, SiLoteri):* bigger number ranges, prize tiers beyond the jackpot and the fixed 2-digit
 prize (D219; no 1-digit prize, no position-exact bonus), buying away from the kiosk or from
 My Portal, ticket gifting or trading, Admin manual draws, a public player list, sounds, phase 2 items (§10), and
 anything involving money or real lottery data.
+
+**Pet battles (GAM-08 to GAM-12)** (2026-12-23 from Ming's idea: "tôi muốn làm 1 trò cho những con pet giao đấu"; decided
+D236; details OQ-343 to OQ-356 opened with PM defaults and accepted the same day (Ming: "Duyệt và tạo 8 ticket"); needs VIS-08, PRE-09, PTS-01, GAM-01
+and LAY-07)
+
+*Problem.* A pet (VIS-08) costs 500 cookies by default and then only follows its owner: there is nothing to do with it,
+and nothing on the map that two colleagues play against each other. Pet battles give equipped pets a use and two members
+in the same room a short shared game.
+
+*Success signal* (checked by hand, no new analytics, §9): after a month with battles on, matches are played in most
+weeks and by more than a few members; matches last about a minute; no reports that members feel pressed to bet or that
+the game is unfair.
+
+*Decided by Ming (2026-12-23, D236):*
+1. **Gameplay:** tactical rock-paper-scissors ("Oẳn tù tì chiến thuật"). Each round both players secretly choose Attack,
+   Guard or Special (Tấn công / Đỡ / Tuyệt chiêu), which counter each other; the match runs until one pet is out of HP,
+   about 1 minute; no fast network needed.
+2. **Place:** an arena object on the map ("Tại sàn đấu trên map"). The Admin places it and members must be there to
+   fight, like the SiLoteri kiosk.
+3. **Cookies:** both sides stake cookies and the winner takes the pot ("Hai bên đặt cược"). Ming was told that this
+   changes the rule on moving cookies between members and gives the game a gambling-like feel; he chose it.
+4. **Strength:** all pets are equally strong ("Bằng nhau hết"). Pets differ only in look and move effects, so new and
+   Admin-uploaded pets work immediately.
+
+*Constraints.* The GAM constraints above apply (no money, R6, R7, PTS-10). The pot only moves the two fighters' own
+cookies: a battle never creates or destroys cookies, and there is no house fee. One difference from SiLoteri: people
+viewing the room see who is fighting and who wins while it happens (GAM-11), but nothing lists it later. Words in a new
+`src/ui/copy/pet-battle.ts` (D36), cookie wording per PTS-11.
+
+*Phases.* MVP: GAM-08 to GAM-12. Extras in §10, each needing Ming's go.
+
+**GAM-08 Pet arena and settings (Admin)** (D236 decisions 2, 3)
+- [ ] **Fixture.** The Admin places `arena.pet` in a room's layout (LAY-07 *Pet arena*): 3 × 2 tiles, at most one per
+  room, any number of rooms (OQ-347). Lobbies may have one. Art is drawn by Claude to the sprite style guide and reviewed
+  by Ming (D138); a square placeholder until it exists.
+- [ ] **Settings.** Configurations → Gaming gets a second section **Pet battles**: an on/off switch (default **off**, no
+  row = off), **highest stake per match** (default 20, range 1–1000) and **daily stake cap per member** (default 50,
+  range 1–10,000, not below the highest stake) (OQ-344). Anything else is 422 `invalid_settings` with the field. The
+  lowest stake is always 1. Only an Admin changes them; any member may read them. Every save writes one audit row with
+  old and new values (SYS-03).
+- [ ] The section says where arenas are ("Arenas in C302, C401") or that none is placed and nobody can battle. While
+  points are off the switch is disabled with "Turn cookies on first", as GAM-01.
+- [ ] **Changes and switching off** (OQ-350). Turning battles or points off, lowering a limit, removing the arena, or
+  disabling or deleting its room stops new challenges and acceptances at once. A match already running finishes under the
+  stake it started with and pays normally, also while points are off (as GAM-02 *Off*).
+- [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+
+**GAM-09 Challenge and stakes** (D236 decisions 2, 3)
+- [ ] **Where.** To open or accept a challenge a member needs an active check-in in the arena's room and their own
+  character within 2 tiles of the arena, by the GAM-03 *Where* rule. The server checks this at both steps, and not
+  again during the match (OQ-349).
+- [ ] **Open a challenge.** A **Battle** button floats on the arena on the near member's own screen. It opens a sheet
+  with the member's pet, the balance, the stake (whole cookies) and what is left of today's cap. Confirming opens a
+  challenge that everyone viewing the room sees on the arena ("Lan · Shiba · 10 cookies"). No cookies are taken yet. The
+  challenger may cancel; closing the waiting sheet cancels too; it expires after 2 minutes (OQ-346).
+- [ ] **Accept.** Another near member sees **Accept** and confirms the same stake ("Stake 10 cookies? The winner takes
+  20."). The first accepted request wins; a later one is 409 `challenge_gone`. The server rechecks the challenger too
+  (check-in, distance, pet, balance, cap, active member); if the challenger no longer qualifies the challenge is
+  cancelled, the accepter gets 409 `challenge_gone` and nobody pays.
+- [ ] **Escrow.** Accepting starts the match and writes one `battle_stake` ledger row (−stake, ref = match id) for each
+  fighter in the same transaction, with both balances checked under both members' locks (PTS-01), taken in a fixed order
+  so two acceptances cannot deadlock. Either both rows are written or none.
+- [ ] **Refusals.** 409: `battles_off`, `points_off`, `no_arena`, `not_checked_in`, `arena_busy` (the arena has an open
+  challenge or a running match), `already_in_battle` (the member has one elsewhere). 422: `not_checked_in_here`,
+  `too_far`, `no_pet`, `own_challenge`, `stake_limit`, `daily_stake_limit` (with what is left), `not_enough_points`,
+  `not_allowed` (D86 grant accounts, which have no member row).
+- [ ] **One at a time.** An arena holds one open challenge or one running match. A member is in at most one challenge or
+  match in the org. The server guarantees both under parallel requests.
+- [ ] **Daily cap.** Counts the member's stakes in matches started on the UTC+7 day (D35); stakes refunded by a draw or
+  a void match do not count.
+- [ ] **No pet** (OQ-348). A member with no pet equipped sees "Equip a pet to battle" with a link to the picker
+  (POR-06). A pet is fixed for the match when it starts; changing it later affects the next match.
+- [ ] **Idempotent** (D168). Opening and accepting carry a browser request id; a re-send writes nothing new and returns
+  the first result.
+
+**GAM-10 Rounds and result** (D236 decisions 1, 4; numbers OQ-343)
+- [ ] **HP and moves.** Each pet starts with 3 HP, whatever the pet. **Attack** beats Special for 1 damage, **Guard**
+  beats Attack for 1 damage (a counter), **Special** beats Guard for 2 damage. The same move on both sides does nothing.
+- [ ] **Rounds.** After a 5 s "Get ready", each round gives 8 s to choose, then 2 s to show both moves. A round resolves
+  as soon as both have chosen. A choice is final: the same choice sent again returns the first result, another one is 409
+  `already_picked`, a late one is 409 `round_closed`. The server's clock decides.
+- [ ] **No choice in time** (OQ-345). If only one fighter chose, the other loses 1 HP. If neither chose, nothing
+  happens. A fighter who misses two rounds in a row forfeits.
+- [ ] **End, checked in this order after each round.** (a) A pet at 0 HP loses. (b) Both fighters reach two misses in a
+  row in the same round: the match is void. (c) One fighter reaches two misses in a row: void if that fighter never chose
+  a move in the match, otherwise they forfeit. (d) After round 10 the higher HP wins; equal HP is a draw. So a match
+  always ends, at the latest 105 s after it starts.
+- [ ] **Give up.** A fighter may give up after a confirmation; the opponent wins at once.
+- [ ] **Pot.** The winner gets one `battle_payout` row (+2 × stake). A draw or a void match gives each fighter one
+  `battle_refund` row (+stake). All use ref = match id. The result and its ledger rows are written in one transaction,
+  once per match.
+- [ ] **Leaving** (OQ-349). Closing the tab, losing the connection, walking away or checking out does not end a match:
+  the missed rounds decide it. A fighter who comes back sees the running match and can go on. A member deactivated during
+  a match can no longer choose, so the same rules end it; a payout or refund still reaches their ledger.
+- [ ] **No scheduler** (as GAM-02 *Settlement*). Match, choices and deadlines are stored in the database, so a restart
+  loses no stake. An overdue round is resolved by the next request that sees it: any battle read or write in the org, or
+  a fighter's own balance read. Several overdue rounds are resolved in order from their stored deadlines, so the result
+  does not depend on when it is read.
+- [ ] **Tests.** Unit tests (pure lib): all nine move pairs, 2 damage on 1 HP, each end rule and their order, the
+  10-round end, overdue rounds resolved in order. DB tests: two parallel acceptances start one match, a member's
+  parallel acceptances on two arenas start one, balances never go below 0 through a stake, two parallel resolutions pay
+  once, and the ledger rows of every finished match sum to 0.
+
+**GAM-11 Battle on the map** (D236 decisions 1, 2, 4)
+- [ ] **Fighter's sheet.** Both pets, HP as hearts with a number, the round, the countdown, three move buttons with what
+  each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
+  **Give up**. The end shows the result and the cookies won, lost or returned.
+- [ ] **On the arena.** During a match every viewer of the room sees the two pets on the arena instead of beside their
+  owners, with names, HP, each round's moves after it resolves, and the result ("Lan's Shiba wins!"). The losing pet
+  lies down (`sleep` frame); no blood or injury. Characters stay where they are. If the arena is removed during the
+  match, the pets return to their owners on the map and the match goes on in the fighters' sheets. Fights use the existing pet frames plus
+  code-drawn effects, so every pet works with no new art (OQ-354).
+- [ ] **Spectators** (OQ-351). Anyone viewing the room may watch, checked in or not. They cannot bet, act or see a move
+  before the round resolves. The stake shows on the open challenge; during and after the match only the fighters see it.
+- [ ] **Updates.** Each change sends a data-free `battle` room signal (D93) and viewers re-read the match. While the
+  signal stream is down the two fighters' browsers poll every 2 s and other viewers use the PRE-06 fallback.
+- [ ] **Reduced motion and accessibility.** With `prefers-reduced-motion` moves and results appear as still icons and
+  text, with no shaking or flashing; nobody gets more than 3 flashes a second. Moves differ by icon and word, not colour
+  alone. The sheet is keyboard-operable (keys 1, 2, 3 choose while it has focus), announces each round's start and
+  result once and not every second, and works at 390 px.
+- [ ] Performance: the VIS-05 bar holds with one running match in the room.
+
+**GAM-12 Battle cookies, records and privacy** (every phase; PTS-10)
+- [ ] **Not earned, not on the weekly boards** (OQ-352). `battle_stake`, `battle_payout` and `battle_refund` change the
+  spend balance, and so **Top đại gia**, only. They never count as earned, in **Top Hoa Hậu** or in **Kẻ hủy diệt
+  cookie**, so two members cannot climb a weekly board by playing each other. They count toward no kudos or Manager limit
+  and are never reversed (PTS-03).
+- [ ] **Collusion** (OQ-353). Losing on purpose hands cookies to a colleague, which PTS-16 already allows openly and
+  without a cap. A battle creates no cookies, so there is no per-pair limit.
+- [ ] **History** (PTS-05). "Pet battle stake · vs Lan", "Pet battle won · vs Lan", "Pet battle returned · vs Lan". An
+  Admin sees these rows in a member's history like any other row. There is no public match list, win count or list of
+  losers.
+- [ ] **Notifications** (OQ-355). None in NTF-01, and no PTS-14 pop-up: the sheet already shows the result.
+- [ ] **Records.** Matches are not audited one by one (the match row and the ledger are the record) and are kept
+  indefinitely. They are never on the Dashboard, in exports or used for evaluation.
+- [ ] **Secrecy.** A choice is never in an API answer to anyone but its owner, in a signal, log or audit row before its
+  round resolves. Unit tests cover this and the R6 rule on every endpoint.
+- [ ] The stake sheets say "Just for fun. Cookies have no cash value." The Cookie rules page lists battles while they
+  are on (PTS-13).
+
+*Out of scope (pet battle MVP):* pet stats, levels, types or items; battles away from an arena, across rooms or across
+orgs; challenging a chosen member; more than two fighters; spectator bets; matches with no stake (OQ-344); playing
+against the machine; win boards, ranks, seasons and tournaments; rematch button; sounds; prizes added by the system.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -3921,11 +4085,12 @@ anything involving money or real lottery data.
 - For the visual overhaul (VIS): a game engine or new rendering library (D41); any art from the Pixel Agents repo
   (its art licence is unclear); AI pixel-art generators (D138); photos on the map (D44); pixel styling of management
   screens (D52, D139). Points, unlocks, a shop and rankings are a separate feature, PTS (D160).
-- For points (PTS, D160): buying points with money or turning them into money; moving points between members or
-  between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
+- For points (PTS, D160): buying points with money or turning them into money; moving points between members other than
+  by a cookie gift (PTS-16, D233) or a pet battle pot (GAM-10, D236); moving points between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
 - For games (GAM, D210): any real money, payment, cash-value prize or prize other than cookies; real lottery results
-  or any external lottery data; buying lottery tickets away from the kiosk; a list of players or losers.
+  or any external lottery data; buying lottery tickets away from the kiosk; a list of players or losers; bets by anyone
+  but the two fighters of a pet battle (D236).
 - For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
   from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
   outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
@@ -3965,12 +4130,15 @@ anything involving money or real lottery data.
   Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
 - Pet extras beyond VIS-08 (D208), each needing Ming's decision: several pets out at once, member-chosen pet names,
   pet colours or clothes (Ming ruled both out for phase 1), pets that walk on their own (wander) or play with other
-  pets, pet sounds, pets off the room maps (Online cards, chat avatars: OQ-255), and pet positions shared through the
-  server. VIS-08 phase 2 (hearts on click, Admin-uploaded pets) is approved (Ming, 2026-12-16) and waits for its
+  pets outside an arena match (pet battles moved into scope as GAM-08 to GAM-12, D236), pet sounds, pets off the room maps (Online cards, chat avatars: OQ-255), and pet positions shared through the
+  server (a match only tells viewers which two pets stand on the arena, GAM-11). VIS-08 phase 2 (hearts on click, Admin-uploaded pets) is approved (Ming, 2026-12-16) and waits for its
   tickets.
 - Game extras beyond GAM P1 (D210), each needing Ming's go: SiLoteri phase 2 — a hand-held ticket prop (VIS-01 hand
   slot, with the status hand props of D156), a walking ticket-seller NPC, and draw sounds (sounds also need a D157
   amendment); more games as sections of Configurations → Gaming; more kiosks per org.
+- Pet battle extras beyond the GAM-08 to GAM-12 MVP (D236), each needing Ming's go: win boards, ranks, seasons and
+  tournaments; playing against the machine; matches with no stake; challenging a chosen member with a notification;
+  rematch button; own move effects or attack frames per pet; sounds.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -5387,12 +5555,61 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
   gold pattern) and `floor.tet.blossom` (cream with scattered mai petals), shown in the palette like the
   `floor.xmas.*` floors. Alternative: no Tết floors. *Blocks: the decor ticket.*
 
-New questions get the next free number (OQ-343).
+**Pet battles (GAM-08 to GAM-12, D236; opened 2026-12-23 with PM defaults; all accepted the same day (Ming: "Duyệt và tạo 8 ticket"))**
+
+- **OQ-343 Counter and damage numbers.** Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
+  beats Guard (2); same move = nothing; 8 s to choose, 2 s to show, at most 10 rounds, then the higher HP wins and equal
+  HP is a draw. The 2-damage Special makes the choice tactical, not even thirds; with balanced play a match takes about
+  5 or 6 rounds, so about a minute when both use the full time, less when they choose fast (hard limit 105 s).
+  Alternative: every hit 1 damage (simpler, closer to plain
+  rock-paper-scissors), or 5 HP (longer). *Blocks: the engine ticket.*
+- **OQ-344 Stake limits.** Default: both stake the same amount, at least 1 cookie; the Admin sets the highest stake
+  (default 20, 1–1000) and the daily stake cap per member (default 50, 1–10,000). For scale, check-ins earn about 2–5
+  cookies a day and a pet costs 500. The cap limits how much anyone can lose in a day. Alternative: no daily cap, as
+  gifts (PTS-16); or allow a stake of 0 for friendly matches. *Blocks: the schema and settings tickets.*
+- **OQ-345 Missed rounds.** Default: missing a round costs 1 HP when the opponent chose; two misses in a row forfeit the
+  stake; if both miss two in a row, or the fighter who stopped never chose a move at all, the match is void and both
+  stakes return (protects someone whose tab was closed). Alternative: the server picks a random move for the absent
+  fighter. *Blocks: the engine ticket.*
+- **OQ-346 Finding an opponent.** Default: an open challenge on the arena that any near member can accept, valid for 2
+  minutes; no invitation to a chosen member. Alternative: challenge one chosen member in the room. *Blocks: the
+  challenge and map tickets.*
+- **OQ-347 How many arenas.** Default: at most one per room, in any number of rooms; one match at a time on each; 3 × 2
+  tiles, blocking, fixed size. Alternative: one for the whole org, like the kiosk. *Blocks: the schema and layout
+  ticket.*
+- **OQ-348 Members with no pet.** Default: they cannot battle and get a link to the pet picker. Alternative: lend a basic
+  pet for the match, so members who have not bought one can play. *Blocks: the challenge ticket.*
+- **OQ-349 Leaving the arena.** Default: being near is checked when opening and accepting only; walking away, checking
+  out or disconnecting later does not end the match by itself, the missed-round rule does. Positions live in server
+  memory and are lost on a restart (PRE-09), so a constant check could make a fighter lose unfairly. After a long outage
+  overdue rounds still resolve by the same rules. Alternative: walking away or checking out forfeits at once. *Blocks:
+  the engine ticket.*
+- **OQ-350 Switched off or arena removed during a match.** Default: no new challenge or acceptance; the running match
+  finishes and pays (at most 105 s, as OQ-263). Alternative: cancel it and return both stakes. *Blocks: the engine
+  ticket.*
+- **OQ-351 What spectators see.** Default: everyone viewing the room sees names, pets, HP, resolved moves and the
+  result; the stake only while the challenge is open. Alternative: show the pot during the match (more exciting, more
+  betting feel), or hide names. *Blocks: the map ticket.*
+- **OQ-352 Cookie boards.** Default: stakes, pots and refunds change the balance (Top đại gia) only; never earned, Top
+  Hoa Hậu or Kẻ hủy diệt cookie. Differs from gifts (D233) and SiLoteri tickets, which count as spends, because a stake
+  often comes straight back. Alternative: a lost stake counts in Kẻ hủy diệt cookie. *Blocks: the schema ticket.*
+- **OQ-353 Playing the same person.** Default: no per-pair limit: cookies are only moved, never created, and gifts are
+  already unlimited. Alternative: at most N matches a day between the same two members. *Blocks: the challenge ticket.*
+- **OQ-354 Move effects.** Default: one shared set of code-drawn effects for the three moves, with a small variation
+  (colour or particle) for some bundled pets and the standard one for every other pet, Admin-uploaded included.
+  Alternative: the same effects for all pets at first. *Blocks: the map ticket.*
+- **OQ-355 Notifications.** Default: no bell notification and no celebration pop-up for battles. Alternative: the PTS-14
+  pop-up for a win. *Blocks: nothing.*
+- **OQ-356 Who may battle.** Default: every active member of every tier, Admins included (as OQ-264); D86 super-admin
+  accounts never. Alternative: Admins cannot, because they set the limits. *Blocks: the challenge ticket.*
+
+New questions get the next free number (OQ-357).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | Pet battles shaped from Ming's idea ("tôi muốn làm 1 trò cho những con pet giao đấu"; D236): two members' pets fight at an arena on the map in tactical rock-paper-scissors, both stake cookies and the winner takes the pot; all pets equally strong. New GAM-08 to GAM-12, LAY-07 *Pet arena*, §4 PetBattleSettings, PetBattle and PetBattleRound, ledger sources `battle_stake`, `battle_payout`, `battle_refund`. The rule that a gift is the one transfer between members (D233) is amended in PTS, GAM and §9. PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, VIS-08, GAM-02 (*Off* wording) and §10 amended; PTS-01 now also names `gift_sent` as not earned (already D233). OQ-343 to OQ-356 opened with PM defaults and accepted the same day. |
 | 2026-12-21 | D233 (Ming): members may gift cookies from their own balance to another member of the same org (new PTS-16). The PTS constraint "never transferred between members" is amended; `gift_received` counts as earned and in Top Hoa Hậu, `gift_sent` as a spend in Kẻ hủy diệt cookie (PTS-08); new §4 CookieGift and ledger sources. |
 | 2026-12-18 | Tết season proposed from Ming's idea ("bắt đầu plan làm theme mới cho Tết Holiday"): new SHL-07 (season `tet` on the SHL-04 / SHL-06 framework: red and gold palette, Falling blossoms on the `snowfall` effect kind, a Tết cursor; no migration) and LAY-07 *Tết decor* (mai, đào, bánh chưng, lanterns, câu đối, optional Tết floors; expand-only seed migration). SHL-04 season list, SHL-06 effect labels per season, §4 OrgSeason and §10 amended. OQ-328 to OQ-342 opened with PM defaults; Ming accepted every default the same day ("Chốt mặc định", D229). Tickets SIM-254 to SIM-257. |
 | 2026-12-18 | D228 (Ming, SIM-253): on `any_order` draws a ticket's number is stored and shown as entered (581 stays 5 8 1); the sorted digit set stays the uniqueness and settlement key. §4 LotteryTicket, GAM-03, GAM-05 and OQ-303 amended; D219 unchanged. |
