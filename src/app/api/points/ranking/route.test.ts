@@ -63,6 +63,16 @@ describe("GET /api/points/ranking", () => {
     expect(await res.json()).toEqual({ error: { code: "points_off" } });
   });
 
+  it("an event board is passed to the service; not_allowed is 409", async () => {
+    fakeAuth();
+    vi.mocked(getPool).mockReturnValue({} as never);
+    vi.mocked(readRanking).mockResolvedValue({ ok: false, status: 409, code: "not_allowed" });
+    const res = await GET(req("?board=eventRichest"), ctx);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: { code: "not_allowed" } });
+    expect(vi.mocked(readRanking).mock.calls[0][4]).toBe("eventRichest");
+  });
+
   it("200 with no-store; the verified sub and access and the board are passed", async () => {
     fakeAuth();
     vi.mocked(getPool).mockReturnValue({} as never);

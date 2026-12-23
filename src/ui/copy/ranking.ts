@@ -1,3 +1,4 @@
+import { EVENT_RANKING_START } from "@/lib/points/ranking";
 import { addDaysIso } from "@/lib/points/week";
 import { cookieNumber, cookies } from "./cookies";
 
@@ -10,6 +11,9 @@ const dayLabel = (date: string) => {
   const dow = DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
   return `${dow} ${MONTHS[Number(m) - 1] ?? m} ${Number(d)}`;
 };
+
+const eventStart = dayLabel(EVENT_RANKING_START.slice(0, 10));
+const eventSince = `since ${eventStart}, 00:00 (UTC+7)`;
 
 /**
  * English copy of the cookie boards (PTS-08, D226, D36). The three board titles keep Ming's Vietnamese names (D226
@@ -36,6 +40,18 @@ export const rankingCopy = {
       subtitle: "Top spenders: most cookies spent this week, refunds deducted",
       listLabel: "Top spenders this week",
       empty: "No one has spent cookies this week yet.",
+    },
+    eventRichest: {
+      title: "Top đại gia",
+      subtitle: `Event: most cookies earned ${eventSince}, spending not deducted`,
+      listLabel: "Members who earned the most cookies in the event",
+      empty: `No one has earned cookies since ${eventStart} yet.`,
+    },
+    eventEarners: {
+      title: "Top Hoa Hậu",
+      subtitle: `Event: most cookies received from colleagues ${eventSince}`,
+      listLabel: "Members who received the most cookies in the event",
+      empty: `No one has received cookies from colleagues since ${eventStart} yet.`,
     },
   },
   you: "(You)",

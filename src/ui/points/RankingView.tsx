@@ -1,4 +1,10 @@
-import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
+import {
+  EVENT_RANKING_BOARDS,
+  RANKING_BOARDS,
+  type AnyRankingBoard,
+  type RankingBoardSet,
+  type RankingDto,
+} from "@/lib/points/ranking";
 import { apiErrorMessage } from "../copy/api";
 import { rankingCopy } from "../copy/ranking";
 import { ChatAvatar } from "../checkin/ChatAvatar";
@@ -17,7 +23,10 @@ export type RankingBoardState = {
 
 export type RankingViewProps = {
   gate: PointsGate;
-  boards: Record<RankingBoard, RankingBoardState>;
+  /** The normal or the event board set (D241); null while it is not known which one applies. */
+  boards: RankingBoardSet<RankingBoardState> | null;
+  /** Reading which set applies failed. */
+  modeError?: { errorCode: string; onRetry: () => void };
   atlas: Atlas | null;
   /** The member's profile photo URL, or null; absent = the pixel head everywhere (D227). */
   photoUrl?: (memberId: string) => string | null;
@@ -104,7 +113,7 @@ function PodiumItem(p: {
 
 /** One board: title, subtitle, week line, podium for the first three, the rest as rows, and the caller's own rank. */
 function BoardCard(p: {
-  board: RankingBoard;
+  board: AnyRankingBoard;
   state: RankingBoardState;
   loading: boolean;
   atlas: Atlas | null;
@@ -205,7 +214,10 @@ function BoardCard(p: {
   );
 }
 
-/** The cookie boards page body: richest, top earners and top spenders, side by side on wide screens. Pure. */
+/**
+ * The cookie boards page body, side by side on wide screens: richest, top earners and top spenders, or the two event
+ * boards. Pure.
+ */
 export function RankingView(p: RankingViewProps) {
   const heading = (
     <h1 id="ranking-title" className="text-display text-text-primary">
@@ -223,16 +235,42 @@ export function RankingView(p: RankingViewProps) {
       </div>
     );
   }
+  if (p.boards === null) {
+    return (
+      <div className="page-content flex flex-col gap-4">
+        {heading}
+        {p.modeError ? (
+          <Card className="flex flex-col items-start gap-3 p-4">
+            <p role="alert" className="text-label font-semibold text-danger">
+              {apiErrorMessage(p.modeError.errorCode)}
+            </p>
+            <Button variant="tonal" size="sm" onClick={p.modeError.onRetry}>
+              {rankingCopy.retry}
+            </Button>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <div aria-busy="true" className="h-32 animate-pulse rounded-md bg-tile">
+              <span className="sr-only">{rankingCopy.loading}</span>
+            </div>
+          </Card>
+        )}
+      </div>
+    );
+  }
+  const boards = p.boards as Record<AnyRankingBoard, RankingBoardState>;
+  const event = "eventRichest" in p.boards;
+  const list: readonly AnyRankingBoard[] = event ? EVENT_RANKING_BOARDS : RANKING_BOARDS;
   return (
     <div className="page-content flex flex-col gap-4">
       {heading}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {RANKING_BOARDS.map((b) => (
+      <div className={`grid grid-cols-1 gap-4 ${event ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+        {list.map((b) => (
           <BoardCard
             key={b}
             board={b}
-            state={p.boards[b]}
-            loading={p.gate === "unknown" || p.boards[b].status === "loading"}
+            state={boards[b]}
+            loading={p.gate === "unknown" || boards[b].status === "loading"}
             atlas={p.atlas}
             photoUrl={p.photoUrl}
           />

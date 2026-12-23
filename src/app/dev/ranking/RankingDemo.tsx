@@ -1,8 +1,11 @@
 "use client";
 
-import type { RankingBoard, RankingDto, RankingItem } from "@/lib/points/ranking";
+import type { AnyRankingBoard, RankingDto, RankingItem } from "@/lib/points/ranking";
+import { POINTS_DEFAULTS } from "@/lib/points/settings";
 import { avatarFor } from "@/lib/sprites/avatar";
 import { fromAvatarLook } from "@/lib/sprites/character";
+import { PointsSettingsView } from "@/ui/points/PointsSettingsView";
+import { initialForm } from "@/ui/points/points-state";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
 import { demoPhotoUrl } from "../demo-photo";
 import { RankingView, type RankingBoardState } from "@/ui/points/RankingView";
@@ -24,8 +27,10 @@ const NAMES = [
   "Mai",
 ];
 
+const isWeekly = (board: AnyRankingBoard) => board === "earners" || board === "spenders";
+
 /** Ten rows with Vietnamese names and a tie (ranks 1, 2, 2, 4, ...); `own` puts the viewer in the list or outside it. */
-function dto(board: RankingBoard, own: string, scale: number): RankingDto {
+function dto(board: AnyRankingBoard, own: string, scale: number): RankingDto {
   const values = [320, 280, 280, 240, 190, 150, 120, 90, 60, 40, 25, 10].map((v) =>
     Math.max(1, Math.round(v * scale)),
   );
@@ -43,7 +48,7 @@ function dto(board: RankingBoard, own: string, scale: number): RankingDto {
   }));
   return {
     board,
-    weekStart: board === "richest" ? null : "2026-12-14",
+    weekStart: isWeekly(board) ? "2026-12-14" : null,
     items,
     own:
       own === "none"
@@ -61,22 +66,28 @@ const demoPhoto = (memberId: string): string | null => {
   return PHOTO_DEMO.has(i) ? demoPhotoUrl(i) : null;
 };
 
-const SCALE: Record<RankingBoard, number> = { richest: 5, earners: 1, spenders: 0.7 };
+const SCALE: Record<AnyRankingBoard, number> = {
+  richest: 5,
+  earners: 1,
+  spenders: 0.7,
+  eventRichest: 2,
+  eventEarners: 0.4,
+};
 
 export function RankingDemo({ view, own }: { view: string; own: string }) {
   const { atlas } = useAtlas();
-  const state = (board: RankingBoard): RankingBoardState => {
+  const state = (board: AnyRankingBoard): RankingBoardState => {
     if (view === "loading")
       return { status: "loading", data: null, errorCode: null, onRetry: noop };
     if (view === "error" && board === "spenders") {
       return { status: "error", data: null, errorCode: "unavailable", onRetry: noop };
     }
-    if (view === "empty") {
+    if (view === "empty" || view === "event-empty") {
       return {
         status: "ready",
         data: {
           board,
-          weekStart: board === "richest" ? null : "2026-12-14",
+          weekStart: isWeekly(board) ? "2026-12-14" : null,
           items: [],
           own: { rank: null, points: 0 },
         },
@@ -86,10 +97,30 @@ export function RankingDemo({ view, own }: { view: string; own: string }) {
     }
     return { status: "ready", data: dto(board, own, SCALE[board]), errorCode: null, onRetry: noop };
   };
+  if (view === "settings") {
+    return (
+      <PointsSettingsView
+        access="ok"
+        state={{
+          status: "ready",
+          form: initialForm({ ...POINTS_DEFAULTS, enabled: true, eventRankingOn: true }),
+        }}
+        onRetry={noop}
+        onToggle={noop}
+        onText={noop}
+        onCutoff={noop}
+        onSave={noop}
+      />
+    );
+  }
   return (
     <RankingView
       gate={view === "off" ? "off" : "on"}
-      boards={{ richest: state("richest"), earners: state("earners"), spenders: state("spenders") }}
+      boards={
+        view === "event" || view === "event-empty"
+          ? { eventRichest: state("eventRichest"), eventEarners: state("eventEarners") }
+          : { richest: state("richest"), earners: state("earners"), spenders: state("spenders") }
+      }
       atlas={atlas}
       photoUrl={demoPhoto}
     />

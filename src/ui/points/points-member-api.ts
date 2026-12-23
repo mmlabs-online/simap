@@ -15,7 +15,7 @@ import {
   SETTINGS_INT_MAX,
 } from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
-import type { RankingDto, RankingBoard } from "@/lib/points/ranking";
+import type { RankingDto, AnyRankingBoard } from "@/lib/points/ranking";
 import type { BulkGrantPreview, BulkGrantReport } from "@/lib/points/bulk-grant";
 import type { GiftSendResponse } from "@/lib/points/gifts";
 import type { GiftInput, GrantInput, ReversalInput } from "@/lib/validate/points";
@@ -87,7 +87,7 @@ const POINT_KEYS = [
 const isInt = (v: unknown, min: number, max: number) =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 
-/** The strict reader of the Cookie rules page (PTS-13): all 16 public keys checked; extra keys are dropped. */
+/** The strict reader of the Cookie rules page (PTS-13): all 17 public keys checked (a previous server has no `eventRankingOn`: off); extra keys are dropped. */
 export function readPublicSettings(b: unknown): PointsPublicSettings | undefined {
   if (!isRecord(b)) return undefined;
   if (!BOOL_KEYS.every((k) => typeof b[k] === "boolean")) return undefined;
@@ -108,6 +108,7 @@ export function readPublicSettings(b: unknown): PointsPublicSettings | undefined
   ]) {
     out[k] = b[k];
   }
+  out.eventRankingOn = b.eventRankingOn === true;
   return out as PointsPublicSettings;
 }
 const readBalance = (b: unknown) =>
@@ -139,7 +140,7 @@ const readAdminMember = (b: unknown) =>
   typeof b.member.active === "boolean"
     ? (b as AdminMemberPoints)
     : undefined;
-const readRanking = (board: RankingBoard) => (b: unknown) =>
+const readRanking = (board: AnyRankingBoard) => (b: unknown) =>
   isRecord(b) &&
   typeof b.board === "string" &&
   (b.weekStart === null ||
@@ -279,7 +280,7 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         `/api/points/me/history${query(before, "", limit)}`,
         readPage,
       ),
-    ranking: (board: RankingBoard) =>
+    ranking: (board: AnyRankingBoard) =>
       call(`/api/points/ranking?board=${board}`, readRanking(board)),
     limits: () => call("/api/points/limits", readLimits),
     granted: (memberId: string, before?: string) =>

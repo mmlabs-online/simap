@@ -32,6 +32,7 @@ describe("validatePointsSettingsPut", () => {
 
   it("check-in rule keys: 14 legacy keys ok without them; exactly one of the two -> body", () => {
     const legacy: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    delete legacy.eventRankingOn;
     delete legacy.checkinOn;
     delete legacy.checkinPoints;
     for (const k of MUSIC_PRICE_KEYS) delete legacy[k];
@@ -54,6 +55,7 @@ describe("validatePointsSettingsPut", () => {
 
   it("music prices: a non-number value -> body; one or two price keys -> body; the 14, 16, 17 and 19 key sets ok", () => {
     const base: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    delete base.eventRankingOn;
     for (const k of MUSIC_PRICE_KEYS) delete base[k];
     const noCheckin = { ...base };
     delete noCheckin.checkinOn;
@@ -70,6 +72,21 @@ describe("validatePointsSettingsPut", () => {
     expect(counts({ ...base, musicUploadPrice: 1 })).toBe("body");
     expect(counts({ ...base, musicUploadPrice: 1, musicQueuePrice: 1 })).toBe("body");
     expect(put({ musicSkipPrice: "2" })).toEqual({ ok: false, field: "body" });
+  });
+
+  it("eventRankingOn: true and false ok, absent ok and absent from the value, another type -> body", () => {
+    for (const on of [true, false]) {
+      expect(put({ eventRankingOn: on })).toMatchObject({
+        ok: true,
+        value: { eventRankingOn: on },
+      });
+    }
+    const { eventRankingOn: _e, ...without } = POINTS_DEFAULTS;
+    const r = validatePointsSettingsPut(without);
+    expect(r.ok && "eventRankingOn" in r.value).toBe(false);
+    for (const bad of ["yes", 1, null]) {
+      expect(put({ eventRankingOn: bad })).toEqual({ ok: false, field: "body" });
+    }
   });
 
   it("music prices: 0 and 1000 ok; -1, 1001, 1.5 -> points (422)", () => {
@@ -271,7 +288,7 @@ describe("validatePointsListQuery", () => {
 describe("validateRankingQuery", () => {
   const q = (s: string) => validateRankingQuery(new URLSearchParams(s));
   it("each board accepted", () => {
-    for (const b of ["richest", "earners", "spenders"]) {
+    for (const b of ["richest", "earners", "spenders", "eventRichest", "eventEarners"]) {
       expect(q(`board=${b}`)).toEqual({ ok: true, value: b });
     }
   });
@@ -280,6 +297,7 @@ describe("validateRankingQuery", () => {
       "",
       "board=",
       "board=RICHEST",
+      "board=eventrichest",
       "month=current",
       "board=richest&board=earners",
       "board=richest&board=richest",

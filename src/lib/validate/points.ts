@@ -1,4 +1,4 @@
-import { RANKING_BOARDS, type RankingBoard } from "@/lib/points/ranking";
+import { EVENT_RANKING_BOARDS, RANKING_BOARDS, type AnyRankingBoard } from "@/lib/points/ranking";
 import {
   CHECKIN_RULE_KEYS,
   CUTOFF_STEP_MINUTES,
@@ -49,6 +49,7 @@ const BOOLEAN_FIELDS = new Set([
   "checkinEarlyOn",
   "deviceReturnOnTimeOn",
   "profileCompleteOn",
+  "eventRankingOn",
 ]);
 const POINTS_VALUE_KEYS = [
   "checkinPoints",
@@ -61,12 +62,16 @@ const POINTS_VALUE_KEYS = [
 const inRange = (n: number, min: number, max: number) =>
   Number.isInteger(n) && n >= min && n <= max;
 
-/** A settings PUT: the two check-in rule keys (SIM-191) and the three music price keys (SIM-197) may be absent, then the stored values are kept. */
-type OptionalKey = "checkinOn" | "checkinPoints" | (typeof MUSIC_PRICE_KEYS)[number];
+/** A settings PUT: the two check-in rule keys (SIM-191), the three music price keys (SIM-197) and `eventRankingOn` (SIM-268) may be absent, then the stored values are kept. */
+type OptionalKey =
+  | "checkinOn"
+  | "checkinPoints"
+  | "eventRankingOn"
+  | (typeof MUSIC_PRICE_KEYS)[number];
 export type PointsSettingsPut = Omit<PointsSettings, OptionalKey> &
   Partial<Pick<PointsSettings, OptionalKey>>;
 
-/** PTS-02 (D209): the 14 legacy keys (with exactly one of `managerWeeklyBudget` or the deprecated `managerMonthlyBudget`), plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+/** PTS-02 (D209): the 14 legacy keys (with exactly one of `managerWeeklyBudget` or the deprecated `managerMonthlyBudget`), plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), plus an optional `eventRankingOn`, strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
 export function validatePointsSettingsPut(input: unknown): Result<PointsSettingsPut> {
   if (!isRecord(input)) return { ok: false, field: "body" };
   let body = input;
@@ -78,7 +83,8 @@ export function validatePointsSettingsPut(input: unknown): Result<PointsSettings
   const base = all.filter(
     (k) =>
       !(CHECKIN_RULE_KEYS as readonly string[]).includes(k) &&
-      !(MUSIC_PRICE_KEYS as readonly string[]).includes(k),
+      !(MUSIC_PRICE_KEYS as readonly string[]).includes(k) &&
+      k !== "eventRankingOn",
   );
   const shapes = [
     [],
@@ -86,7 +92,8 @@ export function validatePointsSettingsPut(input: unknown): Result<PointsSettings
     [...MUSIC_PRICE_KEYS],
     [...CHECKIN_RULE_KEYS, ...MUSIC_PRICE_KEYS],
   ];
-  if (!shapes.some((extra) => hasExactKeys(body, [...base, ...extra]))) {
+  const { eventRankingOn: _event, ...shaped } = body;
+  if (!shapes.some((extra) => hasExactKeys(shaped, [...base, ...extra]))) {
     return { ok: false, field: "body" };
   }
   for (const [k, v] of Object.entries(body)) {
@@ -329,12 +336,14 @@ export function validatePointsListQuery(
   return { ok: true, value: { limit, before: b, memberId } };
 }
 
-export type RankingQueryResult = { ok: true; value: RankingBoard } | { ok: false; field: "board" };
+export type RankingQueryResult =
+  | { ok: true; value: AnyRankingBoard }
+  | { ok: false; field: "board" };
 
-/** Exactly one `board` from `RANKING_BOARDS`, no default; absent, empty, repeated or other values fail (D226). */
+/** Exactly one `board` from `RANKING_BOARDS` or `EVENT_RANKING_BOARDS`, no default; absent, empty, repeated or other values fail (D226, D241). */
 export function validateRankingQuery(params: URLSearchParams): RankingQueryResult {
   const all = params.getAll("board");
   const v = all.length === 1 ? all[0] : "";
-  const board = RANKING_BOARDS.find((b) => b === v);
+  const board = [...RANKING_BOARDS, ...EVENT_RANKING_BOARDS].find((b) => b === v);
   return board ? { ok: true, value: board } : { ok: false, field: "board" };
 }

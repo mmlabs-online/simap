@@ -1,6 +1,15 @@
 import "server-only";
 import { characterOfStored } from "@/lib/character-look/resolve";
-import { rankRows, topAndOwn, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
+import {
+  EVENT_BOARD_SOURCES,
+  EVENT_RANKING_START,
+  rankRows,
+  topAndOwn,
+  type AnyRankingBoard,
+  type EventRankingBoard,
+  type RankingDto,
+} from "@/lib/points/ranking";
+import { earnMonthUtc7 } from "@/lib/points/month";
 import { weekEarnMonthsUtc7, weekWindowUtc7 } from "@/lib/points/week";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
@@ -57,6 +66,25 @@ export const SPENDERS_SQL = `with x as (
      ${SELECT} ${MEMBER_FILTER}`;
 
 /**
+ * Event boards (D241): the board's sources since the event start, plus reversals of those rows, a reversal counting at
+ * the time of the row it reverses (`earn_month` is that row's). Built from constants only. Params: start, its month.
+ */
+const eventSql = (board: EventRankingBoard) => {
+  const list = EVENT_BOARD_SOURCES[board].map((s) => `'${s}'`).join(", ");
+  return `with x as (
+       select l.member_id, least(sum(l.amount), 2147483647)::int as points from points_ledger l
+        left join points_ledger o on o.org_id = $1 and o.id = l.reverses
+        where l.org_id = $1 and (l.source in (${list})
+               or (l.source = 'reversal' and o.source in (${list})))
+          and l.earn_month >= $3::date
+          and coalesce(o.created_at, l.created_at) >= $2::timestamptz
+        group by l.member_id having sum(l.amount) > 0)
+     ${SELECT} ${MEMBER_FILTER}`;
+};
+export const EVENT_RICHEST_SQL = eventSql("eventRichest");
+export const EVENT_EARNERS_SQL = eventSql("eventEarners");
+
+/**
  * The caller's member id for the own-rank row; null for the super-admin grant and for an Admin (`members.tier`), who
  * is not ranked (D187). The tier snapshot only hides the row; it authorizes nothing (R6, D127).
  */
@@ -82,24 +110,34 @@ async function rankedMemberId(
  * of the UTC+7 Mon-Sun week), and the caller's own rank. Only active members that are not leaving are listed, and never
  * Admins (`members.tier`, D187). Read only; org-scoped queries (R6); no email or timestamp leaves this function
  * (PTS-10). Each listed item carries its member id and photo state so the view can show the profile photo (D227).
+ * The two event boards (D241) answer 409 `not_allowed` while the org's switch is off.
  */
 export async function readRanking(
   db: Db,
   scope: OrgScope,
   sub: string,
   access: Access,
-  board: RankingBoard,
+  board: AnyRankingBoard,
   now: Date = new Date(),
-): Promise<{ ok: true; value: RankingDto } | PointsOff> {
-  if (!(await readPointsSettings(db, scope)).enabled) return POINTS_OFF;
+): Promise<
+  { ok: true; value: RankingDto } | PointsOff | { ok: false; status: 409; code: "not_allowed" }
+> {
+  const settings = await readPointsSettings(db, scope);
+  if (!settings.enabled) return POINTS_OFF;
+  const event = board === "eventRichest" || board === "eventEarners";
+  if (event && !settings.eventRankingOn) return { ok: false, status: 409, code: "not_allowed" };
   const w = weekWindowUtc7(now);
   const months = weekEarnMonthsUtc7(now);
-  const [sql, params]: [string, unknown[]] =
-    board === "richest"
-      ? [RICHEST_SQL, []]
-      : board === "earners"
-        ? [EARNERS_SQL, [w.from, w.to, months[0], months[months.length - 1]]]
-        : [SPENDERS_SQL, [w.from, w.to]];
+  const start = new Date(EVENT_RANKING_START);
+  const eventParams = [EVENT_RANKING_START, earnMonthUtc7(start)];
+  const queries: Record<AnyRankingBoard, [string, unknown[]]> = {
+    richest: [RICHEST_SQL, []],
+    earners: [EARNERS_SQL, [w.from, w.to, months[0], months[months.length - 1]]],
+    spenders: [SPENDERS_SQL, [w.from, w.to]],
+    eventRichest: [EVENT_RICHEST_SQL, eventParams],
+    eventEarners: [EVENT_EARNERS_SQL, eventParams],
+  };
+  const [sql, params] = queries[board];
   const { rows } = await orgQuery<Row>(db, scope, sql, params);
   const me = await rankedMemberId(db, scope, sub, access);
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -112,7 +150,7 @@ export async function readRanking(
     ok: true,
     value: {
       board,
-      weekStart: board === "richest" ? null : w.weekStart,
+      weekStart: board === "richest" || event ? null : w.weekStart,
       items: top.map((t) => ({
         rank: t.rank,
         memberId: t.memberId,

@@ -21,6 +21,7 @@ const BOOLEAN_KEYS = new Set([
   "checkinEarlyOn",
   "deviceReturnOnTimeOn",
   "profileCompleteOn",
+  "eventRankingOn",
 ]);
 
 /** The body's `settings` when every key is present with the right type. */
@@ -31,7 +32,9 @@ function readSettings(body: unknown): PointsSettings | undefined {
   for (const key of Object.keys(POINTS_SETTINGS_COLUMNS)) {
     const rec = s as Record<string, unknown>;
     // A previous server (rollout) still names the budget `managerMonthlyBudget`.
-    const v = key === "managerWeeklyBudget" ? (rec[key] ?? rec.managerMonthlyBudget) : rec[key];
+    let v = key === "managerWeeklyBudget" ? (rec[key] ?? rec.managerMonthlyBudget) : rec[key];
+    // A previous server has no event ranking.
+    if (key === "eventRankingOn") v ??= false;
     if (typeof v !== (BOOLEAN_KEYS.has(key) ? "boolean" : "number")) return undefined;
     out[key] = v;
   }
@@ -79,9 +82,12 @@ export function createPointsApi(fetcher: ApiFetch) {
         saved !== undefined &&
         settings.checkinOn === saved.checkinOn &&
         settings.checkinPoints === saved.checkinPoints;
+      // Sent only when changed: a stale form cannot undo another Admin's switch, and a previous server accepts the body.
+      const keepEvent = saved !== undefined && settings.eventRankingOn === saved.eventRankingOn;
       const body: Record<string, unknown> = {};
       for (const key of Object.keys(POINTS_SETTINGS_COLUMNS)) {
         if (keepCheckin && (key === "checkinOn" || key === "checkinPoints")) continue;
+        if (keepEvent && key === "eventRankingOn") continue;
         body[key] = settings[key as keyof PointsSettings];
       }
       const r = await call({

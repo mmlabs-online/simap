@@ -4571,7 +4571,8 @@ try {
           r.checkin_points !== 2 ||
           r.music_upload_price !== 1 ||
           r.music_queue_price !== 1 ||
-          r.music_skip_price !== 2
+          r.music_skip_price !== 2 ||
+          r.event_ranking_on !== false
         ) {
           throw new Error("defaults differ");
         }

@@ -113,6 +113,7 @@ describe("points routes", () => {
       musicUploadPrice: 1,
       musicQueuePrice: 1,
       musicSkipPrice: 2,
+      eventRankingOn: false,
     });
     const r = await SETTINGS(req("/api/points/settings"), ctx);
     expect(r.status).toBe(200);
