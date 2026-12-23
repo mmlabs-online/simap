@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T10:22:00Z |
 | PR | — |
 
 ## Goal
@@ -69,7 +69,7 @@ Not in `docs/spec-v1.md` yet; requested by Ming on 2026-12-23. This ticket adds 
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "tôi muốn thêm 1 công tắc, khi bật bảo trì thì tất cả user không có quyền access ORG chỉ role admin
   được vào. Công tắc bật theo org".
-- Waiting for Ming: plan approval (High tier)
+- 2026-12-23 — Plan approved (2026-12-23), Ming: "Duyệt plan SIM-271", defaults A1 to A6. The Admin page and notice are SIM-271.1.
 
 ## Handoff
 
