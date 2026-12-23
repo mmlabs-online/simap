@@ -7,7 +7,7 @@
 | Size | S |
 | Areas | ui |
 | Gate | none |
-| Depends on | SIM-263, SIM-264 |
+| Depends on | SIM-263, SIM-264, SIM-265, SIM-266 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
@@ -22,6 +22,7 @@ Members can see where their battle cookies went and read the battle rules.
 
 ## Scope
 - History labels for the three battle sources, with the opponent's name; a Pet battles entry on the Cookie rules page.
+- Show the **Pet battles** settings section in production: remove the development-only condition SIM-263 adds.
 
 ## Out of scope
 - Public match list, win counts, notifications, PTS-14 pop-up.
@@ -30,6 +31,7 @@ Members can see where their battle cookies went and read the battle rules.
 - [ ] My Portal → Cookies shows "Pet battle stake · vs Lan", "Pet battle won · vs Lan" and "Pet battle returned · vs Lan" with the opponent's name.
 - [ ] An Admin sees the same rows in a member's history; no screen offers to reverse them.
 - [ ] While battles are on, the Cookie rules page lists them with the current highest stake and daily cap; while off, it does not.
+- [ ] The **Pet battles** section on Configurations → Gaming shows in production.
 - [ ] A battle causes no notification and no PTS-14 pop-up.
 - [ ] The opponent's name is read within the token's org only (R6).
 
