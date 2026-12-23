@@ -216,6 +216,7 @@ export const apiCopy = {
     too_many_challenges: "Too many challenges in a short time. Wait a while and try again.",
     already_picked: "You already chose a move for this round.",
     round_closed: "This round is closed.",
+    too_many_battle_requests: "Too many battle requests at once. Try again in a moment.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

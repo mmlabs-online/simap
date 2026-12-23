@@ -9,6 +9,8 @@ export const PLAY_TIMEOUT_MS = 4000;
 /** The pause before a request with a lost answer is sent again. */
 export const RESEND_MS = 500;
 const GIVE_UP_TRIES = 5;
+/** The 429 of *Requests at once*: nothing was written, so the request is sent again like a lost one. */
+const BUSY = "too_many_battle_requests";
 /** Past the opening instant, for a tap that was a little early. */
 const EARLY_MARGIN_MS = 100;
 
@@ -92,7 +94,7 @@ export function createPlayFlow(o: {
       take(r);
       if (stale()) return;
       if (r.ok) return o.onStale();
-      if (submitOutcome(r) === "unknown") {
+      if (submitOutcome(r) === "unknown" || r.code === BUSY) {
         if (openRound(id, no)) {
           await sleep(RESEND_MS);
           if (stale()) return;
@@ -133,7 +135,7 @@ export function createPlayFlow(o: {
       if (gen !== generation) return;
       take(r);
       if (r.ok) break;
-      if (submitOutcome(r) === "refused") {
+      if (submitOutcome(r) === "refused" && r.code !== BUSY) {
         const fresh = await limited((signal) => o.api.one(id, signal));
         if (gen !== generation) return;
         take(fresh);

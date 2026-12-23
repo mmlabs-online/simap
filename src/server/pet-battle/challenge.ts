@@ -35,6 +35,7 @@ import { battleConflict, withBattleTx } from "./tx";
  *   accept: both member rows `for no key update` in ascending id order (the lock every spend holds, so no balance can be
  *           overspent and two acceptances cannot deadlock), then the match row `for update`.
  *   cancel: the match row only.
+ * Cancel, move and give up refuse an outsider on an unlocked read, then check again under the lock (SIM-274).
  * A refusal returns normally, so it commits; only an unexpected error rolls back.
  */
 
@@ -265,9 +266,12 @@ export async function cancelChallenge(
 ): Promise<ChallengeResult> {
   return withBattleTx(pool, async (c): Promise<ChallengeResult> => {
     const memberId = await ownMemberId(c, scope, caller);
+    // Unlocked: the challenger never changes (trigger), so a stranger is refused without waiting for the match.
+    const peek = await readMatch(c, scope, id);
+    if (!peek) return NOT_FOUND;
+    if (memberId !== peek.challenger_id) return NOT_ALLOWED;
     const m = await lockMatch(c, scope, id);
     if (!m) return NOT_FOUND;
-    if (memberId !== m.challenger_id) return NOT_ALLOWED;
     if (m.status === "running" || m.status === "finished") return GONE;
     const now = await dbNow(c, scope);
     if (m.status === "open") {
@@ -339,6 +343,8 @@ async function accept(
 
   if (!peek) return NOT_FOUND;
   if (peek.challenger_id === me.id) return { ok: false, status: 422, code: "own_challenge" };
+  // An ended or running match never opens again, so this needs no lock either.
+  if (peek.status !== "open") return GONE;
   const m = await lockMatch(c, scope, id);
   if (!m) return NOT_FOUND;
   const now = await dbNow(c, scope);
