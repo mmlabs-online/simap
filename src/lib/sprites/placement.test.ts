@@ -1814,6 +1814,19 @@ describe("kiosk draw list (SIM-219)", () => {
   });
 });
 
+describe("pet arena draw list (SIM-265)", () => {
+  const withArena = room({ fixtures: [place("a", "arena.pet", 3, 2)] });
+  const run = (art: Parameters<typeof buildDrawList>[5]) =>
+    buildDrawList(withArena, {}, manifest, {}, undefined, art);
+
+  it("list.arena only with art.arena, null without an arena, ops unchanged", () => {
+    expect(run({ arena: true }).arena).toEqual({ x: 96, y: 64, w: 96, h: 64 });
+    expect(run({}).arena).toBeUndefined();
+    expect(buildDrawList(room(), {}, manifest, {}, undefined, { arena: true }).arena).toBeNull();
+    expect(run({ arena: true }).ops).toEqual(run({}).ops);
+  });
+});
+
 describe("SIM-178 decor drawing", () => {
   it("the rug draws on the floor layer above the zone floor and below every shadow and furniture op; with depth it adds no occluder", () => {
     const layout = room({

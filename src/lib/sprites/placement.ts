@@ -16,6 +16,7 @@ import {
   type SeatArtRef,
 } from "./item-art";
 import { JUKEBOX_KEY } from "./jukebox";
+import { ARENA_KEY } from "./arena";
 import { KIOSK_KEY } from "./kiosk";
 import {
   catalogSpecs,
@@ -154,6 +155,8 @@ export type DrawList = {
   jukebox?: Rect | null;
   /** Only when `art.kiosk` is on: the placed SiLoteri kiosk's footprint in room px, null when the room has none (SIM-219). */
   kiosk?: Rect | null;
+  /** Only when `art.arena` is on: the placed pet arena's footprint in room px, null when the room has none. */
+  arena?: Rect | null;
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -268,6 +271,8 @@ export function buildDrawList(
     jukebox?: { playing: boolean };
     /** Check-in map only: return the SiLoteri kiosk's footprint box (the click target, GAM-04). Adds no draw ops. */
     kiosk?: true;
+    /** Check-in map only: return the pet arena's footprint box (where its button floats, GAM-09). Adds no draw ops. */
+    arena?: true;
     /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2), a seat facing front the still seated wave frame 0 (SIM-090.3). */
     waving?: ReadonlySet<string>;
   } = {},
@@ -839,9 +844,13 @@ export function buildDrawList(
 
   let jukeboxBox: Rect | null = null;
   let kioskBox: Rect | null = null;
+  let arenaBox: Rect | null = null;
   const emitItem = (item: Item, row: number) => {
     if (art.kiosk && item.key === KIOSK_KEY && !kioskBox) {
       kioskBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
+    }
+    if (art.arena && item.key === ARENA_KEY && !arenaBox) {
+      arenaBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
     }
     if (art.jukebox && item.key === JUKEBOX_KEY && !jukeboxBox) {
       jukeboxBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
@@ -1055,5 +1064,6 @@ export function buildDrawList(
     ...(art.depth ? { occluders, top } : {}),
     ...(art.jukebox ? { jukebox: jukeboxBox } : {}),
     ...(art.kiosk ? { kiosk: kioskBox } : {}),
+    ...(art.arena ? { arena: arenaBox } : {}),
   };
 }

@@ -89,3 +89,27 @@ describe("dispatchSignal lottery", () => {
     }
   });
 });
+
+describe("dispatchSignal battle", () => {
+  const handlers = () => ({
+    onPresence: vi.fn(),
+    onChat: vi.fn(),
+    onPositions: vi.fn(),
+    onEmotes: vi.fn(),
+    onMusic: vi.fn(),
+    onLottery: vi.fn(),
+    onReady: vi.fn(),
+  });
+  it("battle calls only onBattle", () => {
+    const h = { ...handlers(), onBattle: vi.fn() };
+    dispatchSignal("battle", h);
+    expect(h.onBattle).toHaveBeenCalledTimes(1);
+    expect(h.onLottery).not.toHaveBeenCalled();
+    expect(h.onPresence).not.toHaveBeenCalled();
+  });
+  it("battle without onBattle calls nothing", () => {
+    const h = handlers();
+    dispatchSignal("battle", h);
+    for (const f of Object.values(h)) expect(f).not.toHaveBeenCalled();
+  });
+});
