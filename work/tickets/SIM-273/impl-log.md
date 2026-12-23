@@ -71,3 +71,44 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: non-test +443 / -145 (with docs and demos); +373 / -119 without them. Tests +446 / -45. Added non-test lines are under the plan's 500; added plus removed is 588, so the reviewer should judge the split rule with that in mind. No split made.
+
+## Attempt 2 — 2026-12-23 (rework of review Issue 1)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/arena-board.ts` | `arenaHeartsPlace` takes `button`: with it, pills that leave no room for the button go below the arena at `max(48, foot + 4)`, unless the board would not fit under them |
+| `src/ui/roomlayout/ArenaBoard.tsx` | Pills below the arena are `z-30`, so the floating "-1" that rises towards the button is drawn over it |
+| `docs/spec-v1.md` | The "Without room above the arena" sentence includes the button |
+| Tests | Below |
+| `work/tickets/SIM-273/screenshots/top-row-button.png` | New: top row, near viewer, deciding hit. The other screenshots and the GIF did not change (no button in them), so they were not redone |
+
+### Tests added / changed
+- `arena-board.test.ts`: the phone table also asserts for "near the arena" that the button touches no heart (passes); "hearts leave the button its room in the top rows" (zoom 0.4 and 1, rows 0 to 3); "hearts stay above when the board would not fit below them".
+- `RoomMap.test.tsx`: "a round just resolved keeps the old hearts until its hit". Checked that it fails when `RoomMap` passes no `reveal`.
+
+### Checks (actual output summary)
+- format:check: pass. typecheck: pass. check:layers: pass.
+- test: 1077 files passed, 1 skipped; 11716 tests passed, 7 skipped. No timeouts.
+- build: pass. test:db: not run (CI only).
+
+### Browser check
+`map-play` through the last hit and the result, arena rows 0 to 3, near and far, at 390 px (zoom 1.1) and at zoom 0.4 and 1. "Near" and the arena row came from a temporary edit of `MapDemo.tsx` and `RoomMap.tsx` (button on a finished battle, its room reserved all match), reverted afterwards.
+- The pills did not move from choosing to the result in any of the 24 cases, and the button never touched a pill or pushed the board onto one.
+- First pass: at zoom 0.4, rows 0 to 2, near, the button hid part of the "-1". Fixed with the `z-30` above; rechecked, the number is readable over the button's corner.
+
+### What is left
+- The button still covers part of the pills on some maps zoomed out below phone fit zoom, where the board would not fit under them (by calculation, sizes 8 x 6 to 20 x 12, arena rows 1 to 4; none at or above phone fit).
+- The button lies over the arena art in the top rows, as the plan accepts.
+- `RoomMap` needed no change: the button only appears for a member who can walk (`near` requires `steer`), for whom its room is reserved for the whole match, so the hearts do not move.
+
+### Follow-ups (review nits, not done)
+- The state line gives the new HP and "-1" about 1.25 s before the hearts change (SIM-266 behaviour, kept by the plan).
+- No test fails when the timeout in `useHitLanded` is removed.
+- Very uneven round trips (over 1 s one way) can bring the reveal back after "Choosing", with the "-1" again for about 0.3 s.
+- On a 16 x 10 room at zoom 0.4 the board can overlap the pets or pills in rows 4 and 5.
+- At zoom 0.4 a name tag and a speech bubble can cover the right pet and part of the board.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size of this attempt: non-test +20 / -8, tests +48 / -0.

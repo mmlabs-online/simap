@@ -3999,7 +3999,7 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
   on the same move both lunge half way and nobody is hurt. A pet whose fighter did not choose is hit by the other one;
   if neither chose, nothing moves. The hands are drawn behind both pets, so a lunge hides no face. The heart changes when the hit lands and "-1" floats up. The animation ends before
   the next round opens, and a viewer who arrives later sees the end state. Pets do not bounce while the fighters
-  choose. Without room above the arena the hearts are just below it. During a match the board and the hearts are drawn
+  choose. Without room above the arena for the hearts, and for the arena button above them when the viewer can get one, the hearts are just below it, clear of the button. During a match the board and the hearts are drawn
   above name tags.
 - [ ] **Spectators** (OQ-351). Anyone viewing the room may watch, checked in or not. They cannot bet, act or see a move
   before the round resolves. The stake shows on the open challenge; during and after the match only the fighters see it.

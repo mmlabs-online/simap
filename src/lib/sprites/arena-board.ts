@@ -35,22 +35,33 @@ export type HeartsPlace = BySide<{ left: number; top: number }> & {
 
 /**
  * One line for both pills, its bottom 4 room px above the arena footprint (over the tallest pet). Each is centred on
- * its pet but stays off the arena's middle line, and both move inwards together at the map's edge.
+ * its pet but stays off the arena's middle line, and both move inwards together at the map's edge. Without room above
+ * the arena they go below it. With `button` they also leave the arena button its room at the top of the map, unless the
+ * board would then not fit under them.
  */
-export function arenaHeartsPlace(arena: Rect, bounds: Rect, zoom: Zoom): HeartsPlace {
+export function arenaHeartsPlace(
+  arena: Rect,
+  bounds: Rect,
+  zoom: Zoom,
+  button = false,
+): HeartsPlace {
   const { w, h } = ARENA_HEARTS;
   const x = (px: number) => screenEdge(arena.x + px, bounds.x, zoom);
   const centre = (f: { x: number; w: number }) => x(f.x + f.w / 2) - w / 2;
   const mid = x(arena.w / 2);
   let left = Math.min(centre(ARENA_FIGHTERS.left), mid - 1 - w);
   let right = Math.max(centre(ARENA_FIGHTERS.right), mid + 1);
-  const shift = Math.max(0, -left) || Math.min(0, canvasSize(bounds, zoom).w - w - right);
+  const canvas = canvasSize(bounds, zoom);
+  const shift = Math.max(0, -left) || Math.min(0, canvas.w - w - right);
   left += shift;
   right += shift;
   const over = screenEdge(arena.y - 4, bounds.y, zoom) - h;
-  const below = over < 0;
+  const room = button ? BUTTON_H + ARENA_BOARD_GAP : 0;
   const foot = screenRect(arena, bounds, zoom);
-  const top = below ? foot.top + foot.height + ARENA_BOARD_GAP : over;
+  const under = Math.max(room, foot.top + foot.height + ARENA_BOARD_GAP);
+  const boardFits = under + h + ARENA_BOARD_GAP + ARENA_BOARD_H.match <= canvas.h;
+  const below = over < 0 || (over < room && boardFits);
+  const top = below ? under : over;
   return { challenger: { left, top }, opponent: { left: right, top }, below };
 }
 
@@ -70,7 +81,7 @@ export function arenaBoardRect(
   const canvas = canvasSize(bounds, zoom);
   const width = Math.min(ARENA_BOARD_W, canvas.w);
   const height = ARENA_BOARD_H[o.kind];
-  const hearts = o.kind === "match" ? arenaHeartsPlace(arena, bounds, zoom) : null;
+  const hearts = o.kind === "match" ? arenaHeartsPlace(arena, bounds, zoom, o.button) : null;
   // The highest and lowest screen px of what the board keeps clear of.
   const highest = hearts && !hearts.below ? Math.min(art.top, hearts.challenger.top) : art.top;
   const floor = hearts?.below ? hearts.challenger.top + ARENA_HEARTS.h : foot.top + foot.height;

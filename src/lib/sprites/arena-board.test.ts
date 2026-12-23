@@ -128,6 +128,25 @@ describe("arenaBoardRect", () => {
     expect(bottom).toBeLessThanOrEqual(Math.min(r.top, r.hearts!.challenger.top) - 4);
   });
 
+  it.each([0.4, 1])("hearts leave the button its room in the top rows, at zoom %s", (zoom) => {
+    const room = { x: 0, y: -16, w: 640, h: 528 };
+    for (const row of [0, 1, 2, 3]) {
+      const r = arenaBoardRect(arena(6, row), room, zoom, { ...match, button: true });
+      const artTop = screenRect({ ...arena(6, row), y: row * 32 - 16 }, room, zoom).top;
+      const top = Math.max(0, artTop - 4 - r.lift - 44);
+      for (const pill of heartBoxes(r.hearts!)) {
+        expect(top + 44 <= pill.top || top >= pill.top + pill.height, `row ${row}`).toBe(true);
+      }
+    }
+  });
+
+  it("hearts stay above when the board would not fit below them", () => {
+    // Too low a map to go below: the pills fit above the arena, the button does not fit above them.
+    const short = { x: 0, y: 0, w: 320, h: 160 };
+    const at = arenaHeartsPlace(arena(3, 2), short, 1, true);
+    expect(at).toMatchObject({ below: false, challenger: { top: 64 - 4 - ARENA_HEARTS.h } });
+  });
+
   // Where both fit: elsewhere the pets come first and the button takes the top of the board.
   it.each([
     [1, 4],
@@ -210,6 +229,10 @@ describe("the match board on a phone", () => {
           const art = screenRect({ ...p.at, y: p.at.y - 16 }, p.room, p.zoom);
           const top = Math.max(0, art.top - 4 - r.lift - 44);
           expect(top + 44 <= r.top + RESULT_LINE || top >= r.top + r.height, where).toBe(true);
+          // It touches no heart.
+          for (const pill of heartBoxes(r.hearts!)) {
+            expect(top + 44 <= pill.top || top >= pill.top + pill.height, where).toBe(true);
+          }
         }
       }
     });

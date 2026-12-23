@@ -152,7 +152,8 @@ function FighterHearts({
         key={side}
         aria-hidden="true"
         data-arena-hearts={side}
-        className="pointer-events-none absolute z-20 flex items-center justify-center rounded-full border border-divider bg-surface leading-none text-text-primary"
+        // Below the arena the number rises towards the arena button, so it is drawn over it.
+        className={`pointer-events-none absolute flex items-center justify-center rounded-full border border-divider bg-surface leading-none text-text-primary ${at.below ? "z-30" : "z-20"}`}
         style={{ ...at[side], width: ARENA_HEARTS.w, height: ARENA_HEARTS.h }}
       >
         {Array.from({ length: MAX_HP }, (_, i) => (
