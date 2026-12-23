@@ -504,7 +504,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-261 | Pet battle rules library (GAM-10) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-23 |
 | SIM-262 | Draw the pet arena (LAY-07) | MERGED | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
 | SIM-263 | Pet battle settings and arena placement (GAM-08) | MERGED | P2 | M | api, ui, ux, security | SIM-260 | none | 1 | 2026-12-23 |
-| SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | IN_PROGRESS | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
+| SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | DONE | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
+| SIM-270 | Limit how often a member opens a pet battle challenge, and index recent results by room (GAM-09) | BACKLOG | P2 | S | db, api, security | SIM-264 | plan-approval | 0 | 2026-12-23 |
 | SIM-265 | Battle sheet for the two fighters (GAM-09, GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-264 | none | 0 | 2026-12-23 |
 | SIM-265.1 | Match and result sheet for the two fighters (GAM-10, GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-265 | none | 0 | 2026-12-23 |
 | SIM-266 | Pet battle on the room map (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-262, SIM-264, SIM-265.1 | none | 0 | 2026-12-23 |
