@@ -1,3 +1,4 @@
+import type { PointsSource } from "@/lib/points/sources";
 import { foldText } from "@/lib/search/fold";
 import type { CharacterLook } from "@/lib/sprites/character";
 
@@ -6,6 +7,33 @@ export const RANKING_TOP = 10;
 
 export const RANKING_BOARDS = ["richest", "earners", "spenders"] as const;
 export type RankingBoard = (typeof RANKING_BOARDS)[number];
+
+/** The boards shown instead of `RANKING_BOARDS` while an Admin has the event ranking on (PTS-08, D241). */
+export const EVENT_RANKING_BOARDS = ["eventRichest", "eventEarners"] as const;
+export type EventRankingBoard = (typeof EVENT_RANKING_BOARDS)[number];
+export type AnyRankingBoard = RankingBoard | EventRankingBoard;
+/** One value per board of the set the page shows: the normal or the event one. */
+export type RankingBoardSet<T> = Record<RankingBoard, T> | Record<EventRankingBoard, T>;
+export const EVENT_RANKING_START = "2026-12-24T00:00:00+07:00";
+/** The rows each event board adds up (D241). Never list `reversal`: the SQL adds reversals of these rows. */
+export const EVENT_BOARD_SOURCES: Record<EventRankingBoard, readonly PointsSource[]> = {
+  eventRichest: [
+    "checkin",
+    "checkin_early",
+    "device_return_on_time",
+    "profile_complete",
+    "mission",
+    "kudos",
+    "grant",
+    "gift_received",
+  ],
+  eventEarners: ["kudos", "gift_received"],
+};
+
+/** null: the settings are not read yet. A previous server sends no key, which reads as off. */
+export function eventRankingMode(s: { eventRankingOn?: boolean } | null): boolean | null {
+  return s === null ? null : s.eventRankingOn === true;
+}
 
 export type RankRow = { memberId: string; displayName: string; points: number };
 export type RankedRow = RankRow & { rank: number };
@@ -24,8 +52,8 @@ export type RankingItem = {
   isMe: boolean;
 };
 export type RankingDto = {
-  board: RankingBoard;
-  /** `YYYY-MM-DD`, the UTC+7 Monday of the ranked week; null for the richest board. */
+  board: AnyRankingBoard;
+  /** `YYYY-MM-DD`, the UTC+7 Monday of the ranked week; null for the richest and the event boards. */
   weekStart: string | null;
   items: RankingItem[];
   /** null: the caller has no member row (super-admin). `rank: null`: not ranked yet. */

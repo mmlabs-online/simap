@@ -15,6 +15,7 @@ export const pointsCopy = {
   saved: "Cookies settings saved.",
   sections: {
     master: "Cookies",
+    event: "Event",
     rules: "Automatic cookies",
     cutoff: "Early check-in cutoff",
     kudos: "Send a cookie",
@@ -24,6 +25,10 @@ export const pointsCopy = {
   master: {
     label: "Turn cookies on for this organization",
     hint: "When off, every cookie control is hidden for every member and nothing is earned or spent. All data is kept.",
+  },
+  eventRanking: {
+    label: "Show the event ranking",
+    hint: "Replaces the ranking boards with two event boards that count cookies from Dec 24, 2026, 00:00 (UTC+7). Turn it off to show the normal boards again. No cookies change. Needs cookies turned on.",
   },
   rules: {
     pointsLabel: "Cookies",

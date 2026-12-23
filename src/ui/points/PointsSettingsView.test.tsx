@@ -57,12 +57,22 @@ describe("PointsSettingsView", () => {
       expect(html).toContain(`<label for="${id}"`);
     }
     const switches = html.match(/<input [^>]*role="switch"[^>]*>/g)!;
-    expect(switches).toHaveLength(5);
+    expect(switches).toHaveLength(6);
     for (const s of switches) expect(s).toContain("aria-describedby=");
-    expect(html.match(/<fieldset/g)).toHaveLength(6);
-    expect(html.match(/<legend/g)).toHaveLength(6);
+    expect(html.match(/<fieldset/g)).toHaveLength(7);
+    expect(html.match(/<legend/g)).toHaveLength(7);
     expect(html).toContain('inputMode="numeric"');
   });
+  it("the event ranking switch has its label and hint, off by default, checked when on", () => {
+    const eventSwitch = (html: string) =>
+      /<input [^>]*role="switch"[^>]*>/.exec(html.split("<fieldset")[2])![0];
+    const off = unescape(ready(clean));
+    expect(off).toContain("Show the event ranking");
+    expect(off).toContain("two event boards that count cookies from Dec 24, 2026, 00:00 (UTC+7)");
+    expect(eventSwitch(off)).not.toContain('checked=""');
+    expect(eventSwitch(ready(setField(clean, "eventRankingOn", true)))).toContain('checked=""');
+  });
+
   it("first check-in rule sits before the early bonus, off, 2", () => {
     const html = unescape(ready(clean));
     const first = html.indexOf(">First check-in<");

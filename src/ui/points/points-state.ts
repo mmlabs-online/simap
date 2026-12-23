@@ -24,7 +24,8 @@ export type BooleanKey =
   | "checkinOn"
   | "checkinEarlyOn"
   | "deviceReturnOnTimeOn"
-  | "profileCompleteOn";
+  | "profileCompleteOn"
+  | "eventRankingOn";
 export type NumberKey = Exclude<keyof PointsSettings, BooleanKey | "checkinCutoffMinutes">;
 export type FieldKey = keyof PointsSettings;
 

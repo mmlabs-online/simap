@@ -23,6 +23,8 @@ export type PointsSettings = {
   musicUploadPrice: number;
   musicQueuePrice: number;
   musicSkipPrice: number;
+  /** The ranking page shows the event boards instead of the normal ones (PTS-08, D241). */
+  eventRankingOn: boolean;
 };
 
 /** Equal to the column defaults of `points_settings` (a DB test checks it). */
@@ -46,6 +48,7 @@ export const POINTS_DEFAULTS: PointsSettings = {
   musicUploadPrice: 1,
   musicQueuePrice: 1,
   musicSkipPrice: 2,
+  eventRankingOn: false,
 };
 
 /** Settings key -> `points_settings` column. */
@@ -69,6 +72,7 @@ export const POINTS_SETTINGS_COLUMNS: Record<keyof PointsSettings, string> = {
   musicUploadPrice: "music_upload_price",
   musicQueuePrice: "music_queue_price",
   musicSkipPrice: "music_skip_price",
+  eventRankingOn: "event_ranking_on",
 };
 
 /** The two keys added by SIM-191; a PUT may omit both (previous clients). */

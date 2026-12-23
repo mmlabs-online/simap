@@ -155,6 +155,15 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
             onChange={(v) => props.onToggle("enabled", v)}
           />
         </Group>
+        <Group title={pointsCopy.sections.event}>
+          <Switch
+            label={pointsCopy.eventRanking.label}
+            hint={pointsCopy.eventRanking.hint}
+            checked={d.eventRankingOn}
+            disabled={saving}
+            onChange={(v) => props.onToggle("eventRankingOn", v)}
+          />
+        </Group>
         <Group title={pointsCopy.sections.rules}>
           {rule("checkinOn", "checkinPoints", pointsCopy.rules.checkinFirst)}
           {rule("checkinEarlyOn", "checkinEarlyPoints", pointsCopy.rules.checkinEarly)}

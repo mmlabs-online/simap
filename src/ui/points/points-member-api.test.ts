@@ -179,6 +179,10 @@ describe("errors", () => {
       expect(await fake(() => jsonRes(b)).api.ranking("earners")).toEqual(internal);
     const rich = { board: "richest", weekStart: null, items: [], own: null };
     expect((await fake(() => jsonRes(rich)).api.ranking("richest")).ok).toBe(true);
+    const event = { board: "eventRichest", weekStart: null, items: [], own: null };
+    const e = fake(() => jsonRes(event));
+    expect(await e.api.ranking("eventRichest")).toEqual({ ok: true, value: event, status: 200 });
+    expect(e.calls[0][0]).toBe("/api/points/ranking?board=eventRichest");
   });
 });
 
@@ -281,12 +285,18 @@ describe("wardrobe shop", () => {
 describe("publicSettings", () => {
   const PUBLIC = toPublicSettings(POINTS_DEFAULTS);
 
-  it("publicSettings: valid body → the 16 keys only", async () => {
+  it("publicSettings: valid body → the 17 keys only", async () => {
     const a = fake(() => jsonRes({ ...PUBLIC, managerGrantCap: 777, foo: 1 }));
     const r = await a.api.publicSettings();
     expect(a.calls[0]?.[0]).toBe("/api/points/settings");
     expect(r.ok && Object.keys(r.value).sort()).toEqual(Object.keys(PUBLIC).sort());
-    expect(Object.keys(PUBLIC)).toHaveLength(16);
+    expect(Object.keys(PUBLIC)).toHaveLength(17);
+  });
+
+  it("publicSettings: eventRankingOn is kept; a previous server's body without it reads false", () => {
+    expect(readPublicSettings({ ...PUBLIC, eventRankingOn: true })?.eventRankingOn).toBe(true);
+    const { eventRankingOn: _drop, ...previous } = PUBLIC;
+    expect(readPublicSettings(previous)?.eventRankingOn).toBe(false);
   });
 
   it("publicSettings: accepts values above the old maximums (pair 50, sends 200)", () => {

@@ -599,3 +599,6 @@ The app never migrates.
   migration restores the then-current seed body without these rows and deletes the five rows (placed fixtures and floor
   zones first: the `map_items` row is `on delete restrict`); rolling the app back needs nothing. A Tết item already
   placed is dropped on read by the older image and deleted at its next save of that room.
+- `20261223140000_points_event_ranking.sql` (SIM-268, PTS-02, PTS-08, D241): `points_settings.event_ranking_on`
+  (boolean, not null, default false), the Admin switch of the event cookie boards. Expand-only: the previous image never
+  reads or writes it. Rollback note: rolling the app back needs nothing; forward-only, a later migration may drop it.
