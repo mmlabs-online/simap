@@ -48,9 +48,21 @@ const bbox = (img: { w: number; h: number; data: Uint8Array }) => {
         [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
   return [x0, x1, y0, y1];
 };
-const HUMAN_PETS = ["chibi_boy", "coat_boy", "chibi_girl", "dress_girl", "suit_boy"] as const;
+const HUMAN_PETS = [
+  "chibi_boy",
+  "coat_boy",
+  "chibi_girl",
+  "dress_girl",
+  "suit_boy",
+  "kungfu_kid",
+  "detective_kid",
+  "magician",
+] as const;
+const isCritter = (k: string) => /^pet\.(dino|bell_cat|bear_kid)\./.test(k);
 const isHuman = (k: string) =>
-  /^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy)\./.test(k);
+  /^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy|kungfu_kid|detective_kid|magician)\./.test(
+    k,
+  );
 // The 16 frame names of a pet (GAME-050: the snake and the White snake share them).
 const NAMES = PET_KEYS.filter((k) => k.startsWith("pet.snake.")).map((k) =>
   k.slice("pet.snake.".length),
@@ -59,7 +71,7 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 209 keys in OQ-256/D218/D223/D224/GAME-050/D234/D235 order, no .w key", () => {
+  it("PET_KEYS is exactly the 305 keys in OQ-256/D218/D223/D224/GAME-050/D234/D235/D237 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -74,6 +86,12 @@ describe("pet keys", () => {
       "chibi_girl",
       "dress_girl",
       "suit_boy",
+      "dino",
+      "bell_cat",
+      "bear_kid",
+      "kungfu_kid",
+      "detective_kid",
+      "magician",
     ]);
     const want = PET_IDS.flatMap((id) => [
       ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.${id}.walk.${d}.${i}`)),
@@ -82,12 +100,21 @@ describe("pet keys", () => {
     ]);
     expect(PET_KEYS).toEqual([...want, "pet.shadow"]);
     expect(PET_KEYS).toHaveLength(PET_IDS.length * 16 + 1);
-    expect(PET_KEYS).toHaveLength(209);
+    expect(PET_KEYS).toHaveLength(305);
     expect(PET_KEYS.filter((k) => k.endsWith(".w"))).toEqual([]);
   });
 
-  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS equals script PET_IDS", () => {
-    expect(PET_IDS).toEqual([...LIB_PET_IDS]);
+  it("PET_KEYS equals PET_IDS.flatMap(itemKeys) + pet.shadow; lib PET_IDS is a prefix of script PET_IDS", () => {
+    // GAME-056 seeds the six and restores equality.
+    expect(PET_IDS.slice(0, LIB_PET_IDS.length)).toEqual([...LIB_PET_IDS]);
+    expect(PET_IDS.slice(LIB_PET_IDS.length)).toEqual([
+      "dino",
+      "bell_cat",
+      "bear_kid",
+      "kungfu_kid",
+      "detective_kid",
+      "magician",
+    ]);
     expect(PET_KEYS).toEqual([
       ...PET_IDS.flatMap((id) => itemKeys({ id, slot: "pet" })),
       "pet.shadow",
@@ -101,9 +128,12 @@ describe("pet keys", () => {
         group: "pet",
         dir: null,
         layer: "avatar",
-        tiles: /^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy)\.(walk|sit)\./.test(k)
-          ? [1, 1]
-          : null,
+        tiles:
+          /^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy|dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\.(walk|sit)\./.test(
+            k,
+          )
+            ? [1, 1]
+            : null,
         blocks: false,
         shadow: false,
         optional: true,
@@ -114,9 +144,17 @@ describe("pet keys", () => {
 });
 
 describe("pet drawings", () => {
-  it("pet cells: human pets walk/sit 32x48, sleep 32x16; every other pet 16x16", () => {
+  it("pet cells: human pets walk/sit 32x48, sleep 32x16; critters 32x32, sleep 32x16; every other pet 16x16", () => {
     for (const k of PET_KEYS) {
-      const want = !isHuman(k) ? [16, 16] : k.endsWith(".sleep") ? [32, 16] : [32, 48];
+      const want = isCritter(k)
+        ? k.endsWith(".sleep")
+          ? [32, 16]
+          : [32, 32]
+        : !isHuman(k)
+          ? [16, 16]
+          : k.endsWith(".sleep")
+            ? [32, 16]
+            : [32, 48];
       expect(cellOf(k), k).toEqual(want);
       const img = buildFrame(k);
       expect([img.w, img.h], k).toEqual(want);
@@ -370,7 +408,7 @@ describe("pet drawings", () => {
     }
   });
 
-  it("the 13 pets differ in every frame", () => {
+  it("the 19 pets differ in every frame", () => {
     const names = PET_KEYS.filter((k) => k.startsWith("pet.cat_orange.")).map((k) =>
       k.split(".").slice(2).join("."),
     );
@@ -394,7 +432,7 @@ describe("pet export and atlas", () => {
       const bytes = readFileSync(`assets/art/export/${k}.png`);
       expect(Buffer.compare(bytes, Buffer.from(encodePng(buildFrame(k)))), k).toBe(0);
       const [cw, ch2] = cellOf(k);
-      const anchor = cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : [0, 16];
+      const anchor = cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : ch2 === 32 ? [0, 0] : [0, 16];
       expect(exportAnchor(REGISTRY[k], cw, ch2), k).toEqual({ anchor });
     }
   });
@@ -410,7 +448,7 @@ describe("pet export and atlas", () => {
       expect([f.w, f.h, f.anchor], k).toEqual([
         cw,
         ch2,
-        cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : [0, 16],
+        cw === 16 ? [8, 16] : ch2 === 48 ? [0, -16] : ch2 === 32 ? [0, 0] : [0, 16],
       ]);
       expect(json.meta.sources[k], k).toBe("export");
       expect(same(crop(atlas, f.x, f.y, cw, ch2), buildFrame(k)), k).toBe(true);
@@ -699,6 +737,49 @@ describe("dress girl and suit boy (GAME-054, D235)", () => {
       expect(x1 - x0 + 1, k).toBeGreaterThanOrEqual(16);
       expect(x1 - x0 + 1, k).toBeLessThanOrEqual(22);
       expect(Math.abs((x0 + x1) / 2 - 15.5), k).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe("dino, bell cat and bear kid (GAME-055, D237)", () => {
+  const critters = PET_KEYS.filter(isCritter);
+
+  it("32 x 32 cells (sleep 32 x 16); 25-30 px tall, about a character", () => {
+    expect(critters).toHaveLength(48);
+    for (const k of critters) {
+      expect(cellOf(k), k).toEqual(k.endsWith(".sleep") ? [32, 16] : [32, 32]);
+      if (k.endsWith(".sleep")) continue;
+      const [, , y0, y1] = bbox(buildFrame(k));
+      expect(y1, k).toBe(31);
+      expect(y1 - y0 + 1, k).toBeGreaterThanOrEqual(25);
+      expect(y1 - y0 + 1, k).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it("every pixel is outlined", () => {
+    for (const k of critters) {
+      const rows = keyRows(k);
+      rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+          if (ch === "." || ch === "O") return;
+          for (const n of [row[x + 1], row[x - 1], rows[y + 1]?.[x], rows[y - 1]?.[x]])
+            expect(n !== undefined && n !== ".", `${k} ${x},${y} ${ch}`).toBe(true);
+        }),
+      );
+    }
+  });
+
+  it("the 4 walk frames differ per direction; sit differs from walk 0; eyes are open in s, closed asleep, absent from behind", () => {
+    for (const id of ["dino", "bell_cat", "bear_kid"]) {
+      for (const d of ["s", "e", "n"]) {
+        const seen = [0, 1, 2, 3].map((i) => keyRows(`pet.${id}.walk.${d}.${i}`).join("|"));
+        expect(new Set(seen).size, `${id} ${d}`).toBe(4);
+        expect(seen, `${id} ${d}`).not.toContain(keyRows(`pet.${id}.sit.${d}`).join("|"));
+      }
+      expect(keyRows(`pet.${id}.walk.s.0`).join("")).toContain("E");
+      expect(keyRows(`pet.${id}.walk.n.0`).join("")).not.toMatch(/[EIMN]/);
+      expect(keyRows(`pet.${id}.sleep`).join("")).toContain("U");
+      expect(keyRows(`pet.${id}.sleep`).join("")).not.toContain("E");
     }
   });
 });

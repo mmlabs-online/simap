@@ -102,11 +102,13 @@ describe("sheetFrames pet", () => {
 
   it("PET_SHEET_ANCHOR equals the anchor of every builtin pet.* frame in public/sprites/office.json", () => {
     const pets = Object.entries(base.frames).filter(
-      // The human pets have their own 32 x 48 cell (GAME-047, GAME-049, GAME-052, GAME-054, D223 amendment); the upload template stays 16 x 16.
+      // The human pets (32 x 48) and the critters (32 x 32) have their own cells (GAME-047, GAME-049, GAME-052, GAME-054, GAME-055, D223 amendment); the upload template stays 16 x 16.
       ([k]) =>
         k.startsWith("pet.") &&
         k !== "pet.shadow" &&
-        !/^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy)\./.test(k),
+        !/^pet\.(chibi_boy|coat_boy|chibi_girl|dress_girl|suit_boy|dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\./.test(
+          k,
+        ),
     );
     expect(pets.length).toBeGreaterThan(0);
     for (const [k, fr] of pets) expect(fr.anchor, k).toEqual(PET_SHEET_ANCHOR);

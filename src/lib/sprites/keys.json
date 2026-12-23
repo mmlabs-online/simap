@@ -3771,6 +3771,294 @@
     "blocks": true,
     "shadow": false
   },
+  "pet.bear_kid.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bear_kid.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.bell_cat.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "pet.butterfly.sit.e": {
     "group": "pet",
     "dir": null,
@@ -4779,6 +5067,294 @@
     "shadow": false,
     "optional": true
   },
+  "pet.detective_kid.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.detective_kid.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.dino.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "pet.dress_girl.sit.e": {
     "group": "pet",
     "dir": null,
@@ -4915,6 +5491,294 @@
     "optional": true
   },
   "pet.dress_girl.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.kungfu_kid.walk.s.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.sit.e": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.sit.n": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.sit.s": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.sleep": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.e.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.e.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.e.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.e.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.n.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.n.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.n.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.n.3": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.s.0": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.s.1": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.s.2": {
+    "group": "pet",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "pet.magician.walk.s.3": {
     "group": "pet",
     "dir": null,
     "layer": "avatar",
