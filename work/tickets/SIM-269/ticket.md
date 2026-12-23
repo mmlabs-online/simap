@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | BACKLOG |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, ui, security |
 | Gate | plan-approval |
 | Depends on | SIM-268 |
-| Needs Ming | M-269 |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
@@ -49,7 +49,7 @@ yet to building it). Not in the spec: the ticket adds spec text (PTS) and a deci
 - Manual: screenshots of the Admin card and the history rows.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-23), Ming: "Duyệt plan SIM-269". All six decisions = defaults. Build after SIM-268 is merged.
 
 ## Handoff
 
