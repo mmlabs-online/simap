@@ -114,15 +114,19 @@ describe("cancelOutcome", () => {
       notice: { tone: "error", text: apiErrorMessage("not_allowed") },
     });
   });
-  it.each(["unauthenticated", "forbidden", "member_deactivated", "org_required", "unavailable"])(
-    "%s is an error notice without a refresh",
-    (code) => {
-      expect(cancelOutcome(fail(code), device, "transfer")).toEqual({
-        refresh: false,
-        notice: { tone: "error", text: apiErrorMessage(code) },
-      });
-    },
-  );
+  it.each([
+    "unauthenticated",
+    "forbidden",
+    "member_deactivated",
+    "org_maintenance",
+    "org_required",
+    "unavailable",
+  ])("%s is an error notice without a refresh", (code) => {
+    expect(cancelOutcome(fail(code), device, "transfer")).toEqual({
+      refresh: false,
+      notice: { tone: "error", text: apiErrorMessage(code) },
+    });
+  });
   it("return kind: its own cancelled and gone notices", () => {
     const r = devicesCopy.giveBack;
     expect(cancelOutcome(ok, device, "return")).toEqual({

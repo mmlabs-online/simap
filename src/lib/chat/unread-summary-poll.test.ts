@@ -118,7 +118,13 @@ describe("createUnreadSummaryPoll", () => {
   });
 
   it("stops on an access error code", async () => {
-    for (const code of ["unauthenticated", "forbidden", "member_deactivated", "org_required"]) {
+    for (const code of [
+      "unauthenticated",
+      "forbidden",
+      "member_deactivated",
+      "org_maintenance",
+      "org_required",
+    ]) {
       const s = setup([{ ok: false, code }]);
       s.poll.update({ roomId: null, hidden: false });
       await flush();

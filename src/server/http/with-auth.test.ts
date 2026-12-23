@@ -247,7 +247,7 @@ describe("withAuth", () => {
     expect(configLogs).toEqual([{ event: "identity_config_invalid" }]);
   });
 
-  it("member gate: default allows; deactivated -> 403 member_deactivated; throws -> 503 + log; not called when tier check fails", async () => {
+  it("member gate: default allows; deactivated -> 403 member_deactivated; throws -> 503 + log; runs before the route tier check", async () => {
     expect((await setup(okResult(["simap:user"])).call("user")).status).toBe(200);
 
     const dead = setup(okResult(["simap:user"]), async () => "deactivated");
@@ -265,8 +265,9 @@ describe("withAuth", () => {
     expect(boom.logs).toEqual([{ event: "member_gate_failed" }]);
 
     const low = setup(okResult(["simap:user"]));
-    await low.call("admin");
-    expect(low.memberGate).not.toHaveBeenCalled();
+    expect(await body(await low.call("admin"))).toContain("forbidden");
+    expect(low.memberGate).toHaveBeenCalledTimes(1);
+    expect(low.handler).not.toHaveBeenCalled();
 
     const scoped = setup(okResult(["simap:user"]));
     await scoped.call("user");
@@ -458,5 +459,59 @@ describe("withAuth", () => {
       expect(t.accessAudit).not.toHaveBeenCalled();
       expect(t.handler).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("withAuth maintenance (SHL-08)", () => {
+  const callers = {
+    user: okResult(["simap:user"]),
+    manager: okResult(["simap:manager"]),
+    admin: okResult(["simap:admin"]),
+    "super admin": okResult([], SA),
+  };
+  const isAdmin = (name: string) => name === "admin" || name === "super admin";
+
+  it("maintenance matrix: on refuses user and manager before any side effect; admins pass with ctx.maintenance", async () => {
+    for (const [name, result] of Object.entries(callers)) {
+      for (const state of ["active", "maintenance"] as const) {
+        const t = setup(result, async () => state);
+        const r = await t.call("user", "POST");
+        const label = `${name} ${state}`;
+        if (state === "maintenance" && !isAdmin(name)) {
+          expect(r.status, label).toBe(403);
+          expect(await r.json(), label).toEqual({ error: { code: "org_maintenance" } });
+          expect(t.handler, label).not.toHaveBeenCalled();
+          expect(t.accessAudit, label).not.toHaveBeenCalled();
+          continue;
+        }
+        expect(r.status, label).toBe(200);
+        const ctx = t.handler.mock.calls[0]![1];
+        expect(ctx.maintenance, label).toBe(state === "maintenance" ? true : undefined);
+        expect("maintenance" in ctx, label).toBe(state === "maintenance");
+        expect(t.accessAudit, label).toHaveBeenCalledTimes(name === "super admin" ? 1 : 0);
+      }
+    }
+  });
+
+  it("user on an admin route: maintenance wins over forbidden; deactivated wins; a failed gate is 503", async () => {
+    const cases: Array<[MemberGate, number, string]> = [
+      [async () => "maintenance", 403, "org_maintenance"],
+      [async () => "active", 403, "forbidden"],
+      [async () => "deactivated", 403, "member_deactivated"],
+      [
+        async () => {
+          throw new Error("db down");
+        },
+        503,
+        "unavailable",
+      ],
+    ];
+    for (const [gate, status, code] of cases) {
+      const t = setup(callers.user, gate);
+      const r = await t.call("admin");
+      expect(r.status).toBe(status);
+      expect(await r.json()).toEqual({ error: { code } });
+      expect(t.handler).not.toHaveBeenCalled();
+    }
   });
 });

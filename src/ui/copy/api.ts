@@ -9,6 +9,7 @@ export const apiCopy = {
     forbidden: "You don't have permission",
     member_deactivated:
       "Your access to this organization is turned off. Ask an organization admin.",
+    org_maintenance: "This organization is under maintenance. Try again later.",
     unavailable: "The service is not available right now. Try again in a moment.",
     internal: "Something went wrong. Try again in a moment.",
     invalid_request: "Some of the information is not valid. Check it and try again.",

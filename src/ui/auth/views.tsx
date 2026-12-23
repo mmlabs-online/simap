@@ -279,6 +279,37 @@ export function NoAccessView({
   );
 }
 
+/** The org is in maintenance and the caller is not an Admin (SHL-08). The session is kept. */
+export function MaintenanceView({
+  onRetry,
+  onSwitchOrg,
+  onSignOut,
+}: {
+  onRetry: () => void;
+  onSwitchOrg?: () => void;
+  onSignOut?: () => void;
+}) {
+  const copy = authCopy.maintenance;
+  return (
+    <AuthLayout title={copy.title}>
+      <Notice kind="info">{copy.body}</Notice>
+      <Button size="lg" fullWidth onClick={onRetry}>
+        {authCopy.retry.button}
+      </Button>
+      {onSwitchOrg && (
+        <Button variant="tonal" onClick={onSwitchOrg}>
+          {copy.switchOrg}
+        </Button>
+      )}
+      {onSignOut && (
+        <Button variant="text" onClick={onSignOut}>
+          {authCopy.actions.signOut}
+        </Button>
+      )}
+    </AuthLayout>
+  );
+}
+
 /** A server or network fault: the session is kept; the user can try again (AUT-02). No sign-out here. */
 export function RetryView({ error, onRetry }: { error: AuthError; onRetry: () => void }) {
   return (

@@ -12,6 +12,7 @@ const ACCESS_CODES: readonly string[] = [
   "unauthenticated",
   "forbidden",
   "member_deactivated",
+  "org_maintenance",
   "org_required",
 ];
 

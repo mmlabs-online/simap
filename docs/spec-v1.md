@@ -151,7 +151,7 @@ needs to show.
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
-| OrgSeason (SHL-04, SHL-06, SHL-07) | org (one per org), season key (optional; empty = off; `christmas`, `tet`), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
+| OrgSeason (SHL-04, SHL-06, SHL-07) | org (one per org), season key (optional; empty = off; `christmas`, `tet`), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), maintenance on/off (SHL-08), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. The season and effects are not used for authorization; the maintenance switch is (SHL-08). |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). LAY-08 phase 3 (D203): a suggest run for a new room is a `size` run recorded against a server-reserved room id before that room exists (`room` has no foreign key); if the room is never created the run stays like a run of a deleted room (OQ-241). No new columns. |
 | Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. LAY-08 phase 3 (D203): may also be written in the room's create transaction (version 1); never stored before the room exists (OQ-240). |
 | AiLayoutLease | org, room, lease id, actor (Identity `sub`), started at, expires at | D114 server check (D191): at most one AI run per room at a time. Ephemeral, one row per room; it expires on its own, and release deletes only the matching lease id. |
@@ -230,6 +230,8 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] The token is kept in browser memory and sent as a bearer header (D4). It is never put in a cookie, in
   `localStorage` or in a URL, and never logged. Several tabs stay in step (tudocuatui refresh lock + channel).
 - [ ] After a 403 from simap the client re-mints the token once and retries; a second 403 shows "no permission" (D7).
+  While the org is in maintenance (SHL-08) a Manager or User gets 403 `org_maintenance` and the maintenance screen
+  instead of "no permission".
 
 **AUT-03 Account management**
 - [ ] Accounts are created, edited and removed in mmlabs Identity, not in simap (Ming, 2026-11-20: "no local
@@ -1533,6 +1535,7 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   Admin sub-entry **Gaming** (`/configurations/gaming`), placed right after **Cookies** because every game is paid in
   cookies. Future games add sections to that page, not new sub-entries. The shipped order is then Device types, Map
   items, Characters, Theme, Music, Cookies, Gaming, Announcements, AI.
+- [ ] (SHL-08, D243) **Maintenance** (`/configurations/maintenance`) is the last sub-entry, after AI.
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1640,6 +1643,24 @@ expand-only seed migration (like SIM-250).
   automatic dates, a lì xì or red-envelope mechanic in PTS or GAM, Tết outfits (áo dài) or props on characters
   (VIS-01 wardrobe), Tết banners, copy or logos, a Year of the Goat mascot other than the map decor
   `decor.tet.goat` (D238). See §10.
+
+**SHL-08 Maintenance mode (Admin; D243, Ming 2026-12-23; P2)**
+- [ ] **Switch.** Each org has one maintenance switch, off by default (no row = off). Only an Admin (including the D86
+  grant) turns it on or off, on Configurations → **Maintenance**, with a confirmation before turning it on. It stays on
+  until an Admin turns it off. Each change writes one audit row `org_settings.maintenance_set` with meta `{from, to}`;
+  setting the value it already has writes none.
+- [ ] **Refusal.** While it is on, every org API call by a Manager or User gets 403 `org_maintenance` from the auth
+  wrapper, before any side effect (R7). The tier comes from the verified token only (R6, D127). Admins and other orgs
+  are not affected. `member_deactivated` wins over `org_maintenance`, which wins over a route's own `forbidden`.
+  If the switch cannot be read the answer is 503.
+- [ ] **Member screen.** A refused member sees a maintenance screen with "Try again", "Switch organization" (when they
+  have several) and "Sign out". An open page moves to it at its next API call. A refusal for another org's token (D161)
+  does not move the current org.
+- [ ] **Admin notice.** While it is on, Admins see a notice in the shell that links to the Maintenance page.
+- [ ] **Not changed.** Members still sign in at mmlabs Identity. Time-based data (lottery, battles, streaks) follows its
+  normal rules and settles on the next request that reads it. Notifications and Web Push are still sent. Live event
+  streams that are already open end with their token (60 minutes at most) and carry no org data.
+- [ ] **Out of scope:** a schedule, a custom message, an allow list, one switch for all orgs.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -5630,6 +5651,7 @@ New questions get the next free number (OQ-357).
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | D243 (Ming, SIM-271): maintenance mode per org, new SHL-08. While an Admin has it on, Managers and Users get 403 `org_maintenance` and a maintenance screen; Admins keep working. AUT-02, SHL-05 and §4 OrgSeason amended. The Admin page and notice are SIM-271.1. |
 | 2026-12-23 | D242 (Ming, SIM-269): an Admin can hold every member's cookies for an event (balance to 0) and return them after it. §4 PointsLedger, PTS constraints, PTS-01, PTS-02 and PTS-03 amended. |
 | 2026-12-23 | D241 (Ming, SIM-268): a temporary event ranking, switched on by an Admin, shows event versions of Top đại gia and Top Hoa Hậu counted from 2026-12-24 00:00 UTC+7 and hides the current boards until it is switched off. §4 PointsSettings, PTS-02 and PTS-08 amended. |
 | 2026-12-23 | Pet battles shaped from Ming's idea ("tôi muốn làm 1 trò cho những con pet giao đấu"; D236): two members' pets fight at an arena on the map in tactical rock-paper-scissors, both stake cookies and the winner takes the pot; all pets equally strong. New GAM-08 to GAM-12, LAY-07 *Pet arena*, §4 PetBattleSettings, PetBattle and PetBattleRound, ledger sources `battle_stake`, `battle_payout`, `battle_refund`. The rule that a gift is the one transfer between members (D233) is amended in PTS, GAM and §9. PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, VIS-08, GAM-02 (*Off* wording) and §10 amended; PTS-01 now also names `gift_sent` as not earned (already D233). OQ-343 to OQ-356 opened with PM defaults and accepted the same day. |

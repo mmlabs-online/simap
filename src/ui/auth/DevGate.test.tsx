@@ -83,7 +83,14 @@ describe("DevGate production-data notice", () => {
   });
   it("wraps every non-ready view, including the profile form", () => {
     const code = src("./DevGate.tsx");
-    for (const v of ["ProfileView", "DevTokenView", "NoAccessView", "RetryView", "CheckingView"])
+    for (const v of [
+      "ProfileView",
+      "DevTokenView",
+      "NoAccessView",
+      "MaintenanceView",
+      "RetryView",
+      "CheckingView",
+    ])
       expect(code).toMatch(new RegExp(`withNotice\\(\\s*<${v}`));
   });
 });

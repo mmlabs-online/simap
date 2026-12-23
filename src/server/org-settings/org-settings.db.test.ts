@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { getOrgSeason, getOrgSettings, setOrgSettings } from "./org-settings";
+import { getOrgSeason, getOrgSettings, setMaintenance, setOrgSettings } from "./org-settings";
 
 let pool: pg.Pool;
 
@@ -212,5 +212,82 @@ describe("org settings effects (SIM-141)", () => {
         entity_id: null,
       });
     }
+  });
+});
+
+describe("maintenance (SIM-271)", () => {
+  const stored = async (orgId: string) =>
+    (
+      await pool.query(
+        "select maintenance_enabled, season, effects, updated_by from org_settings where org_id = $1",
+        [orgId],
+      )
+    ).rows;
+  const toggles = async (orgId: string) =>
+    (
+      await pool.query(
+        "select actor_sub, entity, entity_id, meta from audit_log where org_id = $1 and action = 'org_settings.maintenance_set' order by created_at, id",
+        [orgId],
+      )
+    ).rows;
+
+  it("default off; on then off gives two audit rows with {from,to}", async () => {
+    const { orgId, scope } = newOrg();
+    const sub = randomUUID();
+    expect(await setMaintenance(pool, scope, sub, true)).toEqual({ enabled: true });
+    expect(await stored(orgId)).toEqual([
+      { maintenance_enabled: true, season: null, effects: [], updated_by: sub },
+    ]);
+    expect(await setMaintenance(pool, scope, sub, false)).toEqual({ enabled: false });
+    expect((await stored(orgId))[0].maintenance_enabled).toBe(false);
+    expect(await toggles(orgId)).toEqual(
+      [
+        { from: false, to: true },
+        { from: true, to: false },
+      ].map((meta) => ({ actor_sub: sub, entity: "org_settings", entity_id: null, meta })),
+    );
+  });
+
+  it("the value it already has writes no audit row and no update", async () => {
+    const { orgId, scope } = newOrg();
+    const sub = randomUUID();
+    await setMaintenance(pool, scope, sub, false);
+    expect(await toggles(orgId)).toEqual([]);
+    await setMaintenance(pool, scope, sub, true);
+    await setMaintenance(pool, scope, randomUUID(), true);
+    expect(await toggles(orgId)).toHaveLength(1);
+    expect((await stored(orgId))[0].updated_by).toBe(sub);
+  });
+
+  it("season and effects survive a toggle, and the switch survives a season save", async () => {
+    const { orgId, scope } = newOrg();
+    const sub = randomUUID();
+    await setS(scope, sub, "christmas", ["snowfall"]);
+    await setMaintenance(pool, scope, sub, true);
+    expect((await stored(orgId))[0]).toMatchObject({
+      season: "christmas",
+      effects: ["snowfall"],
+      maintenance_enabled: true,
+    });
+    await setS(scope, sub, null);
+    expect((await stored(orgId))[0].maintenance_enabled).toBe(true);
+  });
+
+  it("two orgs: one org's switch does not touch the other", async () => {
+    const A = newOrg();
+    const B = newOrg();
+    const sub = randomUUID();
+    await setMaintenance(pool, A.scope, sub, true);
+    await setMaintenance(pool, B.scope, sub, false);
+    expect((await stored(A.orgId))[0].maintenance_enabled).toBe(true);
+    expect((await stored(B.orgId))[0].maintenance_enabled).toBe(false);
+    expect(await toggles(B.orgId)).toEqual([]);
+  });
+
+  it("a failed write leaves no org_settings row and no audit row", async () => {
+    const { orgId, scope } = newOrg();
+    await expect(setMaintenance(pool, scope, "not-a-uuid", true)).rejects.toThrow();
+    expect(await stored(orgId)).toEqual([]);
+    expect(await toggles(orgId)).toEqual([]);
   });
 });

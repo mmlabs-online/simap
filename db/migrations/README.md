@@ -609,3 +609,9 @@ The app never migrates.
   "Other" in the history and cannot return cookies: roll forward to return, and press Hold only once the release is
   confirmed good. The ledger checks take ACCESS EXCLUSIVE (`lock_timeout 5s`) and scan the ledger: deploy at a quiet
   time, with the pre-release DB backup taken first.
+- `20261223160000_org_settings_maintenance.sql` (SIM-271, SHL-08, D243): `org_settings.maintenance_enabled` (boolean,
+  not null, default false), the Admin switch of maintenance mode. Expand-only: the previous image never names it.
+  Rollback note: forward-only, but rolling the app back opens an org that is in maintenance to all its members again.
+  The member gate now reads `org_settings` on every request, so any later DDL on this table blocks every request while
+  it holds the lock: keep it short and set `lock_timeout`. Run `pnpm migrate` before the new image starts, or every
+  request answers 503.

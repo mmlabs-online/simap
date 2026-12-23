@@ -19,7 +19,13 @@ export type SeatAction =
   | "request";
 export type ActionResult = { ok: true; duplicate?: true } | { ok: false; code: string };
 
-const AUTH_CODES = ["unauthenticated", "forbidden", "member_deactivated", "org_required"];
+const AUTH_CODES = [
+  "unauthenticated",
+  "forbidden",
+  "member_deactivated",
+  "org_maintenance",
+  "org_required",
+];
 
 /** What the user was shown when they were asked to confirm: one snapshot of the occupant and the choice. */
 export type OccupantConfirm = {

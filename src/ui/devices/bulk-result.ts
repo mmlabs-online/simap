@@ -62,6 +62,7 @@ const REQUEST_REFUSALS = new Set([
   "unauthenticated",
   "forbidden",
   "member_deactivated",
+  "org_maintenance",
   "org_required",
 ]);
 

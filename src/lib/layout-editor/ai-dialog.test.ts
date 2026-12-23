@@ -397,6 +397,7 @@ describe("aiErrorFor", () => {
       forbidden: "access",
       org_required: "access",
       member_deactivated: "access",
+      org_maintenance: "access",
       internal: "unknown",
       bad_response: "unknown",
       "who knows": "unknown",

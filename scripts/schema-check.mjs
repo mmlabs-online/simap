@@ -882,6 +882,10 @@ try {
     later.some((l) => l.includes("org_settings_effects")),
   );
   check(
+    "1 later run applies org_settings_maintenance",
+    later.some((l) => l.includes("org_settings_maintenance")),
+  );
+  check(
     "1 later run applies music",
     later.some((l) => l.includes("music")),
   );
@@ -3478,7 +3482,17 @@ try {
       await rows(
         `select column_name from information_schema.columns where table_name = 'org_settings'`,
       )
-    ).length === 5,
+    ).length === 6,
+  );
+  check(
+    "28c maintenance_enabled is boolean, not null, default false (SIM-271)",
+    (
+      await rows(
+        `select 1 from information_schema.columns where table_name = 'org_settings'
+           and column_name = 'maintenance_enabled' and data_type = 'boolean' and is_nullable = 'NO'
+           and column_default = 'false'`,
+      )
+    ).length === 1,
   );
   check(
     "28 null, 'christmas' and 'new-year-2027' accepted",
@@ -3506,6 +3520,29 @@ try {
       "org_settings_pkey",
     ),
   );
+
+  // 28c org settings maintenance (SIM-271)
+  {
+    const org = randomUUID();
+    await q(`insert into org_settings (org_id) values ($1)`, [org])();
+    check(
+      "28c maintenance_enabled false for a row inserted without it",
+      (await rows(`select maintenance_enabled as m from org_settings where org_id = $1`, [org]))[0]
+        ?.m === false,
+    );
+    await q(`delete from org_settings where org_id = $1`, [org])();
+    check(
+      "28c maintenance_enabled null refused (23502)",
+      refused(
+        await tx(
+          q(`insert into org_settings (org_id, maintenance_enabled) values ($1, null)`, [
+            randomUUID(),
+          ]),
+        ),
+        "23502",
+      ),
+    );
+  }
 
   // 28b org settings effects (SIM-141)
   const setEff = (/** @type {string} */ lit) =>

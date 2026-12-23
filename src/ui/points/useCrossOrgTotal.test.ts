@@ -67,6 +67,16 @@ describe("loadCrossOrgTotal", () => {
     ]);
   });
 
+  it("an org in maintenance is failed, the others count (SHL-08)", async () => {
+    const s = setup((t) =>
+      t === "tok-b" ? json(403, { error: { code: "org_maintenance" } }) : json(200, balance(4)),
+    );
+    const r = await loadCrossOrgTotal(s.source, s.fetchFn);
+    expect(r.total).toBe(8);
+    expect(r.skipped).toEqual([{ id: "b", name: "B", reason: "failed" }]);
+    expect(s.seen).toHaveLength(3);
+  });
+
   it("does not retry a 401/403 (no re-mint)", async () => {
     const s = setup(() => json(401, { error: { code: "unauthenticated" } }));
     const r = await loadCrossOrgTotal(s.source, s.fetchFn);

@@ -10,6 +10,7 @@ import {
   type DevView,
 } from "@/lib/identity/dev-flow";
 import { readMeResult } from "@/lib/identity/flow";
+import { createMaintenanceRecheck } from "@/lib/identity/maintenance-recheck";
 import type { DevBadge, Session } from "@/lib/session";
 import { devTokenCopy } from "../copy/dev-token";
 import { mapPatchResult, profilePatchInit } from "../org/profile-form";
@@ -19,7 +20,7 @@ import { AuthLayout } from "./AuthLayout";
 import { ApiFetchProvider } from "./api-fetch-context";
 import { Notice } from "./fields";
 import { Button } from "../Button";
-import { CheckingView, NoAccessView, RetryView } from "./views";
+import { CheckingView, MaintenanceView, NoAccessView, RetryView } from "./views";
 
 type State = { view: { kind: "checking" } | DevView; generation: number; session: Session | null };
 
@@ -98,6 +99,7 @@ export default function DevGate({
   stateRef.current = state;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const loadRef = useRef<() => unknown>(() => undefined);
 
   const [{ apiFetch, flight }] = useState(() => {
     const onAuthLost = (code: "unauthenticated" | "org_required") => {
@@ -112,7 +114,14 @@ export default function DevGate({
       stateRef.current = next;
       setState(next);
     };
-    const apiFetch = createDevApiFetch({ onAuthLost });
+    const onMaintenance = createMaintenanceRecheck({
+      isReady: () => stateRef.current.view.kind === "ready",
+      recheck: () => {
+        flight.reset();
+        return loadRef.current();
+      },
+    });
+    const apiFetch = createDevApiFetch({ onAuthLost, onMaintenance });
     const flight = createSingleFlight(() => loadDevView(apiFetch));
     return { apiFetch, flight };
   });
@@ -143,12 +152,13 @@ export default function DevGate({
 
   const load = () => {
     const s = ++seq.current;
-    void flight.join().then((v) => {
+    return flight.join().then((v) => {
       if (s === seq.current) apply(v);
     });
   };
+  loadRef.current = load;
 
-  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void load(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (state.view.kind === "ready") onReadyRef.current?.();
@@ -157,13 +167,13 @@ export default function DevGate({
   const check = () => {
     flight.reset();
     setState((prev) => ({ ...prev, view: { kind: "checking" }, session: null }));
-    load();
+    void load();
   };
 
   const refreshPermissions = () => {
     if (stateRef.current.view.kind !== "ready") return;
     flight.reset();
-    load();
+    void load();
   };
 
   const saveProfile = async (name: string) => {
@@ -222,6 +232,8 @@ export default function DevGate({
       return withNotice(<DevTokenView reason={view.reason} onCheckAgain={check} />);
     case "noAccess":
       return withNotice(<NoAccessView code={view.code} />);
+    case "maintenance":
+      return withNotice(<MaintenanceView onRetry={check} />);
     case "retry":
       return withNotice(<RetryView error={view.error} onRetry={check} />);
     case "checking":

@@ -120,6 +120,11 @@ export const authCopy = {
   },
   linkChecking: "Checking your link...",
   noAccess: { title: "No access" },
+  maintenance: {
+    title: "Under maintenance",
+    body: "This organization is under maintenance. Only admins can use it right now. Try again later.",
+    switchOrg: "Switch organization",
+  },
   retry: { title: "Cannot continue", button: "Try again" },
   actions: { signOut: "Sign out" },
   errors: {

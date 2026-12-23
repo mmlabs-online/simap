@@ -74,6 +74,7 @@ describe("confirmOutcome", () => {
       "unauthenticated",
       "forbidden",
       "member_deactivated",
+      "org_maintenance",
       "org_required",
       "unavailable",
       "internal",

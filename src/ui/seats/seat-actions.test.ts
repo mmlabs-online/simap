@@ -64,7 +64,13 @@ describe("routeNotice", () => {
   });
 });
 
-const AUTH = ["unauthenticated", "forbidden", "member_deactivated", "org_required"];
+const AUTH = [
+  "unauthenticated",
+  "forbidden",
+  "member_deactivated",
+  "org_maintenance",
+  "org_required",
+];
 const fail = (code: string) => ({ ok: false as const, code });
 
 describe("role gating", () => {
