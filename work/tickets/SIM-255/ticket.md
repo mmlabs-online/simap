@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-23T03:20:37Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/570 |
 
 ## Goal
 Admins can decorate rooms for Tết from the layout editor: a mai tree, a đào branch, bánh chưng, red lanterns,
@@ -93,3 +93,9 @@ Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge")
   five-fruit tray and firecrackers; its plan.md holds the narrowed acceptance criteria.
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 6 (consults ×2 210k, planner×1 195k, implementer×1 157k, reviewer×1, security×1 79k); totals as reported by the agents
+- Done: six items, migration, dev page; review PASS on attempt 1, no security blockers; PR opened
+- In progress / next: Ming approves the art and merges (High); then the batch continues with SIM-260
+- Gotchas: SIM-260 must copy this ticket's 95-row seed body; atlas is now 740 frames; people seated behind tall items are painted over them (older bug)
