@@ -11179,7 +11179,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "bfeed6fdc708",
+    "version": "8e0e8a306c49",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",

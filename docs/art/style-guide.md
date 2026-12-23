@@ -418,7 +418,7 @@ table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wo
 SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
 gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).
 
-### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050, GAME-052, GAME-054)
+### Pets (GAME-038, GAME-044, GAME-047, GAME-049, GAME-050, GAME-052, GAME-054, GAME-055)
 
 The 19 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the Chibi boy; D224 adds the Coat boy; Ming 2026-12-18 adds the White snake; D234 adds the Chibi girl; D235 adds the Dress girl and the Suit boy; D236 adds the Dino, Bell cat, Bear kid, Kung fu kid, Detective kid and Magician) are pixel grids in `scripts/sprites/pets.mjs`, run by `pnpm sprites:pets`: it writes
 `assets/art/export/pet.<id>.*.png` and `pet.shadow.png`, plus a review sheet in `.cache/sprites/pets-preview.png`
@@ -484,10 +484,10 @@ The 19 pets (VIS-08; D218 adds the butterfly, snake and snowman; D223 adds the C
 - The Dino, the Bell cat and the Bear kid (D236, GAME-055) are standing critters about as tall as a character: a 32 x 32 cell for walk and sit
   (25-30 px tall, feet on row 31) and 32 x 16 asleep. They share one stand (`critterRows`); back views are the front views with the face filled in.
 - The Kung fu kid, the Detective kid and the Magician (D236, GAME-055) use the 32 x 48 human cell and share one stand (`kidRows`); 36-37 px tall.
-  Rest: a guard stance, a magnifying glass, a star wand.
+  Rest: a guard stance, a magnifying glass, a star wand. The palettes of all six are `PET_LEGENDS` in `pets.mjs`, section 3 colours only.
 - Never draw a well-known copyrighted character as a pet; make our own with its own name, shape and colours (D236).
 - Visible height per pet (`PET_BANDS` in `pets.mjs`, tested): starter pets walk 10-14, sit 8-14, sleep 5-12; butterfly walk 7-8,
-  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14; Chibi girl, Dress girl and Suit boy walk 36-40, sit 36-42, sleep 13.
+  sit 8, sleep 5; snake walk 8-9, sit 9-10, sleep 6 (White snake = snake); snowman walk 12-14, sit 12, sleep 10; Chibi boy walk 36-40, sit 36-42, sleep 13; Coat boy walk 36-40, sit 36-42, sleep 12-14; Chibi girl, Dress girl and Suit boy walk 36-40, sit 36-42, sleep 13; Dino walk 26-28, sit 26-30, sleep 14-16; Bell cat walk and sit 25-28, sleep 14-16; Bear kid walk and sit 26-28, sleep 14-16; Kung fu kid, Detective kid and Magician walk 36-37, sit 37, sleep 13.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.

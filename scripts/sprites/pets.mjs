@@ -1,6 +1,6 @@
 // GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D223, D224, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D223 amendment; D138).
 // GAME-050: the White snake (snake shape, white palette). GAME-052, GAME-054: the Chibi girl (D234), the Dress girl and the Suit boy (D235), same cells as the boys.
-// GAME-055: the Dino, the Bell cat and the Bear kid (D236), 32 x 32 cells.
+// GAME-055: the Dino, the Bell cat and the Bear kid, 32 x 32 cells; the Kung fu kid, the Detective kid and the Magician, 32 x 48 cells (D236).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -281,7 +281,6 @@ export const PET_LEGENDS = {
     O: OUTLINE,
     B: "#fbf7f0",
     S: "#d2d8e0",
-    H: "#ffffff",
     L: "#ffffff",
     T: "#f6a5bd",
     E: "#236e6b",
@@ -1990,7 +1989,7 @@ function critterRows(c, anim, dir, frame) {
   const body = c.body[dir];
   // A seated body reaches the floor.
   stamp(cv, body, 16 - body[0].length / 2, 19 + bob + (seated ? 3 : 0));
-  if (seated) stamp(cv, body.slice(0, 5), 16 - body[0].length / 2, 19);
+  if (seated) stamp(cv, [...body.slice(0, 5), body[4]], 16 - body[0].length / 2, 19);
   put(c.over[dir], bob);
   if (!walk) put(c.rest[dir]);
   else if (dir === "e") stamp(cv, c.armE, 14 + [0, 2, 0, -2][f], 20 + bob);
