@@ -13,7 +13,7 @@ Verdict: PASS
 ### Acceptance criteria
 - [x] 16 frames per pet in the committed atlas, every pixel outlined, readable on light and dark — evidence: all 96 atlas crops equal `buildFrame()`; own scan of all 96 grids finds 0 unoutlined pixels; `scripts/sprites/pets.test.ts:316` and `:759`; both backgrounds viewed in `screenshots/pets-preview.png`.
 - [x] No other atlas frame changes — evidence: own comparison above; `committed-atlas.test.ts` "every pre-GAME-055 frame is unchanged".
-- [x] Ming approves the preview and the in-map screenshot (D138) — evidence: quote in `ticket.md` (2026-12-23) and D236.
+- [x] Ming approves the preview and the in-map screenshot (D138) — evidence: quote in `ticket.md` (2026-12-23) and D237.
 
 Also checked:
 - Atlas `meta.version` `bfeed6fdc708` equals the PNG hash and `OFFICE_ATLAS_VERSION`; all 5 `SCENE_PROPS` rectangles match the manifest; all 96 keys are in `keys.json`, with no line removed there or in the golden snapshot.

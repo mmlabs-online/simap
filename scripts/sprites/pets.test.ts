@@ -71,7 +71,7 @@ const same = (a: { data: Uint8Array }, b: { data: Uint8Array }) =>
   Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
 
 describe("pet keys", () => {
-  it("PET_KEYS is exactly the 305 keys in OQ-256/D218/D223/D224/GAME-050/D234/D235/D236 order, no .w key", () => {
+  it("PET_KEYS is exactly the 305 keys in OQ-256/D218/D223/D224/GAME-050/D234/D235/D237 order, no .w key", () => {
     expect(PET_IDS).toEqual([
       "cat_orange",
       "cat_black",
@@ -741,7 +741,7 @@ describe("dress girl and suit boy (GAME-054, D235)", () => {
   });
 });
 
-describe("dino, bell cat and bear kid (GAME-055, D236)", () => {
+describe("dino, bell cat and bear kid (GAME-055, D237)", () => {
   const critters = PET_KEYS.filter(isCritter);
 
   it("32 x 32 cells (sleep 32 x 16); 25-30 px tall, about a character", () => {

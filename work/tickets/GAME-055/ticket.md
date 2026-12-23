@@ -20,11 +20,11 @@ Track: GAME (VIS), branches from and PRs into `main` (D144).
 Six original pets in the sprite atlas, so a later migration (GAME-056) can put them in every org's shop.
 
 ## Scope reference
-Spec VIS-08 *Art*; D236; D223 (human cell); D138 (Claude draws, Ming reviews); OQ-252 (frame set).
+Spec VIS-08 *Art*; D237; D223 (human cell); D138 (Claude draws, Ming reviews); OQ-252 (frame set).
 
 ## Scope
 - `dino`, `bell_cat`, `bear_kid` (32 x 32 cell) and `kungfu_kid`, `detective_kid`, `magician` (32 x 48 cell) in `scripts/sprites/pets.mjs`; 96 exports, atlas, registry keys, style guide.
-- Original characters; no copyrighted character is drawn (D236).
+- Original characters; no copyrighted character is drawn (D237).
 
 ## Out of scope
 - Seeding (GAME-056). Renderer changes; the other 13 pets' frames.

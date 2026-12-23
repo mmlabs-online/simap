@@ -1,6 +1,6 @@
 // GAME-038, GAME-044, GAME-047, GAME-049: the 4 starter pets, the butterfly, snake and snowman, the Chibi boy and the Coat boy (VIS-08, D218, D223, D224, OQ-251/252/256), pixel grids in code, 16 x 16 px cells, the two boys 32 x 48 (sleep 32 x 16, D223 amendment; D138).
 // GAME-050: the White snake (snake shape, white palette). GAME-052, GAME-054: the Chibi girl (D234), the Dress girl and the Suit boy (D235), same cells as the boys.
-// GAME-055: the Dino, the Bell cat and the Bear kid, 32 x 32 cells; the Kung fu kid, the Detective kid and the Magician, 32 x 48 cells (D236).
+// GAME-055: the Dino, the Bell cat and the Bear kid, 32 x 32 cells; the Kung fu kid, the Detective kid and the Magician, 32 x 48 cells (D237).
 // Run `pnpm sprites:pets` to write assets/art/export/pet.*.png and .cache/sprites/pets-preview.png, then
 // `pnpm sprites:pack --keep-atlas`. Pets are never recoloured: every pixel is a style guide section 3 colour.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -34,7 +34,7 @@ export const PET_IDS = [
 ];
 
 const SIZE = 16;
-/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy, the Coat boy (D224), the Chibi girl (D234), the Dress girl and the Suit boy (D235) are 32 x 48 standing humans, 32 x 16 asleep; the Dino, the Bell cat and the Bear kid (D236) are 32 x 32 critters, 32 x 16 asleep; the Kung fu kid, the Detective kid and the Magician (D236) are humans again. */
+/** Pets with a cell other than 16 x 16 (D223 amendment): the Chibi boy, the Coat boy (D224), the Chibi girl (D234), the Dress girl and the Suit boy (D235) are 32 x 48 standing humans, 32 x 16 asleep; the Dino, the Bell cat and the Bear kid (D237) are 32 x 32 critters, 32 x 16 asleep; the Kung fu kid, the Detective kid and the Magician (D237) are humans again. */
 export const PET_CELLS = {
   chibi_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
   coat_boy: { walk: [32, 48], sit: [32, 48], sleep: [32, 16] },
@@ -261,7 +261,7 @@ export const PET_LEGENDS = {
     S: "#8b95a7",
     X: "#262b33",
   },
-  // GAME-055 (D236), the three critters: O outline, B fur, skin or coat, S shade, H highlight, L belly or face, T blush
+  // GAME-055 (D237), the three critters: O outline, B fur, skin or coat, S shade, H highlight, L belly or face, T blush
   // and inner ear, E eye, I eye highlight and teeth, U closed eye, N nose, M mouth, Z spikes, C collar, A bell, P soles.
   // All section 3 colours.
   dino: {
@@ -304,7 +304,7 @@ export const PET_LEGENDS = {
     M: "#a86d36",
     P: "#ead9c0",
   },
-  // GAME-055 (D236), the three humans: O outline, H hair, J highlight, L skin, P hands, T blush or freckles, E eye,
+  // GAME-055 (D237), the three humans: O outline, H hair, J highlight, L skin, P hands, T blush or freckles, E eye,
   // I eye and lens highlight, U closed eye, M mouth, X shoes, then the clothes. All section 3 colours.
   kungfu_kid: {
     O: OUTLINE,
@@ -1929,7 +1929,7 @@ function suitRows(anim, dir, frame) {
   );
 }
 
-// ---- GAME-055 (D236): the Dino, the Bell cat and the Bear kid. Three round standing critters about as tall as a
+// ---- GAME-055 (D237): the Dino, the Bell cat and the Bear kid. Three round standing critters about as tall as a
 // character, in a 32 x 32 cell (sleep 32 x 16): big head, short body, stubby feet. Original art; the Bell cat is our own
 // character. Back views are the front views with the face filled in. ----
 
@@ -2325,7 +2325,7 @@ const CRITTERS = {
   },
 };
 
-// ---- GAME-055 (D236): the Kung fu kid, the Detective kid and the Magician. Three original standing humans in the
+// ---- GAME-055 (D237): the Kung fu kid, the Detective kid and the Magician. Three original standing humans in the
 // 32 x 48 cell (sleep 32 x 16), our own characters with their own names, shapes and colours. One shared stand. ----
 
 /**
