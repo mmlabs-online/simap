@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T14:40Z |
 | PR | — |
 
 ## Goal
@@ -55,7 +55,8 @@ the spec yet: this ticket adds it to GAM-09 with a decision row. Source: securit
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "Tạo ticket này", after the proposal of one challenge every 3 seconds, 10 in 10 minutes, and the index.
 
-Waiting for Ming: plan approval (High tier)
+- 2026-12-23 — Ming: "Duyệt plan SIM-270".
+- Plan approved (2026-12-23), both questions with their defaults: played challenges count; the lost-answer bug is BUG-047.
 
 ## Handoff
 
