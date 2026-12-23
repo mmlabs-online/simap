@@ -1,6 +1,12 @@
 export type SaveErrorKind = "conflict" | "access" | "gone" | "invalid" | "retry";
 
-const ACCESS = ["unauthenticated", "forbidden", "member_deactivated", "org_required"];
+const ACCESS = [
+  "unauthenticated",
+  "forbidden",
+  "member_deactivated",
+  "org_maintenance",
+  "org_required",
+];
 const INVALID = [
   "layout_out_of_bounds",
   "layout_overlap",

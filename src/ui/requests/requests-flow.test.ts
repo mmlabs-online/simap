@@ -75,6 +75,7 @@ describe("settleDecision", () => {
       "unauthenticated",
       "forbidden",
       "member_deactivated",
+      "org_maintenance",
       "org_required",
       "invalid_request",
     ]) {

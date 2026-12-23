@@ -20,6 +20,16 @@ describe("member gate", () => {
     expect(await gateWith([]).gate(scope, SUB)).toBe("active");
   });
 
+  it("switch on -> maintenance; null or false -> active; deactivated wins; no member row + on -> maintenance", async () => {
+    const check = (row: object) => gateWith([row]).gate(scope, SUB);
+    expect(await check({ status: "active", maintenance: true })).toBe("maintenance");
+    expect(await check({ status: "active", maintenance: false })).toBe("active");
+    expect(await check({ status: "active", maintenance: null })).toBe("active");
+    expect(await check({ status: "deactivated", maintenance: true })).toBe("deactivated");
+    expect(await check({ status: null, maintenance: true })).toBe("maintenance");
+    expect(await check({ status: null, maintenance: null })).toBe("active");
+  });
+
   it("getPool() null -> throws; query error -> throws", async () => {
     await expect(createMemberGate(() => null)(scope, SUB)).rejects.toThrow();
     await expect(gateWith(new Error("down")).gate(scope, SUB)).rejects.toThrow();
@@ -32,6 +42,9 @@ describe("member gate", () => {
     expect(t.query).toHaveBeenCalledTimes(2);
     const [sql, values] = t.query.mock.calls[0]!;
     expect(sql).toMatch(/org_id\s*=\s*\$1 and sub = \$2/);
+    expect(sql).toMatch(/from org_settings where org_id = \$1/);
+    // authorization never reads the role snapshot (D127)
+    expect(sql).not.toMatch(/tier/);
     expect(values).toEqual([scope.orgId, SUB]);
   });
 

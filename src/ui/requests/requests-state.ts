@@ -57,7 +57,13 @@ export function appendPage<T>(
 /** A stored UTC instant shown in Asia/Ho_Chi_Minh (D35). */
 export const formatRequestTime = formatAuditTime;
 
-const AUTH_CODES = ["unauthenticated", "forbidden", "member_deactivated", "org_required"];
+const AUTH_CODES = [
+  "unauthenticated",
+  "forbidden",
+  "member_deactivated",
+  "org_maintenance",
+  "org_required",
+];
 
 /** Shared id of the occupant line and the `aria-describedby` of a disabled Approve. */
 export const occupantHintId = (requestId: string) => `occupant-${requestId}`;

@@ -602,3 +602,9 @@ The app never migrates.
 - `20261223140000_points_event_ranking.sql` (SIM-268, PTS-02, PTS-08, D241): `points_settings.event_ranking_on`
   (boolean, not null, default false), the Admin switch of the event cookie boards. Expand-only: the previous image never
   reads or writes it. Rollback note: rolling the app back needs nothing; forward-only, a later migration may drop it.
+- `20261223160000_org_settings_maintenance.sql` (SIM-271, SHL-08, D242): `org_settings.maintenance_enabled` (boolean,
+  not null, default false), the Admin switch of maintenance mode. Expand-only: the previous image never names it.
+  Rollback note: forward-only, but rolling the app back opens an org that is in maintenance to all its members again.
+  The member gate now reads `org_settings` on every request, so any later DDL on this table blocks every request while
+  it holds the lock: keep it short and set `lock_timeout`. Run `pnpm migrate` before the new image starts, or every
+  request answers 503.

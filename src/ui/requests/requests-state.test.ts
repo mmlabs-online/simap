@@ -125,6 +125,7 @@ describe("requests-state", () => {
         "unauthenticated",
         "forbidden",
         "member_deactivated",
+        "org_maintenance",
         "org_required",
         "invalid_request",
       ]) {

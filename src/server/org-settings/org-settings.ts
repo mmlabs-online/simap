@@ -74,3 +74,47 @@ export async function setOrgSettings(
     };
   });
 }
+
+/**
+ * Turns the org's maintenance switch on or off (SHL-08) and writes one audit row, in one transaction. The row is
+ * ensured and locked first, so two racing writes record the right old value. The stored value again = no write and no
+ * audit row. Season and effects are not touched.
+ */
+export async function setMaintenance(
+  pool: TxPool,
+  scope: OrgScope,
+  actorSub: string,
+  enabled: boolean,
+): Promise<{ enabled: boolean }> {
+  return withTx(pool, async (c) => {
+    await orgQuery(
+      c,
+      scope,
+      `insert into org_settings (org_id)
+       select o.org_id from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+       on conflict (org_id) do nothing`,
+    );
+    const old = await orgQuery(
+      c,
+      scope,
+      "select maintenance_enabled from org_settings where org_id = $1 for update",
+    );
+    const from = old.rows[0]?.maintenance_enabled === true;
+    if (from === enabled) return { enabled };
+    await orgQuery(
+      c,
+      scope,
+      `update org_settings set maintenance_enabled = $2, updated_at = now(), updated_by = $3::uuid
+       where org_id = $1`,
+      [enabled, actorSub],
+    );
+    await writeAudit(c, scope, {
+      actorSub,
+      action: "org_settings.maintenance_set",
+      entity: "org_settings",
+      entityId: null,
+      meta: { from, to: enabled },
+    });
+    return { enabled };
+  });
+}
