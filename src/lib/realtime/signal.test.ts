@@ -48,6 +48,14 @@ describe("buildRoomSignal", () => {
     });
   });
 
+  it("accepts battle: exactly {org, room, kind}", () => {
+    expect(JSON.parse(buildRoomSignal("o", "r", "battle"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "battle",
+    });
+  });
+
   it("rejects an unknown kind", () => {
     expect(() => buildRoomSignal("o", "r", "other" as never)).toThrow(RangeError);
   });

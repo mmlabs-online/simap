@@ -186,6 +186,17 @@ export const API_ERROR_CODES = [
   "ai_image_unsupported",
   "plan_image_changed",
   "ai_run_invalid",
+  "battles_off",
+  "no_arena",
+  "arena_busy",
+  "already_in_battle",
+  "challenge_gone",
+  "no_pet",
+  "own_challenge",
+  "stake_limit",
+  "daily_stake_limit",
+  "already_picked",
+  "round_closed",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -204,7 +215,10 @@ export type ApiErrorBody = {
       drawAt: string;
       ticketPrice: number;
     } | null;
-    /** grant_limit / kudos_budget / kudos_pair_limit / ticket_cap: which limit refused, its cap and the remaining budget (null = no budget). */
+    /**
+     * grant_limit / kudos_budget / kudos_pair_limit / ticket_cap: which limit refused, its cap and the remaining
+     * budget (null = no budget). stake_limit sends `cap` (highest stake); daily_stake_limit sends `remaining`.
+     */
     limit?: "per_grant" | "weekly" | "monthly";
     cap?: number;
     remaining?: number | null;
