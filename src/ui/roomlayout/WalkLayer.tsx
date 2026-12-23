@@ -8,6 +8,7 @@ import {
   petFrameKey,
   walksDone,
 } from "@/lib/sprites/idle";
+import { arenaFrameKey, arenaMoves, type ArenaStage } from "@/lib/sprites/arena-painters";
 import { nextSince, petKey, type PetRest } from "@/lib/sprites/pet";
 import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
 import { layerPainters, type Occluder } from "@/lib/sprites/depth";
@@ -67,6 +68,12 @@ type Props = {
   onIdleFail: () => void;
   /** Called when the layer cannot paint the ambient frames. */
   onAmbientFail: () => void;
+  /** GAM-11: the fighters' pets and move effects on the arena. */
+  arena?: ArenaStage | null;
+  /** GAM-11: members whose pet is on the arena and therefore not drawn beside them. */
+  hiddenPets?: ReadonlySet<string>;
+  /** Called when the layer cannot paint the arena. */
+  onArenaFail?: () => void;
 };
 
 const NO_WAVES: ReadonlyMap<string, Wave> = new Map();
@@ -106,6 +113,9 @@ export function WalkLayer({
   reduced = false,
   onIdleFail,
   onAmbientFail,
+  arena = null,
+  hiddenPets,
+  onArenaFail,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const latest = useRef({
@@ -133,6 +143,9 @@ export function WalkLayer({
     reduced,
     onIdleFail,
     onAmbientFail,
+    arena,
+    hiddenPets,
+    onArenaFail,
   });
   latest.current = {
     atlas,
@@ -159,6 +172,9 @@ export function WalkLayer({
     reduced,
     onIdleFail,
     onAmbientFail,
+    arena,
+    hiddenPets,
+    onArenaFail,
   };
 
   // A layer that goes away takes its pets with it.
@@ -184,9 +200,9 @@ export function WalkLayer({
       ...cur.walks.map((w) => w.who.pet),
     ]);
 
-  /** One key for everything that changes frame on a timer: idle seats, ambient items and waves. */
+  /** One key for everything that changes frame on a timer: idle seats, ambient items, waves and the arena. */
   const timerKey = (cur: typeof latest.current, now: number) =>
-    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}|${petFrameKey(cur.pets, since.current, now)}|${flyFrameKey(fliersOf(cur) && !cur.reduced, Date.now())}`;
+    `${idleFrameKey(cur.idle, now)}|${ambientFrameKey(cur.ambient, now)}|${waveFrameKey(cur.waves, now)}|${petFrameKey(cur.pets, since.current, now)}|${flyFrameKey(fliersOf(cur) && !cur.reduced, Date.now())}|${arenaFrameKey(cur.arena ?? null, { now, clock: Date.now(), still: cur.reduced === true })}`;
 
   const draw = () => {
     const canvas = ref.current;
@@ -231,6 +247,8 @@ export function WalkLayer({
       petGrid: cur.petGrid ?? undefined,
       offSeat: cur.offSeat,
       fly: { clock: Date.now(), still: cur.reduced },
+      hiddenPets: cur.hiddenPets,
+      arena: cur.arena,
     });
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
       top: cur.top,
@@ -240,6 +258,7 @@ export function WalkLayer({
     if (!ok) {
       if (cur.idle.length > 0) cur.onIdleFail();
       if (cur.ambient.length > 0) cur.onAmbientFail();
+      if (cur.arena) cur.onArenaFail?.();
       if (cur.walks.length > 0) cur.onDone();
       if (cur.own?.walk) cur.onOwnSettle(true);
       if (theirs.length > 0) cur.onRemoteSettle(true);
@@ -270,7 +289,23 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, remote, idle, pets, petGrid, offSeat, waves, ambient, bounds, zoom, reduced]);
+  }, [
+    walks,
+    own,
+    remote,
+    idle,
+    pets,
+    petGrid,
+    offSeat,
+    waves,
+    ambient,
+    bounds,
+    zoom,
+    reduced,
+    atlas,
+    arena,
+    hiddenPets,
+  ]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;
@@ -297,6 +332,7 @@ export function WalkLayer({
     ambientTicking({ items: ambient.length, hidden }) ||
     (waves.size > 0 && !hidden) ||
     (pets.length > 0 && !hidden) ||
+    (arena !== null && arenaMoves(arena) && !reduced && !hidden) ||
     (fliersOf({ pets, own, remote, walks }) && !reduced && !hidden);
   useEffect(() => {
     if (!ticking) return;

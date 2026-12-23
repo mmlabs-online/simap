@@ -1,0 +1,57 @@
+/** Where the pet battle board goes on the room map (GAM-11 *On the arena*), in screen px. Pure code. */
+import { ARENA_HEADROOM } from "./arena";
+import type { Zoom } from "./layout";
+import type { Rect } from "./placement";
+import { canvasSize, screenRect } from "./zoom";
+
+export const ARENA_BOARD_W = 200;
+/** Fixed heights, so the board never jumps and the button and name tags can keep clear of it. */
+export const ARENA_BOARD_H = { open: 28, match: 92 } as const;
+/** Between the board and the arena art, and between the board and the button. */
+export const ARENA_BOARD_GAP = 4;
+/** The height of the arena button (the touch target). */
+const BUTTON_H = 44;
+
+export type BoardRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Above the arena art; otherwise below the arena. */
+  above: boolean;
+};
+
+/**
+ * Centred above the arena art, below the arena when there is no room for it (and for the button, when there is one),
+ * and kept inside the map.
+ */
+export function arenaBoardRect(
+  arena: Rect,
+  bounds: Rect,
+  zoom: Zoom,
+  o: { kind: "open" | "match"; button: boolean },
+): BoardRect {
+  const art = screenRect({ ...arena, y: arena.y - ARENA_HEADROOM }, bounds, zoom);
+  const foot = screenRect(arena, bounds, zoom);
+  const canvas = canvasSize(bounds, zoom);
+  const width = Math.min(ARENA_BOARD_W, canvas.w);
+  const height = ARENA_BOARD_H[o.kind];
+  const above = art.top >= height + ARENA_BOARD_GAP + (o.button ? BUTTON_H + ARENA_BOARD_GAP : 0);
+  const centred = art.left + art.width / 2 - width / 2;
+  const under = foot.top + foot.height + ARENA_BOARD_GAP;
+  const lowest = Math.max(0, canvas.h - height);
+  // A map too small for both: the clamped place that covers less of the arena.
+  const onTop =
+    above ||
+    (under > lowest &&
+      Math.max(0, height - art.top) < Math.max(0, foot.top + foot.height - lowest));
+  return {
+    left: Math.round(Math.max(0, Math.min(centred, canvas.w - width))),
+    top: onTop
+      ? Math.max(0, art.top - ARENA_BOARD_GAP - height)
+      : Math.max(0, Math.min(under, lowest)),
+    width,
+    height,
+    above,
+  };
+}

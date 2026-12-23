@@ -154,10 +154,33 @@ export const petBattleCopy = {
     hp: (name: string, you: number, them: number): string =>
       `You: ${hearts(you)}. ${name}: ${hearts(them)}.`,
   },
-  /** The button floating above the arena on the near member's own screen. */
   map: {
+    /** The button floating above the arena on the near member's own screen. */
     battle: { text: "Battle", label: "Battle at the pet arena" },
     accept: { text: "Accept", label: "Accept the pet battle challenge" },
+    /** The board above the arena and what a screen reader gets of it (GAM-11 *On the arena*). */
+    stake: (n: number): string => cookies(n),
+    getReady: "Get ready!",
+    choosing: (no: number | null): string => (no === null ? "Choosing" : `Round ${no} · Choosing`),
+    round: (no: number): string => `Round ${no}`,
+    lastRound: (no: number): string => `Last: Round ${no}`,
+    noChoice: "No choice",
+    damage: (n: number): string => `-${n}`,
+    noDamage: "No damage",
+    /** The winner's name is drawn apart, so only it is cut when it is long. */
+    wins: (pet: string): string => `’s ${pet} wins!`,
+    forfeited: " forfeited.",
+    draw: "It's a draw!",
+    void: "Battle called off",
+    openLine: (name: string, pet: string, n: number): string => `${name} · ${pet} · ${cookies(n)}`,
+    opened: (name: string, pet: string, n: number): string =>
+      `${name} wants to battle with ${pet}. Stake: ${cookies(n)}.`,
+    started: (a: string, petA: string, b: string, petB: string): string =>
+      `Pet battle started: ${a}’s ${petA} against ${b}’s ${petB}.`,
+    fighter: (name: string, pet: string, hp: number, max: number): string =>
+      `${name} with ${pet}: ${hp} of ${max} HP.`,
+    moved: (name: string, move: string, damage: number): string =>
+      `${name}: ${move}${damage > 0 ? `, -${damage}` : ""}.`,
   },
   sheet: {
     titles: {

@@ -139,3 +139,14 @@ describe("mergePetBoxes (GAME-042)", () => {
     expect(m.get("s1")).toEqual(b(7));
   });
 });
+
+describe("petTargets on the arena (GAM-11)", () => {
+  it("arena: painters give no click target", () => {
+    const list = [
+      painter("arena:left", "pet", body(0, 0)),
+      painter("arena:right", "pet", body(32, 0)),
+      painter("arena:fx:left", "ambient", []),
+    ];
+    expect(petTargets(list, "s1")).toEqual([]);
+  });
+});

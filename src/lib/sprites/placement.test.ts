@@ -1827,6 +1827,47 @@ describe("pet arena draw list (SIM-265)", () => {
   });
 });
 
+describe("hiddenPets (GAM-11)", () => {
+  const seatAt = (id: string, x: number) => ({
+    ...place(id, "desk.single", x, 2),
+    code: id.toUpperCase(),
+  });
+  const layout = room({ seats: [seatAt("s1", 2), seatAt("s2", 6)] });
+  const views = {
+    s1: view({ state: "occupied", avatarSeed: "u1", pet: "pet.shiba" }),
+    s2: view({ state: "occupied", avatarSeed: "u2", pet: "pet.butterfly" }),
+  };
+  const run = (hiddenPets?: ReadonlySet<string>, idle = false) =>
+    buildDrawList(layout, views, manifest, {}, undefined, {
+      presence: { s1: "present", s2: "present" },
+      pets: true,
+      depth: true,
+      idle,
+      hiddenPets,
+    });
+  const petOps = (l: ReturnType<typeof run>) =>
+    frames(l.ops).filter((k) => k.startsWith("pet.") && k !== "pet.shadow");
+
+  it("an empty set gives the same output", () => {
+    expect(run(new Set())).toEqual(run());
+  });
+
+  it("the static pet and Butterfly go; petRests and bounds stay", () => {
+    const all = run();
+    const none = run(new Set(["u1", "u2"]));
+    expect(petOps(all)).toHaveLength(2);
+    expect(petOps(none)).toEqual([]);
+    expect(petOps(run(new Set(["u2"]))).every((k) => k.startsWith("pet.shiba."))).toBe(true);
+    expect(none.petRests).toEqual(all.petRests);
+    expect(none.bounds).toEqual(all.bounds);
+    expect(none.occluders!.length).toBeLessThan(all.occluders!.length);
+  });
+
+  it("list.pets is unchanged with idle animation on", () => {
+    expect(run(new Set(["u1"]), true).pets).toEqual(run(undefined, true).pets);
+  });
+});
+
 describe("SIM-178 decor drawing", () => {
   it("the rug draws on the floor layer above the zone floor and below every shadow and furniture op; with depth it adds no occluder", () => {
     const layout = room({

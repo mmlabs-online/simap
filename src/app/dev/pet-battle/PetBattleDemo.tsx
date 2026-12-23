@@ -12,6 +12,7 @@ import { usePetBattle } from "@/ui/pet-battle/usePetBattle";
 import { useRoomBattle } from "@/ui/pet-battle/useRoomBattle";
 import { RoomMap } from "@/ui/roomlayout/RoomMap";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
+import { MapDemo, type MapDemoParams } from "./MapDemo";
 
 const LAYOUT: RoomLayout = {
   w: 9,
@@ -195,11 +196,15 @@ function Demo({ state }: { state: string }) {
   );
 }
 
-export function PetBattleDemo({ state }: { state: string }) {
+export function PetBattleDemo({ state, map }: { state: string; map: MapDemoParams }) {
   return (
     <main className="p-4" data-demo-fixture={DEMO_FIXTURE_MARKER}>
       <ApiFetchProvider value={noApi}>
-        <Demo key={state} state={state} />
+        {state.startsWith("map-") || state === "arena-removed" ? (
+          <MapDemo key={state} state={state} {...map} />
+        ) : (
+          <Demo key={state} state={state} />
+        )}
       </ApiFetchProvider>
     </main>
   );
