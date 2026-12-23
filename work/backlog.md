@@ -510,7 +510,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-265.1 | Match and result sheet for the two fighters (GAM-10, GAM-11) | IN_PROGRESS | P2 | M | ui, ux | SIM-265 | none | 0 | 2026-12-23 |
 | SIM-266 | Pet battle on the room map (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-262, SIM-264, SIM-265.1 | none | 0 | 2026-12-23 |
 | SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-265.1, SIM-266 | none | 0 | 2026-12-23 |
-| SIM-271 | Maintenance mode per org: only Admins can enter while it is on | BACKLOG | P2 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-23 |
+| SIM-271 | Maintenance mode per org: only Admins can enter while it is on | PLANNING | P2 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
