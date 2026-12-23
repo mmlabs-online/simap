@@ -13,6 +13,14 @@ describe("pet battle copy", () => {
     expect(new Set(texts).size).toBe(texts.length);
   });
 
+  it("the opening limit says how long", () => {
+    const text = (retryAfterS?: number) =>
+      battleRefusalText({ code: "too_many_challenges", retryAfterS });
+    expect(text(3)).toBe("Too many challenges in a short time. Try again in 3 seconds.");
+    expect(text(240)).toBe("Too many challenges in a short time. Try again in 4 minutes.");
+    expect(text()).toBe(apiErrorMessage("too_many_challenges"));
+  });
+
   it("too_far and not_checked_in_here differ from the kiosk and chat texts", () => {
     const far = battleRefusalText({ code: "too_far" });
     const here = battleRefusalText({ code: "not_checked_in_here" });

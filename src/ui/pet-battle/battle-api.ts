@@ -11,6 +11,8 @@ export type BattleFailure = {
   cap?: number;
   /** `daily_stake_limit`: what is left of today's cap. */
   remaining?: number;
+  /** `too_many_challenges`: the `Retry-After` seconds. */
+  retryAfterS?: number;
 };
 /** An answer with the local (perf) times that bracket the request, for the server clock. */
 export type Timed<T> = { value: T; sentAtPerf: number; receivedAtPerf: number };
@@ -78,6 +80,8 @@ async function errorOf(res: Response): Promise<BattleFailure> {
     const out = fail(isStr(e.code) ? e.code : "internal", res.status);
     if (isNum(e.cap)) out.cap = e.cap;
     if (isNum(e.remaining)) out.remaining = e.remaining;
+    const wait = res.headers.get("retry-after");
+    if (wait && /^\d+$/.test(wait)) out.retryAfterS = Number(wait);
     return out;
   } catch {
     return fail("internal", res.status);

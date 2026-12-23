@@ -8176,6 +8176,8 @@ try {
         "org_room_live_key",
         "org_challenger_started_idx",
         "org_opponent_started_idx",
+        "org_challenger_opened_idx",
+        "org_room_finished_idx",
       ].map((n) => `pet_battles:pet_battles_${n}`),
       ...[
         "pkey",

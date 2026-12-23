@@ -224,6 +224,15 @@ describe("/api/pet-battles", () => {
     }
   });
 
+  it("a limited opening is 429 with Retry-After", async () => {
+    ready([], { ok: false, status: 429, code: "too_many_challenges", retryAfterS: 240 });
+    const res = await ROUTES[1]!.call();
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("240");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ error: { code: "too_many_challenges" } });
+  });
+
   it("400 for a bad body or roomId, 404 for a malformed id, before settling", async () => {
     ready();
     const bad = [

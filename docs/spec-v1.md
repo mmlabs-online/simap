@@ -3940,9 +3940,14 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 - [ ] **Refusals.** 409: `battles_off`, `points_off`, `no_arena`, `not_checked_in`, `arena_busy` (the arena has an open
   challenge or a running match), `already_in_battle` (the member has one elsewhere). 422: `not_checked_in_here`,
   `too_far`, `no_pet`, `own_challenge`, `stake_limit`, `daily_stake_limit` (with what is left), `not_enough_points`,
-  `not_allowed` (D86 grant accounts, which have no member row).
+  `not_allowed` (D86 grant accounts, which have no member row). 429: `too_many_challenges` (*Opening limit*), checked
+  last.
 - [ ] **One at a time.** An arena holds one open challenge or one running match. A member is in at most one challenge or
   match in the org. The server guarantees both under parallel requests.
+- [ ] **Opening limit** (D244). A member opens at most one challenge every 3 seconds and 10 in 10 minutes, per org. Every
+  opened challenge counts, whether it was cancelled, expired or played; refused openings and re-sends do not. Beyond
+  that: 429 `too_many_challenges` with `Retry-After` (the longer wait when both limits apply); nothing is written and no
+  signal is sent. Accepting is not limited.
 - [ ] **Daily cap.** Counts the member's stakes in matches started on the UTC+7 day (D35); stakes refunded by a draw or
   a void match do not count.
 - [ ] **No pet** (OQ-348). A member with no pet equipped sees "Equip a pet to battle" with a link to the picker

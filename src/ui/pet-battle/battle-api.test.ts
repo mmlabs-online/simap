@@ -64,6 +64,21 @@ describe("battle api", () => {
     expect(await daily.api.accept("m", "q")).toMatchObject({ remaining: 0 });
   });
 
+  it("reads Retry-After", async () => {
+    const limited = async (headers: Record<string, string>) =>
+      createBattleApi(
+        async () =>
+          new Response(JSON.stringify({ error: { code: "too_many_challenges" } }), {
+            status: 429,
+            headers,
+          }),
+      ).open({ requestId: "q", roomId: "r1", stake: 5 });
+    const failure = { ok: false, code: "too_many_challenges", status: 429 };
+    expect(await limited({ "Retry-After": "240" })).toEqual({ ...failure, retryAfterS: 240 });
+    expect(await limited({})).toEqual(failure);
+    expect(await limited({ "Retry-After": "soon" })).toEqual(failure);
+  });
+
   it("a network error has a null status", async () => {
     const api = createBattleApi(async () => {
       throw new TypeError("offline");
