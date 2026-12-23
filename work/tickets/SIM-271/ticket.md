@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T10:22:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/584 |
 
 ## Goal
 An Admin can put their org into maintenance with one switch. While it is on, Managers and Users cannot use the org in
@@ -78,3 +78,9 @@ Not in `docs/spec-v1.md` yet; requested by Ming on 2026-12-23. This ticket adds 
 - Done: consult (db, api); `plan.md` READY for slice 1 of 2; no code.
 - In progress / next: Ming approves the plan (A1 to A6); then add a dated "Plan approved" line, create SIM-271.1 (Admin page and notice) and implement slice 1.
 - Gotchas: the approved SIM-269 plan also uses migration version `20261223150000`; take a later timestamp here, and check that D242 is still free. Board row and to-do item M-271 are on this branch only: the session may push only `claude/eloquent-gauss-sh9mba`. No run record yet (it goes with the board commit on `main`).
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 6 since approval; reported tokens per agent, in/out split not reported (implementer×2 185k, reviewer×2 120k, security×2 136k; last reported figure of each resumed agent)
+- Done: slice 1 implemented; review 1 REWORK (D242 taken by SIM-269, now D243), review 2 PASS; PR opened.
+- In progress / next: Ming reviews and merges; then SIM-271.1 (page with the switch).
+- Gotchas: no run record in `work/runs/`, because it goes with the board commit on `main`, which this session cannot push. "Try again" and the org switch are not browser-tested.
