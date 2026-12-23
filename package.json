@@ -25,6 +25,7 @@
     "sprites:xmas": "node scripts/sprites/xmas.mjs",
     "sprites:tet": "node scripts/sprites/tet.mjs",
     "sprites:sofa-vertical": "node scripts/sprites/sofa-vertical.mjs",
+    "sprites:arena": "node scripts/sprites/arena.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
     "ai-keys:rotate": "node --env-file-if-exists=.env.local db/ai-keys-rotate.js",

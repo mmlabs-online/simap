@@ -31,6 +31,7 @@ import {
 } from "./metrocity.mjs";
 import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
+import { drawArena } from "./arena.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { TET_KEYS } from "./tet.mjs";
 import { SOFA_VERTICAL_KEYS } from "./sofa-vertical.mjs";
@@ -1221,6 +1222,37 @@ describe("committed atlas", () => {
         );
       }
       expect([...composed(d, `stand.${d}`).data]).toEqual([...src.data]);
+    }
+  });
+
+  it("arena.pet is the export frame: 96x80, anchor [0,-16], tiles [3,2], blocks; pixels equal arena.mjs", () => {
+    const f = json.frames["arena.pet"];
+    expect([f.w, f.h, f.anchor, f.tiles, f.blocks]).toEqual([96, 80, [0, -16], [3, 2], true]);
+    expect(json.meta.sources["arena.pet"]).toBe("export");
+    expect([...cut("arena.pet").data]).toEqual([...drawArena().data]);
+  });
+
+  // Fixture generated once from the committed atlas before SIM-262 (741 frames) with `frameDigest` of pack.mjs.
+  // This ticket replaces the arena.pet placeholder and nothing else.
+  it("every pre-SIM-262 frame except arena.pet is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-262.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(741);
+    expect(Object.keys(json.frames).sort()).toEqual(Object.keys(before).sort());
+    for (const [key, b] of Object.entries(before)) {
+      if (key === "arena.pet") continue;
+      const f = json.frames[key];
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 });

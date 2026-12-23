@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/575 |
 
 ## Goal
 The arena on the map looks like a small fighting ring instead of a placeholder.
@@ -46,4 +46,12 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 
 Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge").
 
+Art approved (2026-12-23, Ming, on `screenshots/arena-sheet.png` and `arena-map-large-2x.png`): "Duyệt tranh sàn đấu". The agent merges when the review passes and CI is green.
+
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls in BUILD: 2 (implementer 125k, reviewer), as reported by the agents
+- Done: arena art, `/dev/arena`, fighter positions; review PASS on attempt 1; Ming approved the art; PR opened
+- In progress / next: agent merges when CI is green; then the batch is finished
+- Gotchas: SIM-266 draws the pets at `ARENA_FIGHTERS`
