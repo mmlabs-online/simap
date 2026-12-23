@@ -3,19 +3,19 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | BLOCKED |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | production (user report via Ming, 2026-12-18) |
 | Introduced in | SIM-228 / SIM-229.3 (PRE-16 lobby spawn, `spawnTile`) |
 | Depends on | — |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-23T07:39:43Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -57,5 +57,12 @@ The member appears in the closed pocket. Every `goto` is refused as `unreachable
 
 ## Notes / answers from Ming
 - 2026-12-18 — Ming reported it with a production screenshot (red X cue in the lobby).
+- Waiting for Ming: plan approval (P1, policy `high-paths+P1`; tier Medium)
 
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 1, tokens about 131k total as reported (planner×1 sonnet).
+- Done: plan.md READY, root cause confirmed, no blocking questions.
+- In progress / next: Ming approves the plan (M-B44), then IMPLEMENT with the regression test R1 first.
+- Gotchas: works on branch `claude/epic-newton-sebipk`. Batch 2026-12-23-2 (SIM-264 to SIM-267) runs in another session; no file overlap expected.
