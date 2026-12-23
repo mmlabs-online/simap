@@ -261,18 +261,6 @@ export function endedView(p: { reason: EndedReason; onClose: () => void }): View
   };
 }
 
-/** Both fighters after acceptance, until the match sheet exists (SIM-265.1). */
-export function startedView(p: { onClose: () => void }): ViewParts {
-  return {
-    body: (
-      <p role="status" className="text-body text-text-primary">
-        {copy.started}
-      </p>
-    ),
-    footer: done(p.onClose),
-  };
-}
-
 export function loadingView(p: { failed: boolean; onRetry: () => void }): ViewParts {
   return {
     body: p.failed ? (

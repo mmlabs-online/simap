@@ -1,8 +1,10 @@
 /** Made-up pet battle states, one per view, for tests and the dev demo. */
+import type { Side } from "@/lib/pet-battle/rules";
 import type {
   BattleFighter,
   FighterBattle,
   MyBattleState,
+  PastRound,
   RoomBattleState,
   SpectatorBattle,
 } from "@/lib/pet-battle/view";
@@ -96,3 +98,39 @@ export const finishedFixture: FighterBattle = {
   result: { outcome: "win", winner: "challenger", endedAt: at(60) },
   cookies: 10,
 };
+
+/** A resolved round; `seconds` is its instant after `FIXTURE_NOW`. */
+export function pastRound(
+  no: number,
+  moves: PastRound["moves"],
+  damage: PastRound["damage"],
+  seconds: number,
+): PastRound {
+  return { no, moves, damage, resolvedAt: at(seconds) };
+}
+
+/** A running match in round `no`, opening `opensIn` seconds after `FIXTURE_NOW`, with `past` resolved rounds. */
+export function fighterBattle(
+  o: Partial<FighterBattle> & { no?: number; opensIn?: number } = {},
+): FighterBattle {
+  const { no = 1, opensIn = 0, ...battle } = o;
+  return {
+    ...runningFixture,
+    round: { no, opensAt: at(opensIn), deadlineAt: at(opensIn + 8) },
+    ...battle,
+  };
+}
+
+/** A match that ended `seconds` after `FIXTURE_NOW`, seen by the challenger. */
+export function endedBattle(
+  result: { outcome: NonNullable<FighterBattle["result"]>["outcome"]; winner: Side | null },
+  o: Partial<FighterBattle> = {},
+  seconds = 0,
+): FighterBattle {
+  return {
+    ...finishedFixture,
+    result: { ...result, endedAt: at(seconds) },
+    cookies: result.winner === null ? 0 : result.winner === "challenger" ? 10 : -10,
+    ...o,
+  };
+}

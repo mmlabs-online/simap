@@ -17,7 +17,7 @@ export type SheetIntent =
   | { kind: "accept"; roomId: string; matchId: string }
   | { kind: "match"; matchId: string };
 
-export type EndedReason = "cancelled" | "expired" | "gone" | "finished";
+export type EndedReason = "cancelled" | "expired" | "gone";
 
 export type Sheet =
   | { kind: "closed" }
@@ -26,14 +26,16 @@ export type Sheet =
   | { kind: "accept"; me: MyBattleState; battle: BattleView }
   | { kind: "no-pet" }
   | { kind: "waiting"; battle: FighterBattle }
-  | { kind: "started"; battle: FighterBattle }
+  | { kind: "match"; battle: FighterBattle }
+  | { kind: "result"; battle: FighterBattle }
   | { kind: "ended"; reason: EndedReason };
 
 export const isLive = (status: BattleStatus): boolean => status === "open" || status === "running";
 
 function matchSheet(b: FighterBattle): Sheet {
   if (b.status === "open") return { kind: "waiting", battle: b };
-  if (b.status === "running") return { kind: "started", battle: b };
+  if (b.status === "running") return { kind: "match", battle: b };
+  if (b.status === "finished") return { kind: "result", battle: b };
   return { kind: "ended", reason: b.status };
 }
 
@@ -70,12 +72,49 @@ export function sheetFor(i: {
   return me.pet ? { kind: "accept", me, battle: b } : { kind: "no-pet" };
 }
 
-/** The sheet to open by itself after a page load: the own challenge still waiting, so closing it still cancels. */
-export function resumeIntent(me: MyBattleState): SheetIntent | null {
+/**
+ * The sheet to open by itself after an own read. A running match opens once per match id. On the page's first read also
+ * the own challenge still waiting (so closing it still cancels) and a match that ended a moment ago.
+ */
+export function resumeIntent(
+  me: MyBattleState,
+  o: {
+    /** The first own read of the page load. */
+    first: boolean;
+    /** Matches that have had a sheet. */
+    seen: ReadonlySet<string>;
+  },
+): SheetIntent | null {
   const b = me.battle;
-  return b && b.status === "open" && b.you === "challenger"
+  if (!b || o.seen.has(b.id)) return null;
+  const resumes =
+    b.status === "running" ||
+    (o.first && (b.status === "finished" || (b.status === "open" && b.you === "challenger")));
+  return resumes ? { kind: "match", matchId: b.id } : null;
+}
+
+/** A match whose sheet was hidden ended while the page is open: its result opens once. */
+export function endedIntent(
+  b: FighterBattle,
+  o: {
+    intent: SheetIntent | null;
+    /** Matches the page has seen running. */
+    ran: ReadonlySet<string>;
+    /** Matches whose result sheet was closed. */
+    closed: ReadonlySet<string>;
+  },
+): SheetIntent | null {
+  return b.status === "finished" && !o.intent && o.ran.has(b.id) && !o.closed.has(b.id)
     ? { kind: "match", matchId: b.id }
     : null;
+}
+
+/** A match sheet of a challenge being cancelled is closed: it would load for ever. */
+export function withoutCancelled(
+  intent: SheetIntent | null,
+  cancelling: readonly string[],
+): SheetIntent | null {
+  return intent?.kind === "match" && cancelling.includes(intent.matchId) ? null : intent;
 }
 
 /** The button on the arena of the member's own screen (GAM-09); null = none. */

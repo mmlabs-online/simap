@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { stakeRefusal } from "./gates";
 import {
   arenaButton,
+  endedIntent,
   mergeAnswer,
   mergeBattle,
   nextBattleWake,
   resumeIntent,
   sheetFor,
   stakeIssue,
+  withoutCancelled,
   type SheetIntent,
 } from "./sheet";
 import type { FighterBattle, MyBattleState, RoomBattleState, SpectatorBattle } from "./view";
@@ -153,8 +155,8 @@ describe("sheetFor", () => {
 
   it.each([
     [waitingFixture, "waiting", undefined],
-    [runningFixture, "started", undefined],
-    [finishedFixture, "ended", "finished"],
+    [runningFixture, "match", undefined],
+    [finishedFixture, "result", undefined],
     [cancelledFixture, "ended", "cancelled"],
     [expiredFixture, "ended", "expired"],
   ])("a followed match: %o", (followed, kind, reason) => {
@@ -162,6 +164,11 @@ describe("sheetFor", () => {
       const sheet = sheetFor({ ...i, intent, followed });
       expect(sheet).toMatchObject(reason ? { kind, reason } : { kind });
     }
+  });
+
+  it("accepted while waiting: the same intent shows the match", () => {
+    expect(sheetFor({ ...i, intent: match, followed: waitingFixture }).kind).toBe("waiting");
+    expect(sheetFor({ ...i, intent: match, followed: runningFixture }).kind).toBe("match");
   });
 
   it("a match not read yet: loading", () => {
@@ -195,17 +202,69 @@ describe("sheetFor", () => {
 });
 
 describe("resume", () => {
-  it("the own open challenge on load opens the waiting sheet", () => {
-    const me = { ...myStateFixture, battle: waitingFixture };
-    const intent = resumeIntent(me);
+  const fresh = { first: true, seen: new Set<string>() };
+  const later = { first: false, seen: new Set<string>() };
+  const with_ = (battle: FighterBattle | null) => ({ ...myStateFixture, battle });
+
+  it("the own open challenge on load opens the waiting sheet, never later", () => {
+    const me = with_(waitingFixture);
+    const intent = resumeIntent(me, fresh);
     expect(intent).toEqual({ kind: "match", matchId: id });
     expect(sheetFor({ intent, me, followed: waitingFixture, room: null }).kind).toBe("waiting");
+    expect(resumeIntent(me, later)).toBeNull();
+    expect(resumeIntent(with_({ ...waitingFixture, you: "opponent" }), fresh)).toBeNull();
   });
 
-  it("nothing else does", () => {
-    expect(resumeIntent(myStateFixture)).toBeNull();
-    expect(resumeIntent({ ...myStateFixture, battle: finishedFixture })).toBeNull();
-    expect(resumeIntent({ ...myStateFixture, battle: runningFixture })).toBeNull();
+  it("a running match on load opens the match, also when it is found later", () => {
+    const me = with_(runningFixture);
+    for (const o of [fresh, later]) {
+      const intent = resumeIntent(me, o);
+      expect(intent).toEqual({ kind: "match", matchId: id });
+      expect(sheetFor({ intent, me, followed: runningFixture, room: null }).kind).toBe("match");
+    }
+  });
+
+  it("a dismissed match stays closed", () => {
+    expect(resumeIntent(with_(runningFixture), { first: false, seen: new Set([id]) })).toBeNull();
+  });
+
+  it("a match that ended a moment ago opens on load only", () => {
+    expect(resumeIntent(with_(finishedFixture), fresh)).toEqual({ kind: "match", matchId: id });
+    expect(resumeIntent(with_(finishedFixture), later)).toBeNull();
+    expect(resumeIntent(with_(cancelledFixture), fresh)).toBeNull();
+    expect(resumeIntent(with_(null), fresh)).toBeNull();
+  });
+
+  it("a hidden match that ends opens its result once", () => {
+    const ran = new Set([id]);
+    const closed = new Set<string>();
+    const intent = endedIntent(finishedFixture, { intent: null, ran, closed });
+    expect(intent).toEqual({ kind: "match", matchId: id });
+    expect(
+      sheetFor({ intent, me: myStateFixture, followed: finishedFixture, room: null }).kind,
+    ).toBe("result");
+    // Done closes it for good.
+    closed.add(id);
+    expect(endedIntent(finishedFixture, { intent: null, ran, closed })).toBeNull();
+  });
+
+  it("nothing opens for a running match, one never seen running or beside another sheet", () => {
+    const o = { intent: null, ran: new Set([id]), closed: new Set<string>() };
+    expect(endedIntent(runningFixture, o)).toBeNull();
+    expect(endedIntent(finishedFixture, { ...o, ran: new Set() })).toBeNull();
+    expect(
+      endedIntent(finishedFixture, { ...o, intent: { kind: "open", roomId: "room" } }),
+    ).toBeNull();
+  });
+});
+
+describe("a cancelled challenge", () => {
+  it("closes its match sheet and only that one (SIM-265 review, issue 5)", () => {
+    const intent: SheetIntent = { kind: "match", matchId: id };
+    expect(withoutCancelled(intent, [id])).toBeNull();
+    expect(withoutCancelled(intent, ["other"])).toBe(intent);
+    const stake: SheetIntent = { kind: "accept", roomId: "room", matchId: id };
+    expect(withoutCancelled(stake, [id])).toBe(stake);
   });
 });
 

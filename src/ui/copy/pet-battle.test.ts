@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BEATS, PET_MOVES } from "@/lib/pet-battle/rules";
 import { chatCopy } from "./chat";
 import { lotteryCopy } from "./lottery";
 import { battleRefusals, battleRefusalText, petBattleCopy } from "./pet-battle";
@@ -31,5 +32,16 @@ describe("pet battle copy", () => {
     expect(battleRefusalText({ code: "daily_stake_limit", remaining: 0 })).toBe(
       "You've reached today's stake limit.",
     );
+  });
+
+  it('"Beats" lines match the rules', () => {
+    expect(
+      PET_MOVES.map((m) => petBattleCopy.match.beats(petBattleCopy.moves[BEATS[m].move])),
+    ).toEqual(["Beats Special", "Beats Attack", "Beats Guard"]);
+  });
+
+  it("1 heart and 2 hearts", () => {
+    expect(petBattleCopy.match.damage(1)).toBe("1 heart");
+    expect(petBattleCopy.match.damage(2)).toBe("2 hearts");
   });
 });

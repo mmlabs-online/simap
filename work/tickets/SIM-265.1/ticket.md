@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-265 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/585 |
 
 ## Goal
 A fighter can choose moves, give up, see the result and return to a running match, by mouse, touch or keyboard.
@@ -49,3 +49,9 @@ The split was proposed by the SIM-265 plan and approved in the batch round.
 - Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 5 in BUILD, tokens as reported (last total of each resumed agent): implementer×3 259k, reviewer×2 166k after the first run; planned by the SIM-265 planner (237k in total)
+- Done: match and result sheet; attempt 1 REWORK (held or modified keys chose a move, moves cut off on short screens), attempt 2 PASS.
+- In progress / next: merge when CI is green (Ming approved), then SIM-266.
+- Gotchas: two signed-in members, Firefox and a real screen reader were not tested.
