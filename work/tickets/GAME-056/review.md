@@ -46,7 +46,7 @@ None.
 No violations found.
 
 ### Blockers from review agents
-For the orchestrator to fill in from `security-review.md`.
+None. `security-review.md`: PASS, 0 blockers, one wording nit (fixed).
 
 ### Nits (do not block)
 - `scripts/schema-check.mjs:7271`, `:7277`, `:7287`, `:7306`: the labels still say "13 pets"; the checks compare with `wantPets` (19). The plan asked for 19 in the labels.
