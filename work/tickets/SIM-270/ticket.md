@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T14:40Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/589 |
 
 ## Goal
 A member cannot keep an arena busy or load the map of everyone in the room by opening and cancelling challenges in a
@@ -65,3 +65,9 @@ the spec yet: this ticket adds it to GAM-09 with a decision row. Source: securit
 - Done: consults and plan (READY): limit counted in the database, one migration with two indexes.
 - In progress / next: Ming approves the plan and answers its two questions (both have defaults); then implement.
 - Gotchas: the PR is High, so Ming merges it. D244 and the migration version must be checked against `origin/main` before the PR.
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3 in BUILD, tokens as reported: implementer 142k, security 132k, reviewer (total not known when this was written)
+- Done: opening limit, two indexes, message, spec; attempt 1 PASS, security review without a blocker.
+- In progress / next: Ming merges the PR (High). It ships before or with the battle release (M-267).
+- Gotchas: follow-ups from the security review (arena held by expiring challenges, unlimited refused requests, cancel locks the match before checking the caller) are in the PR and have no ticket yet.
