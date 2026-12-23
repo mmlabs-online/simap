@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | claude@2026-12-23T07:43:54Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -46,10 +46,10 @@ The member appears in the closed pocket. Every `goto` is refused as `unreachable
 - Keep the result deterministic per member.
 
 ## Acceptance criteria
-- [ ] A lobby whose door has an entry tile closed off by furniture never spawns a member there. The member spawns on an entry connected to the main floor and can walk to any free tile of that region.
-- [ ] Lobbies where every entry is connected keep today's spawn tiles, where possible (tests pin this).
-- [ ] A lobby with no door spawns in the largest free region.
-- [ ] Seat rooms are unchanged.
+- [x] A lobby whose door has an entry tile closed off by furniture never spawns a member there. The member spawns on an entry connected to the main floor and can walk to any free tile of that region.
+- [x] Lobbies where every entry is connected keep today's spawn tiles, where possible (tests pin this).
+- [x] A lobby with no door spawns in the largest free region.
+- [x] Seat rooms are unchanged.
 
 ## Test plan
 - Unit (Vitest) for `spawnTile`: a pocketed entry is skipped; connected entries behave as before; no-door case; no free tile gives null.
@@ -66,3 +66,9 @@ The member appears in the closed pocket. Every `goto` is refused as `unreachable
 - Done: plan.md READY, root cause confirmed, no blocking questions.
 - In progress / next: Ming approves the plan (M-B44), then IMPLEMENT with the regression test R1 first.
 - Gotchas: works on branch `claude/epic-newton-sebipk`. Batch 2026-12-23-2 (SIM-264 to SIM-267) runs in another session; no file overlap expected.
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3, tokens about 201k reported for planner×1 sonnet (131k) and implementer×1 (70k); reviewer×1 not reported.
+- Done: spawn limited to the largest connected region; review attempt 1 PASS, 0 reworks.
+- In progress / next: Ming merges the PR, then tries the production lobby from the report.
+- Gotchas: a layout edit can still wall in a member already standing in the lobby (follow-up).
