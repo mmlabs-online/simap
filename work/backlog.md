@@ -512,7 +512,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-265.1, SIM-266 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
-| SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | DONE | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
+| SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
