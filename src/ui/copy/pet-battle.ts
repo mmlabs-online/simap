@@ -56,7 +56,8 @@ export const battleRefusalText = (f: { code: string } & Amounts): string =>
 
 const hearts = (n: number): string => `${n} ${n === 1 ? "heart" : "hearts"}`;
 
-const moves: Record<PetMove, string> = { attack: "Attack", guard: "Guard", special: "Special" };
+/** Shown as rock, paper, scissors (D245); the API and the database keep `attack`, `guard` and `special`. */
+const moves: Record<PetMove, string> = { attack: "Rock", guard: "Paper", special: "Scissors" };
 
 /** Pet battle copy (GAM-08, GAM-09, GAM-11). */
 export const petBattleCopy = {

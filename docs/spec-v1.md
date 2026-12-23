@@ -3891,7 +3891,7 @@ the game is unfair.
 *Decided by Ming (2026-12-23, D236):*
 1. **Gameplay:** tactical rock-paper-scissors ("Oẳn tù tì chiến thuật"). Each round both players secretly choose Attack,
    Guard or Special (Tấn công / Đỡ / Tuyệt chiêu), which counter each other; the match runs until one pet is out of HP,
-   about 1 minute; no fast network needed.
+   about 1 minute; no fast network needed. Shown as Rock, Paper and Scissors since D245 (GAM-10).
 2. **Place:** an arena object on the map ("Tại sàn đấu trên map"). The Admin places it and members must be there to
    fight, like the SiLoteri kiosk.
 3. **Cookies:** both sides stake cookies and the winner takes the pot ("Hai bên đặt cược"). Ming was told that this
@@ -3953,6 +3953,9 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 **GAM-10 Rounds and result** (D236 decisions 1, 4; numbers OQ-343)
 - [ ] **HP and moves.** Each pet starts with 3 HP, whatever the pet. **Attack** beats Special for 1 damage, **Guard**
   beats Attack for 1 damage (a counter), **Special** beats Guard for 2 damage. The same move on both sides does nothing.
+  **Shown as rock, paper, scissors** (D245): Attack is **Rock** (beats Scissors, 1), Guard is **Paper** (beats Rock, 1)
+  and Special is **Scissors** (beats Paper, 2). Only the words and pictures change; the API and the database keep
+  `attack`, `guard` and `special`, and this spec uses those names for the rules.
 - [ ] **Rounds.** After a 5 s "Get ready", each round gives 8 s to choose, then 2 s to show both moves. A round resolves
   as soon as both have chosen. A choice is final: the same choice sent again returns the first result, another one is 409
   `already_picked`, a late one is 409 `round_closed`. The server's clock decides.
@@ -3979,14 +3982,14 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
   once, and the ledger rows of every finished match sum to 0.
 
 **GAM-11 Battle on the map** (D236 decisions 1, 2, 4)
-- [ ] **Fighter's sheet.** Both pets, HP as hearts with a number, the round, the countdown, three move buttons with what
-  each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
+- [ ] **Fighter's sheet.** Both pets, HP as hearts with a number, the round, the countdown, three move buttons (a rock, paper or
+  scissors hand with its word, D245) with what each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
   **Give up**. The end shows the result and the cookies won, lost or returned.
 - [ ] **On the arena.** During a match every viewer of the room sees the two pets on the arena instead of beside their
   owners, with names, HP, each round's moves after it resolves, and the result ("Lan's Shiba wins!"). The losing pet
   lies down (`sleep` frame); no blood or injury. Characters stay where they are. If the arena is removed during the
   match, the pets return to their owners on the map and the match goes on in the fighters' sheets. Fights use the existing pet frames plus
-  code-drawn effects, so every pet works with no new art (OQ-354).
+  code-drawn effects (the hand each fighter chose, D245), so every pet works with no new art (OQ-354).
 - [ ] **Spectators** (OQ-351). Anyone viewing the room may watch, checked in or not. They cannot bet, act or see a move
   before the round resolves. The stake shows on the open challenge; during and after the match only the fighters see it.
 - [ ] **Updates.** Each change sends a data-free `battle` room signal (D93) and viewers re-read the match. While the

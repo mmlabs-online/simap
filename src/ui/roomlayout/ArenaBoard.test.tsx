@@ -99,7 +99,7 @@ describe("ArenaBoard", () => {
     for (const move of ["attack", "guard", "special"] as const) {
       const out = shown({ challenger: move, opponent: null }, { challenger: 0, opponent: 2 });
       expect(out).toContain(petBattleCopy.moves[move]);
-      expect(out).toContain({ attack: "swords", guard: "shield", special: "bolt" }[move]);
+      expect(out).toContain(`data-hand="${move}"`);
       expect(out).toContain(copy.noChoice);
       expect(out).toContain(">-2<");
       expect(out).not.toContain(copy.noDamage);

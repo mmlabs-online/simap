@@ -37,7 +37,7 @@ describe("pet battle copy", () => {
   it('"Beats" lines match the rules', () => {
     expect(
       PET_MOVES.map((m) => petBattleCopy.match.beats(petBattleCopy.moves[BEATS[m].move])),
-    ).toEqual(["Beats Special", "Beats Attack", "Beats Guard"]);
+    ).toEqual(["Beats Scissors", "Beats Rock", "Beats Paper"]);
   });
 
   it("1 heart and 2 hearts", () => {
