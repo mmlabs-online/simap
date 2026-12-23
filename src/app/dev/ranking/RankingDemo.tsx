@@ -1,9 +1,13 @@
 "use client";
 
+import type { PointsHistoryItem } from "@/lib/points/history";
 import type { AnyRankingBoard, RankingDto, RankingItem } from "@/lib/points/ranking";
 import { POINTS_DEFAULTS } from "@/lib/points/settings";
 import { avatarFor } from "@/lib/sprites/avatar";
 import { fromAvatarLook } from "@/lib/sprites/character";
+import { pointsCopy } from "@/ui/copy/points";
+import { EventHoldCardView, EventHoldDialog } from "@/ui/points/EventHoldCard";
+import { HistoryList } from "@/ui/points/HistoryList";
 import { PointsSettingsView } from "@/ui/points/PointsSettingsView";
 import { initialForm } from "@/ui/points/points-state";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
@@ -66,6 +70,65 @@ const demoPhoto = (memberId: string): string | null => {
   return PHOTO_DEMO.has(i) ? demoPhotoUrl(i) : null;
 };
 
+const HOLD_ID = "00000000-0000-4000-8000-000000000001";
+
+const holdRow = (
+  id: string,
+  source: "event_hold" | "event_return",
+  amount: number,
+  date: string,
+): PointsHistoryItem => ({
+  id,
+  amount,
+  source,
+  reason: null,
+  date,
+  createdAt: `${date}T03:00:00.000Z`,
+  actor: { displayName: "Hà Minh" },
+  reverses: null,
+  reversed: false,
+  earnMonth: date.slice(0, 7),
+});
+
+/** D242: the Admin card with and without a hold, and both rows in a member's history. */
+function HoldDemo() {
+  const card = (held: boolean) => (
+    <EventHoldCardView
+      state={{
+        status: "ready",
+        hold: held ? { id: HOLD_ID, heldAt: "2026-12-24T01:00:00Z", members: 42 } : null,
+      }}
+      nobody={false}
+      onRetry={noop}
+      onHold={noop}
+      onReturn={noop}
+    />
+  );
+  return (
+    <div className="page-content flex flex-col gap-6">
+      {card(false)}
+      {card(true)}
+      <div className="max-w-3xl">
+        <HistoryList
+          items={[
+            holdRow("2", "event_return", 320, "2027-01-04"),
+            holdRow("1", "event_hold", -320, "2026-12-24"),
+          ]}
+          status="ready"
+          errorCode={null}
+          hasMore={false}
+          loadingMore={false}
+          onLoadMore={noop}
+          onRetry={noop}
+          emptyText={pointsCopy.history.empty}
+          liveText=""
+          variant="member"
+        />
+      </div>
+    </div>
+  );
+}
+
 const SCALE: Record<AnyRankingBoard, number> = {
   richest: 5,
   earners: 1,
@@ -97,6 +160,18 @@ export function RankingDemo({ view, own }: { view: string; own: string }) {
     }
     return { status: "ready", data: dto(board, own, SCALE[board]), errorCode: null, onRetry: noop };
   };
+  if (view === "hold") return <HoldDemo />;
+  if (view === "hold-dialog" || view === "return-dialog") {
+    return (
+      <EventHoldDialog
+        kind={view === "hold-dialog" ? "hold" : "return"}
+        error={null}
+        submitting={false}
+        onClose={noop}
+        onSubmit={noop}
+      />
+    );
+  }
   if (view === "settings") {
     return (
       <PointsSettingsView

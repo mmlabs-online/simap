@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/582 |
 
 ## Goal
 For the holiday event an Admin sets every member's cookie balance to 0 with one action and gives the same amounts back
@@ -32,12 +32,12 @@ yet to building it). Not in the spec: the ticket adds spec text (PTS) and a deci
 - Automatic hold or return by date; holding part of a balance; holding a single member.
 
 ## Acceptance criteria
-- [ ] An Admin holds all cookies of the org after a confirmation; every positive balance becomes 0.
-- [ ] An Admin returns them; each member gets exactly the held amount and keeps what they earned meanwhile.
-- [ ] A double click, a retry or two Admins at once never hold or return twice.
-- [ ] Hold and return rows never count as earned, on any weekly board or on the SIM-268 event boards.
-- [ ] Members see both rows in their own cookie history with a clear label.
-- [ ] Admin only, org-scoped (R6), audited without per-member balances (PTS-10).
+- [x] An Admin holds all cookies of the org after a confirmation; every positive balance becomes 0.
+- [x] An Admin returns them; each member gets exactly the held amount and keeps what they earned meanwhile.
+- [x] A double click, a retry or two Admins at once never hold or return twice.
+- [x] Hold and return rows never count as earned, on any weekly board or on the SIM-268 event boards.
+- [x] Members see both rows in their own cookie history with a clear label.
+- [x] Admin only, org-scoped (R6), audited without per-member balances (PTS-10).
 
 ## Technical notes
 - Risks / open questions: spends and awards racing the hold; an Admin reversal of an older row during a hold; members who
@@ -57,3 +57,9 @@ Plan approved (2026-12-23), Ming: "Duyệt plan SIM-269". All six decisions = de
 - Agent calls: 1 (planner×1). Done: ticket, plan.md (READY). Consult step skipped to save time; the planner read the code.
 - Next: Ming approves the plan (six decisions), then implement after SIM-268 is merged.
 - Gotchas: SIM-264's battle stakes must lock both members `for no key update` in id order, or they race the hold.
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3 more (implementer×1 159k, reviewer×1 98k, security-ai-generated-code-auditor×1 70k tokens)
+- Done: implementation, review PASS on attempt 1, no security blockers, main (with SIM-264) merged in, PR opened.
+- Next: Ming merges and deploys. Board rows still to be added on main.
+- Gotchas: SIM-264 on main locks both members in id order, so that concern is closed. Never roll back during a hold.

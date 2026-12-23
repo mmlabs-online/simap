@@ -26,6 +26,8 @@ export type PointsSettingsViewProps = {
   onText: (key: NumberKey, text: string) => void;
   onCutoff: (minutes: number) => void;
   onSave: () => void;
+  /** Rendered under the body, outside the settings form. Admins only. */
+  footer?: ReactNode;
 };
 
 /** The Points settings page body. Pure: data and handlers come from props. */
@@ -43,7 +45,10 @@ export function PointsSettingsView(props: PointsSettingsViewProps) {
           </p>
         </Card>
       ) : (
-        <Body {...props} />
+        <>
+          <Body {...props} />
+          {props.footer}
+        </>
       )}
     </div>
   );

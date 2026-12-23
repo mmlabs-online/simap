@@ -619,6 +619,34 @@ describe("event boards (db, D241)", () => {
   });
 });
 
+describe("event hold rows on the boards (db, D242)", () => {
+  it("a hold and a return change no weekly or event board; richest drops the member and lists them again", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    await kudos(s.orgId, a.id, 9);
+    await kudos(s.orgId, a.id, 4, { at: IN_EVENT });
+    await earn(s.orgId, a.id, -2, { source: "purchase" });
+    const boards = ["earners", "spenders", "eventRichest", "eventEarners"] as const;
+    const snapshot = () => Promise.all(boards.map(async (b) => (await read(s, a, b)).items));
+    const before = await snapshot();
+    const richest = (await read(s, a, "richest")).items;
+    expect(richest.map((i) => i.points)).toEqual([11]);
+
+    for (const at of [IN_WEEK, IN_EVENT]) {
+      await earn(s.orgId, a.id, -11, { source: "event_hold", at });
+    }
+    // Two holds' worth of rows in both windows; the balance is below zero and no board moves.
+    expect(await snapshot()).toEqual(before);
+    expect((await read(s, a, "richest")).items).toEqual([]);
+
+    for (const at of [IN_WEEK, IN_EVENT]) {
+      await earn(s.orgId, a.id, 11, { source: "event_return", at });
+    }
+    expect(await snapshot()).toEqual(before);
+    expect((await read(s, a, "richest")).items).toEqual(richest);
+  });
+});
+
 describe("EXPLAIN (db)", () => {
   const TARGET_IDX = "points_ledger_org_month_member_idx";
   const COMPETING_IDX = [

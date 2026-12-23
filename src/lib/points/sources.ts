@@ -20,6 +20,8 @@ export const POINTS_SOURCES = [
   "battle_stake",
   "battle_payout",
   "battle_refund",
+  "event_hold",
+  "event_return",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -42,9 +44,9 @@ export const SPEND_SOURCES: readonly PointsSource[] = [
 ];
 
 /**
- * Rows that never count as earned or on the earners board: spends, their refunds, the SiLoteri prize and the three pet
- * battle sources (PTS-01, PTS-12 Not earnings, OQ-272, GAM-12 Not earned). The battle sources are not in SPEND_SOURCES,
- * so they are not on the spenders board either.
+ * Rows that never count as earned or on the earners board: spends, their refunds, the SiLoteri prize, the three pet
+ * battle sources and the two event hold sources (PTS-01, PTS-12 Not earnings, OQ-272, GAM-12 Not earned, D242). The
+ * battle and hold sources are not in SPEND_SOURCES, so they are not on the spenders board either.
  */
 export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
   ...SPEND_SOURCES,
@@ -53,6 +55,8 @@ export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
   "battle_stake",
   "battle_payout",
   "battle_refund",
+  "event_hold",
+  "event_return",
 ];
 
 /** Negative rows (`points_ledger_sign_check`). */
@@ -60,6 +64,7 @@ export const NEGATIVE_SOURCES: readonly PointsSource[] = [
   ...SPEND_SOURCES,
   "reversal",
   "battle_stake",
+  "event_hold",
 ];
 
 /** Rows a reversal may not point at (PTS-03, OQ-204; the DB trigger is the backstop). */
