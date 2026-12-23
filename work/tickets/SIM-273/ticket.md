@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -59,6 +59,7 @@ A battle on the map looks like a fight: the pets move when they attack and are h
 - 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D248).
 - 2026-12-23 — Ming: "bỏ SIM-273 khỏi batch". The merge approval of that batch no longer applies.
 - 2026-12-23 — Ming: "thêm lại vào batch". Back in batch 2026-12-23-3 as before: plan approved, merge approved (Ming's "Duyệt hết, cho merge" of the same day).
+- 2026-12-23 — Ming: "bỏ" (skip the browser performance measurement, to finish sooner). The part "adds no measurable time per frame" is accepted without a measurement; the repaint cap in the unit tests stays. The feel on a real phone is checked with M-266.
 
 ## Handoff
 - 2026-12-23 — claude — BACKLOG: taken out of batch 2026-12-23-3 before any code. plan.md is READY (updated for D246, D247; approved with the defaults in D248) and expects SIM-272 to be merged first. Tokens: ux-architect 76k, frontend-developer 129k, planner 259k and 330k.

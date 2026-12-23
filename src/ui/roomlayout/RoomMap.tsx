@@ -39,7 +39,7 @@ import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { arenaRect } from "@/lib/sprites/arena";
-import { arenaBoardRect } from "@/lib/sprites/arena-board";
+import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -75,7 +75,7 @@ import { paintRoom } from "./paint";
 import { JukeboxOverlay } from "./JukeboxOverlay";
 import { ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./ArenaBoard";
 import { ArenaOverlay } from "./ArenaOverlay";
-import { arenaStageOf, useArenaScene, type ArenaSnapshot } from "./useArenaScene";
+import { useArenaScene, useArenaStage, type ArenaSnapshot } from "./useArenaScene";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
@@ -575,10 +575,8 @@ export function RoomMap({
       },
     [arenaTiles],
   );
-  const stage = useMemo(
-    () => (arenaFailed || !arenaPx || !clock ? null : arenaStageOf(shownScene, arenaPx, clock)),
-    [shownScene, arenaFailed, arenaPx, clock],
-  );
+  // The hearts keep the round's instant even when the canvas cannot paint the pets.
+  const stage = useArenaStage(shownScene, arenaPx, clock);
 
   const seatArt = useMemo(
     () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
@@ -768,6 +766,14 @@ export function RoomMap({
           button: buttonRoom,
         })
       : null;
+  const boardRects = board && [
+    { x: board.left, y: board.top, w: board.width, h: board.height },
+    ...(board.hearts ? [board.hearts.challenger, board.hearts.opponent] : []).map((p) => ({
+      x: p.left,
+      y: p.top,
+      ...ARENA_HEARTS,
+    })),
+  ];
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!move || !grid) return;
@@ -876,7 +882,7 @@ export function RoomMap({
             ambient.length > 0 ||
             ownShown ||
             remoteList.length > 0 ||
-            stage !== null) && (
+            (stage !== null && !arenaFailed)) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
@@ -902,7 +908,7 @@ export function RoomMap({
               reduced={reduced}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
-              arena={stage}
+              arena={arenaFailed ? null : stage}
               hiddenPets={hiddenPets}
               onArenaFail={() => setArenaFailed(true)}
             />
@@ -958,7 +964,7 @@ export function RoomMap({
           {shownScene && board && (
             <>
               <ArenaStateLine scene={shownScene} />
-              <ArenaBoard scene={shownScene} at={board} />
+              <ArenaBoard scene={shownScene} at={board} reveal={stage?.reveal} reduced={reduced} />
             </>
           )}
           {presenceView?.arena && arenaTiles && (
@@ -969,9 +975,7 @@ export function RoomMap({
             />
           )}
           <SeatOverlay
-            obstacles={
-              board ? [{ x: board.left, y: board.top, w: board.width, h: board.height }] : undefined
-            }
+            obstacles={boardRects ?? undefined}
             list={list}
             views={seatViews}
             zoom={effective}

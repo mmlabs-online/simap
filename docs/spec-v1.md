@@ -3991,16 +3991,22 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
   scissors hand with its word, D246) with what each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
   **Give up**. The end shows the result and the cookies won, lost or returned.
 - [ ] **On the arena.** During a match every viewer of the room sees the two pets on the arena instead of beside their
-  owners, with names, HP, each round's moves after it resolves, and the result ("Lan's Shiba wins!"). The losing pet
+  owners, with three hearts above each pet, and a board with the names, each round's moves after it resolves, and the result ("Lan's Shiba wins!"). The losing pet
   lies down (`sleep` frame); no blood or injury. Characters stay where they are. If the arena is removed during the
   match, the pets return to their owners on the map and the match goes on in the fighters' sheets. Fights use the existing pet frames plus
   code-drawn effects (the hand each fighter chose, D246), so every pet works with no new art (OQ-354).
+- [ ] **The fight** (D245, D247, D248). When a round has resolved, the winner's pet lunges and the loser's pet recoils;
+  on the same move both lunge half way and nobody is hurt. A pet whose fighter did not choose is hit by the other one;
+  if neither chose, nothing moves. The hands are drawn behind both pets, so a lunge hides no face. The heart changes when the hit lands and "-1" floats up. The animation ends before
+  the next round opens, and a viewer who arrives later sees the end state. Pets do not bounce while the fighters
+  choose. Without room above the arena the hearts are just below it. During a match the board and the hearts are drawn
+  above name tags.
 - [ ] **Spectators** (OQ-351). Anyone viewing the room may watch, checked in or not. They cannot bet, act or see a move
   before the round resolves. The stake shows on the open challenge; during and after the match only the fighters see it.
 - [ ] **Updates.** Each change sends a data-free `battle` room signal (D93) and viewers re-read the match. While the
   signal stream is down the two fighters' browsers poll every 2 s and other viewers use the PRE-06 fallback.
 - [ ] **Reduced motion and accessibility.** With `prefers-reduced-motion` moves and results appear as still icons and
-  text, with no shaking or flashing; nobody gets more than 3 flashes a second. Moves differ by icon and word, not colour
+  text, with no shaking or flashing; pets do not lunge or recoil and hearts just change; nobody gets more than 3 flashes a second. Moves differ by icon and word, not colour
   alone. The sheet is keyboard-operable (keys 1, 2, 3 choose while it has focus), announces each round's start and
   result once and not every second, and works at 390 px.
 - [ ] Performance: the VIS-05 bar holds with one running match in the room.
