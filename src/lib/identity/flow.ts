@@ -59,6 +59,8 @@ export type MeResult =
         season?: Season | null;
         effects?: EffectKey[];
         superAdmin?: true;
+        /** Sent to Admins while the org's maintenance switch is on (SHL-08). */
+        maintenance?: true;
         /** Absent = not read (keep the previous state); `null` = no current announcement. */
         announcement?: MemberAnnouncement | null;
       };
@@ -73,6 +75,7 @@ export type MeView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      maintenance?: true;
       displayName?: string;
       announcement?: MemberAnnouncement | null;
     }
@@ -103,6 +106,7 @@ export function viewForMe(result: MeResult): MeView {
       season: result.me.season ?? null,
       effects: result.me.effects ?? [],
       ...(result.me.superAdmin ? { superAdmin: true as const } : {}),
+      ...(result.me.maintenance ? { maintenance: true as const } : {}),
       ...(member?.displayName ? { displayName: member.displayName } : {}),
       ...(result.me.announcement !== undefined ? { announcement: result.me.announcement } : {}),
     };
@@ -172,6 +176,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
           season: parseSeason(obj.season),
           effects: effectiveEffects(obj.season, obj.effects),
           ...(obj.access === "super_admin" ? { superAdmin: true as const } : {}),
+          ...(obj.maintenance === true ? { maintenance: true as const } : {}),
           ...(announcement !== undefined ? { announcement } : {}),
         }
       : undefined;

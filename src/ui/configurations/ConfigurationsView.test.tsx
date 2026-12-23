@@ -20,6 +20,7 @@ describe("ConfigurationsView", () => {
       "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
+      "/configurations/maintenance",
     ]);
     expect(html).toContain(`>${configurationsCopy.title}</h1>`);
     expect(shellCopy.nav.points).toBe("Cookies");
@@ -41,6 +42,7 @@ describe("ConfigurationsView", () => {
       "gaming",
       "announcements",
       "ai",
+      "maintenance",
     ] as const) {
       expect(html).toContain(shellCopy.nav[id]);
       expect(html).toContain(configurationsCopy.descriptions[id].replaceAll("'", "&#x27;"));

@@ -15,7 +15,7 @@ import { resendOutcome } from "@/lib/identity/email-flows";
 import { createMaintenanceRecheck } from "@/lib/identity/maintenance-recheck";
 import { decideOrg, sortOrgs, type OrgNotice } from "@/lib/identity/orgs";
 import type { AccountChoice, AuthError, Credentials, OrgChoice } from "@/lib/identity/types";
-import type { Session } from "@/lib/session";
+import { withMaintenance, type Session } from "@/lib/session";
 import { OrgPickerView } from "../org/OrgPickerView";
 import { OrgSwitcherDialog, type OrgSwitcherState } from "../org/OrgSwitcherDialog";
 import { mapPatchResult, profilePatchInit } from "../org/profile-form";
@@ -274,6 +274,7 @@ function Gate({
             season: v.season,
             effects: v.effects,
             ...(v.superAdmin ? { superAdmin: true as const } : {}),
+            ...(v.maintenance ? { maintenance: true as const } : {}),
             ...(v.announcement !== undefined ? { announcement: v.announcement } : {}),
           },
           orgs,
@@ -661,6 +662,12 @@ function Gate({
                   ? { ...cur, session: { ...cur.session, displayName: name } }
                   : cur,
               ),
+            setMaintenance: (orgId, on) =>
+              setView((cur) => {
+                if (cur.kind !== "ready") return cur;
+                const session = withMaintenance(cur.session, orgId, on);
+                return session === cur.session ? cur : { ...cur, session };
+              }),
             // hidden once the list is known to hold a single org; shown while it is still loading
             switchOrg: view.orgs === null || view.orgs.length > 1 ? openSwitcher : undefined,
           }}

@@ -74,6 +74,7 @@ export const shellCopy = {
     gaming: "Gaming",
     announcements: "Announcements",
     ai: "AI",
+    maintenance: "Maintenance",
     roomEditor: "Edit room layout",
   } satisfies Record<NavId, string>,
   tiers: {
@@ -87,6 +88,12 @@ export const shellCopy = {
     signOut: "Sign out",
     toggleTheme: "Toggle light/dark theme",
     profile: "Open my profile",
+  },
+  /** The Admin bar while the org is in maintenance (SHL-08). */
+  maintenanceNotice: {
+    label: "Maintenance notice",
+    body: "Maintenance is on. Only admins can use this organization.",
+    link: "Manage",
   },
   navSections: { workspace: "Workspace", me: "Me", admin: "Admin" },
   /** The labelled organization chip in the header (SIM-225). */

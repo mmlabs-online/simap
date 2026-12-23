@@ -43,6 +43,7 @@ describe("NavGroup", () => {
       "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
+      "/configurations/maintenance",
     ]);
     for (const m of links) expect(m[2]).toContain('class="i');
   });

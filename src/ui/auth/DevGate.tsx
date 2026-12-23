@@ -11,7 +11,7 @@ import {
 } from "@/lib/identity/dev-flow";
 import { readMeResult } from "@/lib/identity/flow";
 import { createMaintenanceRecheck } from "@/lib/identity/maintenance-recheck";
-import type { DevBadge, Session } from "@/lib/session";
+import { withMaintenance, type DevBadge, type Session } from "@/lib/session";
 import { devTokenCopy } from "../copy/dev-token";
 import { mapPatchResult, profilePatchInit } from "../org/profile-form";
 import { ProfileView, type ProfileError } from "../org/ProfileView";
@@ -144,6 +144,7 @@ export default function DevGate({
           season: v.season,
           effects: v.effects,
           ...(v.superAdmin ? { superAdmin: true as const } : {}),
+          ...(v.maintenance ? { maintenance: true as const } : {}),
           ...(v.announcement !== undefined ? { announcement: v.announcement } : {}),
         },
       };
@@ -211,6 +212,12 @@ export default function DevGate({
               setState((cur) =>
                 cur.session ? { ...cur, session: { ...cur.session, displayName: name } } : cur,
               ),
+            setMaintenance: (orgId, on) =>
+              setState((cur) => {
+                if (!cur.session) return cur;
+                const session = withMaintenance(cur.session, orgId, on);
+                return session === cur.session ? cur : { ...cur, session };
+              }),
           }}
         >
           <ApiFetchProvider value={apiFetch}>

@@ -426,3 +426,27 @@ describe("announcement field (NTF-02)", () => {
     expect("announcement" in viewForMe({ status: 200, me })).toBe(false);
   });
 });
+
+describe("maintenance mapping (SHL-08)", () => {
+  const res = (extra: object) =>
+    new Response(JSON.stringify({ email: "a@b.co", tier: "admin", ...extra }), { status: 200 });
+
+  it("readMeResult reads only a literal true", async () => {
+    expect(await readMeResult(res({ maintenance: true }))).toMatchObject({
+      me: { maintenance: true },
+    });
+    for (const extra of [{}, { maintenance: false }, { maintenance: "true" }, { maintenance: 1 }]) {
+      const out = await readMeResult(res(extra));
+      expect((out as { me: object }).me).not.toHaveProperty("maintenance");
+    }
+  });
+
+  it("viewForMe carries the flag through, and omits it otherwise", () => {
+    const me = { tier: "admin" as const, email: "a@b.co" };
+    expect(viewForMe({ status: 200, me: { ...me, maintenance: true } })).toMatchObject({
+      kind: "ready",
+      maintenance: true,
+    });
+    expect(viewForMe({ status: 200, me })).not.toHaveProperty("maintenance");
+  });
+});
