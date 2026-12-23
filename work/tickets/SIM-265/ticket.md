@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T07:46Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -45,5 +45,9 @@ A member near an arena can challenge, accept, choose moves and see the result, b
 ## Notes / answers from Ming
 Ming 2026-12-23 (D236): tactical rock-paper-scissors, arena on the map, both sides stake cookies, all pets equally
 strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight tickets approved ("Duyệt và tạo 8 ticket").
+
+- 2026-12-23 — Ming: "Duyệt hết, cho merge".
+- Plan approved (2026-12-23, batch 2026-12-23-2)
+- Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff

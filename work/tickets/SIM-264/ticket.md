@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | L |
 | Areas | api, db, security, architecture |
@@ -56,5 +56,9 @@ Two members near an arena can fight a full match through the API, with both stak
 ## Notes / answers from Ming
 Ming 2026-12-23 (D236): tactical rock-paper-scissors, arena on the map, both sides stake cookies, all pets equally
 strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight tickets approved ("Duyệt và tạo 8 ticket").
+
+- 2026-12-23 — Ming: "Duyệt hết, cho merge".
+- Plan approved (2026-12-23, batch 2026-12-23-2)
+- Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff

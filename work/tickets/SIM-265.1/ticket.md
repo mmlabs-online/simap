@@ -39,6 +39,10 @@ A fighter can choose moves, give up, see the result and return to a running matc
 - Manual: two dev members play a full match, one of them at 390 px.
 
 ## Notes / answers from Ming
-The split is a proposal of the SIM-265 plan; Ming decides in the approval round of batch 2026-12-23-2.
+The split was proposed by the SIM-265 plan and approved in the batch round.
+
+- 2026-12-23 — Ming: "Duyệt hết, cho merge".
+- Plan approved (2026-12-23, batch 2026-12-23-2)
+- Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
