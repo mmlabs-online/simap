@@ -64,3 +64,4 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
     limit. No live data is lost.
 
 ## Handoff
+- 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577

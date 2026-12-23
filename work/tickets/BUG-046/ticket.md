@@ -72,3 +72,4 @@ Same layout by script: a desk at (1,1) with a seated member and `decor.xmas.tree
 ## Notes / answers from Ming
 
 ## Handoff
+- 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577
