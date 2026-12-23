@@ -8,6 +8,7 @@ import type {
   SeatPlacement,
 } from "@/lib/sprites/layout";
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
+import { ARENA_KEY } from "@/lib/sprites/arena";
 import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
 import {
   footprintOfSpec,
@@ -43,6 +44,7 @@ export type LayoutRuleCode = Extract<
   | "layout_fixture_on_desk"
   | "jukebox_limit"
   | "kiosk_limit"
+  | "arena_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -172,6 +174,7 @@ function checkGridSpritesRotations(
   if (layout.fixtures.filter((f) => f.sprite === JUKEBOX_KEY).length > 1)
     return fail("jukebox_limit");
   if (layout.fixtures.filter((f) => f.sprite === KIOSK_KEY).length > 1) return fail("kiosk_limit");
+  if (layout.fixtures.filter((f) => f.sprite === ARENA_KEY).length > 1) return fail("arena_limit");
   return null;
 }
 
