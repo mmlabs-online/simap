@@ -273,6 +273,11 @@ export function buildDrawList(
     kiosk?: true;
     /** Check-in map only: return the pet arena's footprint box (where its button floats, GAM-09). Adds no draw ops. */
     arena?: true;
+    /**
+     * GAM-11: members whose pet is on the arena. Their static pet is not drawn (idle animation off) but still counts in
+     * `bounds`, so the map does not shift; `pets` and `petRests` do not change.
+     */
+    hiddenPets?: ReadonlySet<string>;
     /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2), a seat facing front the still seated wave frame 0 (SIM-090.3). */
     waving?: ReadonlySet<string>;
   } = {},
@@ -828,7 +833,9 @@ export function buildDrawList(
     const rest = presence === "present" ? restOf.get(s.id) : undefined;
     if (rest) {
       if (isIdle) idlePets.push(rest);
-      else petStatic.push({ row: rest.tileY, ops: staticPetOps(manifest, rest, box?.headY) });
+      else if (art.hiddenPets?.has(rest.memberId)) {
+        for (const op of staticPetOps(manifest, rest, box?.headY)) bounds = union(bounds, op);
+      } else petStatic.push({ row: rest.tileY, ops: staticPetOps(manifest, rest, box?.headY) });
     }
     if (isIdle) {
       for (const op of charOps) bounds = union(bounds, op);

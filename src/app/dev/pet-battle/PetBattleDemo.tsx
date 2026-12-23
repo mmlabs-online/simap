@@ -4,14 +4,22 @@ import { useEffect, useMemo, useRef } from "react";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import type { FighterBattle, MyBattleState } from "@/lib/pet-battle/view";
 import type { RoomLayout } from "@/lib/sprites/layout";
+import { toPublicSettings, type PointsHistoryItem } from "@/lib/points/history";
+import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import type { PointsSource } from "@/lib/points/sources";
 import { ApiFetchProvider } from "@/ui/auth/api-fetch-context";
 import type { BattleApi, BattleResult } from "@/ui/pet-battle/battle-api";
 import * as fx from "@/ui/pet-battle/battle-fixtures";
 import { PetBattleHost } from "@/ui/pet-battle/PetBattleHost";
 import { usePetBattle } from "@/ui/pet-battle/usePetBattle";
 import { useRoomBattle } from "@/ui/pet-battle/useRoomBattle";
+import { pointsCopy } from "@/ui/copy/points";
+import { buildCookieRules } from "@/ui/points/cookie-rules-rows";
+import { CookieRulesView } from "@/ui/points/CookieRulesView";
+import { HistoryList } from "@/ui/points/HistoryList";
 import { RoomMap } from "@/ui/roomlayout/RoomMap";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
+import { MapDemo, type MapDemoParams } from "./MapDemo";
 
 const LAYOUT: RoomLayout = {
   w: 9,
@@ -195,11 +203,78 @@ function Demo({ state }: { state: string }) {
   );
 }
 
-export function PetBattleDemo({ state }: { state: string }) {
+const past = (
+  id: string,
+  source: PointsSource,
+  amount: number,
+  opponent: string | null,
+): PointsHistoryItem => ({
+  id,
+  source,
+  amount,
+  reason: null,
+  date: "2026-12-23",
+  createdAt: "2026-12-23T03:00:00Z",
+  actor: null,
+  reverses: null,
+  reversed: false,
+  earnMonth: "2026-12",
+  ...(opponent ? { battle: { opponent: { id: "demo", displayName: opponent } } } : {}),
+});
+
+/** My Portal -> Cookies, the history rows of the battle sources next to the event ones. */
+function HistoryDemo() {
+  return (
+    <div className="max-w-xl">
+      <HistoryList
+        items={[
+          past("1", "battle_payout", 20, "Lan"),
+          past("2", "battle_stake", -10, "Lan"),
+          past("3", "battle_refund", 10, "Đặng Thị Phương Thảo"),
+          past("4", "battle_stake", -10, "Đặng Thị Phương Thảo"),
+          past("5", "event_return", 120, null),
+          past("6", "event_hold", -120, null),
+        ]}
+        status="ready"
+        errorCode={null}
+        hasMore={false}
+        loadingMore={false}
+        onLoadMore={() => {}}
+        onRetry={() => {}}
+        emptyText={pointsCopy.history.empty}
+        liveText=""
+        variant="member"
+      />
+    </div>
+  );
+}
+
+function RulesDemo() {
+  const rules = buildCookieRules(
+    { ...toPublicSettings(POINTS_DEFAULTS), enabled: true },
+    { count: 2, more: false },
+    [{ price: 5, hidden: false }],
+    null,
+    { maxStake: 20, dailyStakeCap: 50 },
+  );
+  return (
+    <CookieRulesView gate="on" status="ready" rules={rules} errorCode={null} onRetry={() => {}} />
+  );
+}
+
+export function PetBattleDemo({ state, map }: { state: string; map: MapDemoParams }) {
   return (
     <main className="p-4" data-demo-fixture={DEMO_FIXTURE_MARKER}>
       <ApiFetchProvider value={noApi}>
-        <Demo key={state} state={state} />
+        {state === "history" ? (
+          <HistoryDemo />
+        ) : state === "rules" ? (
+          <RulesDemo />
+        ) : state.startsWith("map-") || state === "arena-removed" ? (
+          <MapDemo key={state} state={state} {...map} />
+        ) : (
+          <Demo key={state} state={state} />
+        )}
       </ApiFetchProvider>
     </main>
   );

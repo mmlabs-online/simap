@@ -134,3 +134,18 @@ export function endedBattle(
     ...o,
   };
 }
+
+/** What a member watching sees: no stake, pot or cookies once the match has started (the map, GAM-11). */
+export function spectatorBattle(o: Partial<SpectatorBattle> = {}): SpectatorBattle {
+  return {
+    ...base,
+    status: "running",
+    you: "spectator",
+    stake: null,
+    challenger: lan,
+    opponent: minh,
+    expiresAt: null,
+    round: { no: 1, opensAt: at(0), deadlineAt: at(8) },
+    ...o,
+  };
+}

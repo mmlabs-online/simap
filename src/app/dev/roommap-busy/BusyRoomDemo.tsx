@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
+import { arenaBoardRect } from "@/lib/sprites/arena-board";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import { atSeat, type Motion } from "@/lib/sprites/move";
@@ -8,20 +10,30 @@ import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
 import { offSeatRests, offSeatSleepers, restingPets } from "@/lib/sprites/pet-follow";
 import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
+import { ArenaBoard } from "@/ui/roomlayout/ArenaBoard";
 import { paintRoom } from "@/ui/roomlayout/paint";
+import { arenaStageOf, useArenaScene } from "@/ui/roomlayout/useArenaScene";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
 import { WalkLayer } from "@/ui/roomlayout/WalkLayer";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
-import { BAR_MS, busyLayout, busyViews, frameStats, pruneWindow, type Stats } from "./busy-fixture";
+import {
+  BAR_MS,
+  busyBattle,
+  busyLayout,
+  busyViews,
+  frameStats,
+  pruneWindow,
+  type Stats,
+} from "./busy-fixture";
 
 const WALKERS = 8;
 const STEPS = 10;
 
 /** Dev-only busy room (GAME-029, VIS-05): 8 looping walkers, one standing own character, idle and ambient on every seat. */
-export function BusyRoomDemo() {
+export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
   const { atlas } = useAtlas();
   const [zoom, setZoom] = useState(1);
-  const layout = useMemo(busyLayout, []);
+  const layout = useMemo(() => busyLayout(battle), [battle]);
   const grid = useMemo(() => walkGrid(layout, registrySpecs), [layout]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -34,8 +46,9 @@ export function BusyRoomDemo() {
       ambient: true,
       pets: true,
       depth: true,
+      arena: battle ? true : undefined,
     });
-  }, [atlas, layout]);
+  }, [atlas, layout, battle]);
 
   const spots = useMemo(() => {
     const out: Tile[] = [];
@@ -112,6 +125,45 @@ export function BusyRoomDemo() {
     () => restingPets(list?.pets, offSeatSleepers(sitters, offSeat)),
     [list, sitters, offSeat],
   );
+
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (!battle) return;
+    const id = setInterval(() => setStep((n) => n + 1), 2000);
+    return () => clearInterval(id);
+  }, [battle]);
+  const snapshot = useMemo(() => {
+    if (!battle) return null;
+    const serverMs = Date.now();
+    return {
+      state: {
+        serverNow: new Date(serverMs).toISOString(),
+        arena: true,
+        enabled: true,
+        battle: busyBattle(step, serverMs),
+      },
+      clock: { serverMs, atPerf: performance.now() },
+    };
+  }, [battle, step]);
+  const scene = useArenaScene(snapshot);
+  const arena = list?.arena ?? null;
+  const stage = useMemo(
+    () => (arena && snapshot ? arenaStageOf(scene, arena, snapshot.clock) : null),
+    [scene, arena, snapshot],
+  );
+  const hiddenPets = useMemo(
+    () =>
+      hiddenPetsOf(scene, {
+        arena: arena !== null,
+        roomId: "busy",
+        failed: false,
+      }),
+    [scene, arena],
+  );
+  const board =
+    scene && arena && list
+      ? arenaBoardRect(arena, list.bounds, zoom, { kind: scene.kind, button: false })
+      : null;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -194,7 +246,10 @@ export function BusyRoomDemo() {
             }}
             onIdleFail={() => {}}
             onAmbientFail={() => {}}
+            arena={stage}
+            hiddenPets={hiddenPets}
           />
+          {scene && board && <ArenaBoard scene={scene} at={board} />}
         </div>
       )}
     </main>

@@ -696,3 +696,28 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
     });
   });
 });
+
+describe("SeatOverlay obstacles (GAM-11)", () => {
+  const list = buildDrawList(layout, views, manifest);
+  const html = (obstacles?: { x: number; y: number; w: number; h: number }[]) =>
+    renderToStaticMarkup(
+      <SeatOverlay
+        list={list}
+        views={views}
+        zoom={3}
+        tags="always"
+        presence={{ a: "present" }}
+        obstacles={obstacles}
+      />,
+    );
+  const tag = (markup: string) =>
+    /data-presence="present"[^>]*style="left:([\d.]+)px;top:([\d.]+)px/.exec(markup)!.slice(1, 3);
+
+  it("a tag moves off an obstacle; the same markup without one", () => {
+    const plain = html();
+    expect(html([])).toBe(plain);
+    const [x, y] = tag(plain).map(Number) as [number, number];
+    const moved = tag(html([{ x, y, w: 1, h: TAG_H }]));
+    expect(moved).not.toEqual(tag(plain));
+  });
+});

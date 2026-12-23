@@ -37,6 +37,9 @@ import { motionFrame, seatLook, type Motion } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
+import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
+import { arenaRect } from "@/lib/sprites/arena";
+import { arenaBoardRect } from "@/lib/sprites/arena-board";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -70,7 +73,9 @@ import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { JukeboxOverlay } from "./JukeboxOverlay";
+import { ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./ArenaBoard";
 import { ArenaOverlay } from "./ArenaOverlay";
+import { arenaStageOf, useArenaScene, type ArenaSnapshot } from "./useArenaScene";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
@@ -186,7 +191,13 @@ export type PresenceMapProps = {
    * The pet arena of the shown room (GAM-09): `button` is null when the member's own screen shows none; `lift` keeps
    * the button clear of what floats above the arena.
    */
-  arena?: { button: "battle" | "accept" | null; onPress: () => void; lift?: number };
+  arena?: {
+    button: "battle" | "accept" | null;
+    onPress: () => void;
+    lift?: number;
+    /** The read of this room's arena (GAM-11): its challenge or match is shown to every viewer of the map. */
+    snapshot?: ArenaSnapshot | null;
+  };
 };
 
 type Props = {
@@ -255,6 +266,16 @@ export function RoomMap({
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const lobby = presenceView?.lobby;
+  // GAM-11: the challenge or match on this room's arena. A fighter may have no seat or lobby character here, so the
+  // sheets of their uploaded pets are asked for too.
+  const snapshot = presenceView?.arena?.snapshot ?? null;
+  const scene = useArenaScene(snapshot);
+  const fighterPets = !scene
+    ? ""
+    : (scene.kind === "open"
+        ? [scene.challenger.pet.key]
+        : [scene.fighters.challenger.pet.key, scene.fighters.opponent.pet.key]
+      ).join("|");
   const refs = useMemo(
     () =>
       uploadedRefsOf(
@@ -262,9 +283,13 @@ export function RoomMap({
           ...Object.values(seatViews).map((v) => v.character),
           ...(lobby ?? []).map((m) => m.who.character),
         ],
-        [...Object.values(seatViews).map((v) => v.pet), ...(lobby ?? []).map((m) => m.who.pet)],
+        [
+          ...Object.values(seatViews).map((v) => v.pet),
+          ...(lobby ?? []).map((m) => m.who.pet),
+          ...fighterPets.split("|"),
+        ],
       ),
-    [seatViews, lobby],
+    [seatViews, lobby, fighterPets],
   );
   const atlas = useWornSheets(office, refs);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -513,6 +538,48 @@ export function RoomMap({
 
   const fitting = onFit !== undefined;
 
+  // GAM-11: while a match is on the arena the fighters' normal pets are hidden; they return as soon as it is not.
+  const arenaTiles = useMemo(
+    () => (presenceView?.arena ? arenaRect(layout.fixtures, specs) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layout, specs, presenceView?.arena !== undefined],
+  );
+  const [arenaFailed, setArenaFailed] = useState(false);
+  const shownScene = arenaTiles && scene?.roomId === presenceView?.roomId ? scene : null;
+  const hiddenPetKey = [
+    ...hiddenPetsOf(scene, {
+      arena: arenaTiles !== null,
+      roomId: presenceView?.roomId,
+      failed: arenaFailed,
+    }),
+  ].join("|");
+  const hiddenPets = useMemo(
+    () => new Set(hiddenPetKey === "" ? [] : hiddenPetKey.split("|")),
+    [hiddenPetKey],
+  );
+  // Only the static layer draws the pets of seated members while idle animation is off.
+  const staticHiddenKey = idleEnabled ? "" : hiddenPetKey;
+  const staticHidden = useMemo(
+    () => (staticHiddenKey === "" ? undefined : new Set(staticHiddenKey.split("|"))),
+    [staticHiddenKey],
+  );
+  const clock = snapshot?.clock;
+  // The arena's footprint in room px.
+  const arenaPx = useMemo(
+    () =>
+      arenaTiles && {
+        x: arenaTiles.tileX * TILE,
+        y: arenaTiles.tileY * TILE,
+        w: arenaTiles.w * TILE,
+        h: arenaTiles.h * TILE,
+      },
+    [arenaTiles],
+  );
+  const stage = useMemo(
+    () => (arenaFailed || !arenaPx || !clock ? null : arenaStageOf(shownScene, arenaPx, clock)),
+    [shownScene, arenaFailed, arenaPx, clock],
+  );
+
   const seatArt = useMemo(
     () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
     [seatShapes, seatSetArt],
@@ -535,6 +602,7 @@ export function RoomMap({
             jukebox: jukeboxPlaying === undefined ? undefined : { playing: jukeboxPlaying },
             kiosk: kioskOn ? true : undefined,
             arena: arenaOn ? true : undefined,
+            hiddenPets: staticHidden,
             shapes: seatShapes,
             seatArt,
             setImage: catalogImages?.sizeOf,
@@ -556,6 +624,7 @@ export function RoomMap({
       jukeboxPlaying,
       kioskOn,
       arenaOn,
+      staticHidden,
       waving,
       catalogImages?.version,
     ],
@@ -687,6 +756,18 @@ export function RoomMap({
   if (effective === null) return <RoomMapStatus status="tooLarge" />;
 
   const { w: width, h: height } = canvasSize(list.bounds, effective);
+  // A viewer who can walk here can get the button at any moment (**Battle** returns as a match ends), so a match
+  // board keeps room for it from the start and does not move.
+  const arenaButton = presenceView?.arena?.button ?? null;
+  const buttonRoom =
+    arenaButton !== null || (shownScene?.kind === "match" && presenceView?.move !== undefined);
+  const board =
+    shownScene && arenaPx
+      ? arenaBoardRect(arenaPx, list.bounds, effective, {
+          kind: shownScene.kind,
+          button: buttonRoom,
+        })
+      : null;
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!move || !grid) return;
@@ -747,7 +828,9 @@ export function RoomMap({
     );
   const staticRests =
     presenceView && !idleEnabled
-      ? Object.values(list.petRests ?? {}).filter((r) => drawn?.[r.seatId] === "present")
+      ? Object.values(list.petRests ?? {}).filter(
+          (r) => drawn?.[r.seatId] === "present" && !hiddenPets.has(r.memberId),
+        )
       : [];
   petStore.current.statics = boxesOf(
     staticPetTargets(
@@ -792,7 +875,8 @@ export function RoomMap({
             waves.size > 0 ||
             ambient.length > 0 ||
             ownShown ||
-            remoteList.length > 0) && (
+            remoteList.length > 0 ||
+            stage !== null) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
@@ -818,6 +902,9 @@ export function RoomMap({
               reduced={reduced}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
+              arena={stage}
+              hiddenPets={hiddenPets}
+              onArenaFail={() => setArenaFailed(true)}
             />
           )}
           {tint && (
@@ -860,13 +947,31 @@ export function RoomMap({
           {presenceView && (
             <PetHearts
               seats={Object.entries(seatViews).flatMap(([id, v]) =>
-                v.pet ? [{ id, name: v.name ?? roomlayoutCopy.presence.unnamed }] : [],
+                v.pet && !(v.avatarSeed !== null && hiddenPets.has(v.avatarSeed))
+                  ? [{ id, name: v.name ?? roomlayoutCopy.presence.unnamed }]
+                  : [],
               )}
               store={petStore.current}
               reduced={reduced}
             />
           )}
+          {shownScene && board && (
+            <>
+              <ArenaStateLine scene={shownScene} />
+              <ArenaBoard scene={shownScene} at={board} />
+            </>
+          )}
+          {presenceView?.arena && arenaTiles && (
+            <ArenaAnnouncer
+              key={presenceView.roomId}
+              scene={shownScene}
+              loaded={snapshot !== null}
+            />
+          )}
           <SeatOverlay
+            obstacles={
+              board ? [{ x: board.left, y: board.top, w: board.width, h: board.height }] : undefined
+            }
             list={list}
             views={seatViews}
             zoom={effective}
@@ -903,7 +1008,14 @@ export function RoomMap({
             />
           )}
           {presenceView?.arena && (
-            <ArenaOverlay list={list} zoom={effective} {...presenceView.arena} />
+            <ArenaOverlay
+              list={list}
+              zoom={effective}
+              button={presenceView.arena.button}
+              onPress={presenceView.arena.onPress}
+              // The button stays off the board.
+              lift={Math.max(presenceView.arena.lift ?? 0, board?.lift ?? 0)}
+            />
           )}
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags

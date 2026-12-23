@@ -802,3 +802,123 @@ describe("fliers (GAME-046)", () => {
     expect(plain.some((p) => p.id.startsWith("zzz:"))).toBe(true);
   });
 });
+
+describe("hiddenPets (GAM-11)", () => {
+  const grid = walkGrid({ w: 10, h: 10, floors: [], seats: [], fixtures: [] }, registrySpecs);
+  const pet = (seed: string, key = "pet.shiba"): Who => ({ seed, look: null, pet: key });
+  const rest = (seatId: string, memberId: string, prefix = "pet.shiba"): PetRest => ({
+    seatId,
+    memberId,
+    prefix,
+    x: 3,
+    y: 4,
+    dir: "s",
+    tileX: 4,
+    tileY: 4,
+    dx: 0,
+  });
+  const idleOf = (seatId: string): IdleSeat => ({
+    seatId,
+    seed: fnv1a(seatId),
+    look: fromAvatarLook(resolveLook(null, seatId)),
+    mode: "chair",
+    dir: "s",
+    x: 3 * TILE,
+    y: 4 * TILE,
+    mask: [],
+  });
+  const at = (who: Who, kind: "stand" | "sit", x: number): Motion => ({
+    ...atSeat(who.seed, who),
+    rest: { kind, tile: { x, y: 6 }, dir: "s" },
+  });
+  const walking = (who: Who): ActiveWalk =>
+    stampPet(
+      {
+        id: `walk-${who.seed}`,
+        seed: who.seed,
+        kind: "walk",
+        mode: "move",
+        who,
+        path: [0, 1, 2, 3, 4].map((x) => ({ x, y: 8 })),
+        t0: 0,
+        duration: 4 * 357,
+        leadMs: 0,
+        tailMs: 0,
+        startPose: null,
+        endPose: null,
+        hideSeat: null,
+      },
+      { x: 0, y: 8 },
+      { x: 3, y: 8 },
+    );
+  const lobby = atLobby(pet("lobby"), { x: 8, y: 2 });
+  const walk = walking(pet("walker"));
+  const fly = walking(pet("flier", "pet.butterfly"));
+  const own = at(pet("own"), "stand", 1);
+  const o = {
+    idle: [idleOf("s1"), idleOf("s2"), idleOf("s3")],
+    ambient: [],
+    occluders: [],
+    manifest,
+    now: PET_SLEEP_MS,
+    petGrid: grid,
+    walkers: [walk, fly].map((w) => ({ id: w.id, who: w.who, walk: w, frame: stand(1, 8) })),
+    own: { who: own.who, frame: stand(1, 6), motion: own },
+    remote: [at(pet("standing"), "stand", 3), at(pet("sofa"), "sit", 5), lobby],
+    pets: [rest("s1", "seated"), rest("s2", "asleep"), rest("s3", "seatfly", "pet.butterfly")],
+    since: new Map([[petKey("s2", "asleep"), 0]]),
+  };
+  const members = [
+    "seated",
+    "asleep",
+    "seatfly",
+    "walker",
+    "flier",
+    "own",
+    "standing",
+    "sofa",
+    "lobby",
+  ];
+  const all = layerPainters(o);
+  const ofPets = (list: ReturnType<typeof layerPainters>) =>
+    list.filter((p) => p.kind === "pet" || p.id.startsWith("zzz:")).map((p) => p.id);
+
+  it("an empty set gives the same output", () => {
+    expect(layerPainters({ ...o, hiddenPets: new Set() })).toEqual(all);
+  });
+
+  it("hides every way a pet is drawn; the owners stay", () => {
+    expect(ofPets(all).length).toBeGreaterThanOrEqual(members.length);
+    const none = layerPainters({ ...o, hiddenPets: new Set(members) });
+    expect(ofPets(none)).toEqual([]);
+    const owners = (list: typeof all) => list.filter((p) => p.kind === "character");
+    expect(owners(none)).toEqual(owners(all));
+  });
+
+  it("each member hides their own pet only", () => {
+    for (const member of members) {
+      const out = layerPainters({ ...o, hiddenPets: new Set([member]) });
+      expect([member, out.length < all.length]).toEqual([member, true]);
+      for (const p of out) expect(all).toContainEqual(p);
+      const gone = ofPets(all).filter((id) => !ofPets(out).includes(id));
+      expect(gone.length).toBeGreaterThan(0);
+      expect(gone.length).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("adds the arena painters", () => {
+    const out = layerPainters({
+      ...o,
+      arena: {
+        rect: { x: 96, y: 64, w: 96, h: 64 },
+        pets: {
+          challenger: { prefix: "pet.shiba", seed: "own" },
+          opponent: { prefix: "pet.shiba", seed: "walker" },
+        },
+        loser: null,
+        reveal: null,
+      },
+    });
+    expect(out.map((p) => p.id)).toEqual(expect.arrayContaining(["arena:left", "arena:right"]));
+  });
+});

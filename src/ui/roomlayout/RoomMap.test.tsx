@@ -644,3 +644,100 @@ describe("RoomMap pet arena (GAM-09)", () => {
     expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-arena");
   });
 });
+
+describe("RoomMap pet battle (GAM-11)", () => {
+  const desk = (id: string, code: string, x: number) => ({
+    id,
+    code,
+    sprite: "desk.single",
+    x,
+    y: 8,
+    rotation: 0 as const,
+  });
+  const view = (memberId: string, name: string) => ({
+    state: "occupied" as const,
+    avatarSeed: memberId,
+    name,
+    look: null,
+    pet: "pet.shiba",
+  });
+  const layout: RoomLayout = {
+    w: 10,
+    h: 10,
+    floors: [],
+    seats: [desk("s1", "A1", 0), desk("s2", "A2", 4), desk("s3", "A3", 7)],
+    fixtures: [{ id: "a", sprite: "arena.pet", x: 3, y: 4, rotation: 0 }],
+  };
+  const seatViews = {
+    s1: view("m-lan", "Lan"),
+    s2: view("m-minh", "Minh"),
+    s3: view("m-ha", "Ha"),
+  };
+  const fighter = (memberId: string, name: string) => ({
+    memberId,
+    name,
+    pet: { key: "pet.shiba", name: "Shiba" },
+    hp: 3,
+  });
+  const future = new Date(Date.now() + 3_600_000).toISOString();
+  const battle = {
+    id: "b",
+    roomId: "r",
+    status: "running" as const,
+    you: "spectator" as const,
+    stake: null,
+    challenger: fighter("m-lan", "Lan"),
+    opponent: fighter("m-minh", "Minh"),
+    expiresAt: null,
+    round: { no: 1, opensAt: future, deadlineAt: future },
+    past: [],
+    result: null,
+  };
+  const snapshot = (arena: boolean) => ({
+    state: { serverNow: new Date().toISOString(), arena, enabled: true, battle },
+    clock: { serverMs: Date.now(), atPerf: performance.now() },
+  });
+  const html = (snap?: ReturnType<typeof snapshot>, shown = layout) => {
+    loaded.on = true;
+    return renderToStaticMarkup(
+      <RoomMap
+        layout={shown}
+        seatViews={seatViews}
+        zoom={1}
+        presenceView={{
+          roomId: "r",
+          presence: { s1: "present", s2: "present", s3: "present" },
+          openTags: [],
+          onOpenTag: () => {},
+          busy: false,
+          focusSeat: null,
+          arena: { button: null, onPress: () => {}, snapshot: snap },
+        }}
+      />,
+    );
+  };
+  const hearts = (markup: string) =>
+    [...markup.matchAll(/data-pet-seat="([^"]*)"/g)].map((m) => m[1]);
+
+  it("no heart button for the two fighters; others keep theirs", () => {
+    const markup = html(snapshot(true));
+    expect(hearts(markup)).toEqual(["s3"]);
+    expect(markup).toContain('data-arena-board="match"');
+  });
+
+  it("arena removed: buttons back, no board", () => {
+    for (const markup of [
+      html(snapshot(false)),
+      html(snapshot(true), { ...layout, fixtures: [] }),
+    ]) {
+      expect(hearts(markup)).toEqual(["s1", "s2", "s3"]);
+      expect(markup).not.toContain("data-arena-board");
+    }
+  });
+
+  it("no change without a snapshot", () => {
+    const markup = html();
+    expect(hearts(markup)).toEqual(["s1", "s2", "s3"]);
+    expect(markup).not.toContain("data-arena-board");
+  });
+});

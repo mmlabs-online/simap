@@ -31,6 +31,8 @@ export type PointsHistoryItem = {
   } | null;
   /** PTS-16: the other member of a `gift_sent` (the recipient) or `gift_received` (the giver) row; absent on other rows. */
   gift?: { member: { id: string; displayName: string | null } };
+  /** GAM-12: the other fighter of a `battle_stake`, `battle_payout` or `battle_refund` row; absent on other rows. */
+  battle?: { opponent: { id: string; displayName: string | null } };
 };
 
 export type GrantedItem = PointsHistoryItem & {
@@ -68,6 +70,8 @@ export type PointsHistoryRow = {
   lottery_two_digit_count?: number | null;
   gift_member_id?: string | null;
   gift_member_name?: string | null;
+  battle_opponent_id?: string | null;
+  battle_opponent_name?: string | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
@@ -99,6 +103,13 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
           },
     ...(r.gift_member_id
       ? { gift: { member: { id: r.gift_member_id, displayName: r.gift_member_name ?? null } } }
+      : {}),
+    ...(r.battle_opponent_id
+      ? {
+          battle: {
+            opponent: { id: r.battle_opponent_id, displayName: r.battle_opponent_name ?? null },
+          },
+        }
       : {}),
   };
 }

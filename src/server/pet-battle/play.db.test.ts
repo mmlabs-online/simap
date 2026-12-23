@@ -60,6 +60,29 @@ async function expectLedger(id: string, w: World, rows: [Fighter, string, number
   expect(await ledgerSum(w, id)).toBe(0);
 }
 
+describe("no notification (db)", () => {
+  it("a finished match writes no notification", async () => {
+    const notifications = async (w: World) =>
+      (
+        await pool.query("select count(*)::int as n from notifications where org_id = $1", [
+          w.orgId,
+        ])
+      ).rows[0].n;
+    const won = await match();
+    await playRound(won.a, won.b, won.id, 1, "special", "guard");
+    await playRound(won.a, won.b, won.id, 2, "special", "guard");
+    expect((await matchRow(won.w, won.id)).outcome).toBe("win");
+    expect(await notifications(won.w)).toBe(0);
+
+    const drawn = await match();
+    for (let round = 1; round <= 10; round++) {
+      await playRound(drawn.a, drawn.b, drawn.id, round, "attack", "attack");
+    }
+    expect((await matchRow(drawn.w, drawn.id)).outcome).toBe("draw");
+    expect(await notifications(drawn.w)).toBe(0);
+  });
+});
+
 describe("results (db)", () => {
   it("win: the pot goes to the winner", async () => {
     const { w, a, b, id } = await match();

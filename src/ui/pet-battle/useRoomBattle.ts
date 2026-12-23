@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ServerClock } from "@/lib/lottery/clock";
 import { mergeBattle, nextBattleWake, type BattleRead } from "@/lib/pet-battle/sheet";
 import type { RoomBattleState } from "@/lib/pet-battle/view";
 import { POSITIONS_POLL_MS } from "../checkin/usePositions";
@@ -27,7 +28,12 @@ export function useRoomBattle(
   roomId: string | null,
   o: { active: boolean; live: boolean },
 ) {
-  const [snapshot, setSnapshot] = useState<{ roomId: string; state: RoomBattleState } | null>(null);
+  const [snapshot, setSnapshot] = useState<{
+    roomId: string;
+    state: RoomBattleState;
+    /** The server clock of the latest read, for what the map shows at which moment. */
+    clock: ServerClock;
+  } | null>(null);
   const sync = useMemo(
     () =>
       roomId === null
@@ -38,10 +44,11 @@ export function useRoomBattle(
             margin: ROOM_MARGIN_MS,
             perfNow: () => performance.now(),
             isVisible: () => document.visibilityState === "visible",
-            onValue: (state) =>
+            onValue: (state, clock) =>
               setSnapshot((prev) => ({
                 roomId,
                 state: keep(prev?.roomId === roomId ? prev.state : null, state),
+                clock,
               })),
             // A failed read keeps the last answer.
             onError: () => {},
@@ -64,8 +71,11 @@ export function useRoomBattle(
     };
   }, [sync, o.active]);
   const refresh = useCallback(() => sync?.refresh(), [sync]);
+  const current = o.active && snapshot?.roomId === roomId ? snapshot : null;
   return {
-    state: o.active && snapshot?.roomId === roomId ? snapshot.state : null,
+    state: current?.state ?? null,
+    /** The read with its clock, for the map. */
+    snapshot: current,
     refresh,
   };
 }

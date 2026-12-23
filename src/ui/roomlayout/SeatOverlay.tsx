@@ -22,6 +22,7 @@ import { StatusPill } from "../presence/StatusPill";
 import { Confetti } from "./Confetti";
 import { EmoteBadge } from "./EmoteBadge";
 
+const NO_OBSTACLES: readonly Rect[] = [];
 const EMPTY: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
 
 const SIDE = { above: "bottom-full mb-1", below: "top-full mt-1" } as const;
@@ -236,6 +237,7 @@ export function SeatOverlay({
   vacant,
   emotes,
   confetti,
+  obstacles = NO_OBSTACLES,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -257,6 +259,8 @@ export function SeatOverlay({
   emotes?: Readonly<Record<string, SeatEmote>>;
   /** Seat id to the winner's one-shot confetti (GAM-04); drawn over present members at their seat. */
   confetti?: Readonly<Record<string, { drawId: string }>>;
+  /** Screen rects the name tags and emotes keep clear of (the pet battle board, GAM-11). */
+  obstacles?: readonly Rect[];
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -293,7 +297,7 @@ export function SeatOverlay({
         pillW: statuses?.[s.id] ? pillWidth(presenceCopy.status.pill[statuses[s.id]!]) : undefined,
       })),
       area,
-      obstacles: open.map((o) => o.rect),
+      obstacles: [...open.map((o) => o.rect), ...obstacles],
     });
     for (const p of result) placed.set(p.id, p);
   }
@@ -450,6 +454,7 @@ export function SeatOverlay({
             bubble: bubble ? bubbleRect(bubble, box, area, blockTop(at, box)).rect : null,
             obstacles: [
               ...open.map((o) => o.rect),
+              ...obstacles,
               ...[...placed]
                 .filter(([id]) => id !== seat.id)
                 .flatMap(([, p]) => [
