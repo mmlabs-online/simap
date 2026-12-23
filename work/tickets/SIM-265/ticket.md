@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T09:06Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/583 |
 
 ## Goal
 A member near an arena can challenge, accept, choose moves and see the result, by mouse, touch or keyboard.
@@ -51,3 +51,9 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 - Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 7, tokens as reported (last total of each resumed agent): consults 92k + 114k, planner 209k, implementer×2 283k, reviewer×2 136k after the first run
+- Done: acceptance criteria 1, 2 and 6 (split approved); attempt 1 REWORK (closed sheet reopened, lost answers, endless polling), attempt 2 PASS.
+- In progress / next: merge when CI is green (Ming approved), then SIM-265.1 for criteria 3 to 5.
+- Gotchas: two signed-in members were not tested; review issue 5 is recorded in SIM-265.1.
