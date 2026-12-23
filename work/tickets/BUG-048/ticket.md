@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | CLOSED (won't fix, D250) |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T20:47Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -61,6 +61,7 @@ map's top right corner, above the map's own content.
   button is harder: the battle board and hearts already depend on its place (SIM-273).
 
 ## Notes / answers from Ming
-—
+- 2026-12-23 — Asked where the card should go on wide screens (left column above Chat, on the map with a changing corner, or as it is): "Giữ nguyên, bỏ ticket" (D250).
 
 ## Handoff
+- 2026-12-23 — claude — Planned, then closed on Ming's answer; no code. plan.md records why a fixed corner cannot work in small rooms. Tokens: planner 126k.
