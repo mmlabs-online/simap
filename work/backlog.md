@@ -495,7 +495,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
 | SIM-259 | Gift cookies dialog and entry points (PTS-16) | MERGED | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
 | SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | MERGED | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
-| SIM-255.1 | Tết decor, second set: bánh chưng, lanterns, câu đối and floors (LAY-07 Tết decor) | PLANNING | P1 | M | db, ui, security | SIM-255, SIM-260 | plan-approval | 0 | 2026-12-23 |
+| SIM-255.1 | Tết decor, second set: bánh chưng, lanterns, câu đối and floors (LAY-07 Tết decor) | BLOCKED | P1 | M | db, ui, security | SIM-255, SIM-260 | plan-approval | 0 | 2026-12-23 |
 | SIM-261 | Pet battle rules library (GAM-10) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-23 |
 | SIM-262 | Draw the pet arena (LAY-07) | MERGED | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
 | SIM-263 | Pet battle settings and arena placement (GAM-08) | MERGED | P2 | M | api, ui, ux, security | SIM-260 | none | 1 | 2026-12-23 |
