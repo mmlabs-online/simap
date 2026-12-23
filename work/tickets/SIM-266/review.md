@@ -186,3 +186,77 @@ The seven retaken screenshots and a late frame of the GIF were viewed and are co
 
 ### Follow-ups (out of scope)
 - As in attempt 1.
+## Attempt 3 — 2026-12-23
+Verdict: PASS
+
+Issue 1 of attempt 2 is fixed: no pet is half hidden in any position tried, for any viewer. One limit should be known before
+battles are switched on: name tags can cover the result line (see Leftovers). The approved plan draws tags on top, so it is
+not a fault of this ticket.
+
+### Checks (run by reviewer, on HEAD with `origin/main` f46c3da5 merged)
+- `pnpm format:check`: exit 0, 2874 files
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, 2728 files, no violations
+- `pnpm test`: exit 0, 1070 files passed, 1 skipped; 11636 tests passed, 7 skipped (same as impl-log)
+- `pnpm build`: exit 0; `check:dev-bundle` clean; `/dev/pet-battle` and `/dev/roommap-busy` answer 404
+- `pnpm test:db`: exit 0, 104 files, 1810 tests, on a throwaway local Postgres 16
+- The merge changed no file of this ticket; next to it only `follow.ts` (BUG-039). The delta is `arena-board.ts` and its test.
+
+### Acceptance criteria
+- [x] 1. Open challenge with name, pet and stake — evidence: tests; browser probe; the stake is whole at every zoom tried.
+- [x] 2. Both pets on the arena for every viewer, not beside their owners — evidence: table below; the attempt 1 scenarios again
+  (spectator, fighter, reduced motion, Butterfly, 32 x 48, overlay failing): 746 of 747. The one failure is the harness's box
+  check on a Butterfly that circles past the map edge; its button is kept inside the map.
+- [x] 3. Moves after the round resolves, result shown, pets return — evidence: same run.
+- [x] 4. No stake after the start — evidence: announcer and stake probe, 26 of 26, also with a fighter's read.
+- [x] 5. Arena removed mid-match — evidence: same run.
+- [x] 6. Reduced motion, flashes, VIS-05 — evidence: attempts 1 and 2. The spec's "stays smooth" is supported. The plan's "0.0%
+  of frames over 20 ms" is still not proved on this machine; the PR must say so. The delta adds no work per frame.
+
+### Board position (own harness, real `RoomMap` fit zoom, `useRoomBattle`, `arenaButton`)
+| Run | Positions | Result |
+|---|---|---|
+| 10x9, 12x9, 14x10, 16x10, 20x12, 24x16 in a 356 px wide frame, fit zoom 1.1 to 0.4; every arena row; columns at both edges, 3 and the middle; checked in, near, not checked in; choose, reveal, result | 696, 3 phases each | 10908 of 10908 |
+| The same with desks directly above and below the arena | 696 | 10908 of 10908 |
+| Zoom 0.6, 0.8, 1, 1.5, 2 and 3, arena at the top, bottom and between; 32 x 48 pets at fit zoom in a 388 px frame | 624 | 9988 of 9988 |
+
+- Most of a pet covered: 0.20 in 16x10 row 4, 0.31 in 20x12 row 5, 0.15 in 10x9 row 3 at zoom 0.6. Everywhere else: 0.
+- The match board did not move from choose to result.
+- **Battle** showed only for a near viewer at the result. Where it overlaps the board it never touched the result line or the
+  forfeit line.
+
+### Leftovers listed in impl-log
+- **Part of a pet covered at two positions**: accepted. At most a third in the browser, no better place exists there, and the
+  board carries names, HP and moves.
+- **Tags of desks close under the board**: accepted for this ticket. With at least one free row between arena and desks, no tag
+  covered half of the result text (24 of 232 positions a little, per viewer kind). With desks touching the arena, 73 of 232 did.
+  It is the same for every viewer kind.
+- **Walking tags**: accepted, but impl-log understates it. It also holds for people standing still. When the board is above the
+  arena, members standing right behind the arena are under the board and their tags lie over the result line: 23 of 60
+  tiles tried in three such rooms, 0 of 75 where the board is below. Fighters stand near the arena, so this will be seen. The
+  loser lying down stays visible and the state line has the result. Plan, Approach 6: "Tags of walking members do not avoid
+  it; they are drawn on top."
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None.
+
+### Screenshots
+`390-checked-in-reveal.png` and `390-checked-in-result.png` are correct: the board is above the arena, both pets are visible, and
+the forfeit line is whole.
+
+### Nits (do not block)
+- At zoom 0.4 with the arena in row 0 or 1, **Accept** overlaps the open board by 2 to 8 px. The text stays readable. Attempt 1
+  has the same rule.
+
+### Follow-ups (out of scope)
+- Recommended before battles are switched on (SIM-267): keep name tags off the board, or draw the board above them
+  (`layoutTags`, `follow.ts`). Ming should choose, since it changes a rule of the approved plan.
+- `Ming verification after merge` (plan): two members and a spectator; one match on a real phone; an Admin removing the arena
+  mid-match. Add frame times of `/dev/roommap-busy?battle=1` on a real device.
+- A fighter's pet in another room during the match (plan question 1).
