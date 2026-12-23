@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR |  |
+| PR | https://github.com/mmlabs-online/simap/pull/595 |
 
 ## Goal
 Fights look different from round to round, and the pets really hit each other instead of stopping short.
