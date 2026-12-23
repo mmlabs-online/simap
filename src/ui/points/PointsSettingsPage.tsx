@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useLoaded } from "../characters/useLoaded";
 import { useSession } from "../session";
+import { EventHoldCard } from "./EventHoldCard";
 import type { PointsSettings } from "@/lib/points/settings";
 import { createPointsApi, type PointsApi } from "./points-api";
 import {
@@ -98,6 +99,7 @@ function PointsFormPanel(props: { initial: PointsSettings; api: PointsApi }) {
       onText={(key, text) => setForm((f) => setField(f, key, text))}
       onCutoff={(minutes) => setForm((f) => setField(f, "checkinCutoffMinutes", minutes))}
       onSave={() => void onSave()}
+      footer={<EventHoldCard />}
     />
   );
 }

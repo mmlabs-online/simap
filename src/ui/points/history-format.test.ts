@@ -140,6 +140,17 @@ describe("entryLabel gift (PTS-16)", () => {
   });
 });
 
+describe("event hold rows (D242)", () => {
+  it("both labels; neither row can be reversed", () => {
+    expect(entryLabel({ source: "event_hold", actor: { displayName: "Lan" } })).toBe(
+      "Held for the event",
+    );
+    expect(entryLabel({ source: "event_return", actor: null })).toBe("Returned after the event");
+    expect(canReverse({ source: "event_return", amount: 20, reversed: false })).toBe(false);
+    expect(canReverse({ source: "event_hold", amount: -20, reversed: false })).toBe(false);
+  });
+});
+
 describe("entryLabel lottery", () => {
   const actor = null;
   it("prize rows name their parts (PTS-05, D219); bad or missing fields fall back to the plain label", () => {

@@ -545,3 +545,50 @@ describe("battle sources (db)", () => {
     ).toEqual({ spend: 60, earnedAllTime: 50, earnedThisMonth: 50 });
   });
 });
+
+describe("event hold sources (db)", () => {
+  const HOLD = ["event_hold", "event_return"] as const;
+
+  it("right sign inserts, wrong sign -> points_ledger_sign_check, one per hold, no reversal", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const source of HOLD) {
+      const amount = source === "event_hold" ? -10 : 10;
+      const ref = randomUUID();
+      const id = await insert({ orgId, memberId, source, amount, ref });
+      await expectRefused(
+        insert({ orgId, memberId, source, amount: -amount }),
+        "23514",
+        "points_ledger_sign_check",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source, amount, ref }),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+  });
+
+  it("hold rows: spend changes, earned does not", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    const now = new Date("2026-12-09T00:00:00Z");
+    await insert({ orgId, memberId, source: "grant", amount: 50, createdAt: at });
+    await insert({ orgId, memberId, source: "event_hold", amount: -50, createdAt: at });
+    expect(await readMemberBalance(pool, scope, memberId, now)).toEqual({
+      spend: 0,
+      earnedAllTime: 50,
+      earnedThisMonth: 50,
+    });
+    await insert({ orgId, memberId, source: "event_return", amount: 50, createdAt: at });
+    expect(await readMemberBalance(pool, scope, memberId, now)).toEqual({
+      spend: 50,
+      earnedAllTime: 50,
+      earnedThisMonth: 50,
+    });
+  });
+});

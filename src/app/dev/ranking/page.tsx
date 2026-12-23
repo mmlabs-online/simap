@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 // Dev-only cookie boards with fixture data, for screenshots without a sign-in or database.
-// `?view=ready|empty|error|loading|off|event|event-empty|settings&own=top|outside|none`.
+// `?view=ready|empty|error|loading|off|event|event-empty|settings|hold|hold-dialog|return-dialog&own=top|outside|none`.
 export default async function DevRankingPage({
   searchParams,
 }: {

@@ -39,6 +39,24 @@ describe("PointsSettingsView", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<button");
   });
+  it("footer is after the form, outside it, and absent when forbidden", () => {
+    const withFooter = (access: "ok" | "forbidden") =>
+      renderToStaticMarkup(
+        <PointsSettingsView
+          access={access}
+          state={{ status: "ready", form: clean }}
+          onRetry={noop}
+          onToggle={noop}
+          onText={noop}
+          onCutoff={noop}
+          onSave={noop}
+          footer={<div id="the-footer" />}
+        />,
+      );
+    const html = withFooter("ok");
+    expect(html.indexOf("the-footer")).toBeGreaterThan(html.indexOf("</form>"));
+    expect(withFooter("forbidden")).not.toContain("the-footer");
+  });
   it("loading and error states", () => {
     expect(render({ status: "loading" })).toContain('aria-busy="true"');
     const html = render({ status: "error", errorCode: "forbidden" });

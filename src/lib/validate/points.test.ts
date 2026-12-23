@@ -9,6 +9,8 @@ import {
   validatePointsSettingsPut,
   validateRankingQuery,
   validateReversalBody,
+  validateEventHoldBody,
+  validateEventReturnBody,
   validateUnlockBody,
 } from "./points";
 
@@ -433,5 +435,28 @@ describe("validateBulkGrantBody", () => {
     expect(v({ reason: "x".repeat(200) }).ok).toBe(true);
     const r = v({ reason: " Cảm ơn ".normalize("NFD") });
     expect(r.ok && r.value.reason).toBe("Cảm ơn");
+  });
+});
+
+describe("event hold bodies (D242)", () => {
+  const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
+  it.each([
+    ["requestId", validateEventHoldBody],
+    ["holdId", validateEventReturnBody],
+  ] as const)("%s: exactly one canonical uuid", (key, validate) => {
+    expect(validate({ [key]: ID })).toEqual({ ok: true, value: ID });
+    for (const bad of [
+      null,
+      [],
+      ID,
+      {},
+      { [key]: 1 },
+      { [key]: "x" },
+      { [key]: ID.toUpperCase() },
+      { [key]: ID, extra: 1 },
+      { other: ID },
+    ]) {
+      expect(validate(bad)).toEqual({ ok: false, field: "body" });
+    }
   });
 });
