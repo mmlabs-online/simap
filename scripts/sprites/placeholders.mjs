@@ -447,24 +447,33 @@ const DRAW = {
     ]);
   },
   decor: (img, w, h, _d, _t, key) => {
-    if (key === "decor.xmas.tree") {
-      // Stacked green tiers over a trunk and a star, on a 2-wide base.
+    const tree = {
+      "decor.xmas.tree": ["#4ea56b", "#337a4d", "#f2c14e"],
+      "decor.tet.mai": ["#f2c14e", "#d4b46a", "#f59e0b"],
+      "decor.tet.dao": ["#e58a80", "#c96f66", "#a8343c"],
+    }[key];
+    if (tree) {
+      // Stacked tiers over a trunk and a top, on a 2-wide base.
+      const [crown, shade, top] = tree;
       rects(img, [
         [w / 2 - 4, h - 40, 8, 38, "#a86d36"],
-        [w / 2 - 20, h - 62, 40, 24, "#4ea56b"],
-        [w / 2 - 16, h - 88, 32, 28, "#4ea56b"],
-        [w / 2 - 10, h - 112, 20, 26, "#337a4d"],
-        [w / 2 - 3, h - 122, 6, 8, "#f2c14e"],
+        [w / 2 - 20, h - 62, 40, 24, crown],
+        [w / 2 - 16, h - 88, 32, 28, crown],
+        [w / 2 - 10, h - 112, 20, 26, shade],
+        [w / 2 - 3, h - 122, 6, 8, top],
       ]);
       return;
     }
     // Figure: a round head over a body, 1 px outline added by the caller.
     const body =
-      key === "decor.xmas.santa"
-        ? "#d64a52"
-        : key === "decor.xmas.snowqueen"
-          ? "#7d98e3"
-          : "#fbf7f0";
+      {
+        "decor.xmas.santa": "#d64a52",
+        "decor.xmas.snowqueen": "#7d98e3",
+        "decor.tet.quat": "#f59e0b",
+        "decor.tet.goat": "#d2d8e0",
+        "decor.tet.mam": "#a8343c",
+        "decor.tet.phao": "#e86a5a",
+      }[key] ?? "#fbf7f0";
     rects(img, [
       [w / 2 - 7, h - 28, 14, 26, body],
       [w / 2 - 5, h - 40, 10, 10, "#f3e6d0"],

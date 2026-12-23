@@ -56,6 +56,22 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("decor.xmas");
   });
 
+  it("decor.tet.* items are never offered, even when shown in the palette (SIM-255)", () => {
+    const tet = ["dao", "goat", "mai", "mam", "phao", "quat"].map((k) => {
+      const size = k === "dao" || k === "mai" ? 2 : 1;
+      return row(`decor.tet.${k}`, `decor tet ${k}`, "decor", size, size);
+    });
+    const b = buildBrief({ items: [...CATALOG, ...tet], seatSets: SEAT_SETS });
+    for (const r of tet) {
+      expect(b.items.map((i) => i.key)).not.toContain(r.builtinKey);
+      expect(itemRole(r.builtinKey, registrySpecs(r.builtinKey)!)).toBeNull();
+    }
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("decor.tet");
+    // The floor.tet.* art arrives with SIM-255.1; the exclusion already holds. Christmas floors stay offered.
+    expect(itemRole("floor.tet.red", registrySpecs("floor.wood")!)).toBeNull();
+    expect(itemRole("floor.xmas.snow", registrySpecs("floor.xmas.snow")!)).toBe("floor");
+  });
+
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {
     expect(keys("furniture")).toEqual(expect.arrayContaining(["custom.1", "custom.3"]));
     expect(keys("floor")).toContain("custom.2");

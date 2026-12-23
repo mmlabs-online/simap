@@ -654,6 +654,52 @@ describe("SIM-178 decor items", () => {
   });
 });
 
+describe("SIM-255 tet decor", () => {
+  const trees = ["decor.tet.dao", "decor.tet.mai"];
+  const small = ["decor.tet.goat", "decor.tet.mam", "decor.tet.phao", "decor.tet.quat"];
+
+  it("the six keys save at rotation 0", () => {
+    const fixtures = [...trees, ...small].map((k, i) => fx(k, i * 2, 4));
+    expect(code(save({ fixtures }))).toBe("ok");
+  });
+
+  it("mai and dao at x = w-1 or y = h-1 give layout_out_of_bounds; at w-2, h-2 they fit", () => {
+    for (const k of trees) {
+      for (const [x, y] of [
+        [11, 0],
+        [0, 7],
+      ]) {
+        expect(rules({ fixtures: [fx(k, x, y)] }), `${k} ${x},${y}`).toEqual({
+          ok: false,
+          code: "layout_out_of_bounds",
+        });
+      }
+      expect(rules({ fixtures: [fx(k, 10, 6)] }).ok, k).toBe(true);
+    }
+  });
+
+  it("a blocking item on any of the 4 tiles of mai or dao, or on a 1x1 item, gives layout_overlap", () => {
+    const overlap = { ok: false, code: "layout_overlap" };
+    for (const k of trees) {
+      for (const [x, y] of [
+        [4, 4],
+        [5, 4],
+        [4, 5],
+        [5, 5],
+      ]) {
+        expect(
+          rules({ fixtures: [fx(k, 4, 4), fx("plant.large", x, y)] }),
+          `${k} ${x},${y}`,
+        ).toEqual(overlap);
+      }
+      expect(rules({ fixtures: [fx(k, 4, 4), fx("plant.large", 6, 4)] }).ok, k).toBe(true);
+    }
+    for (const k of small) {
+      expect(rules({ fixtures: [fx(k, 4, 4), fx("plant.large", 4, 4)] }), k).toEqual(overlap);
+    }
+  });
+});
+
 describe("SIM-250 xmas decor", () => {
   const keys = [
     "decor.xmas.santa",

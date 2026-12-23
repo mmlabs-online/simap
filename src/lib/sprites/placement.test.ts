@@ -1851,6 +1851,30 @@ describe("SIM-178 decor drawing", () => {
   });
 });
 
+describe("SIM-255 tet decor drawing", () => {
+  const draw = (sprite: string) =>
+    buildDrawList(room({ fixtures: [place("t", sprite, 3, 4)] }), {}, manifest, {}, undefined, {
+      depth: true,
+    });
+
+  it.each(["decor.tet.mai", "decor.tet.dao"])(
+    "%s at (3,4) draws at x 96, y 4*32-64, 64x128; its occluder baseY is 6*32",
+    (key) => {
+      const list = draw(key);
+      const op = list.ops.find((o) => o.type === "frame" && o.key === key);
+      expect(op).toMatchObject({ layer: "furniture", x: 96, y: 4 * 32 - 64, w: 64, h: 128 });
+      expect(list.occluders!.map((o) => o.baseY)).toEqual([6 * 32]);
+    },
+  );
+
+  it("decor.tet.quat draws 32x48 with a 16 px overhang, baseY 5*32", () => {
+    const list = draw("decor.tet.quat");
+    const op = list.ops.find((o) => o.type === "frame" && o.key === "decor.tet.quat");
+    expect(op).toMatchObject({ layer: "furniture", x: 96, y: 4 * 32 - 16, w: 32, h: 48 });
+    expect(list.occluders!.map((o) => o.baseY)).toEqual([5 * 32]);
+  });
+});
+
 describe("SIM-250 xmas decor drawing", () => {
   it("a tree at (3,4) draws decor.xmas.tree at x 96, y 4*32-64, 64x128 on the furniture layer; its occluder baseY is 6*32; the shadow strip sits at 6*32-1", () => {
     const list = buildDrawList(
