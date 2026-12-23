@@ -904,6 +904,30 @@ describe("catalog footprints and hidden items (db)", () => {
     expect(read).toEqual(moved.map((f) => [f.sprite, f.x, f.y]).sort());
   });
 
+  it("SIM-255.1: a layout with the three items and both floors saves, a lantern is moved and turned, and it reads back", async () => {
+    const o = await room();
+    const floors = [
+      { sprite: "floor.tet.red", x: 0, y: 0, w: 6, h: 8 },
+      { sprite: "floor.tet.blossom", x: 6, y: 0, w: 6, h: 8 },
+    ];
+    const fixtures = [
+      fx("decor.tet.banhchung", 0, 2),
+      fx("decor.tet.caudoi", 2, 0),
+      fx("decor.tet.lantern", 4, 0),
+    ];
+    expect((await save(o, val({ floors, fixtures }))).ok).toBe(true);
+    const moved = [...fixtures.slice(0, 2), fx("decor.tet.lantern", 0, 4, 90)];
+    expect((await save(o, val({ baseVersion: 1, floors, fixtures: moved }))).ok).toBe(true);
+    const { layout } = await value(o);
+    expect(layout.fixtures.map((f) => [f.sprite, f.x, f.y, f.rotation]).sort()).toEqual(
+      moved.map((f) => [f.sprite, f.x, f.y, f.rotation]).sort(),
+    );
+    expect(layout.floors.map((f) => f.sprite).sort()).toEqual([
+      "floor.tet.blossom",
+      "floor.tet.red",
+    ]);
+  });
+
   it("catalog sizes: table.meeting 4x1 at 90 degrees with y = h-3 gives layout_out_of_bounds", async () => {
     const o = await room();
     await resize(o, "table.meeting", 4, 1);

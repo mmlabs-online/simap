@@ -75,9 +75,28 @@ describe("buildBrief", () => {
       expect(itemRole(r.builtinKey, registrySpecs(r.builtinKey)!)).toBeNull();
     }
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("decor.tet");
-    // The floor.tet.* art arrives with SIM-255.1; the exclusion already holds. Christmas floors stay offered.
-    expect(itemRole("floor.tet.red", registrySpecs("floor.wood")!)).toBeNull();
+    // Christmas floors stay offered (the Tết floors are covered by the SIM-255.1 case below).
     expect(itemRole("floor.xmas.snow", registrySpecs("floor.xmas.snow")!)).toBe("floor");
+  });
+
+  it("the five SIM-255.1 items are never offered, even when shown in the palette", () => {
+    const tet = (
+      [
+        ["decor.tet.banhchung", "decor"],
+        ["decor.tet.caudoi", "decor"],
+        ["decor.tet.lantern", "decor"],
+        ["floor.tet.blossom", "floor"],
+        ["floor.tet.red", "floor"],
+      ] as const
+    ).map(([key, group]) => row(key, key.replaceAll(".", " "), group, 1, 1));
+    const b = buildBrief({ items: [...CATALOG, ...tet], seatSets: SEAT_SETS });
+    for (const r of tet) {
+      expect(b.items.map((i) => i.key)).not.toContain(r.builtinKey);
+      expect(itemRole(r.builtinKey, registrySpecs(r.builtinKey)!)).toBeNull();
+    }
+    const text = briefText(b, { frame: roomFrame(10, 8, true) });
+    expect(text).not.toContain("decor.tet");
+    expect(text).not.toContain("floor.tet");
   });
 
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {

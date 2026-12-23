@@ -52,9 +52,9 @@ describe("map item library", () => {
     expect(REGISTRY["arena.pet"]!.blocks).toBe(true);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (96 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(96);
-    expect(new Set(keys).size).toBe(96);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (101 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(101);
+    expect(new Set(keys).size).toBe(101);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -63,7 +63,7 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(72);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(75);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
@@ -147,11 +147,65 @@ describe("map item library", () => {
         fixedSize,
       });
     }
-    const i = keys.indexOf("decor.tet.dao");
-    expect(keys.slice(i - 1, i + 7)).toEqual([
+    // Without the SIM-255.1 neighbours, the six stay together and in order.
+    const older = keys.filter((k) => !/^decor\.tet\.(banhchung|caudoi|lantern)$/.test(k));
+    const i = older.indexOf("decor.tet.dao");
+    expect(older.slice(i - 1, i + 7)).toEqual([
       "counter.coffee",
       ...want.map(([key]) => key),
       "decor.xmas.santa",
+    ]);
+  });
+
+  it("SIM-255.1: banhchung 1x1 resizable, lantern and caudoi 1x1 directional, two 1x1 floors; names and order", () => {
+    const item = (key: string) => libraryItem(key);
+    expect(item("decor.tet.banhchung")).toEqual({
+      builtinKey: "decor.tet.banhchung",
+      name: "decor tet banhchung",
+      group: "decor",
+      w: 1,
+      h: 1,
+      kind: "fixture",
+      directional: false,
+      fixedSize: false,
+    });
+    for (const k of ["caudoi", "lantern"]) {
+      expect(item(`decor.tet.${k}`), k).toMatchObject({
+        name: `decor tet ${k}`,
+        group: "decor",
+        w: 1,
+        h: 1,
+        kind: "fixture",
+        directional: true,
+      });
+      expect(item(`decor.tet.${k}`)!.fixedSize, k).toBe(item("picture.wall")!.fixedSize);
+    }
+    for (const k of ["floor.tet.blossom", "floor.tet.red"]) {
+      expect(item(k), k).toMatchObject({
+        name: mapItemName(k),
+        group: "floor",
+        w: 1,
+        h: 1,
+        kind: "floor",
+        directional: false,
+        fixedSize: true,
+      });
+    }
+    const around = (key: string) => keys.slice(keys.indexOf(key) - 1, keys.indexOf(key) + 2);
+    expect(around("decor.tet.banhchung")).toEqual([
+      "counter.coffee",
+      "decor.tet.banhchung",
+      "decor.tet.caudoi",
+    ]);
+    expect(around("decor.tet.lantern")).toEqual([
+      "decor.tet.goat",
+      "decor.tet.lantern",
+      "decor.tet.mai",
+    ]);
+    expect(around("floor.tet.blossom")).toEqual([
+      "floor.sky",
+      "floor.tet.blossom",
+      "floor.tet.red",
     ]);
   });
 
@@ -171,7 +225,7 @@ describe("map item library", () => {
       ]);
       expect(i.name).toBe(mapItemName(i.builtinKey));
     }
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "floor")).toHaveLength(22);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "floor")).toHaveLength(24);
   });
 
   it("the seat and fixture keys equal the keys of paletteEntries()", () => {
@@ -189,7 +243,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(96);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(101);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);

@@ -301,6 +301,16 @@ describe("SIM-255 tet decor in the palette", () => {
   });
 });
 
+describe("SIM-255.1 tet decor in the palette", () => {
+  it("three keys in group decor", () => {
+    for (const k of ["banhchung", "caudoi", "lantern"]) {
+      const sprite = `decor.tet.${k}`;
+      const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
+      expect(entry?.group, sprite).toBe("decor");
+    }
+  });
+});
+
 describe("editorPaletteGroups", () => {
   const seatGroup = { group: "Seats", entries: [] };
   const catalog = [{ group: "Plants", entries: [] }];

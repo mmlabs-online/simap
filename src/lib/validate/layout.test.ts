@@ -700,6 +700,45 @@ describe("SIM-255 tet decor", () => {
   });
 });
 
+describe("SIM-255.1 tet decor", () => {
+  const wall = ["decor.tet.caudoi", "decor.tet.lantern"];
+
+  it("wall items save at all four rotations", () => {
+    const fixtures = wall.flatMap((k, row) =>
+      [0, 90, 180, 270].map((r, i) => fx(k, i * 2, 5 + row, r)),
+    );
+    expect(code(save({ fixtures }))).toBe("ok");
+  });
+
+  it("wall items on wall.face, wall.side.w, wall.side.e and wall.front do not overlap", () => {
+    for (const k of wall) {
+      for (const [tile, rotation] of [
+        ["wall.face", 0],
+        ["wall.side.w", 90],
+        ["wall.side.e", 270],
+        ["wall.front", 180],
+      ] as const) {
+        expect(
+          rules({ fixtures: [fx(tile, 4, 4), fx(k, 4, 4, rotation)] }).ok,
+          `${k} on ${tile}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("another item on banhchung gives layout_overlap; both floors validate as zones", () => {
+    expect(rules({ fixtures: [fx("decor.tet.banhchung", 4, 4), fx("plant.large", 4, 4)] })).toEqual(
+      { ok: false, code: "layout_overlap" },
+    );
+    const floors = [
+      { sprite: "floor.tet.red", x: 0, y: 0, w: 6, h: 8 },
+      { sprite: "floor.tet.blossom", x: 6, y: 0, w: 6, h: 8 },
+    ];
+    expect(code(save({ floors }))).toBe("ok");
+    expect(rules({ floors }).ok).toBe(true);
+  });
+});
+
 describe("SIM-250 xmas decor", () => {
   const keys = [
     "decor.xmas.santa",

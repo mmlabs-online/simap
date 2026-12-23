@@ -319,6 +319,20 @@ describe("map item edits (db)", () => {
     expect(await audits(b)).toEqual([]);
   });
 
+  it("SIM-255.1: renaming and hiding decor.tet.lantern in org A audits in A only and leaves org B unchanged", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    expect(ok(await upd(a, "decor.tet.lantern", { name: "Đèn lồng" })).item.name).toBe("Đèn lồng");
+    expect(ok(await upd(a, "decor.tet.lantern", { hidden: true })).item.hidden).toBe(true);
+    expect((await audits(a)).map((r) => [r.action, r.meta.key])).toEqual([
+      ["map_item.update", "decor.tet.lantern"],
+      ["map_item.update", "decor.tet.lantern"],
+    ]);
+    const rowB = await rowOf(b, "decor.tet.lantern");
+    expect([rowB.name, rowB.hidden]).toEqual(["decor tet lantern", false]);
+    expect(await audits(b)).toEqual([]);
+  });
+
   it("a resize waits for an uncommitted placement insert of the item and then refuses item_in_use", async () => {
     const o = await seeded();
     const room = await addRoom(pool, o.orgId, "L1");

@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 96 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(96);
+  it("registrySpecs matches the library for all 101 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(101);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -125,6 +125,33 @@ describe("registrySpecs", () => {
       });
       expect(REGISTRY[key], key).toMatchObject({ layer: "furniture", blocks: true, shadow: true });
       expect(REGISTRY[key]!.tiles).toEqual([size, size]);
+    }
+  });
+
+  it("SIM-255.1 specs: banhchung blocks; lantern and caudoi do not and take [0,90,180,270]; the floors are kind floor", () => {
+    expect(registrySpecs("decor.tet.banhchung")).toMatchObject({
+      kind: "fixture",
+      group: "decor",
+      directional: false,
+      blocks: true,
+      layer: "furniture",
+      w: 1,
+      h: 1,
+    });
+    for (const k of ["caudoi", "lantern"]) {
+      expect(registrySpecs(`decor.tet.${k}`), k).toMatchObject({
+        kind: "fixture",
+        group: "decor",
+        directional: true,
+        blocks: false,
+        layer: "furniture",
+        rotations: [0, 90, 180, 270],
+        w: 1,
+        h: 1,
+      });
+    }
+    for (const k of ["floor.tet.blossom", "floor.tet.red"]) {
+      expect(registrySpecs(k), k).toMatchObject({ kind: "floor", blocks: false, w: 1, h: 1 });
     }
   });
 

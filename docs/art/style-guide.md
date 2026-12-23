@@ -90,7 +90,7 @@ Add a colour only by updating this table.
 | Floor (seasonal): Winter frost | `#f4f6f8` `#a9c2d4` `#7b9bb2` `#c9d3db` | `floor.winter.frost` |
 | Floor (seasonal): Gingerbread | `#fbf7f0` `#a86d36` `#e9ecef` `#c98a4b` `#3a2a20` `#e8b8a0` `#fffaf2` | `floor.xmas.gingerbread` |
 | Floor (seasonal): Gingerbread house | `#b98450` `#d29a62` | `floor.xmas.gingerbread.house` |
-| Decor (seasonal): Tết | `#3a2a20` `#a86d36` `#4ea56b` `#337a4d` `#7cc893` `#f2c14e` `#fff6d8` `#d4b46a` `#f59e0b` `#e58a80` `#f4dbd1` `#fffaf2` `#c96f66` `#a8343c` `#d64a52` `#e86a5a` `#5a7bd6` `#4462b5` `#7d98e3` `#f2efe9` `#d6d1c6` `#fbf7f0` `#d2d8e0` `#e9ecef` `#f3e6d0` `#e8b8a0` `#c98a4b` `#262b33` `#3a4250` `#ffffff` `#eadfca` | `decor.tet.*` (SIM-255, `scripts/sprites/tet.mjs`) |
+| Decor (seasonal): Tết | `#3a2a20` `#a86d36` `#4ea56b` `#337a4d` `#7cc893` `#f2c14e` `#fff6d8` `#d4b46a` `#f59e0b` `#e58a80` `#f4dbd1` `#fffaf2` `#c96f66` `#a8343c` `#d64a52` `#e86a5a` `#5a7bd6` `#4462b5` `#7d98e3` `#f2efe9` `#d6d1c6` `#fbf7f0` `#d2d8e0` `#e9ecef` `#f3e6d0` `#e8b8a0` `#c98a4b` `#262b33` `#3a4250` `#ffffff` `#eadfca` | `decor.tet.*` (SIM-255, SIM-255.1, `scripts/sprites/tet.mjs`), `floor.tet.*` (SIM-255.1, `floors.mjs`) |
 | Effect (seasonal): Tết blossoms | `#f7c61c` `#c98a00` `#c4561a` `#f6a5bd` `#d4577d` `#b03060` | `public/seasons/tet/{mai,dao,petal}.svg` (code-drawn vector, SIM-256; regenerate with `node scripts/seasons/tet-blossoms.mjs`) |
 | State: mine / pending / cannot | `#14b8a6` `#f59e0b` `#ef4444` | overlays (section 6) |
 
@@ -159,7 +159,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 
 | Group | Key(s) | Tiles | Frames | Source |
 |---|---|---|---|---|
-| Floors | `floor.carpet`, `floor.carpet.alt`, `floor.lavender`, `floor.wood`, `floor.mint`, `floor.sky`, `floor.sand`, `floor.peach`, `floor.grey`, `floor.xmas.plaid`, `floor.xmas.snow`, `floor.xmas.candycane`, `floor.xmas.pine`, `floor.newyear.night`, `floor.newyear.confetti`, `floor.newyear.gold2027`, `floor.xmas.holly`, `floor.xmas.holly.sparse`, `floor.winter.frost`, `floor.newyear.frost2027`, `floor.xmas.gingerbread`, `floor.xmas.gingerbread.house` | 1×1 | 1 each | draw (simple) |
+| Floors | `floor.carpet`, `floor.carpet.alt`, `floor.lavender`, `floor.wood`, `floor.mint`, `floor.sky`, `floor.sand`, `floor.peach`, `floor.grey`, `floor.xmas.plaid`, `floor.xmas.snow`, `floor.xmas.candycane`, `floor.xmas.pine`, `floor.newyear.night`, `floor.newyear.confetti`, `floor.newyear.gold2027`, `floor.xmas.holly`, `floor.xmas.holly.sparse`, `floor.winter.frost`, `floor.newyear.frost2027`, `floor.xmas.gingerbread`, `floor.xmas.gingerbread.house`, `floor.tet.red`, `floor.tet.blossom` | 1×1 | 1 each | draw (simple) |
 | Walls | `wall.top`, `wall.face`, `wall.face.shade`, `wall.base`, corners `wall.corner.*` | 1×1 / 1×2 | 9-slice set | draw |
 | Openings | `door`, `window.double`, `partition.glass` | 1×2, 2×1, 1×1 | n/e/s/w where needed | adapt or draw |
 | Desks | `desk.single`, `desk.pair` (back to back with screen) | 2×1, 2×2 | n/e/s/w | adapt |
@@ -172,6 +172,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Decor (SIM-178) | `rug` (2×1, floor layer, non-blocking), `picture.wall` (sub-tile, wall-mounted like `clock.wall`), `counter.coffee` (coffee machine on a small counter, 1×1) | 2×1 / sub-tile / 1×1 | 1 (`picture.wall` n/e/s/w) | draw |
 | Christmas decor (SIM-250) | `decor.xmas.tree` (2×2 footprint, canvas 64 × 128, 64 px headroom), `decor.xmas.snowman`, `decor.xmas.santa`, `decor.xmas.snowqueen` (1×1, canvas 32 × 48; the Snow Queen is an original character) | 2×2 / 1×1 | 1 | draw (code, `pnpm sprites:xmas`) |
 | Tết decor (SIM-255) | `decor.tet.mai`, `decor.tet.dao` (2×2 footprint, canvas 64 × 128, 64 px headroom), `decor.tet.quat`, `decor.tet.goat` (an original 2027 Goat mascot), `decor.tet.mam` (five-fruit tray with a bánh chưng), `decor.tet.phao` (firecracker string) (1×1, canvas 32 × 48) | 2×2 / 1×1 | 1 | draw (code, `pnpm sprites:tet`) |
+| Tết decor (SIM-255.1) | `decor.tet.banhchung` (stack of bánh chưng on a red tray, 1×1, canvas 32 × 48); `decor.tet.lantern` (pair of red lanterns) and `decor.tet.caudoi` (pair of couplet scrolls with abstract gold strokes, never characters), wall-mounted, full-tile canvas 32 × 32 | 1×1 | 1 (`lantern` and `caudoi` n/e/s/w) | draw (code, `pnpm sprites:tet`) |
 | Pet arena (SIM-262) | `arena.pet` (a raised fighting ring: red corner left, blue corner right, paw print on the mat; canvas 96 × 80) | 3×2 | 1 | draw (code, `pnpm sprites:arena`) |
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
@@ -193,7 +194,7 @@ About 45 sprites plus frames. Estimate for Ming (M-5): 3–4 days at 32 px.
   (`desk.single.s.png`, `chair.office.n.png`, `device.laptop.png`). Canvas width = tiles wide × 32; canvas height =
   tiles deep × 32 + 16 px headroom on top for tall things (monitors, plants, people). The bottom edge of the canvas
   is the bottom edge of the footprint tiles. Transparent background; no shadow baked in. Sub-tile props (devices,
-  desk props) use a tight canvas and are placed by code. A packing script (SIM-024) builds `office.png` + `office.json`
+  desk props) use a tight canvas and are placed by code (the `decor.tet.lantern` and `decor.tet.caudoi` wall views instead use a full-tile 32 × 32 canvas, so the drawing places itself against the wall). A packing script (SIM-024) builds `office.png` + `office.json`
   from this folder, so nobody edits the atlas or JSON by hand. A key may declare a larger `headroom` in `keys.json` (px above the footprint; only `decor.xmas.tree`, SIM-250, and `decor.tet.mai` and `decor.tet.dao`, SIM-255, all 64 px); the packer then accepts exactly that canvas height. The `pet.*` exports are generated by `pnpm sprites:pets`
   (see Pets, GAME-038), `arena.pet` by `pnpm sprites:arena --export`, the `decor.xmas.*` exports by `pnpm sprites:xmas --export` and the `decor.tet.*` exports by `pnpm sprites:tet --export`, never hand-edited.
 - Licence record: `assets/art/CREDITS.md`, one row per adapted source (section 9).

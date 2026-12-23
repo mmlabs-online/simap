@@ -1660,21 +1660,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 96 map items",
-    (await itemCount(oldMemberOrg)) === 96 &&
-      (await itemCount(oldRoomOrg)) === 96 &&
-      (await itemCount(stage2Org)) === 95 &&
+    "11 orgs seeded before SIM-042 get 101 map items",
+    (await itemCount(oldMemberOrg)) === 101 &&
+      (await itemCount(oldRoomOrg)) === 101 &&
+      (await itemCount(stage2Org)) === 100 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 96 map items on first member",
-    (await itemCount(itemOrg)) === 96 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 101 map items on first member",
+    (await itemCount(itemOrg)) === 101 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 96);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 101);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1692,7 +1692,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 95);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 100);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1713,7 +1713,9 @@ try {
     "'decor.xmas.santa','decor.xmas.snowman','decor.xmas.snowqueen','decor.xmas.tree'";
   const sim255Keys =
     "'decor.tet.dao','decor.tet.goat','decor.tet.mai','decor.tet.mam','decor.tet.phao','decor.tet.quat'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet',${sim178Keys},${sim250Keys},${sim255Keys},${sim135Keys}`;
+  const sim2551Keys =
+    "'decor.tet.banhchung','decor.tet.caudoi','decor.tet.lantern','floor.tet.blossom','floor.tet.red'";
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1806,6 +1808,22 @@ try {
         [stage2Org],
       )
     ).length === 6,
+  );
+  check(
+    "11 SIM-255.1 tet items on pre-existing orgs (name, group, 1x1, not hidden, custom columns null)",
+    (
+      await rows(
+        `select 1 from map_items where org_id = $1 and origin = 'library' and not hidden
+         and kind is null and blocks is null and directional is null and created_by is null
+         and (builtin_key, name, group_name, w, h) in (
+           ('decor.tet.banhchung', 'decor tet banhchung', 'decor', 1, 1),
+           ('decor.tet.caudoi', 'decor tet caudoi', 'decor', 1, 1),
+           ('decor.tet.lantern', 'decor tet lantern', 'decor', 1, 1),
+           ('floor.tet.blossom', 'floor tet blossom', 'floor', 1, 1),
+           ('floor.tet.red', 'floor tet red', 'floor', 1, 1))`,
+        [stage2Org],
+      )
+    ).length === 5,
   );
   check(
     "11 SIM-042 backfill does not restore a row deleted before it",
