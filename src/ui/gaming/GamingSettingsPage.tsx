@@ -15,7 +15,8 @@ import {
   startSave,
   type GamingForm,
 } from "./gaming-state";
-import { GamingSettingsView } from "./GamingSettingsView";
+import { GamingBody, GamingPageFrame, GamingSettingsView } from "./GamingSettingsView";
+import { PetBattleSettings } from "./PetBattleSettings";
 
 const noop = () => {};
 
@@ -33,7 +34,18 @@ export function GamingSettingsPage() {
       />
     );
   }
-  return <GamingLoaded />;
+  return <GamingAdmin />;
+}
+
+function GamingAdmin() {
+  // SIM-267 removes this: battles stay off until SIM-265 to SIM-267 are live.
+  const showPetBattles = process.env.NODE_ENV === "development";
+  return (
+    <GamingPageFrame>
+      <GamingLoaded />
+      {showPetBattles && <PetBattleSettings />}
+    </GamingPageFrame>
+  );
 }
 
 function GamingLoaded() {
@@ -45,8 +57,7 @@ function GamingLoaded() {
     return <GamingFormPanel key={JSON.stringify(data)} initial={data} api={api} />;
   }
   return (
-    <GamingSettingsView
-      access="ok"
+    <GamingBody
       state={
         loaded.status === "error"
           ? { status: "error", errorCode: loaded.errorCode ?? "internal" }
@@ -86,8 +97,7 @@ function GamingFormPanel(props: { initial: LotteryAdminView; api: GamingApi }) {
   };
 
   return (
-    <GamingSettingsView
-      access="ok"
+    <GamingBody
       state={{ status: "ready", form }}
       onRetry={noop}
       onChange={(key, value) => setForm((f) => setField(f, key, value))}

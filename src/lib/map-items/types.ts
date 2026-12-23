@@ -8,8 +8,8 @@ export const MAP_ITEM_LIMITS = {
   group: 40,
   sizeMin: 1,
   sizeMax: 4,
-  /** 77+ library rows, up to `customMax` Admin-created rows, plus headroom. */
-  list: 400,
+  /** 101+ library rows, up to `customMax` Admin-created rows, plus headroom. */
+  list: 500,
   /** D151: at most 200 Admin-created items per org, hidden ones included. */
   customMax: 200,
   bodyBytes: 1024,

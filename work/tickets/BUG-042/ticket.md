@@ -34,7 +34,7 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
 - They failed once, then passed in isolation and in full runs.
 
 ## Root cause
-unknown — planner investigates (likely time- or ordering-dependent: work date / retention cut-off near "now", or rows from another test file).
+**suspected**, see the 2026-12-23 note below. Earlier guess: unknown — planner investigates (likely time- or ordering-dependent: work date / retention cut-off near "now", or rows from another test file).
 
 ## Scope
 - Fix the cause above; nothing else.
@@ -51,5 +51,17 @@ unknown — planner investigates (likely time- or ordering-dependent: work date 
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
+- 2026-12-23 — seen again in the SIM-263 review (Ming: "Tạo ba ticket lỗi"): `chat-images.db.test.ts` › org sweep failed 1 of
+  1687 in a full run, 30 rows deleted instead of 20; it passed alone and in later full runs.
+  - **Likely cause, mechanism reproduced:** `delete … where id in (select … order by … limit 20 for update skip locked)`
+    does not guarantee the limit. With statistics taken when the tables were almost empty, Postgres 16 chose a *Nested
+    Loop Semi Join* that ran the subquery once per outer row (31 loops), and all 30 of 30 expired rows were deleted. With fresh statistics it
+    used a hash join and deleted 20. This ran on temporary tables with the same query shape, not in the failing test itself.
+  - Same query shape: `src/server/chat/images.ts:184-192`, `src/server/chat/chat.ts:124-128` (the other test in this
+    ticket) and `src/server/notifications/write.ts:70-73`.
+  - Fix idea: put the select in a `with … as materialized` clause, so it runs once.
+  - Effect in production: only rows that are already expired are deleted, but one request can delete more than its batch
+    limit. No live data is lost.
 
 ## Handoff
+- 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577

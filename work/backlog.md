@@ -329,6 +329,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-048 | Seed the Chibi boy and Coat boy pets for every org | MERGED | P2 | S | db, security | GAME-047, GAME-049 | plan-approval | 0 | 2026-12-17 |
 | GAME-050 | Draw the White snake pet | MERGED | P2 | S | ui | — | none | 0 | 2026-12-18 |
 | GAME-051 | Seed the White snake pet for every org | MERGED | P2 | S | db, security | GAME-050 | plan-approval | 0 | 2026-12-18 |
+| GAME-052 | Draw the Chibi girl pet | MERGED | P2 | M | ui | — | none | 0 | 2026-12-23 |
+| GAME-053 | Seed the Chibi girl, Dress girl and Suit boy pets for every org | MERGED | P2 | S | db, security | GAME-052, GAME-054 | plan-approval | 0 | 2026-12-23 |
+| GAME-054 | Draw the Dress girl and Suit boy pets | MERGED | P2 | M | ui | GAME-052 | none | 0 | 2026-12-23 |
+| GAME-055 | Draw six new pets (three critters, three humans) | MERGED | P2 | M | ui | GAME-054 | none | 0 | 2026-12-23 |
+| GAME-056 | Seed the Dino, Bell cat, Bear kid, Kung fu kid, Detective kid and Magician pets for every org | MERGED | P2 | S | db, security | GAME-055 | plan-approval | 0 | 2026-12-23 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
@@ -483,7 +488,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
-| BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | BACKLOG | P1 | S | ui | — | none | 0 | 2026-12-18 |
+| BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | PLANNING | P1 | S | ui | — | none | 0 | 2026-12-23 |
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
 | SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | MERGED | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
@@ -495,14 +500,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-258 | Cookie gifts: schema, service, API and boards (PTS-16) | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-21 |
 | SIM-259 | Gift cookies dialog and entry points (PTS-16) | MERGED | P2 | M | ui, ux | SIM-258 | none | 1 | 2026-12-21 |
 | SIM-260 | Pet battle schema, ledger sources and arena item (GAM-08, GAM-12) | MERGED | P2 | M | db, security, architecture | SIM-255 | plan-approval | 0 | 2026-12-23 |
-| SIM-255.1 | Tết decor, second set: bánh chưng, lanterns, câu đối and floors (LAY-07 Tết decor) | BACKLOG | P1 | M | db, ui, security | SIM-255, SIM-260 | plan-approval | 0 | 2026-12-23 |
+| SIM-255.1 | Tết decor, second set: bánh chưng, lanterns, câu đối and floors (LAY-07 Tết decor) | MERGED | P1 | M | db, ui, security | SIM-255, SIM-260 | plan-approval | 0 | 2026-12-23 |
 | SIM-261 | Pet battle rules library (GAM-10) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-23 |
-| SIM-262 | Draw the pet arena (LAY-07) | BACKLOG | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
-| SIM-263 | Pet battle settings and arena placement (GAM-08) | REWORK | P2 | M | api, ui, ux, security | SIM-260 | none | 1 | 2026-12-23 |
-| SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | BACKLOG | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
+| SIM-262 | Draw the pet arena (LAY-07) | MERGED | P2 | S | ui | SIM-260 | none | 0 | 2026-12-23 |
+| SIM-263 | Pet battle settings and arena placement (GAM-08) | MERGED | P2 | M | api, ui, ux, security | SIM-260 | none | 1 | 2026-12-23 |
+| SIM-264 | Pet battle service and API: challenge, stakes, rounds, payout (GAM-09, GAM-10) | PLANNING | P2 | L | api, db, security, architecture | SIM-260, SIM-261, SIM-263 | plan-approval | 0 | 2026-12-23 |
 | SIM-265 | Battle sheet for the two fighters (GAM-09, GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-264 | none | 0 | 2026-12-23 |
 | SIM-266 | Pet battle on the room map (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-262, SIM-264 | none | 0 | 2026-12-23 |
 | SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | BACKLOG | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-266 | none | 0 | 2026-12-23 |
+| BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

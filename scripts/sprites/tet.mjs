@@ -1,14 +1,20 @@
+// Second set (SIM-255.1): a stack of bánh chưng on a red tray (32 x 48), and a pair of red lanterns and a pair of câu
+// đối scrolls that hang on the walls (one 32 x 32 view per side; full canvas, so the drawing's place in it decides
+// where it hangs). The couplets carry abstract gold strokes only, never characters. The two Tết floors are in
+// floors.mjs.
 // Tết (Lunar New Year 2027) decor set: a yellow apricot blossom tree (mai) and a pink peach blossom tree (đào), both
 // 2 x 4 tiles (64 x 128) like the Christmas tree, and a kumquat tree, an original Year of the Goat mascot, a five-fruit
 // tray with bánh chưng and a hanging firecracker string (1 x 1 tile with 16 px headroom, 32 x 48). Pixels are drawn by
 // code; every colour is a style guide section 3 colour and every silhouette gets the 1 px outline `#2a3140`.
 // Run `node scripts/sprites/tet.mjs [--export]`: writes a review sheet to .cache/sprites/tet-preview.png, and with
-// --export the PNGs to assets/art/export/decor.tet.*.png.
+// --export the PNGs to assets/art/export/decor.tet.*.png. It also writes the SIM-255.1 sheet (bánh chưng, the wall
+// views on walls, the floors) to .cache/sprites/tet-preview-2.png.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { drawFloorTile } from "./floors.mjs";
 import { encodePng } from "./png.mjs";
-import { blit, create, fillRect, outline, rgba, scaleNearest } from "./raster.mjs";
+import { blit, create, fillRect, flipX, outline, rgba, scaleNearest } from "./raster.mjs";
 
 export const OUTLINE = "#2a3140";
 
@@ -1028,6 +1034,266 @@ export function drawPhao() {
   return ground(k.img);
 }
 
+// ---------------------------------------------------------------- bánh chưng (SIM-255.1)
+
+/**
+ * One square cake on its own layer, with its own outline so that stacked cakes stay apart. Seen from the front and a
+ * little above: a 6 px top face and a 7 px front in dong leaf green, tied with bamboo strings in a # over the top.
+ */
+function cake(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) {
+  const k = canvas(32, 48);
+  // Top face, corners cut: the leaf wrap is folded, not sharp.
+  k.rect(x + 1, y, w - 2, 1, C.leaf);
+  k.rect(x, y + 1, w, 5, C.leaf);
+  // Front face, one tone darker, with a lit fold along the top edge.
+  k.rect(x, y + 6, w, 7, C.leafDark);
+  k.rect(x, y + 6, w, 1, C.leafLight);
+  // The dong leaf: its midrib and side veins run across the top, one fold crosses the front.
+  for (let i = 1; i < w - 2; i++) k.set(x + i, y + 5 - Math.floor((i * 5) / (w - 2)), C.leafLight);
+  for (const [i, j] of [
+    [1, 2],
+    [2, 1],
+    [w - 3, 4],
+    [w - 4, 5],
+    [1, 11],
+    [2, 10],
+    [w - 3, 8],
+    [w - 2, 9],
+  ])
+    k.set(x + i, y + j, C.leaf);
+  // Bamboo strings: two down the top and the front, one across each.
+  for (const i of [3, w - 4]) {
+    k.rect(x + i, y, 1, 6, C.stringLight);
+    k.rect(x + i, y + 6, 1, 7, C.goldDark);
+  }
+  k.rect(x, y + 3, w, 1, C.stringLight);
+  k.rect(x, y + 9, w, 1, C.goldDark);
+  outline(k.img, OUTLINE);
+  return k;
+}
+
+export function drawBanhchung() {
+  const k = canvas(32, 48);
+  // Red lacquer tray: the top seen from above, a gold rim, the dark front and two short feet.
+  k.rect(2, 40, 28, 1, C.red);
+  k.rect(1, 41, 30, 2, C.red);
+  k.rect(1, 41, 1, 2, C.redLight);
+  k.rect(1, 43, 30, 1, C.gold);
+  k.rect(2, 44, 28, 2, C.redDark);
+  k.rect(4, 46, 4, 1, C.redDark);
+  k.rect(24, 46, 4, 1, C.redDark);
+  outline(k.img, OUTLINE);
+  // Two cakes side by side, one on top.
+  blit(k.img, cake(2, 28, 14).img, 0, 0);
+  blit(k.img, cake(17, 28, 13).img, 0, 0);
+  blit(k.img, cake(8, 15, 16).img, 0, 0);
+  // A plain red paper square with one gold pixel on the top cake, set on the string crossing like a label.
+  k.rect(13, 22, 6, 5, C.red);
+  k.rect(13, 26, 6, 1, C.redDark);
+  k.rect(18, 23, 1, 4, C.redDark);
+  k.rows(15, 23, [".g", "gg"], { g: C.gold });
+  outline(k.img, OUTLINE);
+  return ground(k.img);
+}
+
+// ---------------------------------------------------------------- wall items: lanterns and câu đối (SIM-255.1)
+
+/** Belly of the large lantern, 11 x 10: l lit, r red, D rib and shade, g gold diamond, G its light centre. */
+const BELLY = [
+  "..llrrrrr..",
+  ".llDrrrDrr.",
+  "llDrrrrrDrr",
+  "rlDrrgrrDrD",
+  "rrDrgGgrDrD",
+  "rrDrrgrrDrD",
+  "rrDrrrrrDDD",
+  "rrrDrrrDrDD",
+  ".rrDrrrDDD.",
+  "..DDDDDDD..",
+];
+
+/** The same belly from behind: one tone darker, no diamond; only the upper half shows above the south wall. */
+const BELLY_BACK = [
+  "..rrDDDDD..",
+  ".rrrDDDrDD.",
+  "rrrDDDDDrDD",
+  "rDrDDDDDrDD",
+  "DDrDDDDDrDD",
+  "DDrDDDDDrDD",
+  "DDrDDDDDrDD",
+  "DDrDDDDDrDD",
+];
+
+/** The side view's belly, 9 x 10. */
+const BELLY_SIDE = [
+  "..lrrrr..",
+  ".llDrDrr.",
+  "llDrrrDrr",
+  "lrDrrrDrD",
+  "rrDrrrDrD",
+  "rrDrrrDrD",
+  "rrDrrrDDD",
+  "rrrDrDrDD",
+  ".rrDrDDD.",
+  "..DDDDD..",
+];
+
+const LANTERN = { l: C.redLight, r: C.red, D: C.redDark, g: C.gold, G: C.goldLight };
+
+/** A gold collar, 5 wide and 2 tall, above or below a belly. */
+const collar = (
+  /** @type {ReturnType<typeof canvas>} */ k,
+  /** @type {number} */ cx,
+  /** @type {number} */ y,
+) => k.rows(cx - 2, y, ["lgggd", "gdddd"], { l: C.goldLight, g: C.gold, d: C.goldDark });
+
+/** Collar, belly, collar and tassel, centred on `cx`, from the upper collar at `y`. */
+function lantern(
+  /** @type {ReturnType<typeof canvas>} */ k,
+  /** @type {number} */ cx,
+  /** @type {number} */ y,
+  /** @type {string[]} */ belly,
+  /** @type {Record<string,string>} */ legend = LANTERN,
+) {
+  collar(k, cx, y);
+  k.rows(cx - (belly[0].length >> 1), y + 2, belly, legend);
+  collar(k, cx, y + 12);
+  k.rows(cx - 1, y + 14, ["ggd", "rrD", "rDr", "rDr", "rDr", "r.D"], {
+    g: C.gold,
+    d: C.goldDark,
+    r: C.red,
+    D: C.redDark,
+  });
+}
+
+/** The lacquer bar the pair hangs from, with gold ends, and the two cords. */
+function lanternBar(/** @type {ReturnType<typeof canvas>} */ k) {
+  k.rect(3, 2, 26, 1, C.red);
+  k.rect(3, 3, 26, 1, C.redDark);
+  for (const x of [3, 27]) {
+    k.rect(x, 2, 2, 1, C.gold);
+    k.rect(x, 3, 2, 1, C.goldDark);
+  }
+  for (const cx of [8, 23]) k.rect(cx, 4, 1, 2, C.gold);
+}
+
+/** North wall: the front of the pair. */
+export function drawLanternS() {
+  const k = canvas(32, 32);
+  lanternBar(k);
+  for (const cx of [8, 23]) lantern(k, cx, 6, BELLY);
+  outline(k.img, OUTLINE);
+  return k.img;
+}
+
+/** West wall: a bracket out of the wall, one lantern in front and the other peeking out behind and above it. */
+export function drawLanternE() {
+  const k = canvas(32, 32);
+  // Bracket: a gold wall plate and the arm.
+  k.rect(14, 2, 2, 5, C.gold);
+  k.rect(14, 5, 2, 2, C.goldDark);
+  k.rect(16, 3, 9, 1, C.red);
+  k.rect(16, 4, 9, 1, C.redDark);
+  // The far lantern, nearer the wall and one tone darker.
+  lantern(k, 19, 4, BELLY_SIDE, { ...LANTERN, l: C.red, r: C.redDark, D: C.red });
+  outline(k.img, OUTLINE);
+  // The near lantern on its own layer, so its outline separates the two.
+  const near = canvas(32, 32);
+  near.rect(24, 5, 1, 6, C.gold);
+  lantern(near, 24, 11, BELLY_SIDE);
+  outline(near.img, OUTLINE);
+  blit(k.img, near.img, 0, 0);
+  return k.img;
+}
+
+export const drawLanternW = () => flipX(drawLanternE());
+
+/** South wall: the backs of the upper halves, above the wall top. */
+export function drawLanternN() {
+  const k = canvas(32, 32);
+  lanternBar(k);
+  for (const cx of [8, 23]) {
+    collar(k, cx, 6);
+    k.rows(cx - 5, 8, BELLY_BACK, LANTERN);
+  }
+  outline(k.img, OUTLINE);
+  return k.img;
+}
+
+/**
+ * The gold marks on the couplets: two brush flicks, 5 x 3. They are decoration and not writing: no crossing strokes,
+ * corners, boxes or upright strokes (no mark pixel has both a horizontal and a vertical neighbour).
+ */
+export const CAUDOI_MARKS = {
+  A: ["...gg", ".gg..", "g...d"],
+  B: ["gg...", "..gg.", "d...g"],
+};
+
+/** A wooden roller painted gold, 2 px tall, with darker knobs. */
+function roller(
+  /** @type {ReturnType<typeof canvas>} */ k,
+  /** @type {number} */ x,
+  /** @type {number} */ y,
+  /** @type {number} */ w,
+) {
+  k.rect(x, y, w, 1, C.gold);
+  k.rect(x, y + 1, w, 1, C.goldDark);
+  k.set(x, y, C.goldLight);
+  k.set(x + w - 1, y, C.goldDark);
+}
+
+/** North wall: the two scrolls face on. */
+export function drawCaudoiS() {
+  const k = canvas(32, 32);
+  const { A, B } = CAUDOI_MARKS;
+  for (const [x, marks] of /** @type {[number, string[][]][]} */ ([
+    [4, [A, B, A, B]],
+    [19, [B, A, B, A]],
+  ])) {
+    k.rect(x, 4, 9, 20, C.red);
+    k.rect(x, 4, 1, 20, C.goldDark);
+    k.rect(x + 8, 4, 1, 20, C.goldDark);
+    k.rect(x + 7, 14, 1, 10, C.redDark);
+    k.rect(x + 1, 23, 7, 1, C.redDark);
+    marks.forEach((m, i) => k.rows(x + 2, 5 + i * 5, m, { g: C.gold, d: C.goldDark }));
+    roller(k, x - 1, 2, 11);
+    roller(k, x - 1, 24, 11);
+  }
+  outline(k.img, OUTLINE);
+  return k.img;
+}
+
+/** West wall: the scrolls almost edge-on, one behind the other along the wall. */
+export function drawCaudoiE() {
+  const k = canvas(32, 32);
+  for (const y of [1, 18]) {
+    k.rect(16, y + 2, 5, 9, C.red);
+    k.rect(16, y + 2, 1, 9, C.goldDark);
+    k.rect(20, y + 2, 1, 9, C.goldDark);
+    k.rows(17, y + 3, ["..g", ".g.", "...", "...", "g..", ".g."], { g: C.gold });
+    roller(k, 15, y, 7);
+    roller(k, 15, y + 11, 7);
+  }
+  outline(k.img, OUTLINE);
+  return k.img;
+}
+
+export const drawCaudoiW = () => flipX(drawCaudoiE());
+
+/** South wall: the plain backs of the scrolls under their top rollers. */
+export function drawCaudoiN() {
+  const k = canvas(32, 32);
+  for (const x of [4, 19]) {
+    k.rect(x, 5, 9, 11, C.redDark);
+    k.rect(x + 1, 5, 1, 11, C.red);
+    roller(k, x - 1, 3, 11);
+  }
+  outline(k.img, OUTLINE);
+  return k.img;
+}
+
+// ---------------------------------------------------------------- sheet and export
+
 export const TET_KEYS = {
   "decor.tet.mai": drawMai,
   "decor.tet.dao": drawDao,
@@ -1035,7 +1301,26 @@ export const TET_KEYS = {
   "decor.tet.goat": drawGoat,
   "decor.tet.mam": drawMam,
   "decor.tet.phao": drawPhao,
+  "decor.tet.banhchung": drawBanhchung,
+  "decor.tet.lantern.n": drawLanternN,
+  "decor.tet.lantern.e": drawLanternE,
+  "decor.tet.lantern.s": drawLanternS,
+  "decor.tet.lantern.w": drawLanternW,
+  "decor.tet.caudoi.n": drawCaudoiN,
+  "decor.tet.caudoi.e": drawCaudoiE,
+  "decor.tet.caudoi.s": drawCaudoiS,
+  "decor.tet.caudoi.w": drawCaudoiW,
 };
+
+/** The six items of SIM-255, on the first review sheet. */
+const SHEET_1 = /** @type {const} */ ([
+  "decor.tet.mai",
+  "decor.tet.dao",
+  "decor.tet.quat",
+  "decor.tet.goat",
+  "decor.tet.mam",
+  "decor.tet.phao",
+]);
 
 /** Review floors: the light wood floor and the dark New Year night floor, with their tile line colours. */
 const FLOORS = [
@@ -1045,7 +1330,7 @@ const FLOORS = [
 
 /** A review sheet: every sprite at 1x and 3x, on a light floor band and a dark floor band, with 32 px tile lines. */
 export function previewSheet() {
-  const imgs = Object.values(TET_KEYS).map((f) => f());
+  const imgs = SHEET_1.map((key) => TET_KEYS[key]());
   const pad = 8;
   const scale = 3;
   const w = imgs.reduce((s, i) => s + i.w + pad + i.w * scale + pad * 2, pad);
@@ -1076,6 +1361,90 @@ export function previewSheet() {
   return sheet;
 }
 
+/** A 32 x 32 floor tile of `key`. @param {string} key */
+function floorTile(key) {
+  const img = create(32, 32);
+  drawFloorTile(img, key);
+  return img;
+}
+
+/** A patch of `cols` x `rows` tiles of one floor colour with its line. @param {{fill:string,line:string}} f */
+function patch(f, /** @type {number} */ cols, /** @type {number} */ rows) {
+  const img = create(cols * 32, rows * 32);
+  fillRect(img, 0, 0, img.w, img.h, f.fill);
+  for (let x = 0; x < img.w; x += 32) fillRect(img, x, 0, 1, img.h, f.line);
+  for (let y = 0; y < img.h; y += 32) fillRect(img, 0, y, img.w, 1, f.line);
+  return img;
+}
+
+/**
+ * The scene a wall view hangs in, 2 x 2 tiles cut to the wall tile and its room side, with the wall drawn in the
+ * atlas's geometry: `s` on the north face, `e` on the west wall, `w` on the east wall, `n` on the south wall top.
+ * @param {"n"|"e"|"s"|"w"} dir @param {Img} art
+ */
+function wallScene(dir, art) {
+  const img = patch(FLOORS[0], 2, 2);
+  const tile = create(32, 32);
+  if (dir === "s") {
+    fillRect(tile, 0, 0, 32, 31, "#dfe3ea");
+    fillRect(tile, 0, 31, 32, 1, "#8b95a7");
+    for (const x of [0, 32]) blit(img, tile, x, 0);
+    blit(img, art, 16, 0);
+    return img;
+  }
+  if (dir === "n") {
+    fillRect(tile, 0, 16, 32, 16, "#8b95a7");
+    for (const x of [0, 32]) blit(img, tile, x, 32);
+    blit(img, art, 16, 32);
+    return img;
+  }
+  fillRect(tile, dir === "e" ? 0 : 16, 0, 16, 32, "#8b95a7");
+  const x = dir === "e" ? 0 : 32;
+  for (const y of [0, 32]) blit(img, tile, x, y);
+  blit(img, art, x, 16);
+  return img;
+}
+
+/** The SIM-255.1 review sheet: every scene at 1x and 3x (bánh chưng, the wall views, the floors 3 x 3). */
+export function previewSheet2() {
+  const pad = 8;
+  const banhchung = FLOORS.map((f) => {
+    const img = patch(f, 2, 2);
+    blit(img, TET_KEYS["decor.tet.banhchung"](), 16, 8);
+    return img;
+  });
+  const walls = (/** @type {"lantern"|"caudoi"} */ item) =>
+    /** @type {const} */ (["s", "e", "w", "n"]).map((d) =>
+      wallScene(d, TET_KEYS[`decor.tet.${item}.${d}`]()),
+    );
+  const floors = ["floor.tet.red", "floor.tet.blossom"].map((key) => {
+    const img = create(96, 96);
+    const tile = floorTile(key);
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) blit(img, tile, x * 32, y * 32);
+    return img;
+  });
+  const bands = [[...banhchung, ...floors], walls("lantern"), walls("caudoi")];
+  // Each band is a row at 1x followed by the same row at 3x.
+  const rows = bands.flatMap((imgs) => [1, 3].map((s) => imgs.map((i) => scaleNearest(i, s))));
+  const width = (/** @type {Img[]} */ r) => r.reduce((s, i) => s + i.w + pad, pad);
+  const height = (/** @type {Img[]} */ r) => Math.max(...r.map((i) => i.h)) + pad;
+  const sheet = create(
+    Math.max(...rows.map(width)),
+    rows.reduce((s, r) => s + height(r), pad),
+  );
+  fillRect(sheet, 0, 0, sheet.w, sheet.h, "#f2efe9");
+  let y = pad;
+  for (const r of rows) {
+    let x = pad;
+    for (const img of r) {
+      blit(sheet, img, x, y);
+      x += img.w + pad;
+    }
+    y += height(r);
+  }
+  return sheet;
+}
+
 function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
   const out = process.argv.includes("--out")
@@ -1084,6 +1453,10 @@ function main() {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, encodePng(previewSheet()));
   console.log(`tet: preview ${out}`);
+  const out2 = resolve(root, ".cache/sprites/tet-preview-2.png");
+  mkdirSync(dirname(out2), { recursive: true });
+  writeFileSync(out2, encodePng(previewSheet2()));
+  console.log(`tet: preview ${out2}`);
   if (process.argv.includes("--export")) {
     const dir = resolve(root, "assets/art/export");
     for (const [key, draw] of Object.entries(TET_KEYS)) {

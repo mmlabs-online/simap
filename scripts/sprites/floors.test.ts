@@ -6,7 +6,11 @@ import { FURNITURE_PALETTE } from "./recolour.mjs";
 import { create } from "./raster.mjs";
 
 const PASTELS = ["floor.mint", "floor.sky", "floor.sand", "floor.peach", "floor.grey"];
-const NEW_FLOORS = [...PASTELS, ...Object.keys(SEASONAL_FLOORS)];
+const TET_FLOORS = ["floor.tet.red", "floor.tet.blossom"];
+const NEW_FLOORS = [
+  ...PASTELS,
+  ...Object.keys(SEASONAL_FLOORS).filter((k) => !TET_FLOORS.includes(k)),
+];
 
 const tile = (key: string) => drawPlaceholder(key, REGISTRY[key]).img;
 const hex = (img: { w: number; data: Uint8Array }, x: number, y: number) => {
@@ -17,7 +21,7 @@ const hex = (img: { w: number; data: Uint8Array }, x: number, y: number) => {
 describe("SIM-135 floors", () => {
   it("has 18 new floor keys, 13 of them seasonal", () => {
     expect(NEW_FLOORS).toHaveLength(18);
-    expect(Object.keys(SEASONAL_FLOORS)).toHaveLength(13);
+    expect(Object.keys(SEASONAL_FLOORS)).toHaveLength(13 + TET_FLOORS.length);
   });
 
   it("every SIM-135 floor draws a 32 x 32 fully opaque tile via drawPlaceholder", () => {
@@ -70,5 +74,30 @@ describe("SIM-135 floors", () => {
     expect(hex(tile("floor.wood"), 5, 5)).toBe("#eadfca");
     expect(hex(tile("floor.carpet"), 5, 5)).toBe("#d9dee5");
     expect(hex(tile("floor.carpet.alt"), 31, 31)).toBe("#c6cdd7");
+  });
+});
+
+describe("SIM-255.1 floors", () => {
+  it("32x32, opaque, FURNITURE_PALETTE only, deterministic, spot pixels", () => {
+    for (const key of TET_FLOORS) {
+      const img = tile(key);
+      expect([img.w, img.h], key).toEqual([32, 32]);
+      for (let y = 0; y < 32; y++)
+        for (let x = 0; x < 32; x++) {
+          expect(img.data[(y * 32 + x) * 4 + 3], key).toBe(255);
+          expect(FURNITURE_PALETTE.has(hex(img, x, y)), `${key} ${x},${y}`).toBe(true);
+        }
+      expect(tile(key).data, key).toEqual(img.data);
+    }
+    const at = (key: string, x: number, y: number) => hex(tile(key), x, y);
+    expect(at("floor.tet.red", 0, 0)).toBe("#d9837a");
+    expect(at("floor.tet.red", 31, 5)).toBe("#a8343c");
+    expect(at("floor.tet.red", 3, 3)).toBe("#d4b46a");
+    expect(at("floor.tet.red", 15, 15)).toBe("#f2c14e");
+    expect(at("floor.tet.red", 10, 10)).toBe("#c96f66");
+    expect(at("floor.tet.blossom", 16, 2)).toBe("#fbf7f0");
+    expect(at("floor.tet.blossom", 7, 8)).toBe("#d64a52");
+    // The petal at (31,30) wraps to the left and top edges, so the tile joins its neighbour.
+    expect(at("floor.tet.blossom", 0, 30)).toBe("#f2c14e");
   });
 });

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/576 |
 
 ## Goal
 Admins can also decorate rooms for Tết with bánh chưng, red lanterns, câu đối scrolls and two Tết floors.
@@ -52,4 +52,20 @@ Split from SIM-255 (approved by Ming, 2026-12-23).
 ## Notes / answers from Ming
 Ming 2026-12-23: split of SIM-255 approved ("Duyệt hết, cho merge").
 
+Plan approved (2026-12-23, Ming: "Duyệt plan SIM-255.1"), Q1 to Q4 as their defaults.
+
+Art approved (2026-12-23, Ming, on `screenshots/tet-sheet-2.png` and `dev-tet-walled-room.png`): "Duyệt tranh Tết đợt 2".
+
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 1 (planner 316k, as reported); the SIM-255 consults were reused, no new consult
+- Done: plan.md READY, no blocking questions; Q1 to Q4 have defaults
+- In progress / next: Ming approves the plan, then implement
+- Gotchas: copy the 96-row seed body of `20261223120000_pet_battles.sql`; re-check the migration version just before the PR
+
+### 2026-12-23 — claude — DONE
+- Agent calls in BUILD: 4 (implementer 230k plus a docs fix, reviewer 116k, security 94k), as reported by the agents
+- Done: five items, migration, walled dev room; review PASS on attempt 1, no security blockers; PR opened
+- In progress / next: Ming merges (High); art approved
+- Gotchas: later seed changes copy this 101-row body; atlas is now 752 frames

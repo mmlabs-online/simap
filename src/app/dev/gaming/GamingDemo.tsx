@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { LOTTERY_SETTINGS_DEFAULTS } from "@/lib/lottery/settings";
-import { GamingSettingsView } from "@/ui/gaming/GamingSettingsView";
+import { PET_BATTLE_SETTINGS_DEFAULTS, type PetBattleArena } from "@/lib/pet-battle/settings";
+import { GamingBody, GamingPageFrame } from "@/ui/gaming/GamingSettingsView";
 import { initialForm, setField } from "@/ui/gaming/gaming-state";
+import { PetBattleSection } from "@/ui/gaming/PetBattleSection";
+import * as petBattle from "@/ui/gaming/pet-battle-state";
 
 const VIEW = {
   settings: { ...LOTTERY_SETTINGS_DEFAULTS, enabled: true },
@@ -12,21 +15,58 @@ const VIEW = {
   kiosk: { roomCode: "C302", roomName: "Room C302", roomDisabled: false },
 };
 
-export function GamingDemo({ hours, minutes }: { hours?: string; minutes?: string }) {
+const arena = (roomCode: string, roomDisabled = false): PetBattleArena => ({
+  roomCode,
+  roomName: `Room ${roomCode}`,
+  roomDisabled,
+});
+const ARENAS: Record<string, PetBattleArena[]> = {
+  placed: [arena("C302"), arena("C401")],
+  none: [],
+  closed: [arena("C210", true)],
+};
+
+export type GamingDemoProps = {
+  hours?: string;
+  minutes?: string;
+  points?: string;
+  arenas?: string;
+  stake?: string;
+  cap?: string;
+};
+
+export function GamingDemo({ hours, minutes, points, arenas, stake, cap }: GamingDemoProps) {
+  const pointsOn = points !== "off";
   const [form, setForm] = useState(() => {
-    const f = initialForm(VIEW);
+    const f = initialForm({ ...VIEW, pointsOn });
     const withHours = hours === undefined ? f : setField(f, "intervalHours", hours);
     return minutes === undefined ? withHours : setField(withHours, "intervalMinutes", minutes);
   });
+  const [battle, setBattle] = useState(() => {
+    let f = petBattle.initialForm({
+      settings: { ...PET_BATTLE_SETTINGS_DEFAULTS, enabled: true },
+      pointsOn,
+      arenas: ARENAS[arenas ?? "placed"] ?? ARENAS.placed!,
+    });
+    if (stake !== undefined) f = petBattle.setField(f, "maxStake", stake);
+    if (cap !== undefined) f = petBattle.setField(f, "dailyStakeCap", cap);
+    return f;
+  });
   return (
     <main className="p-6">
-      <GamingSettingsView
-        access="ok"
-        state={{ status: "ready", form }}
-        onRetry={() => {}}
-        onChange={(k, v) => setForm((f) => setField(f, k, v))}
-        onSave={() => {}}
-      />
+      <GamingPageFrame>
+        <GamingBody
+          state={{ status: "ready", form }}
+          onRetry={() => {}}
+          onChange={(k, v) => setForm((f) => setField(f, k, v))}
+          onSave={() => {}}
+        />
+        <PetBattleSection
+          form={battle}
+          onChange={(k, v) => setBattle((f) => petBattle.setField(f, k, v))}
+          onSave={() => {}}
+        />
+      </GamingPageFrame>
     </main>
   );
 }

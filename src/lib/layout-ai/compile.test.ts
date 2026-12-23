@@ -402,3 +402,20 @@ describe("compilePlan: kiosk (SIM-218)", () => {
     expect(ruleCode({ ok: false, code: "kiosk_limit" })).toBe("limit");
   });
 });
+
+describe("compilePlan: pet arena (SIM-263)", () => {
+  const arenaRow = row("arena.pet", "arena pet", "games", 3, 2, { fixedSize: true });
+  const withArena = () => ctx({ items: [...COMPILE_CATALOG, arenaRow] });
+
+  it("a plan naming arena.pet in furniture or decor places no arena", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("a", "arena.pet", 3, 3)] }), withArena());
+      expect(errs(r)).toContain("a:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "arena.pet")).toBe(false);
+    }
+  });
+
+  it("ruleCode maps arena_limit to limit", () => {
+    expect(ruleCode({ ok: false, code: "arena_limit" })).toBe("limit");
+  });
+});

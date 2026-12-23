@@ -845,6 +845,18 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("jukebox", 0, 0)] }))).ok).toBe(true);
   });
 
+  it("SIM-263: two pet arenas in one room: 422 arena_limit, version, fixtures and audit unchanged; one per room saves", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bad = await save(o, val({ fixtures: [fx("arena.pet", 0, 0), fx("arena.pet", 4, 0)] }));
+    expect(bad).toEqual(refused("arena_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
+  });
+
   it("SIM-250: a figure on a tree tile is refused layout_overlap; a layout with the tree and the three figures saves and reads back", async () => {
     const o = await room();
     const before = await snapshotOf(o.orgId);
@@ -890,6 +902,30 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ baseVersion: 1, fixtures: moved }))).ok).toBe(true);
     const read = (await value(o)).layout.fixtures.map((f) => [f.sprite, f.x, f.y]).sort();
     expect(read).toEqual(moved.map((f) => [f.sprite, f.x, f.y]).sort());
+  });
+
+  it("SIM-255.1: a layout with the three items and both floors saves, a lantern is moved and turned, and it reads back", async () => {
+    const o = await room();
+    const floors = [
+      { sprite: "floor.tet.red", x: 0, y: 0, w: 6, h: 8 },
+      { sprite: "floor.tet.blossom", x: 6, y: 0, w: 6, h: 8 },
+    ];
+    const fixtures = [
+      fx("decor.tet.banhchung", 0, 2),
+      fx("decor.tet.caudoi", 2, 0),
+      fx("decor.tet.lantern", 4, 0),
+    ];
+    expect((await save(o, val({ floors, fixtures }))).ok).toBe(true);
+    const moved = [...fixtures.slice(0, 2), fx("decor.tet.lantern", 0, 4, 90)];
+    expect((await save(o, val({ baseVersion: 1, floors, fixtures: moved }))).ok).toBe(true);
+    const { layout } = await value(o);
+    expect(layout.fixtures.map((f) => [f.sprite, f.x, f.y, f.rotation]).sort()).toEqual(
+      moved.map((f) => [f.sprite, f.x, f.y, f.rotation]).sort(),
+    );
+    expect(layout.floors.map((f) => f.sprite).sort()).toEqual([
+      "floor.tet.blossom",
+      "floor.tet.red",
+    ]);
   });
 
   it("catalog sizes: table.meeting 4x1 at 90 degrees with y = h-3 gives layout_out_of_bounds", async () => {
