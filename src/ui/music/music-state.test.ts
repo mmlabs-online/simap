@@ -161,7 +161,7 @@ describe("music-state", () => {
       expect(m).not.toContain(code);
     }
     expect(uploadErrorMessage("something_new")).toBe(uploadErrorMessage("internal"));
-    expect(uploadErrorMessage("library_full")).toContain("1 GB");
+    expect(uploadErrorMessage("library_full")).toContain("2 GB");
     expect(uploadErrorMessage("constructor")).toBe(uploadErrorMessage("internal"));
   });
   it("uploadOutcome", () => {
