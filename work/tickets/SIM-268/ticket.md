@@ -11,8 +11,8 @@
 | Needs Ming | M-265 |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23 |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/580 |
 
 ## Goal
 For a temporary event, an Admin can switch the ranking page to event versions of Top đại gia and Top Hoa Hậu that only
@@ -71,3 +71,8 @@ Plan approved (2026-12-23), Ming: "ok đồng ý", in answer to "Bạn có duy�
 - In progress / next: Ming approves the plan and answers Q1–Q4, then implement on claude/pensive-knuth-e695hw.
 - Gotchas: the board row for SIM-268 is not on main yet (this session may push only its own branch). Migration name
   20261223140000 and D241 were free on origin/main and claude/inspiring-heisenberg-iy2uio on 2026-12-23; check again.
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3 more (implementer×1 161k, reviewer×1 118k, security-ai-generated-code-auditor×1 58k tokens)
+- Done: implementation, review PASS on attempt 1, no security blockers, PR opened.
+- Next: Ming merges and deploys; then SIM-269. Board rows still to be added on main.
