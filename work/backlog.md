@@ -515,6 +515,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-273 | Animate the two pets fighting and show hearts above them (GAM-11) | MERGED | P2 | M | ui, ux | SIM-266 | none | 1 | 2026-12-23 |
 | BUG-048 | On wide screens the music volume card can cover the arena button | BACKLOG | P2 | XS | ui, ux | SIM-272 | none | 0 | 2026-12-23 |
 | SIM-274 | Keep floods of pet battle requests from slowing the server (GAM-09, GAM-10) | BACKLOG | P2 | S | api, security, db | SIM-270 | none | 0 | 2026-12-23 |
+| SIM-275 | Varied pet battle attacks that touch the other pet (GAM-11) | BACKLOG | P2 | M | ui, ux | SIM-273 | none | 0 | 2026-12-23 |
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | DONE | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | DONE | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
