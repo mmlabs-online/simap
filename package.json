@@ -23,6 +23,7 @@
     "sprites:cookie": "node scripts/sprites/cookie.mjs",
     "sprites:pets": "node scripts/sprites/pets.mjs",
     "sprites:xmas": "node scripts/sprites/xmas.mjs",
+    "sprites:tet": "node scripts/sprites/tet.mjs",
     "sprites:sofa-vertical": "node scripts/sprites/sofa-vertical.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",

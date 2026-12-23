@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 89 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(89);
+  it("registrySpecs matches the library for all 95 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(95);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -95,6 +95,25 @@ describe("registrySpecs", () => {
       });
       expect(REGISTRY[key], key).toMatchObject({ layer: "furniture", blocks: true, shadow: true });
       expect(REGISTRY[key]!.tiles).toEqual(tree ? [2, 2] : [1, 1]);
+    }
+  });
+
+  it("SIM-255 specs: non-directional fixtures, furniture layer, blocking, shadowed", () => {
+    for (const k of ["dao", "goat", "mai", "mam", "phao", "quat"]) {
+      const key = `decor.tet.${k}`;
+      const size = k === "dao" || k === "mai" ? 2 : 1;
+      expect(registrySpecs(key), key).toMatchObject({
+        kind: "fixture",
+        group: "decor",
+        directional: false,
+        blocks: true,
+        layer: "furniture",
+        w: size,
+        h: size,
+        libraryKey: key,
+      });
+      expect(REGISTRY[key], key).toMatchObject({ layer: "furniture", blocks: true, shadow: true });
+      expect(REGISTRY[key]!.tiles).toEqual([size, size]);
     }
   });
 

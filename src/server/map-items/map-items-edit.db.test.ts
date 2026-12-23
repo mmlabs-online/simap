@@ -297,6 +297,28 @@ describe("map item edits (db)", () => {
     expect(await audits(b)).toEqual([]);
   });
 
+  it("SIM-255: renaming and hiding decor.tet.goat in org A writes audit rows in A only and leaves org B unchanged; resizing decor.tet.mai or decor.tet.dao is refused with no audit", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    expect(ok(await upd(a, "decor.tet.goat", { name: "Dê" })).item.name).toBe("Dê");
+    expect(ok(await upd(a, "decor.tet.goat", { hidden: true })).item.hidden).toBe(true);
+    const auditsA = await audits(a);
+    expect(auditsA.map((r) => [r.action, r.meta.key])).toEqual([
+      ["map_item.update", "decor.tet.goat"],
+      ["map_item.update", "decor.tet.goat"],
+    ]);
+    const rowB = await rowOf(b, "decor.tet.goat");
+    expect([rowB.name, rowB.hidden]).toEqual(["decor tet goat", false]);
+    expect(await audits(b)).toEqual([]);
+    for (const key of ["decor.tet.mai", "decor.tet.dao"]) {
+      expect(await upd(b, key, { w: 3 }), key).toMatchObject({
+        status: 422,
+        code: "item_fixed_size",
+      });
+    }
+    expect(await audits(b)).toEqual([]);
+  });
+
   it("a resize waits for an uncommitted placement insert of the item and then refuses item_in_use", async () => {
     const o = await seeded();
     const room = await addRoom(pool, o.orgId, "L1");

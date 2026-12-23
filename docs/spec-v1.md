@@ -891,7 +891,10 @@ Creating new item kinds is Phase 3 below (D151).
   LAY-08 AI generator never places them. The Snow Queen is an original character.
 - [ ] **Tết decor** (SHL-07, D229, 2026-12-18; list OQ-335, sizes OQ-336): library keys
   `decor.tet.mai` (a potted yellow apricot tree; group "decor", 2 × 2 footprint drawn 2 × 4 tiles tall like
-  `decor.xmas.tree`, blocking, fixed size), `decor.tet.dao` (a potted pink peach branch) and `decor.tet.banhchung`
+  `decor.xmas.tree`, blocking, fixed size), `decor.tet.dao` (a potted pink peach tree, same size and rules as the mai;
+  D238), `decor.tet.quat` (a kumquat tree), `decor.tet.goat` (an original 2027 Year of the Goat mascot),
+  `decor.tet.mam` (a five-fruit tray with a bánh chưng) and `decor.tet.phao` (a decorative firecracker string) (group
+  "decor", 1 × 1, blocking, resizable like `plant.tall`; D238), `decor.tet.banhchung`
   (a stack of bánh chưng on a red tray) (group "decor", 1 × 1, blocking, resizable like `plant.tall`),
   `decor.tet.lantern` (a pair of red lanterns) and `decor.tet.caudoi` (a pair of red couplet scrolls with abstract gold
   strokes) (group "decor", wall-mounted like `picture.wall`, 1 × 1, not blocking, n/e/s/w); optionally two Tết floors
@@ -1635,7 +1638,8 @@ expand-only seed migration (like SIM-250).
   existing PTS-15 bulk grant (reason e.g. "Lì xì Tết"); it reads "The system gave you N cookies" (D217).
 - [ ] **Out of scope:** fireworks or a Giao thừa countdown effect (a new effect kind, OQ-334), sounds,
   automatic dates, a lì xì or red-envelope mechanic in PTS or GAM, Tết outfits (áo dài) or props on characters
-  (VIS-01 wardrobe), Tết banners, copy or logos, a Year of the Goat mascot. See §10.
+  (VIS-01 wardrobe), Tết banners, copy or logos, a Year of the Goat mascot other than the map decor
+  `decor.tet.goat` (D238). See §10.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -4150,8 +4154,8 @@ against the machine; win boards, ranks, seasons and tournaments; rematch button;
   entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects. Tết is SHL-07
   with LAY-07 *Tết decor* (D229). Tết extras kept here, each needing Ming's go:
   fireworks or a Giao thừa countdown (a new effect kind, OQ-334), a lì xì / red-envelope cookie mechanic beyond the
-  PTS-15 bulk grant (OQ-338), Tết outfits (áo dài) and props on characters, a Year of the Goat mascot, banners and
-  sounds.
+  PTS-15 bulk grant (OQ-338), Tết outfits (áo dài) and props on characters, a Year of the Goat mascot beyond the map
+  decor `decor.tet.goat` (D238), banners and sounds.
 - Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
   sender publishing once to all orgs; not built: OQ-177 chose per-org Admins, and it would need a decision against R6
   and D86), targeting by room, group or tier, scheduled or auto-expiring announcements, severity levels, editing a
@@ -5529,10 +5533,12 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
   *Tết decor*). Alternative additions: a mâm ngũ quả (five-fruit tray), a kumquat tree (cây quất), a "Phúc" wall
   hanging, a firecracker string (dây pháo, decorative). Each extra item is about a sixth of the art work.
   *Blocks: the decor ticket.*
+  *Amended by D238 (2026-12-23): the kumquat tree, a Goat mascot, a five-fruit tray and a firecracker string are added.*
 - **OQ-336 Decor sizes and wall items.** Default: mai 2 × 2 footprint drawn 2 × 4 tall, fixed size (like the Christmas
   tree); đào and bánh chưng 1 × 1, resizable; lanterns and câu đối wall-mounted like `picture.wall` (four directions
   of art each). Alternative: lanterns and câu đối as 1 × 1 standing items (one direction of art, cheaper, less
   natural). *Blocks: the decor ticket.*
+  *Amended by D238 (2026-12-23): đào is a 2 × 2 tree drawn 2 × 4 tall, fixed size, like the mai.*
 - **OQ-337 Decor and the season switch.** Default: as Christmas (SIM-250): the decor stays until an Admin removes it;
   turning Tết on does not place or show anything and turning it off does not hide it; Christmas decor placed in rooms
   stays until the Admin removes it. Alternative: decor tagged with a season shows only while that season is on (new

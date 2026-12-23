@@ -868,6 +868,30 @@ describe("catalog footprints and hidden items (db)", () => {
     expect(rows.rows.map((r) => r.sprite_key)).toEqual(fixtures.map((f) => f.sprite).sort());
   });
 
+  it("SIM-255: a layout with the six items saves, one is moved and saved again, and it reads back; an item on a mai tile is refused", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bad = await save(
+      o,
+      val({ fixtures: [fx("decor.tet.mai", 0, 0), fx("decor.tet.goat", 1, 1)] }),
+    );
+    expect(bad).toEqual(refused("layout_overlap"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    const fixtures = [
+      fx("decor.tet.mai", 0, 0),
+      fx("decor.tet.dao", 2, 0),
+      fx("decor.tet.quat", 4, 0),
+      fx("decor.tet.goat", 5, 0),
+      fx("decor.tet.mam", 6, 0),
+      fx("decor.tet.phao", 7, 0),
+    ];
+    expect((await save(o, val({ fixtures }))).ok).toBe(true);
+    const moved = [...fixtures.slice(0, 5), fx("decor.tet.phao", 8, 3)];
+    expect((await save(o, val({ baseVersion: 1, fixtures: moved }))).ok).toBe(true);
+    const read = (await value(o)).layout.fixtures.map((f) => [f.sprite, f.x, f.y]).sort();
+    expect(read).toEqual(moved.map((f) => [f.sprite, f.x, f.y]).sort());
+  });
+
   it("catalog sizes: table.meeting 4x1 at 90 degrees with y = h-3 gives layout_out_of_bounds", async () => {
     const o = await room();
     await resize(o, "table.meeting", 4, 1);
