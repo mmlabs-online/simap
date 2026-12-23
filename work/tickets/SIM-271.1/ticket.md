@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T13:20:01Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/587 |
 
 ## Goal
 An Admin turns maintenance on and off from Configurations, and every Admin can see that the org is in maintenance.
@@ -46,3 +46,9 @@ An Admin turns maintenance on and off from Configurations, and every Admin can s
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 6, tokens about 745k total, in/out split not reported (api-platform-engineer×1 78k, frontend-developer×1 99k, planner×1 142k, implementer×1 214k, reviewer×1 118k, security×1 93k)
+- Done: page, dialog, notice, `/api/me` flag; review PASS on attempt 1; PR opened.
+- In progress / next: Ming reviews and merges. Suggested ticket: bind an `apiFetch` re-send to the org it started in (security review F1).
+- Gotchas: no run record in `work/runs/`, because this session cannot push `main`. Org switch and the Identity sign-in path are not browser-tested.
