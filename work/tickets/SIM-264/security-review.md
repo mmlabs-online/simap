@@ -118,3 +118,89 @@ Static review only. I ran no tests, `EXPLAIN` or load. The DoS findings come fro
 - Comment fix: `/home/user/simap/src/lib/pet-battle/gates.ts:5` cites OQ-348 for the 2-minute expiry; the spec cites OQ-346.
 
 **Recommendation:** fix 3 now (small, no migration) and 2 now if Ming accepts the new 429. For 1, split the query now and get the index in before any org turns battles on.
+
+## Attempt 2
+
+# Security re-check: SIM-264, attempt 2 (pet battle service and API)
+
+**Verdict: no 🔴 blockers, and no new 🟡 from the changes.** Findings 3 and 8 are resolved; 1 and 7 are partly resolved; 2 is open. Findings 1 and 2 should be closed before any org turns battles on.
+
+This was a static review. I ran no tests or `EXPLAIN`; test results and query plans quoted below come from `impl-log.md`. Paths are under `/home/user/simap/`.
+
+## Status of the earlier findings
+
+| # | Earlier | Status | Left to do |
+|---|---|---|---|
+| 1. Room read scans battle history | 🟡 | **Partly resolved** | Index (Ming) |
+| 2. No rate limit on open and cancel | 🟡 | **Open** | Ming's decision |
+| 3. One locked match stalls all writes | 🟡 | **Resolved** | Small remainder, see N1 |
+| 4. Leaving member can still play | 💭 | Open, unchanged | Decide and record |
+| 5. Match ids answer differently to non-fighters | 💭 | Open, unchanged | Optional |
+| 6. Open replay ignores a changed body | 💭 | No change needed (D168) | SIM-265 shows the stake from the answer |
+| 7. Failing match retried and logged each time | 💭 | **Partly resolved** | Throttle |
+| 8. Probe relies on planner inference | 💭 | **Resolved** | None |
+| 9. Settings and room read without a lock | 💭 | Accepted, unchanged | None |
+
+### 🟡 1. Room read: partly resolved
+`src/server/pet-battle/read.ts:64-81`
+- **Fixed:** the live match is read first with the exact predicate of the partial index. The impl log's `EXPLAIN` shows that index in use.
+- **Correct:** both reads run in one repeatable-read snapshot, so a match cannot fall between them. Live still wins over finished, and org scope, room visibility and the hidden open challenge are unchanged.
+- **Still open:** the second query (`:76-78`) has no matching index and runs whenever nothing is live. That is the normal state of an arena, and also the state after every cancel. The split therefore does not reduce the abuse case in finding 2.
+- **Fix:** add an index such as `(org_id, room_id, ended_at) where status = 'finished'` (migration, High path).
+
+### 🟡 2. Rate limit on open and cancel: open
+`src/server/pet-battle/challenge.ts:166-257`
+- Unchanged, as you said. One member near the arena can still loop open and cancel. Each cycle adds a permanent row and two room signals, and each signal triggers the unindexed read above for every viewer.
+- **Fix:** a per-member limit on new challenges, checked after the replay lookup, answering 429 with `Retry-After`.
+- The rate limit stops the abuse; the index handles normal growth. If only one can be done first, do the rate limit.
+
+### 3. Locked match stalls writes: resolved
+`src/server/pet-battle/settle.ts:61-101` and the routes
+- Moves, give-up, cancel, settings and all reads now skip locked matches. Only open and accept wait, and only on matches that can block them.
+- Every settlement transaction has a 1 s `lock_timeout`.
+- **Cookie safety holds.** Moves, give-up and cancel still lock their own match and handle overdue state there. If a match stays unsettled, open and accept recheck everything under their locks, so they can only refuse.
+- `settle.db.test.ts:174-234` covers the match A / match B scenario, the own overdue match, and which matches are waited on.
+
+### 💭 7. Failure log: partly resolved
+`src/server/pet-battle/settle.ts:73-75`, `tx.ts:43-52`
+- The log now names the match. It still holds no move, stake or name.
+- There is no throttle, so a match that can never settle still logs on every battle request in the org.
+- **Fix (can be a follow-up):** log at most once per match per minute.
+
+### 8. Due probe: resolved
+`src/server/pet-battle/settle.ts:32` states `b.status in ('open', 'running')`. The impl log shows the partial index used with and without it.
+
+## New observations from the changes
+
+### 💭 N1. "Skip" does not cover the member locks
+`src/server/pet-battle/settle.ts:69-71, 98-100`; `store.ts:158-163`
+- `skip locked` applies to the match row only. When a due match ends, `finishMatch` still waits up to 1 s for the member rows, and the sweep handles due matches one after another.
+- **Scenario:** the member sync holds all members while three unrelated matches are due to end. A move in a fourth match can wait about 3 s of its 8 s window. Before, a single wait could take 5 s.
+- The impact is small: the sync transaction should be short, and the number of matches is bounded by the number of arenas. The new tests hold the match row only, so they do not cover this case.
+- **Fix (optional):** cap the whole sweep at about 1 s, or take the member locks with `nowait` when not waiting.
+
+### 💭 N2. The actions' own transactions have no lock timeout
+`src/server/pet-battle/play.ts:42-45`, `challenge.ts:175-181, 293-299`
+- Open, accept, moves and give-up can still wait up to the 5 s `statement_timeout` on their own member or match row. This was already so in attempt 1, and gifts lock the sender's row the same way.
+- It no longer spreads to unrelated matches, except through the shared pool of 5 connections.
+- **Fix (optional):** a shorter `lock_timeout` here too, with `55P03` answered as 503.
+
+### 💭 N3. Lock timeouts share the failure event
+`src/server/pet-battle/settle.ts:73-75`
+- Ordinary contention now logs `pet_battle_settle_failed` with code `55P03`, which could trigger false alarms.
+- **Fix (optional):** exclude `55P03` from alerts, or give it its own event name.
+
+## Checked in the changed code, no finding
+- **Org scope (R6):** the new sweep query limits `pet_battles`, `members` and the named challenge to the token's org. Another org's match id matches nothing.
+- **Injection:** `matchId`, `roomId` and `sub` are bound parameters. The lock timeout is a constant.
+- **Who controls the wait:** ids are validated before the sweep and `sub` comes from the token. A caller naming someone else's match gains only a bounded wait.
+- **Double payout:** the match lock, the `status = 'running'` check and the ledger key are unchanged.
+- **Secrets, R7, D127:** no change to the view or signals, no late 401/403, and no use of `members.tier`.
+- **Comment:** `gates.ts:5` now cites OQ-346.
+
+## Recommendation
+Attempt 2 can pass the security review. Record these as conditions for turning battles on in any org:
+1. Rate limit on open and cancel (finding 2).
+2. Index for recent finished matches (finding 1).
+
+Findings 4, 5 and 7 and N1 to N3 can be follow-ups.

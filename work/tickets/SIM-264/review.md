@@ -54,3 +54,51 @@ No violations found (R1 to R7 checked; `members.tier` is never read by the battl
 
 ### Ming verification after merge
 None (plan).
+
+## Attempt 2 — 2026-12-23
+Verdict: PASS
+
+Reviewed the delta `HEAD~1..HEAD` (810925fa): security findings 1 (part), 3, 7 and 8, and Issue 1 of attempt 1.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0; 2660 files, no violations
+- `pnpm test` — exit 0; 1044 files passed, 1 skipped; 11296 tests passed, 7 skipped
+- `pnpm build` — exit 0
+- `pnpm test:db` — exit 0; 102 files, 1758 tests passed
+- All counts match impl-log.
+
+**Independent probes** (scratch copy, real route handlers, throwaway database; all passed in 3 runs of 3):
+- *Unrelated overdue match locked*: room read, open, cancel, accept, move and give-up elsewhere each took at most 32 ms. The held match was untouched, then settled once by the next request after release (4 ledger rows, sum 0).
+- *Money under load*, 25 s per run, with that unrelated match locked throughout and 16 random 1.3 s locks per run on matches in play or member rows: 24 to 46 matches started per run. No 5xx, no negative balance, every finished match paid once with sum 0, total cookies conserved. `lock_timeout` fired only once across these runs, so the timed-out paths rest on the next two probes.
+
+### Questions from the coordinator
+- **Can a stake be lost?** No. With a fighter's member row held, settlement hit `55P03` in the middle of the payout. Rounds, match and ledger were unchanged, the match stayed `running`, and a later request settled it.
+- **Can a match settle twice?** No. Skipping changes nothing in the match; each settlement still locks the row and checks `running`.
+- **Can an opener or accepter be wrongly refused?** Only briefly, when a lock on a match that blocks them lasts over 1 s. A 300 ms lock: 201. A 1.6 s lock: `arena_busy` or `already_in_battle` after about 1 s, with no stake taken and the challenge still open, and 201 on a retry after release. Acceptable: the alternative is holding a pool connection longer.
+- **Can a fighter act on a stale match?** No. `chooseMove`, `giveUpMatch` and `cancelChallenge` wait for their own row, then read the state and clock under the lock. A late move sent while settlement was blocked got `round_closed`, and the match ended void with both refunds.
+
+### Acceptance criteria
+- [x] 1 to 7 still hold: the attempt 1 evidence was rerun in `pnpm test` and `pnpm test:db`. Criterion 5 now relies on "skip, then the next request settles", shown by the probes above and `settle.db.test.ts` *locked matches*.
+
+### Issues
+None open. Issue 1 of attempt 1 is fixed: the new two-arena test gets both accepts past the reach check, and fails when the slot check and the key mapping are both removed. The impl-log statement is corrected.
+
+Mutations: a sweep that always waits, and removing `lock_timeout`, each fail a shipped *locked matches* test.
+
+### Delta notes
+- `read.ts`: the two room reads share one repeatable-read snapshot, so a match cannot fall between them.
+- `tx.ts`: the log adds only the match id; no move, stake or name.
+
+### Rules (CLAUDE.md)
+No violations found. No High path and no out-of-plan file in the delta.
+
+### Blockers from review agents
+None. `security-review.md` (attempt 1) has no 🔴. It has not been rerun on this delta.
+
+### Nits (do not block)
+- 💭 If a member row is held (the member sync) while an overdue match itself is free, the request that takes that match still waits up to 1 s, even for an unrelated member (measured 1008 ms on `me`). Several such matches add up, as impl-log says. Requests arriving meanwhile skip it.
+
+### Follow-ups (out of scope)
+- Before any org turns battles on: the rate limit on open and cancel (security finding 2) and the index for finished matches by room (finding 1). Both wait for Ming.
+- The attempt 1 follow-ups stand.
