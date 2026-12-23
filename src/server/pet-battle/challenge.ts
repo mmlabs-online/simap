@@ -1,6 +1,6 @@
 import "server-only";
 import type { Tier } from "@/lib/auth/tier";
-import { OPEN_EXPIRY_MS, stakeRefusal } from "@/lib/pet-battle/gates";
+import { OPEN_EXPIRY_MS, OPEN_LIMIT, openWaitS, stakeRefusal } from "@/lib/pet-battle/gates";
 import { firstRound } from "@/lib/pet-battle/match";
 import type { BattleAnswer } from "@/lib/pet-battle/view";
 import type { OpenBattleInput } from "@/lib/validate/pet-battle";
@@ -66,7 +66,8 @@ export type ChallengeRefusal =
         | "not_enough_points";
     }
   | { ok: false; status: 422; code: "stake_limit"; cap: number }
-  | { ok: false; status: 422; code: "daily_stake_limit"; remaining: number };
+  | { ok: false; status: 422; code: "daily_stake_limit"; remaining: number }
+  | { ok: false; status: 429; code: "too_many_challenges"; retryAfterS: number };
 
 export type ChallengeResult =
   | { ok: true; status: 200 | 201; value: BattleAnswer }
@@ -147,6 +148,31 @@ async function stakeCheck(
   return refusal ? { ok: false, status: 422, ...refusal } : null;
 }
 
+/** One member's newest openings in the limit window, whatever became of them. */
+export const RECENT_OPENS_SQL = `select opened_at from pet_battles
+  where org_id = $1 and challenger_id = $2 and opened_at > $3
+  order by opened_at desc limit ${OPEN_LIMIT.perWindow}`;
+
+/** GAM-09 *Opening limit*. The caller holds the own member row, so one member's openings are counted one at a time. */
+async function openLimit(
+  c: TxClient,
+  scope: OrgScope,
+  memberId: string,
+  now: Date,
+): Promise<ChallengeRefusal | null> {
+  const { rows } = await orgQuery<{ opened_at: Date }>(c, scope, RECENT_OPENS_SQL, [
+    memberId,
+    new Date(now.getTime() - OPEN_LIMIT.windowMs),
+  ]);
+  const retryAfterS = openWaitS(
+    rows.map((r) => r.opened_at),
+    now,
+  );
+  return retryAfterS === null
+    ? null
+    : { ok: false, status: 429, code: "too_many_challenges", retryAfterS };
+}
+
 async function openReplay(
   c: TxClient,
   scope: OrgScope,
@@ -199,6 +225,9 @@ export async function openChallenge(
       if (live.length > 0) return BUSY;
       const short = await stakeCheck(c, scope, me.id, input.stake, gate.settings, now);
       if (short) return short;
+      // Last, so a member first hears of a reason they can act on.
+      const limited = await openLimit(c, scope, me.id, now);
+      if (limited) return limited;
 
       const { rows: made } = await orgQuery<{ id: string }>(
         c,

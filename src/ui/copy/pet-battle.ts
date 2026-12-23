@@ -1,4 +1,5 @@
 import type { PetMove } from "@/lib/pet-battle/rules";
+import { waitText } from "@/lib/format";
 import { apiErrorMessage } from "./api";
 import { cookieNumber, cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
@@ -19,10 +20,11 @@ export type BattleRefusalCode =
   | "stake_limit"
   | "daily_stake_limit"
   | "not_enough_points"
+  | "too_many_challenges"
   | "not_allowed"
   | "not_found";
 
-type Amounts = { cap?: number; remaining?: number };
+type Amounts = { cap?: number; remaining?: number; retryAfterS?: number };
 
 export const battleRefusals: Record<BattleRefusalCode, (a: Amounts) => string> = {
   battles_off: () => "Pet battles are turned off.",
@@ -45,6 +47,10 @@ export const battleRefusals: Record<BattleRefusalCode, (a: Amounts) => string> =
         ? "You've reached today's stake limit."
         : `You can stake ${cookies(remaining)} more today.`,
   not_enough_points: () => "You don't have enough cookies for this stake.",
+  too_many_challenges: ({ retryAfterS }) =>
+    retryAfterS === undefined
+      ? apiErrorMessage("too_many_challenges")
+      : `Too many challenges in a short time. Try again in ${waitText(retryAfterS)}.`,
   not_allowed: () => "This account can't join pet battles.",
   not_found: () => "This battle is no longer available.",
 };

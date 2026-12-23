@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
-import type pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { buildRoomSignal, ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
 import { sendGift } from "@/server/points/gifts";
 import { assertTestDb, testPool, waitForLockWait } from "@/test/db/fixtures";
 import {
   accept,
   addArena,
   addFighter,
+  addOpens,
+  ageOpens,
   backdateOpen,
   backdateRound,
   balanceOf,
@@ -107,8 +110,9 @@ async function finishedMatch(f: Fighter, stake: number, startedAt = "now()"): Pr
   const x = await addFighter(f.w, { room: await addArena(f.w, `H${randomUUID().slice(0, 6)}`) });
   await pool.query(
     `insert into pet_battles (org_id, room_id, challenger_id, challenger_pet_id, stake, open_request_id, opponent_id,
-       opponent_pet_id, accept_request_id, status, outcome, winner_id, started_at, ended_at)
-     values ($1, gen_random_uuid(), $2, $3, $4, $5, $6, $7, $8, 'finished', 'forfeit', $2, ${startedAt}, now())`,
+       opponent_pet_id, accept_request_id, status, outcome, winner_id, opened_at, started_at, ended_at)
+     values ($1, gen_random_uuid(), $2, $3, $4, $5, $6, $7, $8, 'finished', 'forfeit', $2,
+       ${startedAt} - interval '1 minute', ${startedAt}, now())`,
     [f.w.orgId, f.id, f.petId, stake, randomUUID(), x.id, x.petId, randomUUID()],
   );
 }
@@ -526,6 +530,7 @@ describe("locks (db)", () => {
       const c = await addFighter(w);
       const prior = await running(c, b);
       await backdateRound(w, prior, 60_000);
+      await ageOpens(a);
       const next = await opened(a, { room: await useRoom(w, a, b) });
       const [, r] = await Promise.all([
         settleBattlesDue(pool, w.scope, { sub: b.sub, matchId: next }),
@@ -574,11 +579,13 @@ describe("daily cap (db)", () => {
     const d = await addFighter(w);
     const draw = await running(c, d, { stake: 20 });
     for (let round = 1; round <= 10; round++) await playRound(c, d, draw, round, "guard", "guard");
+    await ageOpens(c);
     const voided = await running(c, d, { stake: 20 });
     await backdateRound(w, voided, 60_000);
     await settleBattlesDue(pool, w.scope);
     expect((await matchRow(w, draw)).outcome).toBe("draw");
     expect((await matchRow(w, voided)).outcome).toBe("void");
+    await ageOpens(c);
     expect(code(await open(c, { stake: 20 }))).toBe(201);
   });
 });
@@ -651,6 +658,7 @@ describe("replay (db)", () => {
 
     // The same accept id on another match.
     await battleSettings(w);
+    await ageOpens(a);
     const next = await opened(a);
     await refused(w, () => accept(b, next, acceptId), 422, "not_allowed");
   });
@@ -663,6 +671,7 @@ describe("replay (db)", () => {
     expect(battleOf(await cancel(a, id)).status).toBe("cancelled");
     expect(battleOf(await cancel(a, id)).status).toBe("cancelled");
     expect((await counts(w)).fighters).toBe(0);
+    await ageOpens(a);
     const next = await running(a, b);
     await refused(w, () => cancel(a, next), 409, "challenge_gone");
   });
@@ -694,7 +703,102 @@ describe("replay (db)", () => {
     const id = await running(a, b);
     await giveUpMatch(pool, w.scope, a.caller, id);
     await refused(w, () => open(a), 422, "not_enough_points");
+    await ageOpens(a);
     await grant(w, a.id, 10);
     expect(code(await open(a))).toBe(201);
+  });
+});
+
+describe("open limit (db)", () => {
+  const LIMITED = { ok: false, status: 429, code: "too_many_challenges" } as const;
+
+  /** A refused opening with a wait of `min` to `max` seconds, writing nothing. */
+  async function limited(w: World, act: () => Promise<ChallengeResult>, min: number, max: number) {
+    const before = await counts(w);
+    const r = await act();
+    expect(r).toMatchObject(LIMITED);
+    expect(await counts(w)).toEqual(before);
+    const wait = (r as { retryAfterS: number }).retryAfterS;
+    expect(wait).toBeGreaterThanOrEqual(min);
+    expect(wait).toBeLessThanOrEqual(max);
+    return wait;
+  }
+
+  it("open, cancel, open again: 429; another member opens at once", async () => {
+    const { w, a, b } = await pair();
+    expect(code(await cancel(a, await opened(a)))).toBe(200);
+    await limited(w, () => open(a), 1, 3);
+    expect(code(await open(b))).toBe(201);
+  });
+
+  it("a limited opening sends no signal", async () => {
+    const listener = new pg.Client({ connectionString: inject("simapTestDbUrl") });
+    await listener.connect();
+    const signals: string[] = [];
+    let marked = () => {};
+    const marker = new Promise<void>((resolve) => {
+      marked = resolve;
+    });
+    listener.on("notification", (n) => {
+      if (n.payload === "marker") marked();
+      else signals.push(n.payload!);
+    });
+    try {
+      await listener.query(`listen ${ROOM_EVENTS_CHANNEL}`);
+      const { w, a } = await pair();
+      await cancel(a, await opened(a));
+      await limited(w, () => open(a), 1, 3);
+      // Delivery keeps commit order, so everything before the marker has arrived with it.
+      await pool.query("select pg_notify($1, 'marker')", [ROOM_EVENTS_CHANNEL]);
+      await marker;
+      const own = buildRoomSignal(w.orgId, w.room, "battle");
+      expect(signals.filter((s) => s.includes(w.orgId))).toEqual([own, own]);
+    } finally {
+      await listener.end();
+    }
+  });
+
+  it("a re-sent opening while limited answers the first challenge and does not lengthen the wait", async () => {
+    const { w, a } = await pair();
+    const requestId = randomUUID();
+    const id = await opened(a, { requestId });
+    await cancel(a, id);
+    await addOpens(a, [540, 480, 420, 360, 300, 240, 180, 120, 60]);
+    const wait = await limited(w, () => open(a), 50, 60);
+    const before = await counts(w);
+    for (let i = 0; i < 5; i++) {
+      const again = await open(a, { requestId });
+      expect(code(again)).toBe(200);
+      expect(battleOf(again).id).toBe(id);
+    }
+    expect(await counts(w)).toEqual(before);
+    await limited(w, () => open(a), 50, wait);
+  });
+
+  it("ten in ten minutes, per org", async () => {
+    const { w, a, b } = await pair();
+    await addOpens(a, [540, 480, 420], "cancelled");
+    await addOpens(a, [360, 300, 240], "expired");
+    await addOpens(a, [180, 120, 60, 30], "finished");
+    await limited(w, () => open(a), 50, 60);
+
+    await addOpens(b, [540, 480, 420, 360, 300, 240, 180, 120, 60]);
+    expect(code(await cancel(b, await opened(b)))).toBe(200);
+
+    // The same account in a second org.
+    const other = await addFighter(await battleWorld(pool));
+    await pool.query("update members set sub = $2 where id = $1", [other.id, a.sub]);
+    const twin = { ...other, sub: a.sub, caller: { ...other.caller, sub: a.sub } };
+    expect(code(await open(twin))).toBe(201);
+  });
+
+  it("refused openings do not count, and other refusals come first", async () => {
+    const { w, a } = await pair();
+    for (let i = 0; i < 12; i++) {
+      await refused(w, () => open(a, { stake: 21 }), 422, "stake_limit", { cap: 20 });
+    }
+    await cancel(a, await opened(a));
+    await limited(w, () => open(a), 1, 3);
+    await refused(w, () => open(a, { stake: 21 }), 422, "stake_limit", { cap: 20 });
   });
 });

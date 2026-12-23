@@ -7,6 +7,7 @@ import { NEGATIVE_SOURCES } from "@/lib/points/sources";
 import { buyTicket, insertDraw, lotterySettings } from "@/test/db/lottery";
 import {
   addFighter,
+  ageOpens,
   backdateRound,
   battleWorld,
   running,
@@ -454,7 +455,10 @@ describe("points history pet battle rows (db)", () => {
     const w = await battleWorld(pool);
     const a = await addFighter(w);
     const b = await addFighter(w);
-    for (let n = 0; n < 2; n++) await giveUpMatch(pool, w.scope, a.caller, await running(a, b));
+    for (let n = 0; n < 2; n++) {
+      await giveUpMatch(pool, w.scope, a.caller, await running(a, b));
+      await ageOpens(a);
+    }
     const all = (await history(a))[0];
     const seen: string[] = [];
     let before: string | null = null;

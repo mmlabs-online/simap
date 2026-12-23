@@ -615,3 +615,8 @@ The app never migrates.
   The member gate now reads `org_settings` on every request, so any later DDL on this table blocks every request while
   it holds the lock: keep it short and set `lock_timeout`. Run `pnpm migrate` before the new image starts, or every
   request answers 503.
+- `20261223170000_pet_battles_indexes.sql` (SIM-270, GAM-09, GAM-11, D244): indexes
+  `pet_battles_org_challenger_opened_idx` (the opening limit) and `pet_battles_org_room_finished_idx` (a room's latest
+  finished match). No table or data change. Expand-only: the previous image ignores them. `create index` blocks writes to
+  `pet_battles` while it builds (`lock_timeout 5s`; a failed run rolls back whole and can be run again). Rollback note:
+  rolling the app back needs nothing; forward-only, a later migration may drop both.
