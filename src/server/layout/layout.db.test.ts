@@ -845,6 +845,18 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("jukebox", 0, 0)] }))).ok).toBe(true);
   });
 
+  it("SIM-263: two pet arenas in one room: 422 arena_limit, version, fixtures and audit unchanged; one per room saves", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bad = await save(o, val({ fixtures: [fx("arena.pet", 0, 0), fx("arena.pet", 4, 0)] }));
+    expect(bad).toEqual(refused("arena_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
+  });
+
   it("SIM-250: a figure on a tree tile is refused layout_overlap; a layout with the tree and the three figures saves and reads back", async () => {
     const o = await room();
     const before = await snapshotOf(o.orgId);

@@ -33,6 +33,7 @@ export const apiCopy = {
     jukebox_limit: "A room can have only one jukebox.",
     kiosk_limit:
       "An organization can have only one SiLoteri kiosk. To move it, remove it from its current room first.",
+    arena_limit: "A room can have only one pet arena.",
     layout_item_hidden:
       "This layout adds an item that is hidden from the palette. Remove the new copies, or show the item again.",
     layout_stale: "This room changed while you were editing. Reload to see the latest layout.",

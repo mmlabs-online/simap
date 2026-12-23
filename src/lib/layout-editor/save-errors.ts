@@ -9,6 +9,7 @@ const INVALID = [
   "layout_fixture_on_desk",
   "jukebox_limit",
   "kiosk_limit",
+  "arena_limit",
   "layout_item_hidden",
   "layout_too_many_seats",
   "invalid_request",

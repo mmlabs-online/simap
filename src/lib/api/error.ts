@@ -30,6 +30,7 @@ export const API_ERROR_CODES = [
   "layout_fixture_on_desk",
   "jukebox_limit",
   "kiosk_limit",
+  "arena_limit",
   "layout_stale",
   "layout_seats_changed",
   "layout_too_many_seats",

@@ -968,6 +968,25 @@ describe("kiosk limit (SIM-218)", () => {
   });
 });
 
+describe("pet arena limit (SIM-263)", () => {
+  it("one arena is ok; two give arena_limit (rules and save); an arena, a kiosk and a jukebox together are ok", () => {
+    expect(rules({ fixtures: [fx("arena.pet", 0, 0)] }).ok).toBe(true);
+    expect(
+      rules({
+        fixtures: [fx("arena.pet", 0, 0), fx("kiosk.lottery", 0, 4), fx("jukebox", 4, 4)],
+      }).ok,
+    ).toBe(true);
+    expect(rules({ fixtures: [fx("arena.pet", 0, 0), fx("arena.pet", 4, 0)] })).toEqual({
+      ok: false,
+      code: "arena_limit",
+    });
+    expect(code(save({ fixtures: [fx("arena.pet", 0, 0), fx("arena.pet", 4, 0)] }))).toBe(
+      "arena_limit",
+    );
+    expect(code(save({ fixtures: [fx("arena.pet", 0, 0)] }))).toBe("ok");
+  });
+});
+
 describe("jukebox limit (SIM-156)", () => {
   it("one jukebox is ok, two give jukebox_limit (basics and rules); a different music item is not counted", () => {
     expect(rules({ fixtures: [fx("jukebox", 0, 0)] }).ok).toBe(true);

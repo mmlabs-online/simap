@@ -47,6 +47,12 @@ describe("kiosk_limit", () => {
   });
 });
 
+describe("arena_limit", () => {
+  it("arena_limit is invalid", () => {
+    expect(saveErrorKind("arena_limit")).toBe("invalid");
+  });
+});
+
 describe("jukebox_limit", () => {
   it("jukebox_limit is invalid", () => {
     expect(saveErrorKind("jukebox_limit")).toBe("invalid");

@@ -232,6 +232,15 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(await res.json()).toMatchObject({ error: { code: "kiosk_limit" } });
   });
 
+  it("PUT with two pet arenas gives 422 arena_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const a = (x: number) => ({ sprite: "arena.pet", x, y: 0, rotation: 0 });
+    const res = await PUT(put({ ...SAVE, fixtures: [a(0), a(4)] }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "arena_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });

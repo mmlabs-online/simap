@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { apiErrorMessage } from "../copy/api";
 import { gamingCopy } from "../copy/gaming";
 import { Button } from "../Button";
@@ -18,14 +19,23 @@ export type GamingSettingsViewProps = {
   onSave: () => void;
 };
 
-/** The Gaming page body. Pure: data and handlers come from props. Future games add sections here. */
-export function GamingSettingsView(props: GamingSettingsViewProps) {
+/** The page heading and lead; every game's section goes inside. */
+export function GamingPageFrame({ children }: { children: ReactNode }) {
   return (
     <div className="page-content flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-display text-text-primary">{gamingCopy.title}</h1>
         <p className="text-body text-text-secondary">{gamingCopy.lead}</p>
       </div>
+      {children}
+    </div>
+  );
+}
+
+/** The Gaming page with the SiLoteri section. Pure: data and handlers come from props. */
+export function GamingSettingsView(props: GamingSettingsViewProps) {
+  return (
+    <GamingPageFrame>
       {props.access === "forbidden" ? (
         <Card className="px-6 py-12 text-center">
           <p role="alert" className="text-label text-text-secondary">
@@ -33,13 +43,14 @@ export function GamingSettingsView(props: GamingSettingsViewProps) {
           </p>
         </Card>
       ) : (
-        <Body {...props} />
+        <GamingBody {...props} />
       )}
-    </div>
+    </GamingPageFrame>
   );
 }
 
-function Body(props: GamingSettingsViewProps) {
+/** The SiLoteri part: loading, error or the card. */
+export function GamingBody(props: Omit<GamingSettingsViewProps, "access">) {
   const { state } = props;
   if (state.status === "loading") {
     return (
