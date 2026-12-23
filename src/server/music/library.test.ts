@@ -8,7 +8,7 @@ const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as unknown as Or
 const SUB = "22222222-2222-4222-8222-222222222222";
 const bytes = new Uint8Array([1, 2, 3, 4]);
 const t = { bytes, format: "mp3" as const, durationMs: 1000, title: "T", artist: null };
-const FULL = String(1024 ** 3 - 3);
+const FULL = String(MUSIC_LIMITS.libraryBytes - 3);
 
 const trackRow = {
   id: "33333333-3333-4333-8333-333333333333",
