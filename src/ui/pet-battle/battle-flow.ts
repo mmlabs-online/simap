@@ -24,7 +24,7 @@ export function createBattleFlow(o: {
   current: () => FighterBattle | null;
   onBattle: (answer: Timed<BattleAnswer>) => void;
   onMine: (mine: Timed<MyBattleState>) => void;
-  /** Show this match: opened, accepted, or accepted by someone while it was being cancelled. */
+  /** Show this match: opened, accepted, or accepted by someone while it was being cancelled. Never once closed. */
   onShow: (matchId: string) => void;
   /** Something changed on the server: read again. */
   onStale: () => void;
@@ -37,7 +37,7 @@ export function createBattleFlow(o: {
   };
   let openId = o.newId();
   let acceptId = { matchId: "", requestId: "" };
-  /** The sheet closed while the open request was in flight. */
+  /** The sheet closed while the open or accept request was in flight. */
   let closeRequested = false;
   /** The answer to opening was lost, so a challenge may be waiting. */
   let lost = false;
@@ -51,7 +51,7 @@ export function createBattleFlow(o: {
 
   const drop = (id: string) => set({ cancelling: state.cancelling.filter((x) => x !== id) });
 
-  async function cancel(id: string): Promise<void> {
+  async function withdraw(id: string): Promise<void> {
     if (state.cancelling.includes(id)) return;
     set({ cancelling: [...state.cancelling, id] });
     let r = await o.api.cancel(id);
@@ -75,7 +75,7 @@ export function createBattleFlow(o: {
     lost = false;
     openId = o.newId();
     const b = await readMine();
-    if (isOwnOpen(b)) await cancel(b.id);
+    if (isOwnOpen(b)) await withdraw(b.id);
   }
 
   return {
@@ -90,9 +90,16 @@ export function createBattleFlow(o: {
       if (r.ok) {
         o.onBattle(r.value);
         set({ busy: null });
+        o.onStale();
         const b = r.value.value.battle;
-        if (!closeRequested) o.onShow(b.id);
-        else if (b.status === "open") await cancel(b.id);
+        if (!closeRequested) {
+          o.onShow(b.id);
+          return;
+        }
+        // A later read may already show it accepted or ended: only a waiting challenge is cancelled.
+        const known = o.current();
+        const movedOn = known?.id === b.id && known.status !== "open";
+        if (b.status === "open" && !movedOn) await withdraw(b.id);
         return;
       }
       set({ busy: null, failure: closeRequested ? null : r });
@@ -108,25 +115,34 @@ export function createBattleFlow(o: {
     async accept(matchId: string) {
       if (state.busy) return;
       if (acceptId.matchId !== matchId) acceptId = { matchId, requestId: o.newId() };
+      closeRequested = false;
       set({ busy: "accept", failure: null });
       const r = await o.api.accept(matchId, acceptId.requestId);
       acceptId.requestId = nextRequestId(acceptId.requestId, submitOutcome(r), o.newId);
       if (r.ok) {
         o.onBattle(r.value);
         set({ busy: null });
-        o.onShow(matchId);
+        o.onStale();
+        if (!closeRequested) o.onShow(matchId);
         return;
       }
-      set({ busy: null, failure: r });
-      if (r.code === "already_in_battle") await readMine();
+      set({ busy: null, failure: closeRequested ? null : r });
+      // A lost acceptance may have taken the stake: find the match even with the sheet closed.
+      if (submitOutcome(r) === "unknown" || r.code === "already_in_battle") await readMine();
       o.onStale();
     },
 
-    cancel,
-
-    /** The open or accept sheet closed. */
-    sheetClosed() {
+    /** The waiting sheet closed. */
+    cancel(id: string): Promise<void> {
+      // A read can show that sheet before the open answer: closing it closes that request's sheet too.
       if (state.busy === "open") closeRequested = true;
+      lost = false;
+      return withdraw(id);
+    },
+
+    /** A sheet closed, other than a waiting one (that one cancels). */
+    sheetClosed() {
+      if (state.busy) closeRequested = true;
       else if (lost) void recover();
     },
 
@@ -139,7 +155,8 @@ export function createBattleFlow(o: {
     dispose() {
       if (state.busy === "open") closeRequested = true;
       const b = o.current();
-      if (isOwnOpen(b)) void cancel(b.id);
+      if (isOwnOpen(b)) void withdraw(b.id);
+      else if (lost) void recover();
     },
 
     /** The tab is closing: one best-effort cancel. */

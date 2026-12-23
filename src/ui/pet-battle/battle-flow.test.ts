@@ -197,3 +197,80 @@ describe("accept", () => {
     expect(c).not.toBe(b);
   });
 });
+
+/** An open request that answers when the test says so. */
+function held<T>() {
+  let release!: (v: T) => void;
+  const promise = new Promise<T>((r) => (release = r));
+  return { promise, release };
+}
+
+describe("a read that overtakes the answer", () => {
+  it("closing the waiting sheet before the open answer: one cancel, never shown again", async () => {
+    const s = setup(fx.waitingFixture);
+    const open = held<BattleResult<BattleAnswer>>();
+    s.api.open.mockReturnValueOnce(open.promise as never);
+    const done = s.flow.open("r", 1);
+    await s.flow.cancel(id);
+    open.release(answer(fx.waitingFixture));
+    await done;
+    expect(s.api.cancel).toHaveBeenCalledTimes(1);
+    expect(s.on.onShow).not.toHaveBeenCalled();
+  });
+
+  it("closing an accepted match before the open answer: not cancelled, not shown again", async () => {
+    const s = setup(fx.runningFixture);
+    const open = held<BattleResult<BattleAnswer>>();
+    s.api.open.mockReturnValueOnce(open.promise as never);
+    const done = s.flow.open("r", 1);
+    s.flow.sheetClosed();
+    open.release(answer(fx.waitingFixture));
+    await done;
+    expect(s.api.cancel).not.toHaveBeenCalled();
+    expect(s.on.onShow).not.toHaveBeenCalled();
+  });
+
+  it("closing the sheet before the accept answer: not shown again", async () => {
+    const s = setup();
+    const accept = held<BattleResult<BattleAnswer>>();
+    s.api.accept.mockReturnValueOnce(accept.promise as never);
+    const done = s.flow.accept(id);
+    s.flow.sheetClosed();
+    accept.release(answer(fx.runningFixture));
+    await done;
+    expect(s.on.onBattle).toHaveBeenCalledTimes(1);
+    expect(s.on.onShow).not.toHaveBeenCalled();
+  });
+});
+
+describe("leaving after a lost answer", () => {
+  it("dispose reads /me and cancels the challenge", async () => {
+    const s = setup();
+    s.api.open.mockResolvedValueOnce(LOST);
+    await s.flow.open("r", 1);
+    s.flow.dispose();
+    await settle();
+    expect(s.api.mine).toHaveBeenCalledTimes(1);
+    expect(s.api.cancel).toHaveBeenCalledWith(id);
+  });
+
+  it("a lost accept reads /me, so a match that started is found", async () => {
+    const s = setup();
+    s.api.accept.mockResolvedValueOnce(LOST);
+    s.api.mine.mockResolvedValueOnce(mine(fx.runningFixture));
+    const done = s.flow.accept(id);
+    s.flow.sheetClosed();
+    await done;
+    expect(s.on.onMine).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("after a successful answer", () => {
+  it("open and accept read again, so the next wake is scheduled", async () => {
+    const s = setup();
+    await s.flow.open("r", 1);
+    expect(s.on.onStale).toHaveBeenCalledTimes(1);
+    await s.flow.accept(id);
+    expect(s.on.onStale).toHaveBeenCalledTimes(2);
+  });
+});

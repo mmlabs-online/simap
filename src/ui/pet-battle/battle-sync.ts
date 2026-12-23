@@ -1,5 +1,6 @@
 import { clockFrom, serverNowMs, type ServerClock } from "@/lib/lottery/clock";
-import type { BattleResult } from "./battle-api";
+import type { BattleAnswer } from "@/lib/pet-battle/view";
+import type { BattleResult, Timed } from "./battle-api";
 
 /** A read that has not answered after this long is aborted, so it cannot stall a round. */
 export const READ_TIMEOUT_MS = 4000;
@@ -146,3 +147,46 @@ export function createBattleSync<T extends { serverNow: string }>(o: {
 }
 
 export type BattleSync = ReturnType<typeof createBattleSync>;
+
+/** While the stream cannot tell a fighter (down, or the battle is in another room). */
+export const FIGHTER_POLL_MS = 2000;
+
+/** The own read's interval poll; null = none. */
+export function ownPollMs(i: {
+  /** The signal stream of the shown room is up. */
+  live: boolean;
+  /** The shown room. */
+  roomId: string | null;
+  /** The room of the own live battle, or null without one. */
+  battleRoomId: string | null;
+  stakeSheet: boolean;
+}): number | null {
+  // A failing first read is not polled: it has its own retries.
+  if (i.battleRoomId === null && !i.stakeSheet) return null;
+  return i.live && (i.battleRoomId === null || i.battleRoomId === i.roomId)
+    ? null
+    : FIGHTER_POLL_MS;
+}
+
+/** Asks how a battle ended, once it has left the own read; a failed read is retried a few times. */
+export function createEndReader(o: {
+  read: (id: string) => Promise<BattleResult<BattleAnswer>>;
+  /** The battle is still the followed one and still live. */
+  stillLive: (id: string) => boolean;
+  onAnswer: (answer: Timed<BattleAnswer>) => void;
+}) {
+  const asking = new Set<string>();
+  const ask = async (id: string, tries: number): Promise<void> => {
+    const r = await o.read(id);
+    if (r.ok) o.onAnswer(r.value);
+    else if (tries < RETRY_MS.length) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS[tries]));
+      if (o.stillLive(id)) return ask(id, tries + 1);
+    }
+  };
+  return (id: string): void => {
+    if (asking.has(id)) return;
+    asking.add(id);
+    void ask(id, 0).finally(() => asking.delete(id));
+  };
+}

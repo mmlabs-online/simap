@@ -85,7 +85,8 @@ export function PetBattleHost({ battle: b }: { battle: PetBattle }) {
         return { title: copy.titles.started, parts: startedView({ onClose: b.close }) };
       case "ended":
         return {
-          title: copy.titles.ended,
+          // No battle took place unless it finished.
+          title: sheet.reason === "finished" ? copy.titles.ended : copy.titles.closed,
           parts: endedView({ reason: sheet.reason, onClose: b.close }),
         };
       default:

@@ -20,12 +20,10 @@ import type {
 } from "@/lib/pet-battle/view";
 import type { BattleApi, Timed } from "./battle-api";
 import { createBattleFlow, IDLE_FLOW, type FlowState } from "./battle-flow";
-import { createBattleSync } from "./battle-sync";
+import { createBattleSync, createEndReader, ownPollMs } from "./battle-sync";
 
 /** Fighters read soon after a boundary: a result shows for 2 s only. */
 const OWN_MARGIN_MS = 250;
-/** While the stream cannot tell (down, or the battle is in another room). */
-export const FIGHTER_POLL_MS = 2000;
 
 type Followed = { serverNow: string; battle: FighterBattle; clock: ServerClock };
 
@@ -78,6 +76,18 @@ export function usePetBattle(
     followedRef.current = mergeAnswer(followedRef.current, next);
     setFollowed(followedRef.current);
   }, []);
+  const readEnd = useMemo(
+    () =>
+      createEndReader({
+        read: (id) => api.one(id),
+        stillLive: (id) => {
+          const b = followedRef.current?.battle;
+          return b?.id === id && isLive(b.status);
+        },
+        onAnswer: applyAnswer,
+      }),
+    [api, applyAnswer],
+  );
   const applyMine = useCallback(
     (value: MyBattleState, clock: ServerClock) => {
       setMe(value);
@@ -90,13 +100,9 @@ export function usePetBattle(
       const prev = followedRef.current?.battle;
       if (value.battle) apply({ serverNow: value.serverNow, battle: value.battle, clock });
       // A followed battle that left the own read: ask how it ended.
-      else if (prev && isLive(prev.status)) {
-        void api.one(prev.id).then((r) => {
-          if (r.ok) applyAnswer(r.value);
-        });
-      }
+      else if (prev && isLive(prev.status)) readEnd(prev.id);
     },
-    [api, apply, applyAnswer],
+    [apply, readEnd],
   );
 
   const own = useMemo(
@@ -140,11 +146,16 @@ export function usePetBattle(
   const sheet = sheetFor({ intent, me, followed: known, room: o.room });
   const stakeSheet = intent?.kind === "open" || intent?.kind === "accept";
   const active = !o.superAdmin && (me === null || liveBattle !== null || stakeSheet);
-  const quiet = o.live && (!liveBattle || liveBattle.roomId === o.roomId);
+  const pollMs = ownPollMs({
+    live: o.live,
+    roomId: o.roomId,
+    battleRoomId: liveBattle?.roomId ?? null,
+    stakeSheet,
+  });
 
   useEffect(() => {
-    own.setPoll(quiet ? null : FIGHTER_POLL_MS);
-  }, [own, quiet]);
+    own.setPoll(pollMs);
+  }, [own, pollMs]);
   useEffect(() => {
     if (!active) return;
     own.start();
@@ -182,7 +193,7 @@ export function usePetBattle(
   /** Closes the sheet; a waiting sheet cancels its challenge. */
   const close = () => {
     if (sheet.kind === "waiting") void flow.cancel(sheet.battle.id);
-    else if (stakeSheet) flow.sheetClosed();
+    else flow.sheetClosed();
     flow.reset();
     setIntent(null);
   };

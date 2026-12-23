@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BattleResult } from "./battle-api";
-import { createBattleSync, READ_TIMEOUT_MS } from "./battle-sync";
+import {
+  createBattleSync,
+  createEndReader,
+  FIGHTER_POLL_MS,
+  ownPollMs,
+  READ_TIMEOUT_MS,
+} from "./battle-sync";
 
 type State = { serverNow: string; at: number | null };
 
@@ -137,5 +143,60 @@ describe("battle sync", () => {
     s.sync.refresh();
     await tick(60_000);
     expect(s.pending).toHaveLength(2);
+  });
+});
+
+describe("ownPollMs", () => {
+  const i = { live: false, roomId: "a", battleRoomId: null, stakeSheet: false };
+
+  it("no poll without a live battle or a stake sheet, stream up or down", () => {
+    expect(ownPollMs(i)).toBeNull();
+    expect(ownPollMs({ ...i, live: true })).toBeNull();
+  });
+
+  it("polls while the stream cannot tell", () => {
+    expect(ownPollMs({ ...i, stakeSheet: true })).toBe(FIGHTER_POLL_MS);
+    expect(ownPollMs({ ...i, battleRoomId: "a" })).toBe(FIGHTER_POLL_MS);
+    expect(ownPollMs({ ...i, live: true, battleRoomId: "b" })).toBe(FIGHTER_POLL_MS);
+  });
+
+  it("no poll while the stream of the battle's room is up", () => {
+    expect(ownPollMs({ ...i, live: true, battleRoomId: "a" })).toBeNull();
+    expect(ownPollMs({ ...i, live: true, stakeSheet: true })).toBeNull();
+  });
+});
+
+describe("end reader", () => {
+  const down = { ok: false as const, code: "unavailable", status: null };
+  const found = { ok: true as const, value: {} as never };
+
+  it("retries a failed read at 0.5, 1 and 2 s, then gives up", async () => {
+    const read = vi.fn(async () => down);
+    createEndReader({ read, stillLive: () => true, onAnswer: vi.fn() })("m");
+    await tick(3500);
+    expect(read).toHaveBeenCalledTimes(4);
+    await tick(60_000);
+    expect(read).toHaveBeenCalledTimes(4);
+  });
+
+  it("hands over the answer of a retry; one chain per battle", async () => {
+    const read = vi.fn().mockResolvedValueOnce(down).mockResolvedValue(found);
+    const onAnswer = vi.fn();
+    const readEnd = createEndReader({ read, stillLive: () => true, onAnswer });
+    readEnd("m");
+    readEnd("m");
+    await tick(500);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops once the battle is no longer live", async () => {
+    let live = true;
+    const read = vi.fn(async () => down);
+    createEndReader({ read, stillLive: () => live, onAnswer: vi.fn() })("m");
+    await tick(0);
+    live = false;
+    await tick(60_000);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

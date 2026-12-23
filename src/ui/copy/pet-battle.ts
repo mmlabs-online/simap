@@ -102,6 +102,7 @@ export const petBattleCopy = {
       waiting: "Waiting for an opponent",
       started: "Pet battle",
       ended: "Battle over",
+      closed: "Challenge closed",
     },
     fun: "Just for fun. Cookies have no cash value.",
     close: "Close",

@@ -68,3 +68,47 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: every file is in the plan's list.
 - Diff size: +1942 / -32 non-test lines, +1015 test lines (plan estimated 900 to 1,000 non-test).
+
+## Attempt 2 — 2026-12-23 (rework of review attempt 1)
+
+Correction to attempt 1: its "Not committed" line is out of date; that work is in commit 5bcf8cc3. Attempt 2 was handed
+over uncommitted.
+
+### Fixes
+| Review item | Change |
+|---|---|
+| Issue 1 | `cancel()` marks a pending open request as closed, so its answer neither reopens the sheet nor cancels twice. A challenge a later read already shows accepted is not cancelled. |
+| Same races on accept | `sheetClosed()` covers a pending accept and the hook calls it for every non-waiting close: the answer no longer reopens a closed sheet. A lost accept answer reads `/me`, so a match that took the stake shows its chip. |
+| Issue 2 | `dispose()` reads `/me` and cancels after a lost open answer. |
+| Issue 3 | A successful open or accept reads again (`onStale`). `createEndReader` retries the `/[id]` read at 0.5, 1 and 2 s while the battle is still live. |
+| Issue 4 | `ownPollMs`: no poll without a live battle or a stake sheet. |
+| Title nit | Cancelled, expired and gone are titled "Challenge closed". |
+
+### Files touched
+`src/ui/pet-battle/{battle-flow,battle-sync}.ts` and their tests, `usePetBattle.ts`, `PetBattleHost.tsx`,
+`src/ui/copy/pet-battle.ts`, screenshots `ended-{390,desktop}.png`. `FIGHTER_POLL_MS` moved from `usePetBattle.ts` to
+`battle-sync.ts`.
+
+### Tests, written first
+For issues 3b and 4 the logic was first moved out of the hook unchanged (`createEndReader`, `ownPollMs`), then tested.
+Before the fixes: 8 failed, 48 passed in `src/ui/pet-battle`. Failed:
+- Issue 1: *closing the waiting sheet before the open answer*, *closing an accepted match before the open answer*
+- accept: *closing the sheet before the accept answer*, *a lost accept reads /me*
+- Issue 2: *dispose reads /me and cancels the challenge*
+- Issue 3: *open and accept read again*, *retries a failed read at 0.5, 1 and 2 s*
+- Issue 4: *no poll without a live battle or a stake sheet*
+
+After: 56 passed. The hook's own wiring of these has no unit test (no jsdom).
+
+### Checks (actual output summary)
+- format:check: exit 0
+- typecheck: exit 0
+- check:layers: 2682 files, no violations
+- test: 1053 files passed, 1 skipped; 11422 tests passed, 7 skipped
+- build: exit 0; check:dev-bundle: no dev-token strings
+- test:db: 102 files, 1787 tests passed (local Postgres)
+- Browser: the close, Escape, chip and `pagehide` script of attempt 1 behaves the same, no console errors. It does not
+  delay answers, so the races are covered by the unit tests only.
+
+### Out-of-plan files
+None.
