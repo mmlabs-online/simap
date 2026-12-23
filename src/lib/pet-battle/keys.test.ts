@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveForKey } from "./keys";
+import { moveForKey, moveForKeyDown } from "./keys";
 
 const press = (o: Partial<Parameters<typeof moveForKey>[0]>) =>
   moveForKey({ key: "", code: "", ...o });
@@ -38,4 +38,50 @@ describe("moveForKey", () => {
     for (const key of ["4", "0", "a", "Enter", " "])
       expect(press({ key, code: "KeyA" })).toBeNull();
   });
+});
+
+/** As a browser's `KeyboardEvent`: every field is a getter on the prototype, which a spread does not copy. */
+class KeyDown {
+  constructor(private init: Partial<Parameters<typeof moveForKey>[0]>) {}
+  get key() {
+    return this.init.key ?? "1";
+  }
+  get code() {
+    return this.init.code ?? "Digit1";
+  }
+  get repeat() {
+    return this.init.repeat ?? false;
+  }
+  get ctrlKey() {
+    return this.init.ctrlKey ?? false;
+  }
+  get altKey() {
+    return this.init.altKey ?? false;
+  }
+  get metaKey() {
+    return this.init.metaKey ?? false;
+  }
+  get isComposing() {
+    return this.init.isComposing ?? false;
+  }
+  get target() {
+    return { tagName: "BUTTON" };
+  }
+}
+
+describe("moveForKeyDown", () => {
+  const down = (init: Partial<Parameters<typeof moveForKey>[0]>) => {
+    return moveForKeyDown({ nativeEvent: new KeyDown(init) });
+  };
+
+  it("chooses on a plain key", () => {
+    expect(down({})).toBe("attack");
+  });
+
+  it.each(["repeat", "ctrlKey", "altKey", "metaKey", "isComposing"] as const)(
+    "ignores a key with %s set on the real event",
+    (flag) => {
+      expect(down({ [flag]: true })).toBeNull();
+    },
+  );
 });

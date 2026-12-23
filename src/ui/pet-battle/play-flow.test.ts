@@ -133,6 +133,8 @@ describe("choose", () => {
     await after(20_000);
     expect(s.api.move.mock.calls.length).toBeLessThanOrEqual(8000 / RESEND_MS);
     expect(s.onStale).toHaveBeenCalledTimes(1);
+    // The reason is kept for the round, so "No move" is explained.
+    expect(s.state()).toMatchObject({ pick: null, note: { round: 1, kind: "unsent" } });
   });
 
   it("already_picked re-reads and the server's move wins", async () => {

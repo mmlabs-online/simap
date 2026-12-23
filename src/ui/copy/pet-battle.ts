@@ -135,6 +135,7 @@ export const petBattleCopy = {
     giveUpFailed: "Couldn't give up. Try again.",
     late: "Too late for this round.",
     moveFailed: "Couldn't send your move. Try again.",
+    moveUnsent: "Couldn't send your move in time.",
   },
   result: {
     won: "You won!",

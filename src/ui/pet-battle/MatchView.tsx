@@ -84,10 +84,21 @@ export function matchView(p: {
   const chosen = running ? (battle.yourMove ?? pick) : null;
   const note = play.note?.matchId === battle.id ? play.note : null;
   // A note belongs to its round: it goes when the next one opens.
+  // The server's own record of the move outweighs a note about not sending it.
+  const recorded = phase.kind === "reveal" ? phase.round.moves[battle.you] : chosen;
   const noteShown =
     note &&
     note.round === (phase.kind === "reveal" ? phase.round.no : no) &&
-    !(note.kind === "late" && chosen);
+    !(note.kind !== "failed" && recorded);
+  const noteLine = noteShown ? (
+    <p role="alert" className="text-label text-danger">
+      {note.kind === "late"
+        ? copy.late
+        : note.kind === "unsent"
+          ? copy.moveUnsent
+          : copy.moveFailed}
+    </p>
+  ) : null;
   const giveUp = play.giveUp?.matchId === battle.id ? play.giveUp.step : null;
   const name = opponentName(battle);
   const revealed = phase.kind === "reveal" ? phase.round : null;
@@ -111,17 +122,14 @@ export function matchView(p: {
       <PastRounds battle={battle} rounds={battle.past.filter((r) => r.no !== revealed?.no)} />
     </>
   );
-  if (!running) return { body };
+  // The round that ended the match has no controls, only the reason its choice did not count.
+  if (!running) return { body, footer: noteLine ?? undefined };
 
   return {
     body,
     footer: (
       <>
-        {noteShown && (
-          <p role="alert" className="text-label text-danger">
-            {note.kind === "late" ? copy.late : copy.moveFailed}
-          </p>
-        )}
+        {noteLine}
         <MoveButtons chosen={chosen} available={phase.kind === "choose"} onChoose={p.onChoose} />
         {giveUp === null ? (
           <Button

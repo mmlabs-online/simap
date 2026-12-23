@@ -26,3 +26,11 @@ export function moveForKey(e: MoveKey): PetMove | null {
   const digit = /^[123]$/.test(e.key) ? e.key : /^(?:Digit|Numpad)([123])$/.exec(e.code)?.[1];
   return digit ? PET_MOVES[Number(digit) - 1]! : null;
 }
+
+/**
+ * The sheet's `keydown` as React hands it over. The browser's event is passed on as it is: its fields are getters on
+ * the prototype, so a copy would lose `repeat` and the modifiers.
+ */
+export function moveForKeyDown(e: { nativeEvent: MoveKey }): PetMove | null {
+  return moveForKey(e.nativeEvent);
+}

@@ -132,6 +132,19 @@ describe("match view", () => {
     expect(render(third, 1, { ...IDLE_PLAY, note })).not.toContain("Too late");
   });
 
+  it("an unsent move is explained at the reveal, unless the server has it after all", () => {
+    const note = { matchId: fx.FIXTURE_MATCH_ID, round: 2, kind: "unsent" as const };
+    const play = { ...IDLE_PLAY, note };
+    const text = "Couldn't send your move in time.";
+    const next = fx.fighterBattle({ no: 3, opensIn: 2, past: [r1, r2] });
+    expect(render(next, 0, play)).toContain(text);
+    const recorded = fx.pastRound(2, moves, { challenger: 0, opponent: 1 }, -2);
+    const got = fx.fighterBattle({ no: 3, opensIn: 2, past: [r1, recorded] });
+    expect(render(got, 0, play)).not.toContain(text);
+    const last = fx.endedBattle({ outcome: "win", winner: "opponent" }, { past: [r1, r2] }, -2);
+    expect(render(last, -1, play)).toContain(text);
+  });
+
   it("no animation class or style, and no live region of its own", () => {
     const html = render(third);
     expect(html).not.toMatch(/animat/);

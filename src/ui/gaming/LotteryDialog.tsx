@@ -79,7 +79,7 @@ export function LotteryDialog(p: {
       <div
         tabIndex={p.onKeyDown ? -1 : undefined}
         onKeyDown={p.onKeyDown}
-        className={`flex max-h-[inherit] flex-col ${p.onKeyDown ? "outline-none short:overflow-y-auto" : ""}`}
+        className={`flex max-h-[inherit] flex-col ${p.onKeyDown ? "outline-none tight:overflow-y-auto" : ""}`}
       >
         <div className="flex flex-none items-center justify-between gap-2 px-6 pt-4 pb-2">
           <h2 id={titleId} className="text-subtitle text-text-primary">
@@ -88,7 +88,7 @@ export function LotteryDialog(p: {
           <IconButton icon="close" label={p.closeLabel ?? lotteryCopy.close} onClick={p.onClose} />
         </div>
         <div
-          className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 ${p.onKeyDown ? "short:flex-none short:overflow-visible" : ""}`}
+          className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 ${p.onKeyDown ? "tight:flex-none tight:overflow-visible" : ""}`}
         >
           {p.children}
         </div>

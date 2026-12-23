@@ -16,7 +16,7 @@ export type PlayState = {
   /** The choice sent in one round; it counts only while that round is the open one. */
   pick: { matchId: string; round: number; move: PetMove } | null;
   /** Why the choice of a round did not count. */
-  note: { matchId: string; round: number; kind: "late" | "failed" } | null;
+  note: { matchId: string; round: number; kind: "late" | "failed" | "unsent" } | null;
   giveUp: { matchId: string; step: "asking" | "sending" | "failed" } | null;
 };
 
@@ -98,6 +98,8 @@ export function createPlayFlow(o: {
           if (stale()) return;
           if (openRound(id, no)) continue;
         }
+        // Every try failed: kept as the reason, unless a read shows the server has the move after all.
+        set({ pick: null, note: { matchId: id, round: no, kind: "unsent" } });
         return o.onStale();
       }
       if (r.code === "already_picked" || r.code === "round_closed") {

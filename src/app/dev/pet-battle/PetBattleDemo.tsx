@@ -48,8 +48,23 @@ const hurt = {
 };
 const third = (o: Parameters<typeof fx.fighterBattle>[0] = {}) =>
   fx.fighterBattle({ no: 3, opensIn: -2, past: PAST, ...hurt, ...o });
-const ended = (outcome: "win" | "draw" | "void", winner: "challenger" | "opponent" | null) =>
-  fx.endedBattle({ outcome, winner }, { past: PAST, ...hurt }, -5);
+/** A win or a loss: a Special into a Guard in round 3 takes the loser's last two hearts. */
+function decided(winner: "challenger" | "opponent") {
+  const loser = winner === "challenger" ? "opponent" : "challenger";
+  const moves = { challenger: "guard", opponent: "guard", [winner]: "special" } as const;
+  const damage = { challenger: 0, opponent: 0, [loser]: 2 };
+  return fx.endedBattle(
+    { outcome: "win", winner },
+    {
+      past: [...PAST, fx.pastRound(3, moves, damage, -5)],
+      ...hurt,
+      [loser]: { ...hurt[loser], hp: 0 },
+    },
+    -5,
+  );
+}
+const even = (outcome: "draw" | "void") =>
+  fx.endedBattle({ outcome, winner: null }, { past: PAST, ...hurt }, -5);
 
 /** The states of the match sheet, each as the own read answers it. The server time stands still. */
 const MATCHES: Record<string, FighterBattle> = {
@@ -58,10 +73,10 @@ const MATCHES: Record<string, FighterBattle> = {
   chosen: third({ yourMove: "guard" }),
   reveal: third({ opensIn: 2 }),
   "give-up": third(),
-  win: ended("win", "challenger"),
-  lose: ended("win", "opponent"),
-  draw: ended("draw", null),
-  void: ended("void", null),
+  win: decided("challenger"),
+  lose: decided("opponent"),
+  draw: even("draw"),
+  void: even("void"),
 };
 
 /** A made-up server for one demo state. Every call is listed on `window.petBattleCalls`. */

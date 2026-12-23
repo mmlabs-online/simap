@@ -80,3 +80,53 @@ arbitrary media query with a unit in a class name.
 ### Scope self-check
 - Could the diff be smaller? No: every part serves a planned item.
 - Diff size: +1107 / -58 non-test lines, +781 / -9 test lines (plan estimated 650 to 750 non-test).
+
+## Attempt 2 — 2026-12-23 (rework of review attempt 1)
+
+Corrections to attempt 1: `src/app/globals.css` is no longer changed (there is no out-of-plan file now); the `short:`
+variant it added collided with the existing 720 px `short`, so the sheet scrolled on small phones. "Moves and Give up
+fit at 390x667" was not true for that build in the reveal.
+
+### Fixes
+| Review item | Change |
+|---|---|
+| Issue 1 | `moveForKeyDown` in `keys.ts` passes React's `nativeEvent` on as it is; the host uses it |
+| Issue 2 | `LotteryDialog.tsx` uses the existing `tight:` variant (480 px); the new variant and comment are deleted |
+| Nit: unsent move | When every try fails until the round ends, "Couldn't send your move in time." shows at that round's reveal (also the final one); hidden when the server has the move after all |
+| Nit: Escape while giving up | Escape does nothing while "Giving up…" shows; the X still closes |
+| Nit: demo hearts | Win and loss add a third round; the loser has 0 hearts. `win-*.png`, `lose-*.png` retaken |
+
+### Tests, written first
+`keys.test.ts` *moveForKeyDown* with an event whose fields are prototype getters (the wiring was first moved out of the
+host unchanged); `play-flow.test.ts` *stops sending once the round is over* (note); `MatchView.test.tsx` *an unsent move
+is explained*. Before the fixes: 7 failed, 28 passed in the three files.
+
+### Checks (actual output summary)
+- format:check: exit 0
+- check:layers: exit 0
+- typecheck: exit 0 (after removing `.next/dev`, which still listed the removed harness page)
+- test: 1060 files passed, 1 skipped; 11501 tests passed, 7 skipped
+- build: exit 0
+- test:db: not run (no server code changed)
+
+### Browser check (Chromium, `next dev`, real key events)
+- All scenarios of attempt 1 again, plus: holding 2 through "Get ready" sends nothing; Alt+1, Meta+2, Ctrl+3 send
+  nothing; a held 1 sends one move and nothing in round 2; the unsent note; Escape while giving up. No failures.
+- Reveal, choose, give-up: moves and **Give up** (or **Keep fighting**) fully visible at 390x667, 360x640 and 1280x720;
+  844x390 scrolls as a whole. At 360x640 the body scrolls in the reveal and the outcome line is below the fold.
+
+### Held Enter or Space (same defect as Issue 1, added within this attempt)
+Confirmed with real key events before the fix: held on a focused move button, Enter chose as round 1 opened and again in
+the next round; Space chose on release after the round had opened. `MoveButtons.tsx` now prevents the browser's click
+for both keys and chooses on the first keydown only; mouse, touch and screen-reader clicks are unchanged.
+`MoveButtons.test.tsx` (new): 4 failed, 2 passed before the fix.
+After it, in the browser: held through "Get ready" and across rounds sends nothing more; one Enter, one Space and a
+mouse press each choose; all earlier scenarios pass. Firefox and a screen reader were not tried.
+Checks rerun: format:check, typecheck, check:layers, build exit 0; test: 1061 files
+passed, 1 skipped; 11507 tests passed, 7 skipped.
+
+### Out-of-plan files
+None.
+
+### Follow-ups (noticed, not done)
+- At 360x640 the reveal's outcome line needs a scroll (it is still announced).

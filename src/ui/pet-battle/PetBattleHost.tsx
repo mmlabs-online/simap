@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatCountdown } from "@/lib/lottery/clock";
 import { dueAnnouncements, type Announcement } from "@/lib/pet-battle/announce";
-import { moveForKey } from "@/lib/pet-battle/keys";
+import { moveForKeyDown } from "@/lib/pet-battle/keys";
 import { phaseAt } from "@/lib/pet-battle/phase";
 import type { FighterBattle } from "@/lib/pet-battle/view";
 import { Button } from "../Button";
@@ -95,14 +95,15 @@ export function PetBattleHost({ battle: b }: { battle: PetBattle }) {
   });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    // Escape closes the give-up question first; preventing it keeps the dialog open.
-    if (e.key === "Escape" && (giveUp === "asking" || giveUp === "failed")) {
+    // Escape closes the give-up question first; preventing it keeps the dialog open. While the give-up is on its way
+    // the sheet stays, so its outcome is seen.
+    if (e.key === "Escape" && giveUp !== null) {
       e.preventDefault();
       b.keepFighting();
       return;
     }
     if (sheet.kind !== "match") return;
-    const move = moveForKey({ ...e.nativeEvent, key: e.key, code: e.code, target: e.target });
+    const move = moveForKeyDown(e);
     if (!move) return;
     e.preventDefault();
     b.choose(move);
