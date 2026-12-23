@@ -432,7 +432,7 @@ describe("map-items (db)", () => {
   });
 
   it("SIM-255 backfill adds the six rows once; a second run adds none; a name clash gets (built-in)", async () => {
-    const migration = readFileSync("db/migrations/20261223100000_map_items_tet.sql", "utf8");
+    const migration = readFileSync("db/migrations/20261223110000_map_items_tet.sql", "utf8");
     const backfill = migration.slice(
       migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
     );

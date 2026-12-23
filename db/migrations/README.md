@@ -566,7 +566,7 @@ The app never migrates.
   migration that drops the guard, function and table (backup first) and narrows the kind check only after deleting
   `gift_received` notifications; the ledger checks stay wide while gift rows exist. The ledger checks are widened last
   (ACCESS EXCLUSIVE, `lock_timeout 5s`): take the pre-release DB backup before `pnpm migrate` on production.
-- Tết decor items (SIM-255, LAY-07, D238, `20261223100000_map_items_tet.sql`): no DDL. `map_items_seed` is redefined (the
+- Tết decor items (SIM-255, LAY-07, D238, `20261223110000_map_items_tet.sql`): no DDL. `map_items_seed` is redefined (the
   SIM-250 body) with six more library rows (95 in all): `decor.tet.goat`, `decor.tet.mam`, `decor.tet.phao` and
   `decor.tet.quat` (group `decor`, 1 x 1) and `decor.tet.dao` and `decor.tet.mai` (group `decor`, 2 x 2, fixed size in
   the app). A backfill adds them once to every org that has a `map_item_catalogs` row. A name clash (`device_type_key`)

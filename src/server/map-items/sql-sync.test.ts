@@ -35,7 +35,7 @@ const backfill167 = readFileSync(path.join(dir, "20261209140000_map_items_decor.
 
 /** The five decor keys SIM-178 added; frozen here because keys are permanent once released. */
 const backfill250 = readFileSync(path.join(dir, "20261217200100_map_items_xmas.sql"), "utf8");
-const backfill255 = readFileSync(path.join(dir, "20261223100000_map_items_tet.sql"), "utf8");
+const backfill255 = readFileSync(path.join(dir, "20261223110000_map_items_tet.sql"), "utf8");
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
   "decor.tet.dao",
