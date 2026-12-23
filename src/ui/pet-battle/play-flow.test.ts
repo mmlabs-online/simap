@@ -12,6 +12,7 @@ const answer = (battle: FighterBattle): BattleResult<BattleAnswer> => ({
 });
 const refused = (code: string): BattleFailure => ({ ok: false, code, status: 409 });
 const LOST: BattleFailure = { ok: false, code: "unavailable", status: null };
+const BUSY: BattleFailure = { ok: false, code: "too_many_battle_requests", status: 429 };
 
 const round1 = fx.fighterBattle();
 const chosen = fx.fighterBattle({ yourMove: "attack" });
@@ -117,6 +118,19 @@ describe("choose", () => {
     expect(s.battle().yourMove).toBe("attack");
   });
 
+  it("a busy refusal sends the same move again", async () => {
+    const s = setup();
+    s.api.move.mockResolvedValueOnce(BUSY);
+    s.flow.choose("attack");
+    await after(RESEND_MS);
+    expect(s.api.move.mock.calls.map((c) => c.slice(0, 3))).toEqual([
+      [id, 1, "attack"],
+      [id, 1, "attack"],
+    ]);
+    expect(s.battle().yourMove).toBe("attack");
+    expect(s.state().note).toBeNull();
+  });
+
   it("a hung request is aborted and sent again", async () => {
     const s = setup();
     s.api.move.mockImplementationOnce(() => new Promise(() => {}));
@@ -220,6 +234,16 @@ describe("give up", () => {
     s.flow.confirmGiveUp();
     await after();
     expect(s.battle().status).toBe("finished");
+  });
+
+  it("a busy refusal retries the give up, then says it failed", async () => {
+    const s = setup();
+    s.api.giveUp.mockResolvedValue(BUSY);
+    s.flow.askGiveUp();
+    s.flow.confirmGiveUp();
+    await after(20_000);
+    expect(s.api.giveUp).toHaveBeenCalledTimes(5);
+    expect(s.state().giveUp).toEqual({ matchId: id, step: "failed" });
   });
 
   it("the round resolving first: the server's result stands", async () => {

@@ -13,6 +13,7 @@ import {
   finishMatch,
   lockMatch,
   ownMemberId,
+  readMatch,
   readRounds,
   saveRounds,
   sideOf,
@@ -42,6 +43,9 @@ async function asFighter(
   return withBattleTx(pool, async (c) => {
     const memberId = await ownMemberId(c, scope, caller);
     if (!memberId) return NOT_FOUND;
+    // Unlocked: the challenger and a set opponent never change (trigger), so an outsider never waits for the match.
+    const peek = await readMatch(c, scope, id);
+    if (!peek || !sideOf(peek, memberId)) return NOT_FOUND;
     const m = await lockMatch(c, scope, id);
     const side = m ? sideOf(m, memberId) : null;
     if (!m || !side) return NOT_FOUND;

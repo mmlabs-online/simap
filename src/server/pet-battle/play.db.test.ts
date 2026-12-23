@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
-import { assertTestDb, testPool } from "@/test/db/fixtures";
+import { assertTestDb, testPool, waitForLockWait } from "@/test/db/fixtures";
 import { enablePoints } from "@/test/db/lottery";
 import {
   accept,
@@ -58,6 +58,31 @@ async function expectLedger(id: string, w: World, rows: [Fighter, string, number
     sorted(rows.map(([f, source, amount]) => [f.id, source, amount])),
   );
   expect(await ledgerSum(w, id)).toBe(0);
+}
+
+/**
+ * With the match row held on a connection of its own: true when the call is answered, false as soon as it waits for a
+ * lock.
+ */
+async function answersUnderMatchLock(id: string, call: () => Promise<unknown>) {
+  const holder = new pg.Client({ connectionString: inject("simapTestDbUrl") });
+  await holder.connect();
+  let pending: Promise<unknown> = Promise.resolve();
+  try {
+    await holder.query("begin");
+    await holder.query("select 1 from pet_battles where id = $1 for update", [id]);
+    let done = false;
+    pending = call().finally(() => (done = true));
+    const deadline = Date.now() + 4000;
+    while (!done && Date.now() < deadline) {
+      if (await waitForLockWait(pool, 25)) return { answered: false };
+    }
+    return { answered: done, value: done ? await pending : undefined };
+  } finally {
+    await holder.query("rollback");
+    await holder.end();
+    await pending;
+  }
 }
 
 describe("no notification (db)", () => {
@@ -425,5 +450,16 @@ describe("switched off during a match (db)", () => {
     expect(await balanceOf(a)).toBe(110);
     expect((await matchRow(w, id)).status).toBe("finished");
     await expect(accept(b, id)).resolves.toMatchObject({ code: "challenge_gone" });
+  });
+});
+
+describe("outsiders (db)", () => {
+  it("a spectator's move and give up do not wait for the match lock", async () => {
+    const { w, id } = await match();
+    const spectator = await addFighter(w);
+    const notFound = { ok: false, status: 404, code: "not_found" };
+    for (const call of [() => move(spectator, id, 1, "guard"), () => giveUp(spectator, id)]) {
+      expect(await answersUnderMatchLock(id, call)).toEqual({ answered: true, value: notFound });
+    }
   });
 });

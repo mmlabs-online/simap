@@ -4,6 +4,7 @@ import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
 import { openChallenge } from "@/server/pet-battle/challenge";
+import { asBattleWrite } from "@/server/pet-battle/in-flight";
 import { readRoomBattle } from "@/server/pet-battle/read";
 import { battleJson, battleResponse } from "@/server/pet-battle/respond";
 import { settleBattlesQuietly } from "@/server/pet-battle/settle";
@@ -34,8 +35,10 @@ export const POST = withAuth(
     if (!v.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, { sub: ctx.sub, roomId: v.value.roomId });
-    return battleResponse(await openChallenge(pool, ctx.scope, ctx, v.value));
+    return asBattleWrite(ctx, async () => {
+      await settleBattlesQuietly(pool, ctx.scope, { sub: ctx.sub, roomId: v.value.roomId });
+      return battleResponse(await openChallenge(pool, ctx.scope, ctx, v.value));
+    });
   },
   { tier: "user" },
 );
