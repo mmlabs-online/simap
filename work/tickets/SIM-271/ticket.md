@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T09:12:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -69,5 +69,12 @@ Not in `docs/spec-v1.md` yet; requested by Ming on 2026-12-23. This ticket adds 
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "tôi muốn thêm 1 công tắc, khi bật bảo trì thì tất cả user không có quyền access ORG chỉ role admin
   được vào. Công tắc bật theo org".
+- Waiting for Ming: plan approval (High tier)
 
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 3, tokens about 396k total, in/out split not reported (database-optimizer×1 54k, api-platform-engineer×1 105k, planner×1 238k)
+- Done: consult (db, api); `plan.md` READY for slice 1 of 2; no code.
+- In progress / next: Ming approves the plan (A1 to A6); then add a dated "Plan approved" line, create SIM-271.1 (Admin page and notice) and implement slice 1.
+- Gotchas: the approved SIM-269 plan also uses migration version `20261223150000`; take a later timestamp here, and check that D242 is still free. Board row and to-do item M-271 are on this branch only: the session may push only `claude/eloquent-gauss-sh9mba`. No run record yet (it goes with the board commit on `main`).
