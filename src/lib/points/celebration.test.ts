@@ -263,3 +263,9 @@ describe("gift_received (PTS-16)", () => {
     expect(isCelebratedCredit(row({ id: "s", source: "gift_sent", amount: -5 }))).toBe(false);
   });
 });
+
+describe("event_return (D242)", () => {
+  it("is never celebrated", () => {
+    expect(isCelebratedCredit(row({ id: "e", source: "event_return", amount: 50 }))).toBe(false);
+  });
+});

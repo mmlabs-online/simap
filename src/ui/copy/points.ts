@@ -30,6 +30,28 @@ export const pointsCopy = {
     label: "Show the event ranking",
     hint: "Replaces the ranking boards with two event boards that count cookies from Dec 24, 2026, 00:00 (UTC+7). Turn it off to show the normal boards again. No cookies change. Needs cookies turned on.",
   },
+  /** D242: the Admin card that holds every member's cookies for an event and returns them. */
+  eventHold: {
+    title: "Event cookies",
+    lead: "Set every member's cookies to 0 for an event and give the same amounts back after it. Needs cookies turned on.",
+    notHeld: "No cookies are held.",
+    held: (date: string, count: number) => `Held since ${date}: ${members(count)}.`,
+    holdButton: "Hold all cookies",
+    returnButton: "Return cookies",
+    nobody: "No member has cookies to hold.",
+    holdDialog: {
+      title: "Hold all cookies",
+      body: "Every member's balance becomes 0, Admins included, until you return the cookies. Cookies earned after this are theirs to keep. Members are not notified.",
+      submit: "Hold all cookies",
+      submitting: "Holding…",
+    },
+    returnDialog: {
+      title: "Return cookies",
+      body: "Each member gets back exactly the cookies that were held. Cookies earned since then stay.",
+      submit: "Return cookies",
+      submitting: "Returning…",
+    },
+  },
   rules: {
     pointsLabel: "Cookies",
     checkinFirst: {
@@ -172,6 +194,8 @@ export const pointsCopy = {
     battle_stake: "Pet battle stake",
     battle_payout: "Pet battle won",
     battle_refund: "Pet battle returned",
+    event_hold: "Held for the event",
+    event_return: "Returned after the event",
   } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",

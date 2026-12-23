@@ -298,6 +298,20 @@ export function validateReversalBody(body: unknown): Result<ReversalInput> {
   return { ok: true, value: { ledgerId: body.ledgerId, reason, requestId: body.requestId } };
 }
 
+/** A body that is exactly one canonical uuid under `key`. */
+function uuidBody(body: unknown, key: string): Result<string> {
+  if (!isRecord(body) || !hasExactKeys(body, [key]) || !isCanonicalUuid(body[key])) {
+    return { ok: false, field: "body" };
+  }
+  return { ok: true, value: body[key] as string };
+}
+
+/** D242: `{ requestId }`; the request id becomes the hold id. */
+export const validateEventHoldBody = (body: unknown): Result<string> => uuidBody(body, "requestId");
+
+/** D242: `{ holdId }`. */
+export const validateEventReturnBody = (body: unknown): Result<string> => uuidBody(body, "holdId");
+
 const LIMIT_RE = /^[1-9][0-9]?$/;
 
 export type PointsListQuery = { limit: number; before: string | null; memberId: string | null };

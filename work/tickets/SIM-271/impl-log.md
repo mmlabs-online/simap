@@ -67,3 +67,44 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: +1004 / -60 lines before this log (about 590 added lines are tests), above the plan's 750 estimate.
+
+## Attempt 2 — 2026-12-23 (rework: review attempt 1, issue 1)
+
+Merged `origin/main` (`572c2eb3`, with SIM-269) into the branch; no rebase, no behaviour change.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `db/migrations/README.md`, `work/decisions.md` | Conflicts: both sides kept, SIM-269 first; D242 to D243 |
+| `docs/spec-v1.md` | Conflict in the change log: both rows kept, D243 above D242; D242 to D243 in SHL-05, SHL-08 |
+| `db/migrations/20261223160000_org_settings_maintenance.sql` | Header comment D242 to D243 (version unchanged) |
+
+### Decision number
+This ticket's decision is **D243**. `plan.md` (not edited) and the attempt 1 notes above still say D242 for it. SIM-269's
+own D242 references are unchanged.
+
+### Tests added / changed
+None.
+
+### Checks (actual output summary, merged tree)
+The local throwaway database was dropped and recreated (the migration checksum changed).
+- install --frozen-lockfile: already up to date
+- format:check: `All matched files use the correct format`
+- typecheck: exit 0
+- check:layers: `2697 files, no violations`
+- test: `Test Files 1057 passed | 1 skipped`, `Tests 11459 passed | 7 skipped`
+- build: exit 0
+- migrate (empty database): exit 0, `…150000_points_event_hold` then `…160000_org_settings_maintenance`
+- schema:check: `schema check ok`
+- test:db: `Test Files 104 passed`, `Tests 1810 passed`
+
+### Out-of-plan files
+None.
+
+### Follow-ups (noticed, not done)
+- The review's nits (gate without a row, long comment line in `fetch.ts`) are not changed: rework fixes the listed
+  issue only.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: the merge plus the renumber lines and this section.

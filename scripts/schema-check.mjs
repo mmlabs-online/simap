@@ -8287,6 +8287,40 @@ try {
           ),
       );
     }
+    for (const [source, amount] of /** @type {[string, number][]} */ ([
+      ["event_hold", -5],
+      ["event_return", 5],
+    ])) {
+      check(
+        `51 ledger ${source} ${amount} accepted, the other sign refused`,
+        (await tx(async () => void (await led(source, amount)), false)) === null &&
+          refused(
+            await tx(async () => void (await led(source, -amount)), false),
+            "23514",
+            "points_ledger_sign_check",
+          ),
+      );
+      const ref = randomUUID();
+      check(
+        `51 one ${source} per member and hold; no reversal`,
+        refused(
+          await tx(async () => {
+            await led(source, amount, ref);
+            await led(source, amount, ref);
+          }, false),
+          "23505",
+          "points_ledger_org_member_source_ref_key",
+        ) &&
+          refused(
+            await tx(async () => {
+              const id = (await led(source, amount)).rows[0].id;
+              await led("reversal", -amount, randomUUID(), id);
+            }, false),
+            "23514",
+            "points_ledger_reversal_rule",
+          ),
+      );
+    }
   }
 
   // extras

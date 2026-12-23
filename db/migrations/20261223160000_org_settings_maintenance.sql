@@ -1,4 +1,4 @@
--- SIM-271 (SHL-08, D242): org_settings.maintenance_enabled, the per-org Admin switch of maintenance mode.
+-- SIM-271 (SHL-08, D243): org_settings.maintenance_enabled, the per-org Admin switch of maintenance mode.
 -- Expand-only (R2): one new column with a constant default (no table rewrite, no backfill, no check, no index). The
 -- previous image never names it: its insert takes the default and its update leaves a stored value alone.
 -- Rollback: rolling the app back opens an org that is in maintenance to all its members again. Forward-only (R2): a
