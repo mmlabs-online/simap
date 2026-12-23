@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux, security |
 | Gate | none |
 | Depends on | SIM-260 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-23 |
 | Claimed by | claude@2026-12-23T06:22:44Z |
 | PR | — |
