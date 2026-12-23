@@ -463,7 +463,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
-| BUG-039 | A character's name tag is clipped at the map's left or right edge | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
+| BUG-039 | A character's name tag is clipped at the map's left or right edge | PLANNING | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | BUG-041 | Find a colleague shows only an error when one room or lobby read fails | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
@@ -488,7 +488,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
-| BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | DONE | P1 | S | ui | — | plan-approval | 0 | 2026-12-23 |
+| BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | MERGED | P1 | S | ui | — | plan-approval | 0 | 2026-12-23 |
 | SIM-251 | Replace the monthly ranking with three boards: richest, top earners and top spenders of the week | MERGED | P2 | M | api, db, ui | — | none | 2 | 2026-12-18 |
 | SIM-252 | Vertical sofa on the room map (LAY-07, PRE-09) | MERGED | P2 | M | ui | M-250 | plan-approval | 1 | 2026-12-18 |
 | BUG-045 | A member sitting on the top tile of a vertical sofa is hidden behind the sofa | MERGED | P2 | S | ui | SIM-252 | none | 1 | 2026-12-18 |
