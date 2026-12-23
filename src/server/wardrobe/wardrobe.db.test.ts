@@ -142,19 +142,19 @@ describe("wardrobe items (db)", () => {
     });
   });
 
-  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 13 pets, 23 colours", async () => {
+  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 19 pets, 23 colours", async () => {
     const o = newOrg();
     const [a, b] = await Promise.all([
       listWardrobeItems(pool, o.scope),
       listWardrobeItems(pool, o.scope),
     ]);
-    expect(Object.values(a.items).flat()).toHaveLength(20);
-    expect(Object.values(b.items).flat()).toHaveLength(20);
+    expect(Object.values(a.items).flat()).toHaveLength(26);
+    expect(Object.values(b.items).flat()).toHaveLength(26);
     expect(await items(o.orgId)).toHaveLength(7);
     expect(await nColours(o.orgId)).toBe(23);
   });
 
-  it("org scope: each org has its own 7 clothing items and 13 pets and the list returns only its rows", async () => {
+  it("org scope: each org has its own 7 clothing items and 19 pets and the list returns only its rows", async () => {
     const a = await seeded();
     const b = await seeded();
     const l = await listWardrobeItems(pool, a.scope);
@@ -163,7 +163,7 @@ describe("wardrobe items (db)", () => {
       .map((i) => i.id);
     const aIds = (await allItems(a.orgId)).map((r) => r.id);
     const bIds = (await allItems(b.orgId)).map((r) => r.id);
-    expect(bIds).toHaveLength(20);
+    expect(bIds).toHaveLength(26);
     expect([...ids].sort()).toEqual([...aIds].sort());
     expect(ids.some((i) => bIds.includes(i))).toBe(false);
   });

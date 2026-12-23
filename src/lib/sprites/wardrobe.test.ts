@@ -84,6 +84,12 @@ describe("bundled wardrobe items (GAME-016)", () => {
       "chibi_girl",
       "dress_girl",
       "suit_boy",
+      "dino",
+      "bell_cat",
+      "bear_kid",
+      "kungfu_kid",
+      "detective_kid",
+      "magician",
     ]);
   });
 });

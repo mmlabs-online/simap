@@ -498,6 +498,14 @@ The app never migrates.
   image has the GAME-052 and GAME-054 frames (tag `v0.6.5` holds all three pets); otherwise the pets are listed and sold
   without a picture. Rollback note: forward-only; a later migration may hide the three pets or restore the GAME-051
   body; rows are never deleted.
+- Dino, Bell cat, Bear kid, Kung fu kid, Detective kid and Magician pets (GAME-056, VIS-08, D237, OQ-256,
+  `20261223100000_wardrobe_pets_six.sql`): no table, column or constraint changes. `wardrobe_pets_seed` is replaced again
+  (`create or replace`, the GAME-053 body plus the six keys at sort 13..18, price 500, visible, not recolourable). Orgs
+  already marked get the missing rows from the same per-key `insert ... select ... on conflict do nothing`: it never
+  updates a row, so Admin renames, hides, prices and reorders stay (a new row may tie on `sort`). No second marker.
+  Unmarked orgs are seeded by the GAME-037 org union. Previous image (R2): safe, with no `PET_IDS` filter; an image
+  without the GAME-055 frames lists and sells the six pets without a picture. Rollback note: forward-only; a later
+  migration may hide the six pets or restore the GAME-053 body; rows are never deleted.
 - Lobby expand (SIM-226, PRE-16, D216, OQ-290, `20261217120000_lobby_expand.sql`): `rooms.lobby boolean not null
   default false`; `presence.room_id` (nullable, backfilled from each row's seat's room) with FK `presence_room_fkey`
   `(org_id, room_id)` on delete cascade; unique `seats_org_id_room_key (org_id, id, room_id)` and the composite FK

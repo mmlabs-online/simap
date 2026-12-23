@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | REVIEW |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | GAME-055 |
-| Needs Ming | Plan approval (DM-1 to DM-7) |
+| Needs Ming | M-G56R |
 | Attempts | 0 |
 | Created | 2026-12-23 |
 | Claimed by | — |
@@ -42,6 +42,7 @@ Spec VIS-08 *Starter set* and *Buying*; D237, D208; R2, R6. Same pattern as GAME
 
 ## Notes / answers from Ming
 - 2026-12-23: "Viết plan GAME-056".
+- 2026-12-23 Ming: "Duyệt plan GAME-056" — approved with the defaults DM-1 to DM-7. Ming merges the PR (High).
 
 ## Handoff
 ### 2026-12-23 — claude — BLOCKED
