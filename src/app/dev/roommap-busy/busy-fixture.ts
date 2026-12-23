@@ -101,20 +101,21 @@ export function pruneWindow(seen: { t: number }[], now: number): void {
 export function busyBattle(step: number, now: number): SpectatorBattle {
   const at = (ms: number) => new Date(now + ms).toISOString();
   const reveal = step % 2 === 0;
-  const fighter = (memberId: string, name: string, key: string) => ({
+  const fighter = (memberId: string, name: string, key: string, hp: number) => ({
     memberId,
     name,
     pet: { key, name },
-    hp: 2,
+    hp,
   });
   return {
-    id: "busy",
+    // Its own id per reveal, so each one is animated again.
+    id: `busy-${Math.floor(step / 2)}`,
     roomId: "busy",
     status: "running",
     you: "spectator",
     stake: null,
-    challenger: fighter("walker-0", "Lan", "pet.butterfly"),
-    opponent: fighter("walker-1", "Minh", "pet.magician"),
+    challenger: fighter("walker-0", "Lan", "pet.butterfly", 3),
+    opponent: fighter("walker-1", "Minh", "pet.magician", 2),
     expiresAt: null,
     round: { no: 2, opensAt: at(reveal ? 1900 : -100), deadlineAt: at(8000) },
     past: [

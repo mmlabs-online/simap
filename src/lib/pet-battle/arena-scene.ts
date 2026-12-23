@@ -5,7 +5,7 @@
  */
 import { SHOW_MS } from "./match";
 import { phaseAt } from "./phase";
-import type { BySide, Outcome, Side } from "./rules";
+import { MAX_HP, roundDamage, type BySide, type Outcome, type Side } from "./rules";
 import {
   RESULT_LINGER_MS,
   type BattleFighter,
@@ -20,7 +20,8 @@ export const MAP_RESULT_MS = RESULT_LINGER_MS;
 export const STALE_MS = 60_000;
 
 export type SceneFighter = { memberId: string; name: string; pet: BattlePet };
-export type SceneContestant = SceneFighter & { hp: number };
+/** `hpBefore` is the HP before the last resolved round: what is shown until its hit lands. */
+export type SceneContestant = SceneFighter & { hp: number; hpBefore: number };
 export type MatchPhase = "ready" | "choose" | "reveal" | "result";
 
 type SceneBase = {
@@ -53,13 +54,16 @@ const fighterOf = (f: BattleFighter): SceneFighter => ({
   name: f.name,
   pet: { key: f.pet.key, name: f.pet.name },
 });
-const contestantOf = (f: BattleFighter): SceneContestant => ({ ...fighterOf(f), hp: f.hp });
-const roundOf = (r: PastRound): PastRound => ({
-  no: r.no,
-  moves: { challenger: r.moves.challenger, opponent: r.moves.opponent },
-  damage: { challenger: r.damage.challenger, opponent: r.damage.opponent },
-  resolvedAt: r.resolvedAt,
+const contestantOf = (f: BattleFighter, lost: number): SceneContestant => ({
+  ...fighterOf(f),
+  hp: f.hp,
+  hpBefore: Math.min(MAX_HP, f.hp + lost),
 });
+/** The damage comes from the moves, as the server's HP does: a round stored before D247 may say 2. */
+const roundOf = (r: PastRound): PastRound => {
+  const moves = { challenger: r.moves.challenger, opponent: r.moves.opponent };
+  return { no: r.no, moves, damage: roundDamage(moves), resolvedAt: r.resolvedAt };
+};
 
 /** The scene of a match at server time `serverMs`, or null when the arena shows nothing. */
 export function arenaScene(battle: BattleView | null, serverMs: number): ArenaScene | null {
@@ -83,15 +87,16 @@ export function arenaScene(battle: BattleView | null, serverMs: number): ArenaSc
     });
   }
   if (!battle.opponent) return null;
-  const last = battle.past.at(-1) ?? null;
+  const stored = battle.past.at(-1);
+  const last = stored ? roundOf(stored) : null;
   const match = {
     ...base,
     kind: "match" as const,
     fighters: {
-      challenger: contestantOf(battle.challenger),
-      opponent: contestantOf(battle.opponent),
+      challenger: contestantOf(battle.challenger, last?.damage.challenger ?? 0),
+      opponent: contestantOf(battle.opponent, last?.damage.opponent ?? 0),
     },
-    last: last ? roundOf(last) : null,
+    last,
     result: null,
   };
   if (phase.kind === "result") {

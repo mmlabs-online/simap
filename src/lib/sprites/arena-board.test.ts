@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ARENA_FIGHTERS } from "./arena";
-import { ARENA_BOARD_GAP, ARENA_BOARD_H, ARENA_BOARD_W, arenaBoardRect } from "./arena-board";
+import {
+  ARENA_BOARD_GAP,
+  ARENA_BOARD_H,
+  ARENA_BOARD_W,
+  ARENA_HEARTS,
+  arenaBoardRect,
+  arenaHeartsPlace,
+  type HeartsPlace,
+} from "./arena-board";
 import type { Zoom } from "./layout";
 import type { Rect } from "./placement";
 import { canvasSize, fitZoom, screenRect } from "./zoom";
@@ -10,22 +18,35 @@ const arena = (x: number, y: number) => ({ x: x * 32, y: y * 32, w: 96, h: 64 })
 const match = { kind: "match", button: false } as const;
 
 describe("arenaBoardRect", () => {
-  it("centred above the arena art when there is room", () => {
+  it("centred above the hearts when there is room", () => {
     const r = arenaBoardRect(arena(6, 6), bounds, 1, match);
+    const hearts = 192 - 4 - ARENA_HEARTS.h;
     expect(r).toEqual({
       left: 192 + 48 - ARENA_BOARD_W / 2,
-      top: 192 - 16 - ARENA_BOARD_GAP - ARENA_BOARD_H.match,
+      top: hearts - ARENA_BOARD_GAP - ARENA_BOARD_H.match,
       width: ARENA_BOARD_W,
       height: ARENA_BOARD_H.match,
       above: true,
-      lift: ARENA_BOARD_H.match + ARENA_BOARD_GAP,
+      lift: 192 - 16 - (hearts - ARENA_BOARD_GAP - ARENA_BOARD_H.match),
+      hearts: arenaHeartsPlace(arena(6, 6), bounds, 1),
     });
   });
 
-  it("below the arena at the top edge", () => {
+  it("an open challenge has no hearts and keeps its place above the art", () => {
+    const r = arenaBoardRect(arena(6, 6), bounds, 1, { kind: "open", button: false });
+    expect(r).toMatchObject({
+      top: 192 - 16 - ARENA_BOARD_GAP - ARENA_BOARD_H.open,
+      lift: ARENA_BOARD_H.open + ARENA_BOARD_GAP,
+      hearts: null,
+    });
+  });
+
+  it("hearts: below the arena on the top row, and the board below them", () => {
     const r = arenaBoardRect(arena(6, 0), bounds, 1, match);
     expect(r.above).toBe(false);
-    expect(r.top).toBe(64 + ARENA_BOARD_GAP);
+    expect(r.hearts).toMatchObject({ below: true, challenger: { top: 64 + ARENA_BOARD_GAP } });
+    expect(r.top).toBe(64 + ARENA_BOARD_GAP + ARENA_HEARTS.h + ARENA_BOARD_GAP);
+    expect(r.lift).toBe(0);
   });
 
   it("clamped at both sides", () => {
@@ -45,8 +66,15 @@ describe("arenaBoardRect", () => {
   });
 
   it("a map too small for both takes the place that covers less of the arena", () => {
-    const r = arenaBoardRect(arena(3, 4), { x: 0, y: 0, w: 320, h: 288 }, 0.6, match);
-    expect(r.top).toBe(0);
+    const room = { x: 0, y: 0, w: 320, h: 288 };
+    const r = arenaBoardRect(arena(3, 4), room, 0.6, match);
+    expect(r.top).toBe(canvasSize(room, 0.6).h - ARENA_BOARD_H.match);
+    // It takes the front edge of the arena only: no pet and no heart.
+    for (const box of heartBoxes(r.hearts!)) expect(covered(r, box)).toBe(0);
+    for (const side of [ARENA_FIGHTERS.left, ARENA_FIGHTERS.right]) {
+      const at = { x: 96 + side.x, y: 128 + side.y, w: side.w, h: side.h };
+      expect(covered(r, screenRect(at, room, 0.6))).toBe(0);
+    }
   });
 
   it.each([4, 5])(
@@ -62,6 +90,63 @@ describe("arenaBoardRect", () => {
     },
   );
 
+  it.each([0.4, 0.6, 1, 1.5, 3])(
+    "hearts: above every pet box, off the middle line, inside the map, at zoom %s",
+    (zoom) => {
+      // The arena at the left edge, in the middle and at the right edge of a 20-tile room.
+      for (const x of [0, 8, 17]) {
+        const room = { x: 0, y: 0, w: 640, h: 512 };
+        const hearts = arenaHeartsPlace(arena(x, 6), room, zoom);
+        expect(hearts.below).toBe(false);
+        const [a, b] = heartBoxes(hearts);
+        const petTop = screenRect(
+          { ...arena(x, 6), y: 6 * 32 + ARENA_FIGHTERS.left.y },
+          room,
+          zoom,
+        );
+        expect(a!.top + a!.height).toBeLessThanOrEqual(petTop.top);
+        expect(a!.left).toBeGreaterThanOrEqual(0);
+        expect(b!.left + b!.width).toBeLessThanOrEqual(canvasSize(room, zoom).w);
+        expect(b!.left - (a!.left + a!.width)).toBeGreaterThanOrEqual(2);
+        if (x === 8) {
+          const mid = Math.round((x * 32 + 48) * zoom);
+          expect(a!.left + a!.width).toBeLessThanOrEqual(mid - 1);
+          expect(b!.left).toBeGreaterThanOrEqual(mid + 1);
+        }
+      }
+    },
+  );
+
+  it.each([
+    [1, 4],
+    [0.6, 6],
+  ])("the button stays off the hearts at zoom %s, arena row %s", (zoom, row) => {
+    const room = { x: 0, y: 0, w: 640, h: 512 };
+    const r = arenaBoardRect(arena(6, row), room, zoom, { ...match, button: true });
+    const artTop = Math.round((row * 32 - 16) * zoom);
+    const bottom = artTop - 4 - r.lift;
+    expect(bottom).toBeLessThanOrEqual(Math.min(r.top, r.hearts!.challenger.top) - 4);
+  });
+
+  it.each([0.4, 1])("hearts leave the button its room in the top rows, at zoom %s", (zoom) => {
+    const room = { x: 0, y: -16, w: 640, h: 528 };
+    for (const row of [0, 1, 2, 3]) {
+      const r = arenaBoardRect(arena(6, row), room, zoom, { ...match, button: true });
+      const artTop = screenRect({ ...arena(6, row), y: row * 32 - 16 }, room, zoom).top;
+      const top = Math.max(0, artTop - 4 - r.lift - 44);
+      for (const pill of heartBoxes(r.hearts!)) {
+        expect(top + 44 <= pill.top || top >= pill.top + pill.height, `row ${row}`).toBe(true);
+      }
+    }
+  });
+
+  it("hearts stay above when the board would not fit below them", () => {
+    // Too low a map to go below: the pills fit above the arena, the button does not fit above them.
+    const short = { x: 0, y: 0, w: 320, h: 160 };
+    const at = arenaHeartsPlace(arena(3, 2), short, 1, true);
+    expect(at).toMatchObject({ below: false, challenger: { top: 64 - 4 - ARENA_HEARTS.h } });
+  });
+
   // Where both fit: elsewhere the pets come first and the button takes the top of the board.
   it.each([
     [1, 4],
@@ -76,6 +161,13 @@ describe("arenaBoardRect", () => {
 });
 
 type Screen = { left: number; top: number; width: number; height: number };
+
+const heartBoxes = (h: HeartsPlace): Screen[] =>
+  [h.challenger, h.opponent].map((p) => ({
+    ...p,
+    width: ARENA_HEARTS.w,
+    height: ARENA_HEARTS.h,
+  }));
 
 /** The share of `of` that lies under the board. */
 function covered(board: Screen, of: Screen): number {
@@ -125,44 +217,24 @@ describe("the match board on a phone", () => {
     return out;
   }
 
-  /** The first rule of this board (attempt 1), as the bar to stay at or under. */
-  function firstRule(p: ReturnType<typeof positions>[number], button: boolean): number {
-    const art = screenRect({ ...p.at, y: p.at.y - 16 }, p.room, p.zoom);
-    const foot = screenRect(p.at, p.room, p.zoom);
-    const lowest = Math.max(0, canvasSize(p.room, p.zoom).h - H);
-    const under = foot.top + foot.height + 4;
-    const onTop =
-      art.top >= H + 4 + (button ? 48 : 0) ||
-      (under > lowest && Math.max(0, H - art.top) < Math.max(0, foot.top + foot.height - lowest));
-    return onTop ? Math.max(0, art.top - 4 - H) : Math.max(0, Math.min(under, lowest));
-  }
-
   describe.each(rooms)("%s x %s", (w, h) => {
     it.each(viewers)("%s", (viewer, button) => {
-      const someCover = new Set<number>();
-      const hidden: string[] = [];
       for (const p of positions(w, h)) {
         const where = `column ${p.x} row ${p.y}`;
         const r = arenaBoardRect(p.at, p.room, p.zoom, { kind: "match", button });
-        const before = { ...r, top: firstRule(p, button) };
-        const lowest = Math.max(0, canvasSize(p.room, p.zoom).h - H);
-        const places = Array.from({ length: Math.floor(lowest) + 1 }, (_, top) => ({ ...r, top }));
-        const worst = (b: Screen) => Math.max(...p.boxes.map((box) => covered(b, box)));
-        for (const box of p.boxes) {
-          expect(covered(r, box), where).toBeLessThanOrEqual(covered(before, box) + 1e-9);
+        for (const box of [...p.boxes, ...heartBoxes(r.hearts!)]) {
+          expect(covered(r, box), where).toBe(0);
         }
-        if (places.some((b) => worst(b) < 0.5)) expect(worst(r), where).toBeLessThan(0.5);
-        else hidden.push(where);
-        if (places.every((b) => worst(b) > 0)) someCover.add(p.y);
         if (viewer === "near the arena") {
           const art = screenRect({ ...p.at, y: p.at.y - 16 }, p.room, p.zoom);
           const top = Math.max(0, art.top - 4 - r.lift - 44);
           expect(top + 44 <= r.top + RESULT_LINE || top >= r.top + r.height, where).toBe(true);
+          // It touches no heart.
+          for (const pill of heartBoxes(r.hearts!)) {
+            expect(top + 44 <= pill.top || top >= pill.top + pill.height, where).toBe(true);
+          }
         }
       }
-      expect(hidden).toEqual([]);
-      // Rows where every place covers part of a pet (always less than half, see above).
-      expect([...someCover]).toEqual(w === 16 ? [4] : w === 20 ? [5] : []);
     });
   });
 });

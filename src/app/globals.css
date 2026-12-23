@@ -253,6 +253,27 @@ h3 {
   }
 }
 
+/* The pet battle's floating "-1" (SIM-273): seen only while it rises from the hit; never with reduced motion. */
+.arena-loss {
+  display: block;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes arena-loss {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-8px);
+      opacity: 1;
+    }
+  }
+  .arena-loss {
+    animation: arena-loss 625ms ease-out;
+  }
+}
+
 /* Click-move destination marker (RoomMap): rings spread and fade on the floor; still with reduced motion. */
 .move-marker-ring,
 .move-marker-dot {

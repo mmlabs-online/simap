@@ -12,7 +12,7 @@ import { offSeatRests, offSeatSleepers, restingPets } from "@/lib/sprites/pet-fo
 import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
 import { ArenaBoard } from "@/ui/roomlayout/ArenaBoard";
 import { paintRoom } from "@/ui/roomlayout/paint";
-import { arenaStageOf, useArenaScene } from "@/ui/roomlayout/useArenaScene";
+import { useArenaScene, useArenaStage } from "@/ui/roomlayout/useArenaScene";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
 import { WalkLayer } from "@/ui/roomlayout/WalkLayer";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
@@ -147,10 +147,7 @@ export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
   }, [battle, step]);
   const scene = useArenaScene(snapshot);
   const arena = list?.arena ?? null;
-  const stage = useMemo(
-    () => (arena && snapshot ? arenaStageOf(scene, arena, snapshot.clock) : null),
-    [scene, arena, snapshot],
-  );
+  const stage = useArenaStage(scene, arena, snapshot?.clock);
   const hiddenPets = useMemo(
     () =>
       hiddenPetsOf(scene, {
@@ -249,7 +246,7 @@ export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
             arena={stage}
             hiddenPets={hiddenPets}
           />
-          {scene && board && <ArenaBoard scene={scene} at={board} />}
+          {scene && board && <ArenaBoard scene={scene} at={board} reveal={stage?.reveal} />}
         </div>
       )}
     </main>

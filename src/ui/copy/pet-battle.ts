@@ -177,7 +177,7 @@ export const petBattleCopy = {
     getReady: "Get ready!",
     choosing: (no: number | null): string => (no === null ? "Choosing" : `Round ${no} · Choosing`),
     round: (no: number): string => `Round ${no}`,
-    lastRound: (no: number): string => `Last: Round ${no}`,
+    last: "Last:",
     noChoice: "No choice",
     damage: (n: number): string => `-${n}`,
     noDamage: "No damage",
