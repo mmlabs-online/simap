@@ -78,7 +78,9 @@ describe("applyFollow", () => {
       },
     );
     const tagY = 200 - FOLLOW_GAP;
-    expect(a.tag.style.transform).toBe(`translate3d(10px, ${tagY}px, 0)`);
+    expect(a.tag.style.transform).toBe(
+      `translate3d(clamp(50%, 10px, calc(300px - 50%)), ${tagY}px, 0)`,
+    );
     expect(a.tag.style.visibility).toBe("visible");
     // Centred on 10 would start at -40: clamped to the left edge.
     expect(bubble.style.transform).toBe(`translate3d(0px, ${tagY - TAG_H - FOLLOW_GAP}px, 0)`);
@@ -87,6 +89,50 @@ describe("applyFollow", () => {
     applyFollow(els, [{ seatId: "a", x: 290, y: 5 }], { w: 300, h: 300 });
     expect(bubble.style.transform).toBe("translate3d(200px, 0px, 0)");
     expect(a.tag.style.visibility).toBe("visible");
+  });
+
+  it("BUG-039: a tag next to the left or right edge is clamped by its own width", () => {
+    const tag = el();
+    const els = new Map<string, FollowEls>([["a", { tag, bubbleW: 0, bubbleH: 0, tagW: 60 }]]);
+    const tagY = 200 - FOLLOW_GAP;
+    for (const x of [10, 290]) {
+      applyFollow(els, [{ seatId: "a", x, y: 200 }], { w: 300, h: 300 });
+      expect(tag.style.transform).toBe(
+        `translate3d(clamp(50%, ${x}px, calc(300px - 50%)), ${tagY}px, 0)`,
+      );
+    }
+  });
+
+  it("BUG-039: the pill is centred on the clamped tag", () => {
+    const pill = el();
+    const els = new Map<string, FollowEls>([
+      ["a", { tag: el(), bubbleW: 0, bubbleH: 0, tagW: 60, pill, pillW: 70 }],
+    ]);
+    const pillBottom = 200 - FOLLOW_GAP - TAG_H - FOLLOW_GAP;
+    // [head x, pill centre]: at an edge the pill follows the shifted tag, mid-map it stays at the head.
+    for (const [x, centre] of [
+      [10, 30],
+      [290, 270],
+      [150, 150],
+    ]) {
+      applyFollow(els, [{ seatId: "a", x, y: 200 }], { w: 300, h: 300 });
+      expect(pill.style.transform).toBe(
+        `translate3d(clamp(50%, ${centre}px, calc(300px - 50%)), ${pillBottom}px, 0)`,
+      );
+    }
+  });
+
+  it("BUG-039: the emote goes beside the clamped tag", () => {
+    const emote = el();
+    const els = new Map<string, FollowEls>([
+      ["a", { tag: el(), bubble: el(), bubbleW: 100, bubbleH: 84, tagW: 60, emote }],
+    ]);
+    applyFollow(els, [{ seatId: "a", x: 10, y: 200 }], { w: 300, h: 300 });
+    const tagY = 200 - FOLLOW_GAP;
+    // The tag spans 0..60 after the clamp, not -20..40.
+    expect(emote.style.transform).toBe(
+      `translate3d(${60 + FOLLOW_GAP}px, ${tagY - TAG_H / 2 - 14}px, 0)`,
+    );
   });
 
   it("puts the confetti at the head point and hides it without a point", () => {
@@ -139,7 +185,9 @@ describe("applyFollow", () => {
     applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
     const tagY = 200 - FOLLOW_GAP;
     const pillBottom = tagY - TAG_H - FOLLOW_GAP;
-    expect(pill.style.transform).toBe(`translate3d(150px, ${pillBottom}px, 0)`);
+    expect(pill.style.transform).toBe(
+      `translate3d(clamp(50%, 150px, calc(300px - 50%)), ${pillBottom}px, 0)`,
+    );
     expect(pill.style.visibility).toBe("visible");
     expect(a.bubble.style.transform).toBe(
       `translate3d(100px, ${pillBottom - PILL_H - FOLLOW_GAP}px, 0)`,
