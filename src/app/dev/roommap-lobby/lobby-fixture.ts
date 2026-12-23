@@ -1,4 +1,5 @@
 import { spawnTile } from "@/lib/presence/spawn";
+import { fnv1a } from "@/lib/sprites/avatar";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { walkGrid } from "@/lib/sprites/walk-path";
@@ -17,6 +18,23 @@ export const LOBBY_LAYOUT: RoomLayout = {
     { id: "plant", sprite: "plant.large", x: 8, y: 0, rotation: 0 },
   ],
 };
+
+/** BUG-044: `LOBBY_LAYOUT` with two plants that close the tiles above the door off from the floor. */
+export const POCKET_LOBBY_LAYOUT: RoomLayout = {
+  ...LOBBY_LAYOUT,
+  fixtures: [
+    ...LOBBY_LAYOUT.fixtures,
+    { id: "pocket-n", sprite: "plant.large", x: 1, y: 0, rotation: 0 },
+    { id: "pocket-s", sprite: "plant.large", x: 1, y: 1, rotation: 0 },
+  ],
+};
+
+/** A member id that picks the first of the four door entries, which is the closed-off one on `POCKET_LOBBY_LAYOUT`. */
+export function pocketMemberId(): string {
+  let n = 0;
+  while (fnv1a(`lobby-demo-${n}`) % 4 !== 0) n++;
+  return `lobby-demo-${n}`;
+}
 
 export const LOBBY_NAMES = [
   "Nguyễn Thị Hằng",
