@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, ui, security |
 | Gate | plan-approval |
 | Depends on | SIM-268 |
-| Needs Ming | — |
+| Needs Ming | M-269 |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,5 +49,11 @@ yet to building it). Not in the spec: the ticket adds spec text (PTS) and a deci
 - Manual: screenshots of the Admin card and the history rows.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 1 (planner×1). Done: ticket, plan.md (READY). Consult step skipped to save time; the planner read the code.
+- Next: Ming approves the plan (six decisions), then implement after SIM-268 is merged.
+- Gotchas: SIM-264's battle stakes must lock both members `for no key update` in id order, or they race the hold.
