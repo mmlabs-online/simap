@@ -566,18 +566,15 @@ The app never migrates.
   migration that drops the guard, function and table (backup first) and narrows the kind check only after deleting
   `gift_received` notifications; the ledger checks stay wide while gift rows exist. The ledger checks are widened last
   (ACCESS EXCLUSIVE, `lock_timeout 5s`): take the pre-release DB backup before `pnpm migrate` on production.
-- Tết decor items (SIM-255, LAY-07, D238, `20261223110000_map_items_tet.sql`): no DDL. `map_items_seed` is redefined (the
-  SIM-250 body) with six more library rows (95 in all): `decor.tet.goat`, `decor.tet.mam`, `decor.tet.phao` and
+- Tết decor items (SIM-255, LAY-07, D238, `20261223110000_map_items_tet.sql`): no DDL. `map_items_seed` is redefined
+  (the SIM-250 body) with six more library rows (95 in all): `decor.tet.goat`, `decor.tet.mam`, `decor.tet.phao` and
   `decor.tet.quat` (group `decor`, 1 x 1) and `decor.tet.dao` and `decor.tet.mai` (group `decor`, 2 x 2, fixed size in
   the app). A backfill adds them once to every org that has a `map_item_catalogs` row. A name clash (`device_type_key`)
-  gets `<name> (built-in)`, a second clash raises 23505 and aborts the deploy by design (check production first: `select
-  org_id, count(*) from map_items where device_type_key(name) in ('decor tet dao', 'decor tet goat', 'decor tet mai',
-  'decor tet mam', 'decor tet phao', 'decor tet quat', 'decor tet dao (built-in)', 'decor tet goat (built-in)', 'decor
-  tet mai (built-in)', 'decor tet mam (built-in)', 'decor tet phao (built-in)', 'decor tet quat (built-in)') group by
-  org_id having count(*) > 1`). An Admin-deleted row stays deleted, as for the SIM-178 decor. Expand-only: the previous
-  image ignores the six unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a
-  new migration restores the then-current seed body without these rows and deletes the six rows (placed fixtures first:
-  the `map_items` row is `on delete restrict`); rolling the app back needs nothing.
+  gets `<name> (built-in)`, a second clash raises 23505 and aborts the deploy by design (check production first: run the
+  pre-check query in that migration file's header). An Admin-deleted row stays deleted, as for the SIM-178 decor.
+  Expand-only: the previous image ignores the six unknown keys (`libraryItem` returns null, the row is dropped).
+  Rollback note: forward-only, so a new migration restores the then-current seed body without these rows and deletes the
+  six rows (placed fixtures first: the `map_items` row is `on delete restrict`); rolling the app back needs nothing.
 - Pet battles (SIM-260, GAM-08, GAM-12, LAY-07, D236, `20261223120000_pet_battles.sql`): new tables
   `pet_battle_settings` (no row = off), `pet_battles` (partial unique index: one open or running match per (org, room);
   `room_id` has no FK), `pet_battle_rounds` and `pet_battle_fighters` (primary key (org, member): one live match per
@@ -597,10 +594,8 @@ The app never migrates.
   `decor.tet.banhchung`, `decor.tet.caudoi` and `decor.tet.lantern` (group `decor`, 1 x 1) and the floors
   `floor.tet.blossom` and `floor.tet.red`. A backfill adds them once to every org that has a `map_item_catalogs` row. A
   name clash (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505 and aborts the deploy by design
-  (check production first: `select org_id, count(*) from map_items where device_type_key(name) in ('decor tet
-  banhchung', 'decor tet caudoi', 'decor tet lantern', 'floor tet blossom', 'floor tet red', 'decor tet banhchung
-  (built-in)', 'decor tet caudoi (built-in)', 'decor tet lantern (built-in)', 'floor tet blossom (built-in)', 'floor tet
-  red (built-in)') group by org_id having count(*) > 1`). Expand-only: the previous image ignores the five unknown keys
-  (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration restores the
-  then-current seed body without these rows and deletes the five rows (placed fixtures and floor zones first: the
-  `map_items` row is `on delete restrict`); rolling the app back needs nothing.
+  (check production first: run the pre-check query in that migration file's header). Expand-only: the previous image
+  ignores the five unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new
+  migration restores the then-current seed body without these rows and deletes the five rows (placed fixtures and floor
+  zones first: the `map_items` row is `on delete restrict`); rolling the app back needs nothing. A Tết item already
+  placed is dropped on read by the older image and deleted at its next save of that room.

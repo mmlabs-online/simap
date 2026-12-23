@@ -66,3 +66,8 @@ All run after the last code change.
 ### Scope self-check
 - Could the diff be smaller? No: it follows the plan's file list, plus the one limit above.
 - Diff size: 34 tracked files, +3573 / -1075, plus 14 new files; most lines are `office.json`, snapshots, the copied seed body and the fixture.
+
+### After review (attempt 1)
+- `db/migrations/README.md`, SIM-255 and SIM-255.1 entries: the inline name-clash query (line wrapping split its string literals) is replaced by a pointer to the pre-check query in each migration header, both of which have whole literals (review.md, security-review.md F1).
+- SIM-255.1 entry: added what happens to a placed Tết item on an older image (security-review.md F2; not run).
+- `pnpm format:check`: `All matched files use the correct format.`
