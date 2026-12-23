@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-18 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/578 |
 
 ## Report
 Ming, 2026-12-18: "user checkin được nhưng click di chuyển vào trong sảnh thì hiện đỏ". The user checks in to the lobby fine. After that, every click to move on the lobby floor shows the red refusal cue (the red X square in the screenshot) and the character does not walk.
