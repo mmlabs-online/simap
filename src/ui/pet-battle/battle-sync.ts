@@ -19,13 +19,15 @@ export function createBattleSync<T extends { serverNow: string }>(o: {
   margin: number;
   perfNow: () => number;
   isVisible: () => boolean;
-  onValue: (value: T, clock: ServerClock) => void;
+  /** `readNo` numbers the reads in the order they were sent. */
+  onValue: (value: T, clock: ServerClock, readNo: number) => void;
   onError: (code: string) => void;
 }) {
   let active = false;
   let loading = false;
   let again = false;
   let generation = 0;
+  let sent = 0;
   let tries = 0;
   let pollMs: number | null = null;
   let last: { value: T; clock: ServerClock } | null = null;
@@ -69,13 +71,16 @@ export function createBattleSync<T extends { serverNow: string }>(o: {
     if (at !== null && at > now) after(at - now + o.margin);
   }
 
-  function refresh() {
-    if (!active) return;
+  /** Returns the number of the first read sent from now on: one in flight already is older than that. */
+  function refresh(): number {
+    const next = sent + 1;
+    if (!active) return next;
     if (loading) {
       again = true;
-      return;
+      return next;
     }
     loading = true;
+    const readNo = ++sent;
     const gen = generation;
     const controller = new AbortController();
     abort = controller;
@@ -95,7 +100,7 @@ export function createBattleSync<T extends { serverNow: string }>(o: {
       if (r.ok && clock) {
         last = { value: r.value.value, clock };
         schedule(false);
-        o.onValue(r.value.value, clock);
+        o.onValue(r.value.value, clock, readNo);
       } else {
         schedule(true);
         o.onError(r.ok ? "internal" : r.code);
@@ -110,6 +115,7 @@ export function createBattleSync<T extends { serverNow: string }>(o: {
       done({ ok: false, code: "unavailable", status: null });
     }, READ_TIMEOUT_MS);
     void o.read(controller.signal).then(done);
+    return next;
   }
 
   return {

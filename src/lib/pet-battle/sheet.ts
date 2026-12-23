@@ -117,20 +117,24 @@ export function withoutCancelled(
   return intent?.kind === "match" && cancelling.includes(intent.matchId) ? null : intent;
 }
 
-/** The button on the arena of the member's own screen (GAM-09); null = none. */
+/** The button on the arena of the member's own screen (GAM-09); null = none. `go` walks there first (D245). */
 export function arenaButton(i: {
   near: boolean;
+  /** Checked in to the shown room. */
+  here: boolean;
   /** A D86 account cannot battle. */
   superAdmin: boolean;
   room: RoomBattleState | null;
   /** The member has a waiting challenge or a running match anywhere. */
   ownLive: boolean;
-}): "battle" | "accept" | null {
-  const { near, superAdmin, room, ownLive } = i;
-  if (!near || superAdmin || ownLive || !room || !room.arena || !room.enabled) return null;
+}): "battle" | "accept" | "go" | null {
+  const { near, here, superAdmin, room, ownLive } = i;
+  if ((!near && !here) || superAdmin || ownLive || !room || !room.arena || !room.enabled)
+    return null;
   const b = room.battle;
-  if (!b || !isLive(b.status)) return "battle";
-  return b.status === "open" && b.you === "spectator" ? "accept" : null;
+  if (!b || !isLive(b.status)) return near ? "battle" : null;
+  if (b.status !== "open" || b.you !== "spectator") return null;
+  return near ? "accept" : "go";
 }
 
 /** A stake as typed: a whole number of at least 1, else null. */

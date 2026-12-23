@@ -84,7 +84,7 @@ const id = waitingFixture.id;
 const roomId = waitingFixture.roomId;
 
 describe("arenaButton", () => {
-  const i = { near: true, superAdmin: false, room: roomStateFixture, ownLive: false };
+  const i = { near: true, here: true, superAdmin: false, room: roomStateFixture, ownLive: false };
   const withBattle = (battle: typeof roomStateFixture.battle) => ({
     ...i,
     room: { ...roomStateFixture, battle },
@@ -100,7 +100,7 @@ describe("arenaButton", () => {
   });
 
   it.each([
-    ["far", { ...i, near: false }],
+    ["far with nothing to accept", { ...i, near: false }],
     ["a D86 account", { ...i, superAdmin: true }],
     ["no room read", { ...i, room: null }],
     ["battles off", { ...i, room: { ...roomStateFixture, enabled: false } }],
@@ -110,6 +110,25 @@ describe("arenaButton", () => {
     ["an own battle live", { ...i, ownLive: true }],
   ])("null: %s", (_, input) => {
     expect(arenaButton(input)).toBeNull();
+  });
+
+  const far = { ...withBattle(spectatorOpenFixture), near: false };
+
+  it("far but checked in: go, only on another member's open challenge", () => {
+    expect(arenaButton(far)).toBe("go");
+    for (const battle of [null, finishedFixture]) {
+      expect(arenaButton({ ...far, room: { ...roomStateFixture, battle } })).toBeNull();
+    }
+    const running = { ...spectatorOpenFixture, status: "running" as const };
+    expect(arenaButton({ ...far, room: { ...roomStateFixture, battle: running } })).toBeNull();
+  });
+
+  it("no go for the challenger, a fighter, a D86 account or a viewer not checked in here", () => {
+    const own = { ...far, room: { ...roomStateFixture, battle: waitingFixture } };
+    expect(arenaButton(own)).toBeNull();
+    expect(arenaButton({ ...far, ownLive: true })).toBeNull();
+    expect(arenaButton({ ...far, superAdmin: true })).toBeNull();
+    expect(arenaButton({ ...far, here: false })).toBeNull();
   });
 });
 

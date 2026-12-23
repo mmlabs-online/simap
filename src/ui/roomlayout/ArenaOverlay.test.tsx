@@ -30,6 +30,14 @@ describe("ArenaOverlay", () => {
     },
   );
 
+  it("go shows Accept with the walking label", () => {
+    const html = renderToStaticMarkup(
+      <ArenaOverlay list={list} zoom={1} button="go" onPress={() => {}} />,
+    );
+    expect(html).toContain(`>${petBattleCopy.map.accept.text}<`);
+    expect(html).toContain('aria-label="Accept: walk to the pet arena"');
+  });
+
   it("lift raises the button", () => {
     const html = renderToStaticMarkup(
       <ArenaOverlay list={list} zoom={1} button="battle" onPress={() => {}} lift={10} />,

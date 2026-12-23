@@ -44,6 +44,7 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { movementCopy } from "../copy/movement";
+import { petBattleCopy } from "../copy/pet-battle";
 import { presenceCopy } from "../copy/presence";
 import { createMembersApi } from "../members/members-api";
 import { useMemberPhotos } from "../members/useMemberPhotos";
@@ -85,6 +86,7 @@ import { useCheckinFlow } from "./useCheckinFlow";
 import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { takenSitKeys } from "@/lib/realtime/sit-spots";
 import { EmotePalette } from "./EmotePalette";
 import { createEmotesApi } from "./emotes-api";
@@ -104,7 +106,7 @@ import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
 import { createBattleApi } from "../pet-battle/battle-api";
 import { PetBattleHost } from "../pet-battle/PetBattleHost";
-import { usePetBattle } from "../pet-battle/usePetBattle";
+import { usePetBattle, type PetBattle } from "../pet-battle/usePetBattle";
 import { useRoomBattle } from "../pet-battle/useRoomBattle";
 import { kioskPlaced } from "@/lib/sprites/kiosk";
 import { buyGate, kioskFaceDir, kioskNearFor } from "@/lib/lottery/panel";
@@ -125,6 +127,10 @@ import { usePresencePoll } from "./usePresencePoll";
 import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
+
+/** What the walk to the pet arena says (GAM-09); empty = nothing. */
+const walkText = (n: PetBattle["notice"]): string =>
+  n === null ? "" : n === "gone" ? petBattleCopy.sheet.ended.gone : petBattleCopy.map.walk[n];
 
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
@@ -394,6 +400,8 @@ function CheckinPageInner() {
   );
   const my = myPresence.data?.presence ?? null;
   const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId });
+  // The walk to the pet arena (GAM-09) hears of the own writes; the battle hook is created further down.
+  const battleRef = useRef<PetBattle | null>(null);
   // Shared positions (PRE-09): the own writes go out only while steering; every viewer reads and draws the others.
   const positionsApi = useMemo(() => createPositionsApi(apiFetch), [apiFetch]);
   // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
@@ -403,7 +411,9 @@ function CheckinPageInner() {
     onRefused: (code, w) => {
       if (code === "spot_taken" && w.kind === "move")
         moveHandle.current?.spotTaken({ x: w.x, y: w.y });
+      battleRef.current?.refused(w);
     },
+    onWritten: (w) => battleRef.current?.written(w),
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -475,7 +485,9 @@ function CheckinPageInner() {
   const ownRemoteKey = JSON.stringify(ownRemote);
   const adoptOwn = positions.adopt;
   useEffect(() => {
-    if (ownRemote) adoptOwn(ownRemote);
+    if (!ownRemote) return;
+    adoptOwn(ownRemote);
+    battleRef.current?.moved(ownRemote, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adoptOwn, ownRemoteKey]);
   // Keyed by value so a read with the same answer does not redraw the map.
@@ -587,7 +599,19 @@ function CheckinPageInner() {
       kiosk: arena,
     }),
     refreshRoom: roomBattle.refresh,
+    roomReadNo: roomBattle.snapshot?.readNo ?? null,
+    here: steer,
+    seatId: my?.seatId ?? null,
+    ownTile,
+    layoutKey: mapView && map.roomId === roomId ? mapView.version : null,
+    arena: arena !== null,
+    walk: () => {
+      const avoid = new Set(Object.values(remote ?? {}).map((t) => `${t.x},${t.y}`));
+      return arena ? (moveHandle.current?.goNear(arena, avoid) ?? null) : null;
+    },
+    send: positions.write,
   });
+  battleRef.current = petBattle;
   const petBattleHost = <PetBattleHost battle={petBattle} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -686,7 +710,10 @@ function CheckinPageInner() {
                   ownMemberId,
                   takenSitSpots,
                   onAwayChange: setAway,
-                  onDestination: positions.write,
+                  onDestination: (w: PositionWrite) => {
+                    battleRef.current?.moved(w);
+                    positions.write(w);
+                  },
                   ownRemote,
                   ownRemoteInstant,
                   onListenerTile: (t: { x: number; y: number } | null) => {
@@ -906,11 +933,21 @@ function CheckinPageInner() {
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
-            mover.errorCode ? (
-              <p role="alert" className="text-label font-semibold text-danger">
-                {presenceCopy.moveError(mover.errorCode)}
+            <>
+              {mover.errorCode ? (
+                <p role="alert" className="text-label font-semibold text-danger">
+                  {presenceCopy.moveError(mover.errorCode)}
+                </p>
+              ) : null}
+              <p
+                role="status"
+                className={
+                  petBattle.notice ? "text-label font-semibold text-text-secondary" : "sr-only"
+                }
+              >
+                {walkText(petBattle.notice)}
               </p>
-            ) : null
+            </>
           }
         />
       ),

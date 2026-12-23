@@ -7,7 +7,7 @@ import { petBattleCopy } from "../copy/pet-battle";
 type Props = {
   list: DrawList;
   zoom: Zoom;
-  button: "battle" | "accept" | null;
+  button: "battle" | "accept" | "go" | null;
   onPress: () => void;
   /** Screen px above the resting place. */
   lift?: number;
@@ -19,8 +19,8 @@ const H = 44;
 const GAP = 4;
 
 /**
- * The pixel button floating above the pet arena (GAM-09): **Battle**, or **Accept** while another member waits. It is
- * a button, so a click never starts a walk.
+ * The pixel button floating above the pet arena (GAM-09): **Battle**, or **Accept** while another member waits (from
+ * far away it walks there first). It is a button, so a click never starts a walk.
  */
 export function ArenaOverlay({ list, zoom, button, onPress, lift = 0 }: Props) {
   if (!list.arena || !button) return null;

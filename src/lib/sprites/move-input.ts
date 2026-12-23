@@ -1,3 +1,4 @@
+import type { ArenaRect } from "./arena";
 import { TILE } from "./placement";
 import type { Direction } from "./types";
 import { walkTarget, type Tile, type WalkGrid, type WalkWho } from "./walk-path";
@@ -14,11 +15,16 @@ export type MoveIntent =
 /** What the controller answers; only "unreachable" and "invalid" show the cue. */
 export type MoveOutcome = { ok: true } | { ok: false; reason: "unreachable" | "invalid" };
 
+/** `not_ready`: there is no character to walk yet. */
+export type GoNear = { ok: true; tile: Tile } | { ok: false; reason: "no_spot" | "not_ready" };
+
 /** Filled by the map's controller (GAME-028); lets controls outside the map send intents. */
 export type MoveHandle = {
   intent: (i: MoveIntent) => MoveOutcome;
   /** The server refused a sit write with `spot_taken` (GAME-033): walk to a free tile next to the spot, show the cue. */
   spotTaken: (spot: Tile) => void;
+  /** Walks to a free tile by the arena, preferring one outside `avoid` (GAM-09, D245). */
+  goNear: (rect: ArenaRect, avoid: ReadonlySet<string>) => GoNear;
 };
 
 /** The direction from one tile toward another: the larger distance wins, a tie turns vertically, the same tile is "s". */

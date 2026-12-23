@@ -20,6 +20,9 @@ import type {
   MyBattleState,
   RoomBattleState,
 } from "@/lib/pet-battle/view";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
+import type { GoNear } from "@/lib/sprites/move-input";
+import { createApproach, type ApproachNotice, type ApproachWorld } from "./arena-approach";
 import type { BattleApi, Timed } from "./battle-api";
 import { createBattleFlow, IDLE_FLOW, type FlowState } from "./battle-flow";
 import { createBattleSync, createEndReader, ownPollMs } from "./battle-sync";
@@ -54,7 +57,23 @@ export function usePetBattle(
     room: RoomBattleState | null;
     /** The own character is by the arena of the room it is checked in to. */
     near: boolean;
-    refreshRoom: () => void;
+    /** Returns the number of the first room read sent from now on. */
+    refreshRoom: () => number;
+    /** The number of the read `room` comes from; null while unknown. */
+    roomReadNo: number | null;
+    /** Checked in to the shown room. */
+    here: boolean;
+    seatId: ApproachWorld["seatId"];
+    /** The own character's drawn tile. */
+    ownTile: ApproachWorld["tile"];
+    /** The version of the shown room's map; null while it is not loaded. */
+    layoutKey: number | null;
+    /** The shown map has an arena. */
+    arena: boolean;
+    /** Walks the own character to the arena; null while the map cannot. */
+    walk: () => GoNear | null;
+    /** Sends a position write. */
+    send: (w: PositionWrite) => void;
   },
 ) {
   const [asked, setIntent] = useState<SheetIntent | null>(null);
@@ -73,6 +92,20 @@ export function usePetBattle(
   const refreshRoom = useRef(o.refreshRoom);
   refreshRoom.current = o.refreshRoom;
   const ownRefresh = useRef(() => {});
+  const latest = useRef(o);
+  latest.current = o;
+  const showRef = useRef<(next: SheetIntent) => void>(() => {});
+  const [notice, setNotice] = useState<ApproachNotice | null>(null);
+  const approach = useMemo(
+    () =>
+      createApproach({
+        send: (w) => latest.current.send(w),
+        onOpen: (roomId, matchId) => showRef.current({ kind: "accept", roomId, matchId }),
+        refresh: () => refreshRoom.current(),
+        onChange: setNotice,
+      }),
+    [],
+  );
 
   const apply = useCallback((next: Followed) => {
     followedRef.current = mergeBattle(followedRef.current, next);
@@ -187,9 +220,14 @@ export function usePetBattle(
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") own.visible();
+      // A hidden page gives the walk to the arena up: no sheet appears later (D248).
+      else approach.drop();
     };
     const onShow = () => own.refresh();
-    const onHide = () => flow.pagehide();
+    const onHide = () => {
+      approach.drop();
+      flow.pagehide();
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", onShow);
     window.addEventListener("pagehide", onHide);
@@ -198,7 +236,7 @@ export function usePetBattle(
       window.removeEventListener("pageshow", onShow);
       window.removeEventListener("pagehide", onHide);
     };
-  }, [own, flow]);
+  }, [own, flow, approach]);
   // Leaving the check-in page closes a waiting sheet. Never from the sheet's own cleanup.
   useEffect(() => () => flow.dispose(), [flow]);
   useEffect(() => () => play.stop(), [play]);
@@ -251,6 +289,7 @@ export function usePetBattle(
       : o.room;
   const button = arenaButton({
     near: o.near,
+    here: o.here,
     superAdmin: o.superAdmin,
     room,
     ownLive: liveBattle !== null,
@@ -260,11 +299,33 @@ export function usePetBattle(
     setIntent(next);
     own.refresh();
   };
+  showRef.current = show;
+  useEffect(() => {
+    approach.update({
+      roomId: o.roomId,
+      here: o.here,
+      seatId: o.seatId,
+      layoutKey: o.layoutKey,
+      arena: o.arena,
+      tile: o.ownTile,
+      room,
+      readNo: o.roomReadNo,
+      ownLive: liveBattle !== null,
+      sheetOpen: intent !== null,
+    });
+  });
   const press = () => {
     if (o.roomId === null) return;
-    if (button === "accept" && room?.battle) {
-      show({ kind: "accept", roomId: o.roomId, matchId: room.battle.id });
-    } else if (button === "battle") show({ kind: "open", roomId: o.roomId });
+    if (button === "battle") return show({ kind: "open", roomId: o.roomId });
+    if (!button || !room?.battle || approach.active()) return;
+    const matchId = room.battle.id;
+    // A near member whose last position write failed sends it again first: the server may have them far away.
+    if (button === "accept" && !approach.failed()) {
+      return show({ kind: "accept", roomId: o.roomId, matchId });
+    }
+    const went = o.walk();
+    if (went?.ok) approach.start({ roomId: o.roomId, matchId, tile: went.tile });
+    else approach.fail(went?.reason === "no_spot" ? "no_spot" : "failed");
   };
   const openIt =
     stakeSheet && flowState.failure?.code === "already_in_battle" && liveBattle
@@ -294,6 +355,12 @@ export function usePetBattle(
     askGiveUp: play.askGiveUp,
     keepFighting: play.keepFighting,
     confirmGiveUp: play.confirmGiveUp,
+    /** What the walk to the arena says; null = nothing. */
+    notice,
+    /** The own character was given a destination; `accepted`: the server already has it (another tab's). */
+    moved: approach.moved,
+    written: approach.written,
+    refused: approach.refused,
     /** A `battle` signal or `ready`. */
     refresh: own.refresh,
   };

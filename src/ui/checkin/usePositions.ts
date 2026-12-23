@@ -48,6 +48,8 @@ export function createPositionsSync(o: {
   /** Called when the comparison base changes by an adoption (not by an own write). */
   onAdopt?: (w: PositionWrite) => void;
   onRefused: (code: string, w: PositionWrite) => void;
+  /** The server accepted an own write. */
+  onWritten?: (w: PositionWrite) => void;
 }) {
   let room: Room | null = null;
   let poll: ReturnType<typeof setInterval> | null = null;
@@ -98,6 +100,7 @@ export function createPositionsSync(o: {
       if (r.ok) c.ack = w;
       const done = writeDone(c.queue, r, o.now());
       c.queue = done.state;
+      if (r.ok) o.onWritten?.(w);
       if (done.refused) o.onRefused(done.refused.code, done.refused.write);
       if (done.limited) c.resync = true;
       else if (c.resync || done.refused) {
@@ -167,7 +170,11 @@ export function createPositionsSync(o: {
 export function usePositions(
   api: PositionsApi,
   roomId: string | null,
-  o: { live: boolean; onRefused?: (code: string, w: PositionWrite) => void },
+  o: {
+    live: boolean;
+    onRefused?: (code: string, w: PositionWrite) => void;
+    onWritten?: (w: PositionWrite) => void;
+  },
 ) {
   const [state, setState] = useState<{
     snapshot: RoomPositionsResponse | null;
@@ -187,6 +194,7 @@ export function usePositions(
         onUnstable: () => setState((p) => (p.stable ? { ...p, stable: false } : p)),
         onAdopt: (w) => setState((p) => ({ ...p, ack: w })),
         onRefused: (code, w) => latest.current.onRefused?.(code, w),
+        onWritten: (w) => latest.current.onWritten?.(w),
       }),
     [api],
   );

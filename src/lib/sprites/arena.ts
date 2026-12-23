@@ -1,5 +1,7 @@
+import { chebyshevToRect, KIOSK_REACH } from "@/lib/lottery/near";
 import { footprintAtSpec, type ItemSpecLookup } from "./item-spec";
 import type { Placement } from "./layout";
+import { pathTo, walkTarget, type Tile, type WalkGrid, type WalkWho } from "./walk-path";
 
 /** The library key of the pet battle arena fixture (LAY-07 *Pet arena*, GAM-08). */
 export const ARENA_KEY = "arena.pet";
@@ -26,4 +28,40 @@ export function arenaRect(
   if (!f) return null;
   const fp = footprintAtSpec(f.sprite, f.rotation, specs);
   return fp ? { tileX: f.x, tileY: f.y, w: fp[0], h: fp[1] } : null;
+}
+
+export type ArenaRect = NonNullable<ReturnType<typeof arenaRect>>;
+
+/**
+ * Where a member walks to from across the room (GAM-09, D245): a free tile (never a seat or sit spot) within reach of
+ * the arena with the shortest path from `from`, ties row-major. A tile in `avoid` ("x,y": someone rests there) only when
+ * no other qualifies. Null when none can be reached.
+ */
+export function arenaStandTile(
+  grid: WalkGrid,
+  arena: ArenaRect,
+  from: Tile,
+  avoid: ReadonlySet<string>,
+  who: WalkWho,
+): Tile | null {
+  const rect = { x: arena.tileX, y: arena.tileY, w: arena.w, h: arena.h };
+  let best: { tile: Tile; steps: number; avoided: boolean } | null = null;
+  for (let y = 0; y < grid.h; y++) {
+    for (let x = 0; x < grid.w; x++) {
+      const tile = { x, y };
+      if (chebyshevToRect(tile, rect) > KIOSK_REACH) continue;
+      const target = walkTarget(grid, tile, who);
+      if (!target.ok || target.kind !== "free") continue;
+      const path = pathTo(grid, [from], tile, who).path;
+      if (!path) continue;
+      const avoided = avoid.has(`${x},${y}`);
+      if (
+        !best ||
+        (best.avoided && !avoided) ||
+        (best.avoided === avoided && path.length < best.steps)
+      )
+        best = { tile, steps: path.length, avoided };
+    }
+  }
+  return best?.tile ?? null;
 }

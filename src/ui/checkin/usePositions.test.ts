@@ -34,6 +34,7 @@ function setup(opts: { visible?: boolean } = {}) {
   } as unknown as PositionsApi;
   const snaps: (RoomPositionsResponse | null)[] = [];
   const refused: string[] = [];
+  const written: PositionWrite[] = [];
   const metas: ({ stable: boolean; ack: PositionWrite | null } | null)[] = [];
   const unstable = { n: 0 };
   const sync = createPositionsSync({
@@ -46,8 +47,9 @@ function setup(opts: { visible?: boolean } = {}) {
     },
     onUnstable: () => (unstable.n += 1),
     onRefused: (c) => refused.push(c),
+    onWritten: (w) => written.push(w),
   });
-  return { sync, reads, writes, snaps, refused, metas, unstable };
+  return { sync, reads, writes, written, snaps, refused, metas, unstable };
 }
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const ok = <T>(value: T): PositionsResult<T> => ({ ok: true, value });
@@ -56,6 +58,23 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("createPositionsSync", () => {
+  it("reports an accepted write, not a refused one or one of a left room", async () => {
+    const s = setup();
+    s.sync.open("r1");
+    const move = (x: number): PositionWrite => ({ kind: "move", x, y: 1, sit: false });
+    s.sync.write(move(1));
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.sync.write(move(2));
+    s.writes[1].d.resolve({ ok: false, code: "unavailable" });
+    await flush();
+    s.sync.write(move(3));
+    s.sync.open("r2");
+    s.writes[2].d.resolve(ok(null));
+    await flush();
+    expect(s.written).toEqual([move(1)]);
+  });
+
   it("steering at open: no POST, one GET at once; the snapshot is stable with ack null (BUG-022)", async () => {
     const s = setup();
     s.sync.open("r1");
