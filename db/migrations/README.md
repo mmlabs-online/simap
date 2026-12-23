@@ -602,3 +602,10 @@ The app never migrates.
 - `20261223140000_points_event_ranking.sql` (SIM-268, PTS-02, PTS-08, D241): `points_settings.event_ranking_on`
   (boolean, not null, default false), the Admin switch of the event cookie boards. Expand-only: the previous image never
   reads or writes it. Rollback note: rolling the app back needs nothing; forward-only, a later migration may drop it.
+- `20261223150000_points_event_hold.sql` (SIM-269, PTS-02, D242): the ledger sources `event_hold` (-) and
+  `event_return` (+), both with ref = hold id; `points_ledger_before_insert()` refuses reversing them. No table, column
+  or backfill. Expand-only: the previous image never writes them. Rollback note: forward-only. Rolling back before any
+  hold is clean. After a hold, balances stay right on the older image, but it counts the hold as negative earned, shows
+  "Other" in the history and cannot return cookies: roll forward to return, and press Hold only once the release is
+  confirmed good. The ledger checks take ACCESS EXCLUSIVE (`lock_timeout 5s`) and scan the ledger: deploy at a quiet
+  time, with the pre-release DB backup taken first.

@@ -3,8 +3,11 @@ import { POINTS_DEFAULTS, withLegacyBudgetKey } from "@/lib/points/settings";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { listMemberHistory, readMemberPoints } from "@/server/points/history";
+import { holdAllCookies, readEventHold, returnHeldCookies } from "@/server/points/event-hold";
 import { reversePoints } from "@/server/points/reversals";
 import { readPointsSettingsAdmin, savePointsSettings } from "@/server/points/settings-write";
+import { POST as RETURN } from "./event-hold/return/route";
+import { GET as HOLD_GET, POST as HOLD } from "./event-hold/route";
 import { GET as MEMBER } from "./members/[id]/route";
 import { GET as MEMBER_HISTORY } from "./members/[id]/history/route";
 import { POST as REVERSE } from "./reversals/route";
@@ -16,6 +19,11 @@ vi.mock("@/server/points/history", () => ({
   listMemberHistory: vi.fn(),
 }));
 vi.mock("@/server/points/reversals", () => ({ reversePoints: vi.fn() }));
+vi.mock("@/server/points/event-hold", () => ({
+  holdAllCookies: vi.fn(),
+  readEventHold: vi.fn(),
+  returnHeldCookies: vi.fn(),
+}));
 vi.mock("@/server/points/settings-write", () => ({
   readPointsSettingsAdmin: vi.fn(),
   savePointsSettings: vi.fn(),
@@ -61,7 +69,16 @@ afterEach(() => {
 
 describe("admin points routes", () => {
   it("every export goes through withAuth", () => {
-    for (const h of [MEMBER, MEMBER_HISTORY, REVERSE, SETTINGS_GET, SETTINGS_PUT]) {
+    for (const h of [
+      MEMBER,
+      MEMBER_HISTORY,
+      REVERSE,
+      SETTINGS_GET,
+      SETTINGS_PUT,
+      HOLD_GET,
+      HOLD,
+      RETURN,
+    ]) {
       expect((h as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
     }
   });
@@ -75,6 +92,9 @@ describe("admin points routes", () => {
       await REVERSE(req("/x", "POST", { ledgerId: U1, reason: "r", requestId: U2 }), ctx),
       await MEMBER(req("/x"), idCtx(U1)),
       await MEMBER_HISTORY(req("/x"), idCtx(U1)),
+      await HOLD_GET(req("/x"), ctx),
+      await HOLD(req("/x", "POST", { requestId: U1 }), ctx),
+      await RETURN(req("/x", "POST", { holdId: U1 }), ctx),
     ];
     for (const r of rs) {
       expect(r.status).toBe(403);
@@ -86,6 +106,9 @@ describe("admin points routes", () => {
       reversePoints,
       readMemberPoints,
       listMemberHistory,
+      readEventHold,
+      holdAllCookies,
+      returnHeldCookies,
     ]) {
       expect(m).not.toHaveBeenCalled();
     }
@@ -188,5 +211,50 @@ describe("admin points routes", () => {
     expect([r.status, await r.json()]).toEqual([422, { error: { code: "invalid_reason" } }]);
     expect((await REVERSE(req("/x", "POST", { ...body, amount: 5 }), ctx)).status).toBe(400);
     expect(reversePoints).toHaveBeenCalledTimes(5);
+  });
+
+  it("event hold: status mapping, no-store, sub from the token; extra key or non-uuid -> 400", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const hold = { id: U1, heldAt: "2026-12-24T00:00:00.000Z", members: 2 };
+    vi.mocked(readEventHold).mockResolvedValue(hold);
+    const got = await HOLD_GET(req("/x"), ctx);
+    expect([got.status, got.headers.get("cache-control"), await got.json()]).toEqual([
+      200,
+      "no-store",
+      { hold },
+    ]);
+
+    vi.mocked(holdAllCookies)
+      .mockResolvedValueOnce({ ok: true, status: 201, hold })
+      .mockResolvedValueOnce({ ok: true, status: 200, hold: null })
+      .mockResolvedValueOnce({ ok: false, status: 409, code: "points_off" })
+      .mockResolvedValueOnce({ ok: false, status: 409, code: "not_allowed" });
+    const statuses = [];
+    for (let i = 0; i < 4; i++) {
+      statuses.push((await HOLD(req("/x", "POST", { requestId: U2 }), ctx)).status);
+    }
+    expect(statuses).toEqual([201, 200, 409, 409]);
+    expect(holdAllCookies).toHaveBeenCalledWith({}, expect.anything(), { sub: "s1" }, U2);
+
+    vi.mocked(returnHeldCookies)
+      .mockResolvedValueOnce({ ok: true, status: 200, hold: null })
+      .mockResolvedValueOnce({ ok: false, status: 404, code: "not_found" })
+      .mockResolvedValueOnce({ ok: false, status: 409, code: "points_off" });
+    const back = [];
+    for (let i = 0; i < 3; i++) {
+      back.push((await RETURN(req("/x", "POST", { holdId: U1 }), ctx)).status);
+    }
+    expect(back).toEqual([200, 404, 409]);
+    expect(returnHeldCookies).toHaveBeenCalledWith({}, expect.anything(), { sub: "s1" }, U1);
+
+    for (const bad of ["{nope", {}, { requestId: "x" }, { requestId: U1, sub: "other" }]) {
+      expect((await HOLD(req("/x", "POST", bad), ctx)).status).toBe(400);
+    }
+    for (const bad of ["{nope", {}, { holdId: "x" }, { holdId: U1, sub: "other" }]) {
+      expect((await RETURN(req("/x", "POST", bad), ctx)).status).toBe(400);
+    }
+    expect(holdAllCookies).toHaveBeenCalledTimes(4);
+    expect(returnHeldCookies).toHaveBeenCalledTimes(3);
   });
 });
