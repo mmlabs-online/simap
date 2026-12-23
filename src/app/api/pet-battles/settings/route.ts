@@ -4,6 +4,7 @@ import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
 import { readPetBattleView, savePetBattleSettings } from "@/server/pet-battle/settings";
+import { settleBattlesQuietly } from "@/server/pet-battle/settle";
 import { readJson } from "@/server/request/read-json";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    await settleBattlesQuietly(pool, ctx.scope);
     return Response.json(await readPetBattleView(pool, ctx.scope, ctx.tier), { headers: NO_STORE });
   },
   { tier: "user" },
@@ -33,6 +35,7 @@ export const PUT = withAuth(
     }
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    await settleBattlesQuietly(pool, ctx.scope);
     const saved = await savePetBattleSettings(pool, ctx.scope, ctx.sub, v.value);
     if (!saved.ok) return apiError(409, saved.code);
     return Response.json(await readPetBattleView(pool, ctx.scope, ctx.tier), { headers: NO_STORE });

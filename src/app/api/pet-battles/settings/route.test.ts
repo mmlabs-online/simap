@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { readPetBattleView, savePetBattleSettings } from "@/server/pet-battle/settings";
+import { settleBattlesQuietly } from "@/server/pet-battle/settle";
 import { GET, PUT } from "./route";
 
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
@@ -9,6 +10,7 @@ vi.mock("@/server/pet-battle/settings", () => ({
   readPetBattleView: vi.fn(),
   savePetBattleSettings: vi.fn(),
 }));
+vi.mock("@/server/pet-battle/settle", () => ({ settleBattlesQuietly: vi.fn() }));
 
 const ISSUER = "https://api.mmlabs.online";
 const ctx = { params: Promise.resolve({}) };
@@ -142,6 +144,41 @@ describe("/api/pet-battles/settings", () => {
     expect(sub).toBe("s1");
     expect(value).toEqual(BODY);
     expect(vi.mocked(readPetBattleView).mock.calls[0]![2]).toBe("admin");
+  });
+
+  it("settles first, without queueing on locked matches", async () => {
+    fakeAuth(["simap:admin"]);
+    const pool = {};
+    withPool(pool);
+    const order: string[] = [];
+    vi.mocked(settleBattlesQuietly).mockImplementation(async (_p, _s, wait) => {
+      order.push(wait ? "settle:wait" : "settle");
+    });
+    vi.mocked(readPetBattleView).mockImplementation(async () => {
+      order.push("read");
+      return {} as never;
+    });
+    vi.mocked(savePetBattleSettings).mockImplementation(async () => {
+      order.push("save");
+      return { ok: true };
+    });
+    await GET(req(), ctx);
+    await PUT(req("PUT", BODY), ctx);
+    expect(order).toEqual(["settle", "read", "settle", "save", "read"]);
+  });
+
+  it("still answers when settlement fails", async () => {
+    const real = await vi.importActual<typeof import("@/server/pet-battle/settle")>(
+      "@/server/pet-battle/settle",
+    );
+    vi.mocked(settleBattlesQuietly).mockImplementation(real.settleBattlesQuietly);
+    fakeAuth(["simap:admin"]);
+    withPool({ query: vi.fn().mockRejectedValue(new Error("boom")) });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(readPetBattleView).mockResolvedValue({ marker: 3 } as never);
+    const r = await GET(req(), ctx);
+    expect(r.status).toBe(200);
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("503 unavailable without a pool (GET, and PUT after validation)", async () => {

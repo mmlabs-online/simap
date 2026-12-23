@@ -8,6 +8,7 @@ export const ROOM_SIGNAL_KINDS = [
   "emotes",
   "music",
   "lottery",
+  "battle",
 ] as const;
 export type RoomSignalKind = (typeof ROOM_SIGNAL_KINDS)[number];
 

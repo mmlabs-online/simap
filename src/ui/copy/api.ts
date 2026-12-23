@@ -203,6 +203,17 @@ export const apiCopy = {
     plan_image_changed: "The floor plan image changed. Reload the room and try again.",
     ai_run_invalid: "This analysis has expired or was already used. Analyse the floor plan again.",
     ai_rate_limited: "This organization has reached its limit for AI requests. Try again later.",
+    battles_off: "Pet battles are not turned on for this organization.",
+    no_arena: "There is no pet arena in this room.",
+    arena_busy: "This arena is busy. Wait for the match to end.",
+    already_in_battle: "You are already in a pet battle.",
+    challenge_gone: "This challenge is no longer open.",
+    no_pet: "Choose a pet first.",
+    own_challenge: "You cannot accept your own challenge.",
+    stake_limit: "This stake is above the limit.",
+    daily_stake_limit: "This stake is above what is left of today's limit.",
+    already_picked: "You already chose a move for this round.",
+    round_closed: "This round is closed.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
