@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T06:22:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/573 |
 
 ## Goal
 An Admin can place arenas in rooms, turn pet battles on or off and limit the stakes.
@@ -52,3 +52,9 @@ Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge")
 Merge approved (2026-12-23, batch 2026-12-23-1).
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls in BUILD: 6 (implementer, reviewer and security, two attempts each)
+- Done: settings API and section (development only), one-arena limit; attempt 1 REWORK (disabled rooms visible to Users, ROO-03), attempt 2 PASS; PR opened
+- In progress / next: agent merges when CI is green (approved by Ming in the batch round); then SIM-262
+- Gotchas: `listArenas` needs the caller's tier; SIM-267 removes the development-only condition
