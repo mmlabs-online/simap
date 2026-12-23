@@ -1,10 +1,17 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { RankingBoard } from "@/lib/points/ranking";
+import type { AnyRankingBoard } from "@/lib/points/ranking";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { readMemberBalance } from "./balance";
-import { EARNERS_SQL, readRanking, RICHEST_SQL, SPENDERS_SQL } from "./ranking";
+import {
+  EARNERS_SQL,
+  EVENT_EARNERS_SQL,
+  EVENT_RICHEST_SQL,
+  readRanking,
+  RICHEST_SQL,
+  SPENDERS_SQL,
+} from "./ranking";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -21,12 +28,16 @@ const IN_WEEK = "2026-12-16T03:00:00Z";
 const WEEK_START_Z = "2026-12-13T17:00:00Z";
 const WEEK_END_Z = "2026-12-20T17:00:00Z";
 
-const setup = async (enabled = true) => {
+// After the event start (2026-12-24 00:00 UTC+7).
+const IN_EVENT = "2026-12-25T03:00:00Z";
+const isEvent = (board: AnyRankingBoard) => board === "eventRichest" || board === "eventEarners";
+
+const setup = async (enabled = true, event = false) => {
   const { orgId, scope } = newOrg();
-  await pool.query("insert into points_settings (org_id, enabled) values ($1, $2)", [
-    orgId,
-    enabled,
-  ]);
+  await pool.query(
+    "insert into points_settings (org_id, enabled, event_ranking_on) values ($1, $2, $3)",
+    [orgId, enabled, event],
+  );
   return { orgId, scope };
 };
 
@@ -64,20 +75,22 @@ async function earn(
 const kudos = (orgId: string, memberId: string, n: number, o: Parameters<typeof earn>[3] = {}) =>
   earn(orgId, memberId, n, { ...o, source: "kudos" });
 
-/** Gives `n` points on a board: a balance grant, an earned grant this week, or a spend this week. */
-const give = (board: RankingBoard, orgId: string, memberId: string, n: number) =>
+/** Gives `n` points on a board: a balance grant, an earned grant this week, a spend this week, or an event row. */
+const give = (board: AnyRankingBoard, orgId: string, memberId: string, n: number) =>
   board === "spenders"
     ? earn(orgId, memberId, -n, { source: "purchase" })
     : board === "earners"
       ? kudos(orgId, memberId, n)
-      : earn(orgId, memberId, n);
+      : board === "eventEarners"
+        ? kudos(orgId, memberId, n, { at: IN_EVENT })
+        : earn(orgId, memberId, n, board === "eventRichest" ? { at: IN_EVENT } : {});
 
 const names = (v: { items: { displayName: string }[] }) => v.items.map((i) => i.displayName);
 
 const read = async (
   s: { scope: Parameters<typeof readRanking>[1] },
   m: { sub: string },
-  board: RankingBoard,
+  board: AnyRankingBoard,
   access: "member" | "super_admin" = "member",
 ) => {
   const r = await readRanking(pool, s.scope, m.sub, access, board, NOW);
@@ -85,131 +98,136 @@ const read = async (
   return r.value;
 };
 
-describe.each(["richest", "earners", "spenders"] as const)("%s board (db)", (board) => {
-  it("points off: 409 points_off before any read", async () => {
-    const s = await setup(false);
-    const m = await member(s.orgId, "A");
-    await give(board, s.orgId, m.id, 5);
-    const r = await readRanking(pool, s.scope, m.sub, "member", board, NOW);
-    expect(r).toEqual({ ok: false, status: 409, code: "points_off" });
-  });
+describe.each(["richest", "earners", "spenders", "eventRichest", "eventEarners"] as const)(
+  "%s board (db)",
+  (board) => {
+    const on = () => setup(true, isEvent(board));
 
-  it("Admins are not listed; an Admin viewer gets no own row (D187)", async () => {
-    const s = await setup();
-    const boss = await member(s.orgId, "Boss");
-    const mgr = await member(s.orgId, "Mgr");
-    const usr = await member(s.orgId, "Usr");
-    await give(board, s.orgId, boss.id, 90);
-    await give(board, s.orgId, mgr.id, 20);
-    await give(board, s.orgId, usr.id, 10);
-    await pool.query("update members set tier = 'admin' where id = $1", [boss.id]);
-    await pool.query("update members set tier = 'manager' where id = $1", [mgr.id]);
-    const v = await read(s, usr, board);
-    expect(names(v)).toEqual(["Mgr", "Usr"]);
-    expect(v.own).toEqual({ rank: 2, points: 10 });
-    const asAdmin = await read(s, boss, board);
-    expect(names(asAdmin)).toEqual(["Mgr", "Usr"]);
-    expect(asAdmin.own).toBeNull();
-  });
+    it("points off: 409 points_off before any read", async () => {
+      const s = await setup(false, isEvent(board));
+      const m = await member(s.orgId, "A");
+      await give(board, s.orgId, m.id, 5);
+      const r = await readRanking(pool, s.scope, m.sub, "member", board, NOW);
+      expect(r).toEqual({ ok: false, status: 409, code: "points_off" });
+    });
 
-  it("super-admin viewer: list returned, own null", async () => {
-    const s = await setup();
-    const a = await member(s.orgId, "A");
-    await give(board, s.orgId, a.id, 5);
-    const v = await read(s, { sub: randomUUID() }, board, "super_admin");
-    expect(names(v)).toEqual(["A"]);
-    expect(v.own).toBeNull();
-  });
+    it("Admins are not listed; an Admin viewer gets no own row (D187)", async () => {
+      const s = await on();
+      const boss = await member(s.orgId, "Boss");
+      const mgr = await member(s.orgId, "Mgr");
+      const usr = await member(s.orgId, "Usr");
+      await give(board, s.orgId, boss.id, 90);
+      await give(board, s.orgId, mgr.id, 20);
+      await give(board, s.orgId, usr.id, 10);
+      await pool.query("update members set tier = 'admin' where id = $1", [boss.id]);
+      await pool.query("update members set tier = 'manager' where id = $1", [mgr.id]);
+      const v = await read(s, usr, board);
+      expect(names(v)).toEqual(["Mgr", "Usr"]);
+      expect(v.own).toEqual({ rank: 2, points: 10 });
+      const asAdmin = await read(s, boss, board);
+      expect(names(asAdmin)).toEqual(["Mgr", "Usr"]);
+      expect(asAdmin.own).toBeNull();
+    });
 
-  it("deactivated, left and removal-pending members are excluded and do not shift ranks", async () => {
-    const s = await setup();
-    const dead = await member(s.orgId, "Dead");
-    const left = await member(s.orgId, "Left");
-    const pend = await member(s.orgId, "Pending");
-    const ok = await member(s.orgId, "Ok");
-    for (const m of [dead, left, pend]) await give(board, s.orgId, m.id, 500);
-    await give(board, s.orgId, ok.id, 5);
-    await pool.query("update members set status = 'deactivated' where id = $1", [dead.id]);
-    await pool.query("update members set left_org_at = now() where id = $1", [left.id]);
-    await pool.query("update members set removal_requested_at = now() where id = $1", [pend.id]);
-    const v = await read(s, ok, board);
-    expect(names(v)).toEqual(["Ok"]);
-    expect(v.own).toEqual({ rank: 1, points: 5 });
-  });
+    it("super-admin viewer: list returned, own null", async () => {
+      const s = await on();
+      const a = await member(s.orgId, "A");
+      await give(board, s.orgId, a.id, 5);
+      const v = await read(s, { sub: randomUUID() }, board, "super_admin");
+      expect(names(v)).toEqual(["A"]);
+      expect(v.own).toBeNull();
+    });
 
-  it("own rank outside the top 10 (12 members)", async () => {
-    const s = await setup();
-    let me: { id: string; sub: string } | null = null;
-    for (let i = 0; i < 12; i++) {
-      const m = await member(s.orgId, `M${String(i).padStart(2, "0")}`);
-      await give(board, s.orgId, m.id, 100 - i);
-      if (i === 11) me = m;
-    }
-    const v = await read(s, me!, board);
-    expect(v.items).toHaveLength(10);
-    expect(v.items.some((i) => i.isMe)).toBe(false);
-    expect(v.own).toEqual({ rank: 12, points: 89 });
-  });
+    it("deactivated, left and removal-pending members are excluded and do not shift ranks", async () => {
+      const s = await on();
+      const dead = await member(s.orgId, "Dead");
+      const left = await member(s.orgId, "Left");
+      const pend = await member(s.orgId, "Pending");
+      const ok = await member(s.orgId, "Ok");
+      for (const m of [dead, left, pend]) await give(board, s.orgId, m.id, 500);
+      await give(board, s.orgId, ok.id, 5);
+      await pool.query("update members set status = 'deactivated' where id = $1", [dead.id]);
+      await pool.query("update members set left_org_at = now() where id = $1", [left.id]);
+      await pool.query("update members set removal_requested_at = now() where id = $1", [pend.id]);
+      const v = await read(s, ok, board);
+      expect(names(v)).toEqual(["Ok"]);
+      expect(v.own).toEqual({ rank: 1, points: 5 });
+    });
 
-  it("ties share a rank ordered by folded display name (Ánh before Hà)", async () => {
-    const s = await setup();
-    const hs = await member(s.orgId, "Hà");
-    const an = await member(s.orgId, "Ánh");
-    const top = await member(s.orgId, "Zed");
-    const low = await member(s.orgId, "Low");
-    await give(board, s.orgId, top.id, 20);
-    await give(board, s.orgId, hs.id, 10);
-    await give(board, s.orgId, an.id, 10);
-    await give(board, s.orgId, low.id, 4);
-    const v = await read(s, low, board);
-    expect(names(v)).toEqual(["Zed", "Ánh", "Hà", "Low"]);
-    expect(v.items.map((i) => i.rank)).toEqual([1, 2, 2, 4]);
-  });
+    it("own rank outside the top 10 (12 members)", async () => {
+      const s = await on();
+      let me: { id: string; sub: string } | null = null;
+      for (let i = 0; i < 12; i++) {
+        const m = await member(s.orgId, `M${String(i).padStart(2, "0")}`);
+        await give(board, s.orgId, m.id, 100 - i);
+        if (i === 11) me = m;
+      }
+      const v = await read(s, me!, board);
+      expect(v.items).toHaveLength(10);
+      expect(v.items.some((i) => i.isMe)).toBe(false);
+      expect(v.own).toEqual({ rank: 12, points: 89 });
+    });
 
-  it("an item carries the member's photo state (D227)", async () => {
-    const s = await setup();
-    const a = await member(s.orgId, "A");
-    await pool.query(
-      "update members set photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1",
-      [a.id],
-    );
-    await give(board, s.orgId, a.id, 5);
-    const v = await read(s, a, board);
-    expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: true, photoVersion: 3 });
-  });
+    it("ties share a rank ordered by folded display name (Ánh before Hà)", async () => {
+      const s = await on();
+      const hs = await member(s.orgId, "Hà");
+      const an = await member(s.orgId, "Ánh");
+      const top = await member(s.orgId, "Zed");
+      const low = await member(s.orgId, "Low");
+      await give(board, s.orgId, top.id, 20);
+      await give(board, s.orgId, hs.id, 10);
+      await give(board, s.orgId, an.id, 10);
+      await give(board, s.orgId, low.id, 4);
+      const v = await read(s, low, board);
+      expect(names(v)).toEqual(["Zed", "Ánh", "Hà", "Low"]);
+      expect(v.items.map((i) => i.rank)).toEqual([1, 2, 2, 4]);
+    });
 
-  it("another org's rows never appear", async () => {
-    const a = await setup();
-    const b = await setup();
-    const ma = await member(a.orgId, "Alpha");
-    const mb = await member(b.orgId, "Bravo");
-    await give(board, a.orgId, ma.id, 5);
-    await give(board, b.orgId, mb.id, 500);
-    const v = await read(a, ma, board);
-    expect(names(v)).toEqual(["Alpha"]);
-    expect(v.items[0].rank).toBe(1);
-  });
+    it("an item carries the member's photo state (D227)", async () => {
+      const s = await on();
+      const a = await member(s.orgId, "A");
+      await pool.query(
+        "update members set photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1",
+        [a.id],
+      );
+      await give(board, s.orgId, a.id, 5);
+      const v = await read(s, a, board);
+      expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: true, photoVersion: 3 });
+    });
 
-  it("an item carries only the DTO keys", async () => {
-    const s = await setup();
-    const a = await member(s.orgId, "A");
-    await give(board, s.orgId, a.id, 5);
-    const v = await read(s, a, board);
-    expect(Object.keys(v.items[0]).sort()).toEqual([
-      "character",
-      "displayName",
-      "hasPhoto",
-      "isMe",
-      "memberId",
-      "photoVersion",
-      "points",
-      "rank",
-    ]);
-    // D227: the member id and photo state are for the photo fetch; no email, sub or timestamp.
-    expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: false, photoVersion: 0 });
-    expect(v.board).toBe(board);
-  });
-});
+    it("another org's rows never appear", async () => {
+      const a = await on();
+      const b = await on();
+      const ma = await member(a.orgId, "Alpha");
+      const mb = await member(b.orgId, "Bravo");
+      await give(board, a.orgId, ma.id, 5);
+      await give(board, b.orgId, mb.id, 500);
+      const v = await read(a, ma, board);
+      expect(names(v)).toEqual(["Alpha"]);
+      expect(v.items[0].rank).toBe(1);
+    });
+
+    it("an item carries only the DTO keys", async () => {
+      const s = await on();
+      const a = await member(s.orgId, "A");
+      await give(board, s.orgId, a.id, 5);
+      const v = await read(s, a, board);
+      expect(Object.keys(v.items[0]).sort()).toEqual([
+        "character",
+        "displayName",
+        "hasPhoto",
+        "isMe",
+        "memberId",
+        "photoVersion",
+        "points",
+        "rank",
+      ]);
+      // D227: the member id and photo state are for the photo fetch; no email, sub or timestamp.
+      expect(v.items[0]).toMatchObject({ memberId: a.id, hasPhoto: false, photoVersion: 0 });
+      expect(v.board).toBe(board);
+    });
+  },
+);
 
 describe("earners board (db)", () => {
   it("weekStart is 2026-12-14", async () => {
@@ -474,6 +492,133 @@ describe("richest board (db)", () => {
   });
 });
 
+describe("event boards (db, D241)", () => {
+  const BOARDS = ["eventRichest", "eventEarners"] as const;
+  const points = async (
+    s: Parameters<typeof read>[0],
+    m: { sub: string },
+    board: AnyRankingBoard,
+  ) => (await read(s, m, board)).items.map((i) => [i.displayName, i.points]);
+
+  it("switch off: 409 not_allowed; points off gives points_off even with the switch on", async () => {
+    const off = await setup();
+    const pointsOff = await setup(false, true);
+    for (const board of BOARDS) {
+      expect(await readRanking(pool, off.scope, randomUUID(), "member", board, NOW)).toEqual({
+        ok: false,
+        status: 409,
+        code: "not_allowed",
+      });
+      expect(await readRanking(pool, pointsOff.scope, randomUUID(), "member", board, NOW)).toEqual({
+        ok: false,
+        status: 409,
+        code: "points_off",
+      });
+    }
+  });
+
+  it("switch on: the three normal boards still return their usual rows", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 9);
+    await kudos(s.orgId, a.id, 5);
+    await earn(s.orgId, a.id, -2, { source: "purchase" });
+    expect(await points(s, a, "richest")).toEqual([["A", 12]]);
+    expect(await points(s, a, "earners")).toEqual([["A", 5]]);
+    expect(await points(s, a, "spenders")).toEqual([["A", 2]]);
+  });
+
+  it("starts at 2026-12-24 00:00 UTC+7", async () => {
+    const s = await setup(true, true);
+    const before = await member(s.orgId, "Before");
+    const start = await member(s.orgId, "Start");
+    await kudos(s.orgId, before.id, 5, { at: "2026-12-23T16:59:59.999Z" });
+    await kudos(s.orgId, start.id, 6, { at: "2026-12-23T17:00:00Z" });
+    for (const board of BOARDS) expect(await points(s, start, board)).toEqual([["Start", 6]]);
+  });
+
+  it("no weekly reset and no end: later rows add up; weekStart is null", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    await kudos(s.orgId, a.id, 4, { at: IN_EVENT });
+    await kudos(s.orgId, a.id, 6, { at: "2027-02-10T03:00:00Z" });
+    for (const board of BOARDS) {
+      expect(await points(s, a, board)).toEqual([["A", 10]]);
+      expect((await read(s, a, board)).weekStart).toBeNull();
+    }
+  });
+
+  it("a reversal counts at the time of the row it reverses; net 0 is not listed", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    const old = await kudos(s.orgId, a.id, 20, { at: "2026-12-20T03:00:00Z" });
+    await kudos(s.orgId, a.id, 7, { at: IN_EVENT });
+    await earn(s.orgId, a.id, -20, { source: "reversal", reverses: old, at: IN_EVENT });
+    const mine = await kudos(s.orgId, b.id, 20, { at: IN_EVENT });
+    await earn(s.orgId, b.id, -20, { source: "reversal", reverses: mine, at: IN_EVENT });
+    for (const board of BOARDS) {
+      expect(await points(s, a, board)).toEqual([["A", 7]]);
+      expect((await read(s, b, board)).own).toEqual({ rank: null, points: 0 });
+    }
+  });
+
+  it("eventRichest adds every earning source; a balance from before the start is not listed", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    const old = await member(s.orgId, "Old");
+    await earn(s.orgId, old.id, 500);
+    for (const source of [
+      "checkin",
+      "checkin_early",
+      "device_return_on_time",
+      "profile_complete",
+      "mission",
+      "kudos",
+      "grant",
+      "gift_received",
+    ]) {
+      await earn(s.orgId, a.id, 1, { source, at: IN_EVENT });
+    }
+    expect(await points(s, a, "eventRichest")).toEqual([["A", 8]]);
+    expect(await points(s, a, "eventEarners")).toEqual([["A", 2]]);
+  });
+
+  it("spends, refunds, SiLoteri and pet battle rows never count", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 100, { at: IN_EVENT });
+    for (const [source, amount] of [
+      ["purchase", -10],
+      ["music_upload", -2],
+      ["music_queue", -1],
+      ["music_skip", -1],
+      ["music_refund", 1],
+      ["lottery_ticket", -3],
+      ["lottery_prize", 25],
+      ["gift_sent", -9],
+      ["battle_stake", -5],
+      ["battle_payout", 10],
+      ["battle_refund", 5],
+    ] as const) {
+      await earn(s.orgId, a.id, amount, { source, at: IN_EVENT });
+    }
+    await earn(s.orgId, b.id, 25, { source: "lottery_prize", at: IN_EVENT });
+    await earn(s.orgId, b.id, 10, { source: "battle_payout", at: IN_EVENT });
+    expect(await points(s, a, "eventRichest")).toEqual([["A", 100]]);
+    expect(await points(s, a, "eventEarners")).toEqual([]);
+  });
+
+  it("a 2147483647 grant plus another row is clamped", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 2147483647, { at: IN_EVENT });
+    await earn(s.orgId, a.id, 5, { at: IN_EVENT });
+    expect(await points(s, a, "eventRichest")).toEqual([["A", 2147483647]]);
+  });
+});
+
 describe("EXPLAIN (db)", () => {
   const TARGET_IDX = "points_ledger_org_month_member_idx";
   const COMPETING_IDX = [
@@ -577,6 +722,15 @@ describe("EXPLAIN (db)", () => {
     expect(
       await explain(EARNERS_SQL, EARNERS_PARAMS(orgId), "l", [...COMPETING_IDX, TARGET_IDX]),
     ).toEqual([]);
+  });
+
+  it.each([
+    ["eventRichest", EVENT_RICHEST_SQL],
+    ["eventEarners", EVENT_EARNERS_SQL],
+  ])("%s: the l ledger scan uses points_ledger_org_month_member_idx", async (_board, sql) => {
+    const orgId = await seedLedger();
+    const params = [orgId, "2026-12-24T00:00:00+07:00", "2026-12-01"];
+    expect(await explain(sql, params, "l", COMPETING_IDX)).toEqual([TARGET_IDX]);
   });
 
   it("richest and spenders: every points_ledger index used leads with org_id", async () => {

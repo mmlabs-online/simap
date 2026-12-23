@@ -49,6 +49,7 @@ const CUSTOM: PointsSettings = {
   musicUploadPrice: 0,
   musicQueuePrice: 3,
   musicSkipPrice: 1000,
+  eventRankingOn: true,
 };
 
 describe("canManagePoints", () => {

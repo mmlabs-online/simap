@@ -63,6 +63,38 @@ describe("points settings write (db)", () => {
     expect(await audits(other.orgId)).toHaveLength(0);
   });
 
+  it("the event ranking switch: on and off are audited; a PUT without the key keeps it; other orgs and the ledger are untouched", async () => {
+    const { orgId, scope } = newOrg();
+    const other = newOrg();
+    const actor = randomUUID();
+    await pool.query("insert into points_settings (org_id) values ($1)", [other.orgId]);
+    const memberId = await addMember(pool, orgId);
+    await pool.query(
+      `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor)
+       values ($1, $2, 5, 'grant', $3, 'why', 'system')`,
+      [orgId, memberId, randomUUID()],
+    );
+    const ledger = async () =>
+      (await pool.query("select * from points_ledger where org_id = $1", [orgId])).rows;
+    const before = await ledger();
+
+    const on = { ...POINTS_DEFAULTS, eventRankingOn: true };
+    expect((await savePointsSettings(pool, scope, actor, on)).settings.eventRankingOn).toBe(true);
+    const { eventRankingOn: _e, ...without } = POINTS_DEFAULTS;
+    expect((await savePointsSettings(pool, scope, actor, without)).settings.eventRankingOn).toBe(
+      true,
+    );
+    const off = await savePointsSettings(pool, scope, actor, POINTS_DEFAULTS);
+    expect(off.settings.eventRankingOn).toBe(false);
+
+    expect((await audits(orgId)).map((a) => a.meta)).toEqual([
+      { changed: { eventRankingOn: { old: false, new: true } } },
+      { changed: { eventRankingOn: { old: true, new: false } } },
+    ]);
+    expect((await readPointsSettingsAdmin(pool, other.scope)).settings.eventRankingOn).toBe(false);
+    expect(await ledger()).toEqual(before);
+  });
+
   it("the check-in rule keys: a 14-key save keeps the stored values; a 16-key save writes and audits them; other orgs are untouched", async () => {
     const { orgId, scope } = newOrg();
     const other = newOrg();

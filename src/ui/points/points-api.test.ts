@@ -17,7 +17,7 @@ const jsonRes = (body: unknown, status = 200) =>
 const ok = { settings: POINTS_DEFAULTS, updatedAt: null, updatedBy: null };
 
 describe("points-api get", () => {
-  it("parses settings with all 17 keys", async () => {
+  it("parses settings with all 20 keys", async () => {
     const a = fake(() => jsonRes(ok));
     expect(await a.api.get()).toEqual({ ok: true, value: POINTS_DEFAULTS });
     expect(a.calls[0][0]).toBe("/api/admin/points/settings");
@@ -33,6 +33,13 @@ describe("points-api get", () => {
     expect(await fake(() => jsonRes(wrong)).api.get()).toEqual({ ok: false, code: "internal" });
     expect(await fake(() => jsonRes({})).api.get()).toEqual({ ok: false, code: "internal" });
   });
+  it("a previous server's body without the event switch reads false", async () => {
+    const { eventRankingOn: _drop, ...previous } = POINTS_DEFAULTS;
+    expect(await fake(() => jsonRes({ settings: previous })).api.get()).toEqual({
+      ok: true,
+      value: POINTS_DEFAULTS,
+    });
+  });
   it("non-2xx gives the body's error code; signed_out gives unauthenticated", async () => {
     expect(await fake(() => jsonRes({ error: { code: "forbidden" } }, 403)).api.get()).toEqual({
       ok: false,
@@ -45,7 +52,7 @@ describe("points-api get", () => {
 });
 
 describe("points-api put", () => {
-  it("sends PUT with exactly the 19 keys", async () => {
+  it("sends PUT with exactly the 20 keys", async () => {
     const a = fake(() => jsonRes(ok));
     const r = await a.api.put({ ...POINTS_DEFAULTS, enabled: true });
     expect(r.ok).toBe(true);
@@ -65,14 +72,20 @@ describe("points-api put", () => {
     expect(body).not.toHaveProperty("checkinOn");
     expect(body).not.toHaveProperty("checkinPoints");
   });
-  it("sends all 19 keys when the check-in rule changed", async () => {
+  it("sends all the keys but the unchanged event switch when the check-in rule changed", async () => {
     for (const change of [{ checkinOn: true }, { checkinPoints: 3 }]) {
       const a = fake(() => jsonRes(ok));
       await a.api.put({ ...POINTS_DEFAULTS, ...change }, POINTS_DEFAULTS);
       const body = JSON.parse(a.calls[0][1]?.body as string);
       expect(Object.keys(body)).toHaveLength(19);
+      expect(body).not.toHaveProperty("eventRankingOn");
       expect(body).toMatchObject(change);
     }
+  });
+  it("sends the event switch only when it changed", async () => {
+    const a = fake(() => jsonRes(ok));
+    await a.api.put({ ...POINTS_DEFAULTS, eventRankingOn: true }, POINTS_DEFAULTS);
+    expect(JSON.parse(a.calls[0][1]?.body as string).eventRankingOn).toBe(true);
   });
   it("422 gives invalid_points", async () => {
     const a = fake(() => jsonRes({ error: { code: "invalid_points" } }, 422));

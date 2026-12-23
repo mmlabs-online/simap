@@ -94,7 +94,7 @@ describe("toPublicSettings", () => {
     );
   });
 
-  it("toPublicSettings exposes exactly the 16 public keys", () => {
+  it("toPublicSettings exposes exactly the 17 public keys", () => {
     const p = toPublicSettings(POINTS_DEFAULTS);
     expect(
       Object.keys(p).sort(),
@@ -108,6 +108,7 @@ describe("toPublicSettings", () => {
       "deviceReturnOnTimeOn",
       "deviceReturnOnTimePoints",
       "enabled",
+      "eventRankingOn",
       "kudosPairLimit",
       "kudosPoints",
       "kudosWeeklyBudget",

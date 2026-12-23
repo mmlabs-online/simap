@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { RANKING_BOARDS, type RankingBoard, type RankingDto } from "@/lib/points/ranking";
+import {
+  EVENT_RANKING_BOARDS,
+  RANKING_BOARDS,
+  type AnyRankingBoard,
+  type EventRankingBoard,
+  type RankingBoard,
+  type RankingDto,
+} from "@/lib/points/ranking";
 import type { CharacterLook } from "@/lib/sprites/character";
 import { RankingView, type RankingBoardState, type RankingViewProps } from "./RankingView";
 
@@ -15,14 +22,14 @@ const item = (rank: number, displayName: string, points: number, isMe = false) =
   points,
   isMe,
 });
-const dto = (board: RankingBoard, over: Partial<RankingDto> = {}): RankingDto => ({
+const dto = (board: AnyRankingBoard, over: Partial<RankingDto> = {}): RankingDto => ({
   board,
-  weekStart: board === "richest" ? null : "2026-12-14",
+  weekStart: board === "earners" || board === "spenders" ? "2026-12-14" : null,
   items: [item(1, "Ánh", 50), item(2, "Bình", 40, true), item(2, "Cường", 40)],
   own: { rank: 2, points: 40 },
   ...over,
 });
-const ready = (board: RankingBoard, over: Partial<RankingDto> = {}): RankingBoardState => ({
+const ready = (board: AnyRankingBoard, over: Partial<RankingDto> = {}): RankingBoardState => ({
   status: "ready",
   data: dto(board, over),
   errorCode: null,
@@ -244,5 +251,59 @@ describe("RankingView avatar (D227)", () => {
   it("keeps the pixel head without a photo", () => {
     expect(render({ photoUrl: () => null })).not.toContain('<img src="blob:');
     expect(render()).not.toContain('<img src="blob:');
+  });
+});
+
+describe("RankingView event boards (D241)", () => {
+  const eventBoards = (f: (b: EventRankingBoard) => RankingBoardState = (b) => ready(b)) => ({
+    eventRichest: f("eventRichest"),
+    eventEarners: f("eventEarners"),
+  });
+
+  it("shows exactly the two event boards in order with Event subtitles, two columns and no week line", () => {
+    const html = render({ boards: eventBoards() });
+    const titles = [...html.matchAll(/<h2 id="ranking-(\w+)-title"/g)].map((m) => m[1]);
+    expect(titles).toEqual([...EVENT_RANKING_BOARDS]);
+    expect(html).toContain('<span lang="vi">Top đại gia</span>');
+    expect(html).toContain('<span lang="vi">Top Hoa Hậu</span>');
+    expect(html).not.toContain("Kẻ hủy diệt cookie");
+    expect(html).toContain(
+      "Event: most cookies earned since Thu Dec 24, 00:00 (UTC+7), spending not deducted",
+    );
+    expect(html).toContain(
+      "Event: most cookies received from colleagues since Thu Dec 24, 00:00 (UTC+7)",
+    );
+    expect(html).not.toContain("Mon Dec 14");
+    expect(html).toContain("grid grid-cols-1 gap-4 lg:grid-cols-2");
+  });
+
+  it("own rank outside the top 10 and its own empty copy", () => {
+    const outside = render({
+      boards: eventBoards((b) =>
+        ready(b, { items: [item(1, "Ánh", 50)], own: { rank: 12, points: 40 } }),
+      ),
+    });
+    expect(outside.match(/Your rank: 12 · 40 cookies/g)).toHaveLength(2);
+    const empty = render({ boards: eventBoards((b) => ready(b, { items: [], own: null })) });
+    expect(empty).toContain("No one has earned cookies since Thu Dec 24 yet.");
+    expect(empty).toContain("No one has received cookies from colleagues since Thu Dec 24 yet.");
+  });
+
+  it("unknown mode: heading and busy state, no board", () => {
+    const html = render({ boards: null });
+    expect(html).toMatch(/<h1[^>]*>Cookie ranking<\/h1>/);
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain("<h2");
+  });
+
+  it("mode error: one alert and Retry, no board; the off gate still wins", () => {
+    const modeError = { errorCode: "unavailable", onRetry: () => {} };
+    const html = render({ boards: null, modeError });
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).toContain("Try again");
+    expect(html).not.toContain("<h2");
+    const off = render({ gate: "off", boards: null, modeError });
+    expect(off).toContain("Cookies are turned off");
+    expect(off).not.toContain('role="alert"');
   });
 });

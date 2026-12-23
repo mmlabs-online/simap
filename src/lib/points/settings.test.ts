@@ -36,6 +36,7 @@ describe("points settings", () => {
       musicUploadPrice: 1,
       musicQueuePrice: 1,
       musicSkipPrice: 2,
+      eventRankingOn: false,
     });
   });
 

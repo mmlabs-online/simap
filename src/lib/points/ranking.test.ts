@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { RANKING_BOARDS, rankRows, topAndOwn, type RankRow } from "./ranking";
+import {
+  EVENT_BOARD_SOURCES,
+  EVENT_RANKING_BOARDS,
+  EVENT_RANKING_START,
+  eventRankingMode,
+  RANKING_BOARDS,
+  rankRows,
+  topAndOwn,
+  type RankRow,
+} from "./ranking";
+import { EARNING_SOURCES } from "./sources";
 
 const r = (memberId: string, displayName: string, points: number): RankRow => ({
   memberId,
@@ -64,5 +74,29 @@ describe("topAndOwn", () => {
     const ranked = rankRows(many(2));
     expect(topAndOwn(ranked, "nobody").own).toEqual({ rank: null, points: 0 });
     expect(topAndOwn(ranked, null).own).toBeNull();
+  });
+});
+
+describe("event ranking (D241)", () => {
+  it("has two boards counted from 2026-12-24 00:00 UTC+7", () => {
+    expect(EVENT_RANKING_BOARDS).toEqual(["eventRichest", "eventEarners"]);
+    expect(new Date(EVENT_RANKING_START).toISOString()).toBe("2026-12-23T17:00:00.000Z");
+  });
+
+  it("eventRichest adds every earned source but reversal; eventEarners only received cookies", () => {
+    expect([...EVENT_BOARD_SOURCES.eventRichest].sort()).toEqual(
+      EARNING_SOURCES.filter((s) => s !== "reversal").sort(),
+    );
+    for (const s of EVENT_BOARD_SOURCES.eventRichest) {
+      expect(s).not.toMatch(/purchase|music|lottery|battle|refund|gift_sent/);
+    }
+    expect(EVENT_BOARD_SOURCES.eventEarners).toEqual(["kudos", "gift_received"]);
+  });
+
+  it("the mode is unknown without settings and off without the key", () => {
+    expect(eventRankingMode(null)).toBeNull();
+    expect(eventRankingMode({})).toBe(false);
+    expect(eventRankingMode({ eventRankingOn: false })).toBe(false);
+    expect(eventRankingMode({ eventRankingOn: true })).toBe(true);
   });
 });
