@@ -84,6 +84,22 @@ describe("CookieRulesView", () => {
     expect(html).toContain(pointsCopy.tab.browserNote);
   });
 
+  it("battle row renders its amount and both lines", () => {
+    const html = render({
+      rules: buildCookieRules(
+        { ...toPublicSettings(POINTS_DEFAULTS), enabled: true },
+        null,
+        [],
+        null,
+        { maxStake: 20, dailyStakeCap: 50 },
+      ),
+    });
+    expect(html).toContain("pet at an arena");
+    expect(html).toContain("1–20 cookies");
+    expect(html).toContain("and the winner takes both stakes; a draw returns them.");
+    expect(html).toContain("You can stake up to 50 cookies a day (UTC+7).");
+  });
+
   it("lists the gift rows", () => {
     const html = render();
     expect(html).toContain("A colleague gives you some of their cookies");

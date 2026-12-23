@@ -81,6 +81,12 @@ export const cookieRulesCopy = {
           : "Match all 3 digits in any order to share the jackpot.",
       notEarned: "Prizes are not earnings.",
     },
+    battle: {
+      label: "Battle another member's pet at an arena",
+      stakes: (max: number) =>
+        `Both stake the same, ${max === 1 ? cookies(1) : `1 to ${cookies(max)}`}, and the winner takes both stakes; a draw returns them.`,
+      dailyCap: (cap: number) => `You can stake up to ${cookies(cap)} a day (UTC+7).`,
+    },
     gift: {
       label: "Give cookies to a colleague",
       details: "Any amount up to your balance, with an optional message.",

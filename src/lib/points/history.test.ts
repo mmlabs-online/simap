@@ -210,3 +210,18 @@ describe("lotteryPrizeParts", () => {
     expect(lotteryPrizeParts(item(300, l(400, 3)))).toBeNull();
   });
 });
+
+describe("toHistoryItem battle (GAM-12)", () => {
+  it("battle: present only when the row has an opponent id", () => {
+    const won = row({ source: "battle_payout", reason: null });
+    expect(
+      toHistoryItem({ ...won, battle_opponent_id: "m-1", battle_opponent_name: "Lan" }).battle,
+    ).toEqual({ opponent: { id: "m-1", displayName: "Lan" } });
+    expect(toHistoryItem({ ...won, battle_opponent_id: "m-1" }).battle).toEqual({
+      opponent: { id: "m-1", displayName: null },
+    });
+    for (const none of [won, { ...won, battle_opponent_id: null, battle_opponent_name: null }]) {
+      expect("battle" in toHistoryItem(none)).toBe(false);
+    }
+  });
+});

@@ -269,3 +269,26 @@ describe("event_return (D242)", () => {
     expect(isCelebratedCredit(row({ id: "e", source: "event_return", amount: 50 }))).toBe(false);
   });
 });
+
+describe("pet battle rows (GAM-12, OQ-355)", () => {
+  const battle = () => [
+    row({ id: id("won"), source: "battle_payout", amount: 20, actor: null }),
+    row({ id: id("back"), source: "battle_refund", amount: 10, actor: null }),
+    row({ id: id("stake"), source: "battle_stake", amount: -10, actor: null }),
+  ];
+
+  it("battle rows never celebrate", () => {
+    const rows = battle();
+    for (const r of rows) expect(isCelebratedCredit(r)).toBe(false);
+    const marker = row({ id: "seen" });
+    expect(sel([...rows, marker], at("seen"))).toMatchObject({ kind: "move" });
+  });
+
+  it("a battle payout next to a grant is not in the total", () => {
+    const grant = row({ id: "g", source: "grant", amount: 7 });
+    expect(sel([...battle(), grant, row({ id: "seen" })], at("seen"))).toMatchObject({
+      kind: "celebrate",
+      total: 7,
+    });
+  });
+});

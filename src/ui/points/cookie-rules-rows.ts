@@ -1,3 +1,4 @@
+import type { PetBattleView } from "@/lib/pet-battle/settings";
 import type { PointsPublicSettings } from "@/lib/points/history";
 import { cookieRulesCopy as copy } from "../copy/cookie-rules";
 import { pointsCopy } from "../copy/points";
@@ -37,6 +38,14 @@ export type LotteryRule = {
   twoDigitPrize?: number;
 };
 export type PricedItem = { price: number | null; hidden: boolean };
+/** The pet battle stake limits, only while battles are on (PTS-13, D236). */
+export type BattleRule = { maxStake: number; dailyStakeCap: number };
+
+/** Null while battles or cookies are off. */
+export function battleRule({ settings, pointsOn }: PetBattleView): BattleRule | null {
+  if (!pointsOn || !settings.enabled) return null;
+  return { maxStake: settings.maxStake, dailyStakeCap: settings.dailyStakeCap };
+}
 
 const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
 const priceText = (n: number): string => (n > 0 ? copy.price(n) : copy.free);
@@ -78,6 +87,7 @@ export function buildCookieRules(
   missions: OpenMissions | null,
   items: readonly PricedItem[] | null,
   lottery: LotteryRule | null = null,
+  battle: BattleRule | null = null,
 ): CookieRules | null {
   if (!s.enabled) return null;
   const e = copy.earn;
@@ -162,6 +172,14 @@ export function buildCookieRules(
         c.lottery.notEarned,
       ],
       amount: price(lottery.ticketPrice),
+    });
+  }
+  if (battle) {
+    costs.push({
+      key: "battle",
+      label: c.battle.label,
+      details: [c.battle.stakes(battle.maxStake), c.battle.dailyCap(battle.dailyStakeCap)],
+      amount: { kind: "range", min: 1, max: battle.maxStake },
     });
   }
 

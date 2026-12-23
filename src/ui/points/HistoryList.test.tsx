@@ -177,3 +177,22 @@ describe("HistoryList variant", () => {
     expect(render({ items })).not.toContain("cookie.png");
   });
 });
+
+describe("HistoryList pet battle rows (GAM-12)", () => {
+  it("with onReverse, battle stake, payout and refund rows have the label and no Reverse button", () => {
+    const battle = { opponent: { id: "m", displayName: "Lan" } };
+    const row = { reason: null, actor: null, battle };
+    const html = render({
+      onReverse: noop,
+      items: [
+        item({ ...row, id: "s", source: "battle_stake", amount: -10 }),
+        item({ ...row, id: "p", source: "battle_payout", amount: 20 }),
+        item({ ...row, id: "r", source: "battle_refund", amount: 10 }),
+      ],
+    });
+    for (const label of ["Pet battle stake", "Pet battle won", "Pet battle returned"]) {
+      expect(html).toContain(`${label} · vs Lan`);
+    }
+    expect(html).not.toContain(">Reverse<");
+  });
+});

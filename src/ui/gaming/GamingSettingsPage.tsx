@@ -38,12 +38,10 @@ export function GamingSettingsPage() {
 }
 
 function GamingAdmin() {
-  // SIM-267 removes this: battles stay off until SIM-265 to SIM-267 are live.
-  const showPetBattles = process.env.NODE_ENV === "development";
   return (
     <GamingPageFrame>
       <GamingLoaded />
-      {showPetBattles && <PetBattleSettings />}
+      <PetBattleSettings />
     </GamingPageFrame>
   );
 }

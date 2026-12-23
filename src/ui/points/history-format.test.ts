@@ -184,3 +184,31 @@ describe("entryLabel lottery", () => {
     ).toBe("SiLoteri ticket");
   });
 });
+
+describe("entryLabel pet battle (GAM-12)", () => {
+  const rows = [
+    ["battle_stake", "Pet battle stake", -10],
+    ["battle_payout", "Pet battle won", 20],
+    ["battle_refund", "Pet battle returned", 10],
+  ] as const;
+  const battle = (displayName: string | null) => ({ opponent: { id: "m", displayName } });
+
+  it("battle labels: the opponent's name, else the source label", () => {
+    for (const [source, label] of rows) {
+      const item = { source, actor: null };
+      expect(entryLabel({ ...item, battle: battle("Lan") })).toBe(`${label} · vs Lan`);
+      expect(entryLabel({ ...item, battle: battle("Đặng Thị Huệ") })).toBe(
+        `${label} · vs Đặng Thị Huệ`,
+      );
+      expect(entryLabel({ ...item, battle: battle(null) })).toBe(label);
+      expect(entryLabel(item)).toBe(label);
+    }
+  });
+
+  it("battle rows are never reversible", () => {
+    for (const [source, , amount] of rows) {
+      expect(canReverse({ source, amount, reversed: false })).toBe(false);
+      expect(canReverse({ source, amount: 1, reversed: false })).toBe(false);
+    }
+  });
+});

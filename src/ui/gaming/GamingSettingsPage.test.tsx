@@ -35,20 +35,16 @@ describe("GamingSettingsPage", () => {
     expect(html).not.toContain(gamingCopy.noAccess);
   });
 
-  it("the Pet battles section shows in development only (until SIM-267)", () => {
+  it("admin sees the Pet battles section in development, production and test", () => {
     const fetcher = vi.fn() as unknown as ApiFetch;
-    vi.stubEnv("NODE_ENV", "development");
-    expect(render("admin", fetcher)).toContain(petBattleCopy.loading);
-    for (const mode of ["production", "test"]) {
+    for (const mode of ["development", "production", "test"]) {
       vi.stubEnv("NODE_ENV", mode);
-      const html = render("admin", fetcher);
-      expect(html).not.toContain(petBattleCopy.loading);
-      expect(html).not.toContain(petBattleCopy.title);
+      expect(render("admin", fetcher)).toContain(petBattleCopy.loading);
     }
   });
   it("manager and user make no request in any mode", () => {
     const fetcher = vi.fn() as unknown as ApiFetch;
-    for (const mode of ["development", "production"]) {
+    for (const mode of ["development", "production", "test"]) {
       vi.stubEnv("NODE_ENV", mode);
       for (const tier of ["manager", "user"] as const) {
         expect(render(tier, fetcher)).not.toContain(petBattleCopy.loading);

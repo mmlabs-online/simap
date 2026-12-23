@@ -5,9 +5,12 @@ import type { PointsPublicSettings } from "@/lib/points/history";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createWardrobeApi } from "../characters/wardrobe-api";
 import { useLoaded } from "../characters/useLoaded";
+import { createPetBattleApi } from "../gaming/pet-battle-api";
 import { createMissionsApi } from "../missions/missions-api";
 import {
+  battleRule,
   buildCookieRules,
+  type BattleRule,
   type LotteryRule,
   type OpenMissions,
   type PricedItem,
@@ -21,22 +24,25 @@ type Loaded = {
   missions: OpenMissions | null;
   items: PricedItem[] | null;
   lottery: LotteryRule | null;
+  battle: BattleRule | null;
 };
 
-/** Cookie rules (PTS-13): the public settings, the open missions and the wardrobe prices, read when the page opens. No write. */
+/** Cookie rules (PTS-13): the public settings, the open missions, the wardrobe prices and the game settings, read when the page opens. No write. */
 export function CookieRulesPage() {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
   const missionsApi = useMemo(() => createMissionsApi(apiFetch), [apiFetch]);
   const wardrobeApi = useMemo(() => createWardrobeApi(apiFetch), [apiFetch]);
+  const petBattleApi = useMemo(() => createPetBattleApi(apiFetch), [apiFetch]);
   const gate = usePointsGate();
 
   const load = useCallback(async () => {
-    const [settings, missions, wardrobe, lottery] = await Promise.all([
+    const [settings, missions, wardrobe, lottery, battle] = await Promise.all([
       api.publicSettings(),
       missionsApi.open(),
       wardrobeApi.load(),
       api.lotteryRules(),
+      petBattleApi.get(),
     ]);
     if (!settings.ok) return { ok: false as const, code: settings.code };
     if (!missions.ok && missions.code === "points_off") {
@@ -51,10 +57,11 @@ export function CookieRulesPage() {
           }
         : null,
       lottery: lottery.ok ? lottery.value.on : null,
+      battle: battle.ok ? battleRule(battle.value) : null,
       items: wardrobe.ok ? Object.values(wardrobe.value.items).flat() : null,
     };
     return { ok: true as const, value };
-  }, [api, missionsApi, wardrobeApi]);
+  }, [api, missionsApi, wardrobeApi, petBattleApi]);
   const loaded = useLoaded(load);
 
   const markOff = gate.markOff;
@@ -71,6 +78,7 @@ export function CookieRulesPage() {
             loaded.data.missions,
             loaded.data.items,
             loaded.data.lottery,
+            loaded.data.battle,
           )
         : null,
     [loaded.data],
