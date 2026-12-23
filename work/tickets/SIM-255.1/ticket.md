@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T07:04:29Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -52,4 +52,12 @@ Split from SIM-255 (approved by Ming, 2026-12-23).
 ## Notes / answers from Ming
 Ming 2026-12-23: split of SIM-255 approved ("Duyệt hết, cho merge").
 
+Waiting for Ming: plan approval (High tier), M-265
+
 ## Handoff
+
+### 2026-12-23 — claude — BLOCKED (plan approval)
+- Agent calls: 1 (planner 316k, as reported); the SIM-255 consults were reused, no new consult
+- Done: plan.md READY, no blocking questions; Q1 to Q4 have defaults
+- In progress / next: Ming approves the plan, then implement
+- Gotchas: copy the 96-row seed body of `20261223120000_pet_battles.sql`; re-check the migration version just before the PR
