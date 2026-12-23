@@ -244,6 +244,16 @@ describe("a read that overtakes the answer", () => {
 });
 
 describe("leaving after a lost answer", () => {
+  it("cancelling the waiting sheet after a lost answer: the next open has a new request id", async () => {
+    const s = setup();
+    s.api.open.mockResolvedValueOnce(LOST);
+    await s.flow.open("r", 1);
+    await s.flow.cancel(id);
+    await s.flow.open("r", 1);
+    const [a, b] = s.ids();
+    expect(b).not.toBe(a);
+  });
+
   it("dispose reads /me and cancels the challenge", async () => {
     const s = setup();
     s.api.open.mockResolvedValueOnce(LOST);
@@ -252,6 +262,32 @@ describe("leaving after a lost answer", () => {
     await settle();
     expect(s.api.mine).toHaveBeenCalledTimes(1);
     expect(s.api.cancel).toHaveBeenCalledWith(id);
+  });
+
+  it("cancelled from a read before the lost answer: one cancel, then a new request id", async () => {
+    const s = setup();
+    const open = held<BattleResult<BattleAnswer>>();
+    s.api.open.mockReturnValueOnce(open.promise as never);
+    const done = s.flow.open("r", 1);
+    await s.flow.cancel(id);
+    open.release(LOST);
+    await done;
+    await settle();
+    expect(s.api.cancel).toHaveBeenCalledTimes(1);
+    await s.flow.open("r", 1);
+    const [a, b] = s.ids();
+    expect(b).not.toBe(a);
+  });
+
+  it("closing the sheet after a lost answer: the next open has a new request id", async () => {
+    const s = setup();
+    s.api.open.mockResolvedValueOnce(LOST);
+    await s.flow.open("r", 1);
+    s.flow.sheetClosed();
+    await settle();
+    await s.flow.open("r", 1);
+    const [a, b] = s.ids();
+    expect(b).not.toBe(a);
   });
 
   it("a lost accept reads /me, so a match that started is found", async () => {

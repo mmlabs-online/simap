@@ -136,6 +136,7 @@ export function createBattleFlow(o: {
     cancel(id: string): Promise<void> {
       // A read can show that sheet before the open answer: closing it closes that request's sheet too.
       if (state.busy === "open") closeRequested = true;
+      if (lost) openId = o.newId();
       lost = false;
       return withdraw(id);
     },
