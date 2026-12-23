@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/579 |
 
 ## Report
 SIM-229.3 review (2026-12-17): in `lobby-idle.png` the tag "Trần Đức Anh" of a lobby character at a left-wall door is cut off at the map edge.
