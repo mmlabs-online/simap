@@ -38,6 +38,14 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("kiosk.lottery");
   });
 
+  it("arena.pet is never offered, even when shown in the palette (SIM-260)", () => {
+    const arena = row("arena.pet", "arena pet", "games", 3, 2, { fixedSize: true });
+    const b = buildBrief({ items: [...CATALOG, arena], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("arena.pet");
+    expect(itemRole("arena.pet", registrySpecs("arena.pet")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("arena.pet");
+  });
+
   it("decor.xmas.* items are never offered, even when shown in the palette (SIM-250)", () => {
     const xmas = ["santa", "snowman", "snowqueen", "tree"].map((k) =>
       row(

@@ -370,6 +370,17 @@ describe("jukebox (SIM-156)", () => {
   });
 });
 
+describe("pet arena (SIM-260)", () => {
+  it("an arena blocks its 3 x 2 tiles and adds no sit spot", () => {
+    const g = grid(room({ fixtures: [fx("a", "arena.pet", 3, 2)] }));
+    for (const x of [3, 4, 5]) {
+      for (const y of [2, 3]) expect(isBlocked(g, { x, y }), `${x},${y}`).toBe(true);
+    }
+    expect(isBlocked(g, { x: 6, y: 2 })).toBe(false);
+    expect(Object.keys(g.sitSpots)).toEqual([]);
+  });
+});
+
 describe("SIM-178 rug", () => {
   it("a rug never blocks the walk grid (path crosses both rug tiles)", () => {
     const layout = room({

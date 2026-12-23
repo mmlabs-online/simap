@@ -105,6 +105,18 @@ describe("points sources", () => {
       expect(isNotReversible(s)).toBe(false);
   });
 
+  it("SIM-260: the battle sources are not earned, not reversible and not spends; only battle_stake is negative", () => {
+    for (const s of ["battle_stake", "battle_payout", "battle_refund"] as const) {
+      expect(NOT_EARNED_SOURCES).toContain(s);
+      expect(EARNING_SOURCES).not.toContain(s);
+      expect(SPEND_SOURCES).not.toContain(s);
+      expect(isNotReversible(s)).toBe(true);
+    }
+    expect(NEGATIVE_SOURCES).toContain("battle_stake");
+    expect(NEGATIVE_SOURCES).not.toContain("battle_payout");
+    expect(NEGATIVE_SOURCES).not.toContain("battle_refund");
+  });
+
   it("every source name is a safe SQL literal", () => {
     for (const s of POINTS_SOURCES) expect(s).toMatch(/^[a-z_]+$/);
   });

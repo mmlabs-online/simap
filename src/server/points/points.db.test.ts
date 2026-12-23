@@ -500,3 +500,48 @@ describe("lottery sources (db)", () => {
     ).toEqual({ spend: 25, earnedAllTime: 10, earnedThisMonth: 10 });
   });
 });
+
+describe("battle sources (db)", () => {
+  const BATTLE = ["battle_stake", "battle_payout", "battle_refund"] as const;
+
+  it("right sign inserts, wrong sign -> points_ledger_sign_check, one per match, no reversal", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const source of BATTLE) {
+      const amount = source === "battle_stake" ? -10 : 10;
+      const ref = randomUUID();
+      const id = await insert({ orgId, memberId, source, amount, ref });
+      await expectRefused(
+        insert({ orgId, memberId, source, amount: -amount }),
+        "23514",
+        "points_ledger_sign_check",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source, amount, ref }),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+  });
+
+  it("battle rows: spend changes, earned does not", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    for (const [source, amount] of [
+      ["grant", 50],
+      ["battle_stake", -10],
+      ["battle_payout", 20],
+      ["battle_stake", -5],
+      ["battle_refund", 5],
+    ] as [PointsSource, number][]) {
+      await insert({ orgId, memberId, source, amount, createdAt: at });
+    }
+    expect(
+      await readMemberBalance(pool, scope, memberId, new Date("2026-12-09T00:00:00Z")),
+    ).toEqual({ spend: 60, earnedAllTime: 50, earnedThisMonth: 50 });
+  });
+});
