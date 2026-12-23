@@ -50,7 +50,7 @@ export function MoveButtons(p: {
               chosen ? "border-pixel-primary" : "border-border"
             } ${off ? "cursor-default" : "cursor-pointer"} ${off && !chosen ? "opacity-50" : ""}`}
           >
-            <MoveIcon move={move} size={24} />
+            <MoveIcon move={move} size={28} />
             <span className="text-label">
               <span aria-hidden className="mr-1 rounded border border-border px-1 text-caption">
                 {i + 1}

@@ -1,7 +1,8 @@
 /**
- * The two fighters' pets on the pet arena and the code-drawn move effects (GAM-11 *On the arena*, OQ-354), as painters
+ * The two fighters' pets on the pet arena and the code-drawn hands of their moves (GAM-11 *On the arena*, OQ-354), as painters
  * of the overlay canvas. Every pet uses its own frames, so none needs new art. Pure code.
  */
+import { HAND_SHAPES, HAND_W, type HandBox } from "@/lib/pet-battle/hands";
 import type { BySide, PetMove, Side } from "@/lib/pet-battle/rules";
 import { ARENA_FIGHTERS } from "./arena";
 import { fnv1a } from "./avatar";
@@ -106,41 +107,7 @@ function fighterOps(
   return inBox(faced, box, flying ? HOVER_PX : 0);
 }
 
-type Box = readonly [x: number, y: number, w: number, h: number];
-
-/** The three shapes, 14 x 13 px, drawn for the left side (facing right). */
-const SHAPE_W = 14;
-export const EFFECT_SHAPES: Record<PetMove, readonly Box[]> = {
-  // Three slashes.
-  attack: [0, 4, 8].flatMap((x): Box[] => [
-    [x + 4, 0, 2, 3],
-    [x + 3, 3, 2, 3],
-    [x + 2, 6, 2, 3],
-    [x + 1, 9, 2, 2],
-    [x, 11, 2, 2],
-  ]),
-  // A thick arc in front of the guarding pet.
-  guard: [
-    [2, 0, 5, 2],
-    [6, 2, 4, 2],
-    [8, 4, 4, 5],
-    [6, 9, 4, 2],
-    [2, 11, 5, 2],
-  ],
-  // An eight-point star.
-  special: [
-    [4, 4, 6, 5],
-    [6, 0, 2, 4],
-    [6, 9, 2, 4],
-    [0, 6, 4, 2],
-    [10, 6, 4, 2],
-    [2, 2, 2, 2],
-    [10, 2, 2, 2],
-    [2, 9, 2, 2],
-    [10, 9, 2, 2],
-  ],
-};
-const SPARKS: readonly Box[] = [
+const SPARKS: readonly HandBox[] = [
   [-4, -2, 2, 2],
   [15, -1, 2, 2],
   [-3, 13, 2, 2],
@@ -158,12 +125,12 @@ const EFFECT_Y: Record<Side, number> = { challenger: 8, opponent: 28 };
 /** Ink rects with a light outline, so they read on any arena floor. */
 function effectOps(stage: ArenaStage, side: Side, move: PetMove, step: number): PixelOp[] {
   const left = EFFECT_PATH[move].x + EFFECT_PATH[move].step * step;
-  const x = side === "challenger" ? left : ARENA_W - left - SHAPE_W;
+  const x = side === "challenger" ? left : ARENA_W - left - HAND_W;
   const shape = SPARK_PETS.has(stage.pets[side].prefix)
-    ? [...EFFECT_SHAPES[move], ...SPARKS]
-    : EFFECT_SHAPES[move];
+    ? [...HAND_SHAPES[move], ...SPARKS]
+    : HAND_SHAPES[move];
   const boxes = shape.map(([bx, by, w, h]) => ({
-    x: stage.rect.x + x + (side === "challenger" ? bx : SHAPE_W - bx - w),
+    x: stage.rect.x + x + (side === "challenger" ? bx : HAND_W - bx - w),
     y: stage.rect.y + EFFECT_Y[side] + by,
     w,
     h,

@@ -53,10 +53,10 @@ describe("timing", () => {
     const now = START + 7_000;
     const one = pick([], "challenger", "special", START + 6_000);
     const two = pick(one.rounds, "opponent", "guard", now);
-    expect(two.rounds[0]).toMatchObject({ resolvedAt: now, damage: { opponent: 2 } });
+    expect(two.rounds[0]).toMatchObject({ resolvedAt: now, damage: { opponent: 1 } });
     expect(two.rounds[1].deadlineAt).toBe(now + SHOW_MS + CHOOSE_MS);
     expect(two.changed.map((r) => r.no)).toEqual([1, 2]);
-    expect(two.standing.hp).toEqual({ challenger: 3, opponent: 1 });
+    expect(two.standing.hp).toEqual({ challenger: 3, opponent: 2 });
     expect(standingOf(two.rounds)).toEqual(two.standing);
   });
 });

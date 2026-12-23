@@ -56,15 +56,15 @@ const hurt = {
 };
 const third = (o: Parameters<typeof fx.fighterBattle>[0] = {}) =>
   fx.fighterBattle({ no: 3, opensIn: -2, past: PAST, ...hurt, ...o });
-/** A win or a loss: a Special into a Guard in round 3 takes the loser's last two hearts. */
+/** A win or a loss: Scissors into Paper in rounds 3 and 4 takes the loser's last two hearts. */
 function decided(winner: "challenger" | "opponent") {
   const loser = winner === "challenger" ? "opponent" : "challenger";
   const moves = { challenger: "guard", opponent: "guard", [winner]: "special" } as const;
-  const damage = { challenger: 0, opponent: 0, [loser]: 2 };
+  const damage = { challenger: 0, opponent: 0, [loser]: 1 };
   return fx.endedBattle(
     { outcome: "win", winner },
     {
-      past: [...PAST, fx.pastRound(3, moves, damage, -5)],
+      past: [...PAST, fx.pastRound(3, moves, damage, -10), fx.pastRound(4, moves, damage, -5)],
       ...hurt,
       [loser]: { ...hurt[loser], hp: 0 },
     },

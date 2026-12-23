@@ -195,7 +195,8 @@ function stillState(state: string, p: MapDemoParams): BattleView | null {
       const last = movesOf(won ? "special-guard" : "guard-guard");
       return finished(hurt(f, 2, won ? 0 : 2), p.end, NOW + HOUR, [
         first,
-        round(2, last, NOW - 1000),
+        round(2, last, NOW - 6000),
+        round(3, last, NOW - 1000),
       ]);
     }
     default:
@@ -205,16 +206,19 @@ function stillState(state: string, p: MapDemoParams): BattleView | null {
 }
 
 /** `map-play`: one match in a loop, on a made-up server clock that runs. Times in ms from the start of the loop. */
-const PLAY = { ready: 2500, r1: 5000, r2: 11_000, gone: 19_000, end: 21_000 };
+const PLAY = { ready: 2500, r1: 5000, r2: 11_000, r3: 17_000, gone: 25_000, end: 27_000 };
 
 function playState(t: number, base: number, pets: string): BattleView | null {
   const f = fightersOf(pets);
   const one = round(1, R1, base + PLAY.r1 + 2500);
-  const two = round(2, { challenger: "special", opponent: "guard" }, base + PLAY.r2);
+  const hit = { challenger: "special", opponent: "guard" } as const;
+  const two = round(2, hit, base + PLAY.r2);
+  const three = round(3, hit, base + PLAY.r3);
   if (t < PLAY.ready) return opening(f, base + PLAY.end);
   if (t < PLAY.r1 + 2500) return running(f, 1, base + PLAY.r1, []);
   if (t < PLAY.r2) return running(hurt(f, 3, 2), 2, base + PLAY.r1 + 4500, [one]);
-  if (t < PLAY.gone) return finished(hurt(f, 3, 0), "win", base + PLAY.r2, [one, two]);
+  if (t < PLAY.r3) return running(hurt(f, 3, 1), 3, base + PLAY.r2 + 2000, [one, two]);
+  if (t < PLAY.gone) return finished(hurt(f, 3, 0), "win", base + PLAY.r3, [one, two, three]);
   return null;
 }
 
