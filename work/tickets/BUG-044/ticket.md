@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T07:39:43Z |
 | PR | — |
 
 ## Report
