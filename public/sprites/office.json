@@ -11284,9 +11284,9 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "a5a0024f8ded",
+    "version": "4ed32d242b8c",
     "sources": {
-      "arena.pet": "placeholder",
+      "arena.pet": "export",
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
       "avatar.body.sit.e": "map",
