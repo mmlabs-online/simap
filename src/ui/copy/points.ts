@@ -172,6 +172,8 @@ export const pointsCopy = {
     cookieFrom: (name: string) => `Cookie from ${name}`,
     giftTo: (name: string) => `Gift to ${name}`,
     giftFrom: (name: string) => `Gift from ${name}`,
+    /** GAM-12: a pet battle row, "Pet battle won · vs Lan". */
+    versus: (label: string, name: string) => `${label} · vs ${name}`,
   },
   sources: {
     checkin: "First check-in",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toPublicSettings, type PointsPublicSettings } from "@/lib/points/history";
 import { POINTS_DEFAULTS, type PointsSettings } from "@/lib/points/settings";
-import { buildCookieRules, type CookieRules } from "./cookie-rules-rows";
+import { battleRule, buildCookieRules, type CookieRules } from "./cookie-rules-rows";
 import { readPublicSettings } from "./points-member-api";
 
 const base: PointsPublicSettings = {
@@ -223,5 +223,45 @@ describe("lottery row (OQ-276)", () => {
       "lottery",
     );
     expect(costKeys(buildCookieRules(base, null, []) as CookieRules)).not.toContain("lottery");
+  });
+});
+
+describe("pet battle row (PTS-13, D236)", () => {
+  const rules = (maxStake: number, dailyStakeCap: number, over = {}) =>
+    buildCookieRules({ ...base, ...over }, null, [], null, { maxStake, dailyStakeCap });
+
+  it("on: text, range 1 to the highest stake, daily cap", () => {
+    expect(row(rules(20, 50)!, "battle")).toEqual({
+      key: "battle",
+      label: "Battle another member's pet at an arena",
+      details: [
+        "Both stake the same, 1 to 20 cookies, and the winner takes both stakes; a draw returns them.",
+        "You can stake up to 50 cookies a day (UTC+7).",
+      ],
+      amount: { kind: "range", min: 1, max: 20 },
+    });
+  });
+
+  it("highest stake 1 reads '1 cookie'", () => {
+    expect(row(rules(1, 1)!, "battle").details).toEqual([
+      "Both stake the same, 1 cookie, and the winner takes both stakes; a draw returns them.",
+      "You can stake up to 1 cookie a day (UTC+7).",
+    ]);
+  });
+
+  it("no rule: no row; cookies off: no page", () => {
+    expect(build().costs.map((r) => r.key)).not.toContain("battle");
+    expect(rules(20, 50, { enabled: false })).toBeNull();
+  });
+
+  it("battleRule is null while battles or cookies are off", () => {
+    const view = {
+      settings: { enabled: true, maxStake: 20, dailyStakeCap: 50 },
+      pointsOn: true,
+      arenas: [],
+    };
+    expect(battleRule(view)).toEqual({ maxStake: 20, dailyStakeCap: 50 });
+    expect(battleRule({ ...view, pointsOn: false })).toBeNull();
+    expect(battleRule({ ...view, settings: { ...view.settings, enabled: false } })).toBeNull();
   });
 });

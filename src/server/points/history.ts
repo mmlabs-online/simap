@@ -67,6 +67,17 @@ const HISTORY_GIFT_JOIN = `left join cookie_gifts g on g.org_id = l.org_id
   left join members gm on gm.org_id = l.org_id
     and gm.id = case when l.source = 'gift_sent' then g.to_member_id else g.from_member_id end`;
 
+/**
+ * GAM-12: a pet battle row names the other fighter of its match (`ref` is the match id), for members who have left the
+ * org too. Both joins stay within the row's org (R6). The `uuid` cast is guarded by the source, as for gifts.
+ */
+const HISTORY_BATTLE_COLUMNS = `, bm.id as battle_opponent_id, bm.display_name as battle_opponent_name`;
+const HISTORY_BATTLE_JOIN = `left join pet_battles pb on pb.org_id = l.org_id
+    and pb.id = case when l.source in ('battle_stake', 'battle_payout', 'battle_refund') then l.ref::uuid end
+    and l.member_id in (pb.challenger_id, pb.opponent_id)
+  left join members bm on bm.org_id = l.org_id
+    and bm.id = case when l.member_id = pb.challenger_id then pb.opponent_id else pb.challenger_id end`;
+
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
   return !(await readPointsSettings(db, scope)).enabled;
@@ -107,8 +118,9 @@ async function memberPage(
   const { rows } = await orgQuery<PointsHistoryRow>(
     db,
     scope,
-    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
-     from points_ledger l ${HISTORY_ACTOR_JOIN} ${HISTORY_GIFT_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
+    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${HISTORY_BATTLE_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
+     from points_ledger l ${HISTORY_ACTOR_JOIN} ${HISTORY_GIFT_JOIN} ${HISTORY_BATTLE_JOIN}
+       ${own ? HISTORY_LOTTERY_JOIN : ""}
      where l.org_id = $1 and l.member_id = $2
        and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
             where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))

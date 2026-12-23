@@ -5,6 +5,15 @@ import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { canonicalDigits, canonicalNumber } from "@/lib/lottery/match";
 import { NEGATIVE_SOURCES } from "@/lib/points/sources";
 import { buyTicket, insertDraw, lotterySettings } from "@/test/db/lottery";
+import {
+  addFighter,
+  backdateRound,
+  battleWorld,
+  running,
+  type Fighter,
+} from "@/test/db/pet-battle";
+import { giveUpMatch } from "@/server/pet-battle/play";
+import { settleBattlesDue } from "@/server/pet-battle/settle";
 import { settleDue } from "@/server/lottery/settle";
 import {
   listGrantedBy,
@@ -370,5 +379,92 @@ describe("points history lottery rows (db)", () => {
     const own = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 20, before: null });
     const prize = own.ok ? own.value.items.find((i) => i.source === "lottery_prize") : null;
     expect(prize?.lottery).toMatchObject({ drawNo: 3, twoDigitCount: 0 });
+  });
+});
+
+describe("points history pet battle rows (db)", () => {
+  const page = { limit: 50, before: null };
+  const name = (f: Fighter, n: string) =>
+    pool.query("update members set display_name = $2 where id = $1", [f.id, n]);
+
+  async function history(f: Fighter) {
+    const own = await listOwnHistory(pool, f.w.scope, f.sub, "member", page);
+    const admin = await listMemberHistory(pool, f.w.scope, f.id, page);
+    if (!own.ok || !admin.ok) throw new Error("points off");
+    return [own.value.items, admin.value.items];
+  }
+
+  it("battle rows name the opponent, to the fighter and to an Admin, after the opponent left", async () => {
+    const w = await battleWorld(pool);
+    const a = await addFighter(w);
+    const b = await addFighter(w);
+    await name(a, "Lan");
+    await name(b, "Đặng Thị Huệ");
+    // `a` gives up the first match; nobody chooses in the second (one refund each).
+    const lost = await running(a, b);
+    await giveUpMatch(pool, w.scope, a.caller, lost);
+    const even = await running(b, a);
+    await backdateRound(w, even, 3_600_000);
+    await settleBattlesDue(pool, w.scope);
+    await row(w.orgId, a.id, { source: "checkin", ref: "2026-12-02", at: "2026-12-02T01:00:00Z" });
+    await pool.query("update members set left_org_at = now() where id = $1", [b.id]);
+
+    const expected = [
+      [a, b, "Đặng Thị Huệ", ["battle_refund", "battle_stake", "battle_stake", "checkin"]],
+      [b, a, "Lan", ["battle_payout", "battle_refund", "battle_stake", "battle_stake"]],
+    ] as const;
+    for (const [me, other, otherName, sources] of expected) {
+      for (const items of await history(me)) {
+        const battles = items.filter((i) => i.source.startsWith("battle_"));
+        for (const i of battles) {
+          expect(i.battle).toEqual({ opponent: { id: other.id, displayName: otherName } });
+        }
+        const listed = items.map((i) => i.source).filter((s) => s !== "grant");
+        expect(listed.sort()).toEqual([...sources]);
+        expect(items.filter((i) => i.source === "checkin" && "battle" in i)).toEqual([]);
+      }
+    }
+  });
+
+  it("a match id of another org, or of a match the member did not fight, gives no battle key", async () => {
+    const w = await battleWorld(pool);
+    const a = await addFighter(w);
+    const b = await addFighter(w);
+    const bystander = await addFighter(w);
+    const mine = await running(a, b);
+    const other = await battleWorld(pool);
+    const foreign = await running(await addFighter(other), await addFighter(other));
+    const at = "2026-12-02T01:00:00Z";
+    const unfought = await row(w.orgId, bystander.id, { source: "battle_payout", ref: mine, at });
+    const crossOrg = await row(w.orgId, bystander.id, {
+      source: "battle_refund",
+      ref: foreign,
+      at,
+    });
+
+    for (const items of await history(bystander)) {
+      for (const rowId of [unfought, crossOrg]) {
+        const item = items.find((i) => i.id === rowId);
+        expect(item && "battle" in item).toBe(false);
+      }
+    }
+  });
+
+  it("pages battle rows without repeating or dropping one", async () => {
+    const w = await battleWorld(pool);
+    const a = await addFighter(w);
+    const b = await addFighter(w);
+    for (let n = 0; n < 2; n++) await giveUpMatch(pool, w.scope, a.caller, await running(a, b));
+    const all = (await history(a))[0];
+    const seen: string[] = [];
+    let before: string | null = null;
+    do {
+      const r = await listOwnHistory(pool, w.scope, a.sub, "member", { limit: 1, before });
+      if (!r.ok) throw new Error("points off");
+      seen.push(...r.value.items.map((i) => i.id));
+      before = r.value.nextCursor;
+    } while (before !== null);
+    expect(seen).toEqual(all.map((i) => i.id));
+    expect(new Set(seen).size).toBe(3);
   });
 });
