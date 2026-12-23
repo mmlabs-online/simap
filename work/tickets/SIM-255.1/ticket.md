@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T07:10:06Z |
 | PR | — |
 
 ## Goal
@@ -52,7 +52,7 @@ Split from SIM-255 (approved by Ming, 2026-12-23).
 ## Notes / answers from Ming
 Ming 2026-12-23: split of SIM-255 approved ("Duyệt hết, cho merge").
 
-Waiting for Ming: plan approval (High tier), M-260
+Plan approved (2026-12-23, Ming: "Duyệt plan SIM-255.1"), Q1 to Q4 as their defaults.
 
 ## Handoff
 
