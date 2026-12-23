@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23 |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/582 |
 
 ## Goal
 For the holiday event an Admin sets every member's cookie balance to 0 with one action and gives the same amounts back
@@ -57,3 +57,9 @@ Plan approved (2026-12-23), Ming: "Duyệt plan SIM-269". All six decisions = de
 - Agent calls: 1 (planner×1). Done: ticket, plan.md (READY). Consult step skipped to save time; the planner read the code.
 - Next: Ming approves the plan (six decisions), then implement after SIM-268 is merged.
 - Gotchas: SIM-264's battle stakes must lock both members `for no key update` in id order, or they race the hold.
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3 more (implementer×1 159k, reviewer×1 98k, security-ai-generated-code-auditor×1 70k tokens)
+- Done: implementation, review PASS on attempt 1, no security blockers, main (with SIM-264) merged in, PR opened.
+- Next: Ming merges and deploys. Board rows still to be added on main.
+- Gotchas: SIM-264 on main locks both members in id order, so that concern is closed. Never roll back during a hold.
