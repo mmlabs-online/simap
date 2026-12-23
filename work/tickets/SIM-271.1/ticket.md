@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, api |
@@ -30,11 +30,11 @@ An Admin turns maintenance on and off from Configurations, and every Admin can s
 - Schedule, custom message, allow list; suppressing notifications and push (A3).
 
 ## Acceptance criteria
-- [ ] An Admin sees the current state and turns it on after a confirmation, or off; Managers and Users do not see the entry.
-- [ ] A failed save shows an error and leaves the shown state as stored.
-- [ ] While on, Admins see a notice in the shell with a link to the page. It changes at once for the acting Admin and on the
+- [x] An Admin sees the current state and turns it on after a confirmation, or off; Managers and Users do not see the entry.
+- [x] A failed save shows an error and leaves the shown state as stored.
+- [x] While on, Admins see a notice in the shell with a link to the page. It changes at once for the acting Admin and on the
   next page load or "Refresh permissions" for other Admins (A4).
-- [ ] The page and the notice work on mobile, by keyboard, and in light and dark.
+- [x] The page and the notice work on mobile, by keyboard, and in light and dark.
 
 ## Technical notes
 - Server route: `GET` / `PUT /api/org/maintenance`; the wrapper sets `ctx.maintenance` for Admins (both from SIM-271).
