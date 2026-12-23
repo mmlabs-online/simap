@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -45,5 +45,7 @@ Ming 2026-12-23 (D236): tactical rock-paper-scissors, arena on the map, both sid
 strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight tickets approved ("Duyệt và tạo 8 ticket").
 
 Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge").
+
+Art approved (2026-12-23, Ming, on `screenshots/arena-sheet.png` and `arena-map-large-2x.png`): "Duyệt tranh sàn đấu". The agent merges when the review passes and CI is green.
 
 ## Handoff
