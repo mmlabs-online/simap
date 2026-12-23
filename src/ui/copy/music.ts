@@ -265,8 +265,7 @@ export const musicCopy = {
     not_found: "This track no longer exists. The list was refreshed.",
     invalid_request: "The change could not be read. Reload the page and try again.",
     licence_not_confirmed: "Confirm that you have the right to play this track.",
-    library_full:
-      "The 1 GB library is full. Hidden tracks still count, so hiding does not free space.",
+    library_full: `The ${MUSIC_LIMITS.libraryBytes / 1024 ** 3} GB library is full. Hidden tracks still count, so hiding does not free space.`,
     invalid_option: "Check the title and the artist. Each is at most 100 characters.",
     not_allowed: "Only an Admin can change the music library.",
     drive_error: "The track could not be saved to storage. Try again later.",

@@ -32,7 +32,8 @@ afterAll(async () => {
 });
 
 const SUB = randomUUID();
-const GIB = 1024 ** 3;
+/** The org library limit (D239): 2 GiB, written out so a change of the constant fails here. */
+const LIMIT = 2 * 1024 ** 3;
 
 function drive(barrier?: () => Promise<void>) {
   const uploadOrgFile = vi.fn(async () => {
@@ -176,13 +177,13 @@ describe("uploadTrack", () => {
     });
   });
 
-  it("usedBytes counts hidden tracks; reaching exactly 1 GiB is ok, one byte more is library_full with no Drive call", async () => {
+  it("usedBytes counts hidden tracks; reaching exactly 2 GiB is ok, one byte more is library_full with no Drive call", async () => {
     const o = newOrg();
-    await insertTrack(o.orgId, { sizeBytes: GIB - 10, hidden: true });
+    await insertTrack(o.orgId, { sizeBytes: LIMIT - 10, hidden: true });
     const d = drive();
     expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(10))).ok).toBe(true);
     expect((await listTracks(pool, o.scope, { includeHidden: true, sub: SUB })).usedBytes).toBe(
-      GIB,
+      LIMIT,
     );
     const d2 = drive();
     expect(await uploadTrack(pool, d2.getter, o.scope, SUB, input(1))).toEqual({
@@ -195,7 +196,7 @@ describe("uploadTrack", () => {
 
   it("two concurrent uploads that each fit alone but not together: exactly one 201, one library_full, its Drive file deleted", async () => {
     const o = newOrg();
-    await insertTrack(o.orgId, { sizeBytes: GIB - 6 });
+    await insertTrack(o.orgId, { sizeBytes: LIMIT - 6 });
     let arrived = 0;
     let release!: () => void;
     const gate = new Promise<void>((res) => (release = res));
@@ -225,7 +226,7 @@ describe("listTracks", () => {
     await insertTrack(b.orgId, { title: "Other" });
     const adm = await listTracks(pool, a.scope, { includeHidden: true, sub: SUB });
     expect(adm.tracks.map((t) => t.id).sort()).toEqual([t1, t2].sort());
-    expect(adm.limitBytes).toBe(GIB);
+    expect(adm.limitBytes).toBe(LIMIT);
     const mem = await listTracks(pool, a.scope, { includeHidden: false, sub: SUB });
     expect(mem.tracks.map((t) => t.id)).toEqual([t1]);
     expect(mem.usedBytes).toBe(2000);
@@ -569,7 +570,7 @@ describe("deleteTrack", () => {
 
   it("frees quota: usedBytes drops by size_bytes and an upload that was library_full now succeeds", async () => {
     const o = newOrg();
-    const big = await insertTrack(o.orgId, { sizeBytes: GIB - 10 });
+    const big = await insertTrack(o.orgId, { sizeBytes: LIMIT - 10 });
     await insertTrack(o.orgId, { sizeBytes: 10, hidden: true });
     const d = drive();
     expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(5))).ok).toBe(false);

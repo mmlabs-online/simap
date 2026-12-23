@@ -163,7 +163,7 @@ needs to show.
 | Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
-| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
+| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 2 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (item id, member, track, added at; with PTS-12 also the cookies paid for the queue price and its ledger row) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
@@ -2401,7 +2401,7 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   name, org-scoped, served behind the bearer with ETag and `private, no-cache`; another org's track is 404 (SYS-01).
   The client fetches the file with the bearer and plays it from a local object URL: never a token in a URL, never a
   public Drive link.
-- [ ] **Library limit** (OQ-153, Ming): at most 1 GB of audio per org in total, Admin and member uploads and hidden
+- [ ] **Library limit** (OQ-153, Ming; raised from 1 GB, D239): at most 2 GB of audio per org in total, Admin and member uploads and hidden
   tracks included (their files are kept), deleted tracks not; an upload over it is refused with 409 `library_full`.
 - [ ] **Hide** (OQ-154, Ming; kept beside delete, D177, OQ-183): an Admin hides a track; its row and Drive file are
   kept. A hidden track leaves every jukebox playlist (PRE-14) and lounge queue (PRE-15) of the org in the same change,
@@ -4642,7 +4642,7 @@ and defaults.
 - **OQ-152 Formats and size limits.** Answered in part (Ming, D174): MP3 and MP4 (`.mp4` / `.m4a` with AAC audio;
   only the audio plays). *Answered 2026-12-09 (Ming, D177):* at most 15 MB per file (raised from the 10 MB default)
   and 10 minutes per track, for Admin and member uploads (the client downloads the whole file before playing).
-- **OQ-153 Drive quota per org.** Answered (Ming, D174): 1 GB of audio per org, hidden tracks included (409
+- **OQ-153 Drive quota per org.** Answered (Ming, D174): 1 GB (2 GB since D239) of audio per org, hidden tracks included (409
   `library_full`).
 - **OQ-154 Removing a track.** Answered (Ming, D174): hide, never delete; the Drive file is kept, the track leaves
   every playlist and queue, and an Admin can show it again. *Amended 2026-12-09 (Ming, D177): the Music page also
@@ -4751,7 +4751,7 @@ spec is written to them.
   `licence_not_confirmed`. Alternative: an org-level Admin policy text the member accepts once. *Blocks: the member
   upload API ticket.*
 - **OQ-179 Member file limits and quota.** *Answered (Ming, D177): the default.* Default: MP3 only (Ming said MP3), the PRE-13 per-file limits (15 MB, 10
-  minutes; OQ-152), and at most 100 MB (500 MB since D206) of own tracks per member inside the org's 1 GB, hidden included, deleted not
+  minutes; OQ-152), and at most 100 MB (500 MB since D206) of own tracks per member inside the org's 1 GB (2 GB since D239), hidden included, deleted not
   (409 `member_quota`); Admin uploads have no per-person quota. Alternative: MP4 for members too; a per-day upload
   count instead of a size quota; a per-org Admin setting for the member quota. *Blocks: the member upload API ticket.*
 - **OQ-180 Where a member upload goes.** *Answered (Ming, D177): the default.* Default: both: it joins the org library (shown with its uploader) and is
@@ -4777,7 +4777,7 @@ spec is written to them.
   ticket.*
 - **OQ-184 Deactivated member's uploads.** *Answered (Ming, D177): the default.* Default: they stay in the library and in playlists, still named as the
   uploader (marked deactivated); their pending queue items leave (OQ-159); an Admin hides or deletes them; they still
-  count toward the org's 1 GB. Alternative: hide them automatically on deactivation. *Blocks: the member upload API
+  count toward the org's 1 GB (2 GB since D239). Alternative: hide them automatically on deactivation. *Blocks: the member upload API
   ticket.*
 - **OQ-185 R6 and R7 for upload and delete.** *Answered (Ming, D177): the default.* Default: as OQ-163; every upload and delete is scoped by the token's
   `org`; auth codes only from the auth wrapper, before any Drive or DB call; every check in PRE-15 *Member upload*

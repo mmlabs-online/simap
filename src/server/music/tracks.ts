@@ -36,7 +36,7 @@ export function toTrackRecord(row: Record<string, any>): MusicTrackRecord {
   };
 }
 
-/** Bytes of audio the org has stored, hidden tracks included, deleted ones not (PRE-13). 1 GB fits exactly in a double. */
+/** Bytes of audio the org has stored, hidden tracks included, deleted ones not (PRE-13). 2 GB fits exactly in a double. */
 export async function libraryBytesUsed(db: Db, scope: OrgScope): Promise<number> {
   const r = await orgQuery(
     db,
