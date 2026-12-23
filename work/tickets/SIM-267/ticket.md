@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T13:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/588 |
 
 ## Goal
 Members can see where their battle cookies went and read the battle rules.
@@ -51,3 +51,9 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 - Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 4, tokens as reported: planner 170k, implementer 145k, security 162k, reviewer (total not known when this was written)
+- Done: history labels, Cookie rules row, Gaming section in production; attempt 1 PASS, security review without a blocker.
+- In progress / next: merge when CI is green (Ming approved). Release only with or after SIM-270 (M-267 in ming-todo).
+- Gotchas: no signed-in session was tested; follow-up: the `reversed` check scans the whole ledger on each history read.
