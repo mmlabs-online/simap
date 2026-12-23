@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P1 |
 | Size | L |
 | Areas | db, ui, security |
@@ -86,5 +86,7 @@ Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt m�
 
 - 2026-12-18 — Ming picked mai, đào, quất, the Goat 2027, mâm ngũ quả + bánh chưng and firecrackers (draft drawn,
   `draft-art/`), then "Merge both lists": keep this ticket's items and floors and add the drafted ones.
+
+Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge"). Split into slices 1 and 2 (SIM-255.1), đào as a fixed 2 × 2 tree, AI generator skips Tết decor and floors: accepted.
 
 ## Handoff
