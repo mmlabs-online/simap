@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-262, SIM-264, SIM-265.1 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-23 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/586 |
 
 ## Goal
 Everyone viewing the room sees open challenges and the two pets fighting on the arena.
@@ -51,3 +51,9 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 - Merge approved (2026-12-23, batch 2026-12-23-2)
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 9, tokens as reported (highest total seen of each resumed agent): consults 115k + 161k, planner 251k, implementer×3 361k, reviewer×3 270k after the second run
+- Done: battle on the room map. Attempt 1 REWORK (battle start announced twice), attempt 2 REWORK (board covered both pets in small rooms on a phone), attempt 3 PASS.
+- In progress / next: merge when CI is green (Ming approved), then SIM-267.
+- Gotchas: name tags can cover the result line (Ming decides before battles are switched on); "0.0% of frames over 20 ms" is not proven, only that a match adds no measurable cost; two signed-in members and a real phone were not tested.

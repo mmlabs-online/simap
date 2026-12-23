@@ -1,9 +1,13 @@
+import type { SpectatorBattle } from "@/lib/pet-battle/view";
+import { ARENA_KEY } from "@/lib/sprites/arena";
 import type { Placement, RoomLayout, SeatDevice, SeatView } from "@/lib/sprites/layout";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
 
 /** A large generated room (64 x 48 tiles, the validator's grid cap is 64): 105 desks, a wall run, sofas, mugs and plants. */
 export const BUSY_W = 64;
 export const BUSY_H = 48;
+/** `?battle=1`: the pet arena's tile, clear of the desks. */
+export const BUSY_ARENA = { x: 61, y: 20 };
 
 const DESK_COLS = 15;
 const DESK_ROWS = 7;
@@ -11,7 +15,7 @@ const DESK_ROWS = 7;
 const seatId = (row: number, col: number) => `seat-${row}-${col}`;
 
 /** Desk columns every 4 tiles, desk rows every 6; odd rows face the other way, so characters sit on both sides. */
-export function busyLayout(): RoomLayout {
+export function busyLayout(battle = false): RoomLayout {
   const seats: RoomLayout["seats"] = [];
   const fixtures: Placement[] = [];
   for (let x = 0; x < BUSY_W; x++) {
@@ -38,6 +42,7 @@ export function busyLayout(): RoomLayout {
       }
     }
   }
+  if (battle) fixtures.push({ id: "arena", sprite: ARENA_KEY, ...BUSY_ARENA, rotation: 0 });
   return {
     w: BUSY_W,
     h: BUSY_H,
@@ -87,4 +92,39 @@ export function frameStats(intervals: number[]): Stats {
 /** Drops the samples older than the window ending at `now`. */
 export function pruneWindow(seen: { t: number }[], now: number): void {
   while (seen.length > 0 && seen[0].t < now - WINDOW_MS) seen.shift();
+}
+
+/**
+ * The looping match of `?battle=1` as a spectator's read at server time `now`: every other step reveals a round (the
+ * effects travel), the steps between are choosing. A Butterfly fights, so wings move all the time.
+ */
+export function busyBattle(step: number, now: number): SpectatorBattle {
+  const at = (ms: number) => new Date(now + ms).toISOString();
+  const reveal = step % 2 === 0;
+  const fighter = (memberId: string, name: string, key: string) => ({
+    memberId,
+    name,
+    pet: { key, name },
+    hp: 2,
+  });
+  return {
+    id: "busy",
+    roomId: "busy",
+    status: "running",
+    you: "spectator",
+    stake: null,
+    challenger: fighter("walker-0", "Lan", "pet.butterfly"),
+    opponent: fighter("walker-1", "Minh", "pet.magician"),
+    expiresAt: null,
+    round: { no: 2, opensAt: at(reveal ? 1900 : -100), deadlineAt: at(8000) },
+    past: [
+      {
+        no: 1,
+        moves: { challenger: "attack", opponent: "special" },
+        damage: { challenger: 0, opponent: 1 },
+        resolvedAt: at(reveal ? 0 : -2100),
+      },
+    ],
+    result: null,
+  };
 }

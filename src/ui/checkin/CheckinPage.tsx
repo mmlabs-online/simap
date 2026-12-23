@@ -676,7 +676,9 @@ function CheckinPageInner() {
                   : undefined,
               }
             : undefined,
-          arena: arena ? { button: petBattle.button, onPress: petBattle.press } : undefined,
+          arena: arena
+            ? { button: petBattle.button, onPress: petBattle.press, snapshot: roomBattle.snapshot }
+            : undefined,
           move:
             steer && my
               ? {

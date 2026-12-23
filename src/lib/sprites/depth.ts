@@ -1,5 +1,6 @@
 import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
+import { arenaPainters, type ArenaStage } from "./arena-painters";
 import { idlePainters } from "./idle";
 import { followKey, motionFrame, type Motion } from "./move";
 import { offSeatRests, petFrame, petRestFrame, type PetFrame } from "./pet-follow";
@@ -229,6 +230,10 @@ export function layerPainters(o: {
   offSeat?: Readonly<Record<string, PetRest>>;
   /** GAME-046: the wall clock (ms) of a flying pet's circle, and whether it is still (reduced motion). Defaults: `now`, moving. */
   fly?: { clock: number; still: boolean };
+  /** GAM-11: the member ids whose pet is on the arena and therefore not drawn beside them. */
+  hiddenPets?: ReadonlySet<string>;
+  /** GAM-11: the two fighters' pets and the move effects on the arena. */
+  arena?: ArenaStage | null;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const flyClock = o.fly?.still ? null : (o.fly?.clock ?? o.now);
@@ -246,6 +251,15 @@ export function layerPainters(o: {
       kind: "ambient" as const,
     })),
     ...walkerPainters,
+    ...(o.arena
+      ? arenaPainters(o.arena, {
+          manifest,
+          occluders,
+          now: o.now,
+          clock: o.fly?.clock ?? o.now,
+          still: o.fly?.still === true,
+        })
+      : []),
   ];
   /** A pet that follows its owner's walk, or sits still beside a standing or sitting owner; none at the seat (the static layer draws it). */
   const follow = (
@@ -255,7 +269,7 @@ export function layerPainters(o: {
     rest: Motion | null,
     owner?: { painter: DepthPainter; frame: WalkFrame },
   ) => {
-    if (!who.pet) return;
+    if (!who.pet || o.hiddenPets?.has(who.seed)) return;
     if (isFlyingPet(who.pet)) {
       if (owner) {
         const { painter, frame } = owner;
@@ -293,6 +307,7 @@ export function layerPainters(o: {
   );
   const idleOf = new Map(idle.map((p) => [p.id, p]));
   for (const p of o.pets ?? []) {
+    if (o.hiddenPets?.has(p.memberId)) continue;
     if (isFlyingPet(p.prefix)) {
       const owner = idleOf.get(p.seatId);
       all.push(
