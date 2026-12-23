@@ -12,7 +12,8 @@ import {
   type MeView,
 } from "@/lib/identity/flow";
 import { resendOutcome } from "@/lib/identity/email-flows";
-import { decideOrg, type OrgNotice } from "@/lib/identity/orgs";
+import { createMaintenanceRecheck } from "@/lib/identity/maintenance-recheck";
+import { decideOrg, sortOrgs, type OrgNotice } from "@/lib/identity/orgs";
 import type { AccountChoice, AuthError, Credentials, OrgChoice } from "@/lib/identity/types";
 import type { Session } from "@/lib/session";
 import { OrgPickerView } from "../org/OrgPickerView";
@@ -22,11 +23,17 @@ import { ProfileView, type ProfileError } from "../org/ProfileView";
 import { SessionProvider } from "../session";
 import { ApiFetchProvider } from "./api-fetch-context";
 import { CrossOrgSourceProvider, useCrossOrgSourceFor } from "./cross-org-context";
-import { getAuthRuntime, setAuthLostHandler, type AuthRuntime } from "./runtime";
+import {
+  getAuthRuntime,
+  setAuthLostHandler,
+  setMaintenanceHandler,
+  type AuthRuntime,
+} from "./runtime";
 import { TurnstileWidget } from "./TurnstileWidget";
 import {
   CheckingView,
   JoinView,
+  MaintenanceView,
   NoAccessView,
   NoOrgView,
   RetryView,
@@ -51,7 +58,8 @@ type View =
     }
   | { kind: "retry"; error: AuthError }
   | { kind: "noOrg"; email: string | null; notice?: OrgNotice }
-  | { kind: "noAccess"; code: "forbidden" | "member_deactivated" };
+  | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }
+  | { kind: "maintenance"; orgs: OrgChoice[] | null };
 
 const MAX_LISTED_ACCOUNTS = 5;
 
@@ -183,7 +191,11 @@ function Gate({
     if (my !== orgListSeq.current) return "stale";
     orgList.current = orgs;
     setView((v) =>
-      v.kind === "ready" ? { ...v, orgs, session: { ...v.session, orgName: orgNameOf(orgs) } } : v,
+      v.kind === "ready"
+        ? { ...v, orgs, session: { ...v.session, orgName: orgNameOf(orgs) } }
+        : v.kind === "maintenance"
+          ? { ...v, orgs }
+          : v,
     );
     return orgs;
   };
@@ -282,6 +294,11 @@ function Gate({
         return;
       case "noAccess":
         setView({ kind: "noAccess", code: v.code });
+        return;
+      case "maintenance":
+        clearAccounts();
+        setView({ kind: "maintenance", orgs: orgList.current });
+        if (orgList.current === null) void fetchOrgs();
         return;
       case "signedOut":
         store.forget();
@@ -392,6 +409,19 @@ function Gate({
         const s = ++seq.current;
         void apply({ kind: "signedOut", error: { code: "no_access" } }, s);
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // simap refused a call because the org is in maintenance (SHL-08): ask /api/me again and show what it answers.
+  useEffect(
+    () =>
+      setMaintenanceHandler(
+        createMaintenanceRecheck({
+          isReady: () => viewRef.current.kind === "ready",
+          recheck: () => runCheck(++seq.current),
+        }),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
@@ -707,6 +737,24 @@ function Gate({
       return <NoOrgView email={view.email} notice={view.notice} onSignOut={signOut} />;
     case "noAccess":
       return <NoAccessView code={view.code} onSignOut={signOut} />;
+    case "maintenance": {
+      const { orgs } = view;
+      return (
+        <MaintenanceView
+          onRetry={check}
+          // the picker, not `enterOrg`: that would enter this same org again
+          onSwitchOrg={
+            orgs && orgs.length > 1
+              ? () => {
+                  seq.current += 1;
+                  setView({ kind: "orgPicker", orgs: sortOrgs(orgs) });
+                }
+              : undefined
+          }
+          onSignOut={signOut}
+        />
+      );
+    }
     case "signedOut":
       return (
         <SignInView

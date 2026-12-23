@@ -208,7 +208,14 @@ export function triedForRequest(s: Pick<AiDialogState, "tried">): string[] {
   return out.reverse();
 }
 
-const ACCESS = ["unauthenticated", "signed_out", "forbidden", "org_required", "member_deactivated"];
+const ACCESS = [
+  "unauthenticated",
+  "signed_out",
+  "forbidden",
+  "org_required",
+  "member_deactivated",
+  "org_maintenance",
+];
 const SIMPLE: Record<string, AiErrorKey> = {
   ai_not_configured: "not_configured",
   ai_key_invalid: "key_invalid",

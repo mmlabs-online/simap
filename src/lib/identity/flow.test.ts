@@ -148,6 +148,7 @@ describe("viewForMe", () => {
       code: "member_deactivated",
     });
     expect(viewForMe({ status: 403 })).toEqual({ kind: "noAccess", code: "forbidden" });
+    expect(viewForMe({ status: 403, code: "org_maintenance" })).toEqual({ kind: "maintenance" });
     expect(viewForMe({ status: 200 })).toEqual({ kind: "noAccess", code: "forbidden" });
   });
 
@@ -199,6 +200,9 @@ describe("meErrorView", () => {
       code: "member_deactivated",
     });
     expect(meErrorView(new ApiAccessError("org_required"), true)).toEqual({ kind: "needOrg" });
+    expect(meErrorView(new ApiAccessError("org_maintenance"), true)).toEqual({
+      kind: "maintenance",
+    });
     expect(meErrorView(new ApiAccessError("unauthenticated"), true)).toEqual({
       kind: "signedOut",
       error: e("no_access"),

@@ -7,6 +7,7 @@ import { SignInScene } from "./SignInScene";
 import {
   CheckingView,
   JoinView,
+  MaintenanceView,
   NoAccessView,
   NoOrgView,
   RetryView,
@@ -146,6 +147,18 @@ describe("other views", () => {
   it("UnverifiedView without onResend shows no Resend", () => {
     const out = html(<UnverifiedView email={null} onCheckAgain={noop} onUseOtherAccount={noop} />);
     expect(out).not.toContain(authCopy.unverified.resend);
+  });
+
+  it("MaintenanceView: Try again always; Switch and Sign out only when their handlers are given", () => {
+    const alone = html(<MaintenanceView onRetry={noop} />);
+    expect(alone).toContain(authCopy.maintenance.title);
+    expect(alone).toContain(authCopy.maintenance.body);
+    expect(alone.match(/<button/g)).toHaveLength(1);
+    expect(alone).toContain(authCopy.retry.button);
+    const all = html(<MaintenanceView onRetry={noop} onSwitchOrg={noop} onSignOut={noop} />);
+    expect(all.match(/<button/g)).toHaveLength(3);
+    expect(all).toContain(authCopy.maintenance.switchOrg);
+    expect(all).toContain(authCopy.actions.signOut);
   });
 
   it("RetryView has a Try again button and no sign-out", () => {

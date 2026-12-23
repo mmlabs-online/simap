@@ -3,6 +3,7 @@ export const API_ERROR_CODES = [
   "org_required",
   "forbidden",
   "member_deactivated",
+  "org_maintenance",
   "unavailable",
   "internal",
   "invalid_request",

@@ -25,6 +25,16 @@ export function setAuthLostHandler(fn: () => void): () => void {
   };
 }
 
+let maintenance: () => void = () => {};
+
+/** The mounted gate registers what happens when simap answers `org_maintenance` (SHL-08). Returns the undo. */
+export function setMaintenanceHandler(fn: () => void): () => void {
+  maintenance = fn;
+  return () => {
+    if (maintenance === fn) maintenance = () => {};
+  };
+}
+
 /** One token store per page load, shared by every gate. Lazy, so server rendering never builds a store. */
 export function getAuthRuntime(): AuthRuntime {
   if (!runtime) {
@@ -36,7 +46,11 @@ export function getAuthRuntime(): AuthRuntime {
     );
     const client = createIdentityClient({ baseUrl, app: APP_KEY });
     const store = createTokenStore({ client });
-    const apiFetch = createApiFetch({ getToken: store.getToken, onAuthLost: () => authLost() });
+    const apiFetch = createApiFetch({
+      getToken: store.getToken,
+      onAuthLost: () => authLost(),
+      onMaintenance: () => maintenance(),
+    });
     const report = createReportClient({ baseUrl, app: APP_KEY });
     runtime = { client, store, apiFetch, report, turnstileSiteKey };
   }

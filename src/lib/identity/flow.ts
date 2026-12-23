@@ -79,6 +79,7 @@ export type MeView =
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "needOrg" }
   | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }
+  | { kind: "maintenance" }
   | { kind: "signedOut"; error: AuthError }
   | { kind: "retry"; error: AuthError };
 
@@ -111,6 +112,7 @@ export function viewForMe(result: MeResult): MeView {
     if (result.code === "org_required") return { kind: "needOrg" };
     if (result.code === "member_deactivated")
       return { kind: "noAccess", code: "member_deactivated" };
+    if (result.code === "org_maintenance") return { kind: "maintenance" };
     return { kind: "noAccess", code: "forbidden" };
   }
   if (result.status >= 500) return { kind: "retry", error: { code: "unknown" } };

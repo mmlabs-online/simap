@@ -38,6 +38,7 @@ describe("devViewForMe", () => {
       code: "member_deactivated",
     });
     expect(devViewForMe({ status: 403 }).kind).toBe("noAccess");
+    expect(devViewForMe({ status: 403, code: "org_maintenance" })).toEqual({ kind: "maintenance" });
     expect(devViewForMe({ status: 503 }).kind).toBe("retry");
     expect(devViewForMe({ network: true }).kind).toBe("retry");
   });
@@ -51,6 +52,7 @@ describe("devMeErrorView", () => {
     expect(v("unauthenticated")).toEqual({ kind: "token", reason: "invalid" });
     expect(v("org_required")).toEqual({ kind: "token", reason: "needOrg" });
     expect(v("forbidden")).toEqual({ kind: "noAccess", code: "forbidden" });
+    expect(v("org_maintenance")).toEqual({ kind: "maintenance" });
     expect(v("member_deactivated")).toEqual({ kind: "noAccess", code: "member_deactivated" });
   });
   it("Identity codes and other errors -> retry, never a sign-in, join or org view", () => {

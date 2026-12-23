@@ -8,7 +8,13 @@ describe("saveErrorKind", () => {
   });
 
   it("unauthenticated, forbidden, member_deactivated, org_required are access; not_found is gone", () => {
-    for (const c of ["unauthenticated", "forbidden", "member_deactivated", "org_required"]) {
+    for (const c of [
+      "unauthenticated",
+      "forbidden",
+      "member_deactivated",
+      "org_maintenance",
+      "org_required",
+    ]) {
       expect(saveErrorKind(c)).toBe("access");
     }
     expect(saveErrorKind("not_found")).toBe("gone");

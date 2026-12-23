@@ -21,6 +21,7 @@ export type DevView =
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "token"; reason: "invalid" | "needOrg" }
   | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }
+  | { kind: "maintenance" }
   | { kind: "retry"; error: AuthError };
 
 /** `viewForMe` for dev mode: a missing session is an invalid token, a missing org is the `--org` hint. */
@@ -37,6 +38,7 @@ export function devMeErrorView(err: unknown): DevView {
     if (err.code === "signed_out" || err.code === "unauthenticated")
       return { kind: "token", reason: "invalid" };
     if (err.code === "org_required") return { kind: "token", reason: "needOrg" };
+    if (err.code === "org_maintenance") return { kind: "maintenance" };
     return { kind: "noAccess", code: err.code };
   }
   return { kind: "retry", error: { code: "network" } };

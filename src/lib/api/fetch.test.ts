@@ -12,12 +12,14 @@ function setup(
   const queue = [...tokens];
   const getToken = vi.fn(async (_rejected?: string) => queue.shift() ?? null);
   const onAuthLost = vi.fn();
+  const onMaintenance = vi.fn();
   const apiFetch = createApiFetch({
     getToken,
     fetchFn: fetchFn as unknown as typeof fetch,
     onAuthLost,
+    onMaintenance,
   });
-  return { apiFetch, fetchFn, getToken, onAuthLost };
+  return { apiFetch, fetchFn, getToken, onAuthLost, onMaintenance };
 }
 const reject = async (p: Promise<unknown>) =>
   (await p.then(
@@ -161,5 +163,52 @@ describe("createApiFetch", () => {
     const u = setup([() => res(401), () => res(200)]);
     await u.apiFetch("/api/x", { method: "POST", body: fd });
     expect(sent(u.fetchFn, 1).body).toBe(fd);
+  });
+});
+
+describe("createApiFetch org_maintenance (SHL-08)", () => {
+  const refused = () => res(403, "org_maintenance");
+  const stream = () =>
+    ({ method: "POST", body: new ReadableStream(), duplex: "half" }) as RequestInit;
+
+  it("refused twice -> onMaintenance once and throws", async () => {
+    const s = setup([refused, refused]);
+    expect(await reject(s.apiFetch("/api/me"))).toMatchObject({ code: "org_maintenance" });
+    expect(s.fetchFn).toHaveBeenCalledTimes(2);
+    expect(s.onMaintenance).toHaveBeenCalledTimes(1);
+    expect(s.onAuthLost).not.toHaveBeenCalled();
+  });
+
+  it("refused then 200 (a new Admin) -> not called", async () => {
+    const s = setup([refused, () => res(200)]);
+    expect((await s.apiFetch("/api/me")).status).toBe(200);
+    expect(s.onMaintenance).not.toHaveBeenCalled();
+  });
+
+  it("stream body -> called without a re-send", async () => {
+    const s = setup([refused]);
+    expect(await reject(s.apiFetch("/api/x", stream()))).toMatchObject({ code: "org_maintenance" });
+    expect(s.fetchFn).toHaveBeenCalledTimes(1);
+    expect(s.onMaintenance).toHaveBeenCalledTimes(1);
+  });
+
+  it("forbidden -> not called", async () => {
+    const forbidden = () => res(403, "forbidden");
+    const s = setup([forbidden, forbidden]);
+    await reject(s.apiFetch("/api/me"));
+    const t = setup([forbidden]);
+    await reject(t.apiFetch("/api/x", stream()));
+    expect(s.onMaintenance).not.toHaveBeenCalled();
+    expect(t.onMaintenance).not.toHaveBeenCalled();
+  });
+
+  it("option missing -> only throws", async () => {
+    const answers = [refused(), refused()];
+    const apiFetch = createApiFetch({
+      getToken: async () => "t",
+      fetchFn: (async () => answers.shift()!) as unknown as typeof fetch,
+      onAuthLost: () => {},
+    });
+    expect(await reject(apiFetch("/api/me"))).toMatchObject({ code: "org_maintenance" });
   });
 });

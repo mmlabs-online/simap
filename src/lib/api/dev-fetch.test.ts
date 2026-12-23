@@ -83,3 +83,25 @@ describe("createDevApiFetch", () => {
     expect(await reject(apiFetch("/api/me"))).toBe(boom);
   });
 });
+
+describe("createDevApiFetch org_maintenance (SHL-08)", () => {
+  it("403 org_maintenance: one send, onMaintenance once, no onAuthLost; other codes do not call it", async () => {
+    for (const [code, calls] of [
+      ["org_maintenance", 1],
+      ["forbidden", 0],
+    ] as const) {
+      const fetchFn = vi.fn(async () => res(403, code));
+      const onAuthLost = vi.fn();
+      const onMaintenance = vi.fn();
+      const apiFetch = createDevApiFetch({
+        fetchFn: fetchFn as unknown as typeof fetch,
+        onAuthLost,
+        onMaintenance,
+      });
+      expect(await reject(apiFetch("/api/me"))).toMatchObject({ code });
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(onMaintenance).toHaveBeenCalledTimes(calls);
+      expect(onAuthLost).not.toHaveBeenCalled();
+    }
+  });
+});
