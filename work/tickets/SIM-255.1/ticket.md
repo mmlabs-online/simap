@@ -52,7 +52,7 @@ Split from SIM-255 (approved by Ming, 2026-12-23).
 ## Notes / answers from Ming
 Ming 2026-12-23: split of SIM-255 approved ("Duyệt hết, cho merge").
 
-Waiting for Ming: plan approval (High tier), M-265
+Waiting for Ming: plan approval (High tier), M-260
 
 ## Handoff
 
