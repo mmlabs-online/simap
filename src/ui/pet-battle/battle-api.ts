@@ -146,8 +146,9 @@ export function createBattleApi(
     /** `keepalive`: sent while the page is going away. */
     cancel: (id: string, o: { keepalive?: boolean } = {}) =>
       post(`${of(id)}/cancel`, undefined, o.keepalive ? { keepalive: true } : {}),
-    move: (id: string, round: number, move: PetMove) => post(`${of(id)}/moves`, { round, move }),
-    giveUp: (id: string) => post(`${of(id)}/give-up`),
+    move: (id: string, round: number, move: PetMove, signal?: AbortSignal) =>
+      post(`${of(id)}/moves`, { round, move }, { signal }),
+    giveUp: (id: string, signal?: AbortSignal) => post(`${of(id)}/give-up`, undefined, { signal }),
   };
 }
 

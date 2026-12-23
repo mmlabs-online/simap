@@ -1,3 +1,4 @@
+import type { PetMove } from "@/lib/pet-battle/rules";
 import { apiErrorMessage } from "./api";
 import { cookieNumber, cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
@@ -53,6 +54,10 @@ export const battleRefusalText = (f: { code: string } & Amounts): string =>
     ? battleRefusals[f.code as BattleRefusalCode](f)
     : apiErrorMessage(f.code);
 
+const hearts = (n: number): string => `${n} ${n === 1 ? "heart" : "hearts"}`;
+
+const moves: Record<PetMove, string> = { attack: "Attack", guard: "Guard", special: "Special" };
+
 /** Pet battle copy (GAM-08, GAM-09, GAM-11). */
 export const petBattleCopy = {
   title: "Pet battles",
@@ -90,6 +95,64 @@ export const petBattleCopy = {
     allClosed: "Every room with an arena is disabled, so nobody can battle.",
     roomsLink: gamingCopy.status.roomsLink,
   },
+  moves,
+  /** The match sheet of the two fighters (GAM-10, GAM-11). */
+  match: {
+    you: "You",
+    round: (no: number, of: number): string => `Round ${no} of ${of}`,
+    pot: (n: number): string => `Pot: ${cookies(n)}`,
+    startsIn: (s: number): string => `Starts in ${s} s`,
+    left: (s: number): string => `${s} s left`,
+    nextIn: (s: number): string => `Next round in ${s} s`,
+    resolving: "Waiting for the result…",
+    choosing: "Choosing",
+    ready: "Ready",
+    movesLabel: "Your moves",
+    beats: (move: string): string => `Beats ${move}`,
+    damage: hearts,
+    yourChoice: "Your choice",
+    hp: (name: string, hp: number, max: number): string => `${name}: ${hp} of ${max} HP`,
+    hpShort: (hp: number, max: number): string => `${hp}/${max}`,
+    noMove: "No move",
+    history: "Past rounds",
+    roundNo: (no: number): string => `Round ${no}`,
+    moveOf: (name: string, move: string): string => `${name}: ${move}`,
+    outcome: {
+      nobody: "Nobody chose. Nothing happens.",
+      youMissed: (n: number): string => `You didn't choose. You lose ${hearts(n)}.`,
+      theyMissed: (name: string, n: number): string =>
+        `${name} didn't choose. ${name} loses ${hearts(n)}.`,
+      youHit: (n: number): string => `You lose ${hearts(n)}.`,
+      theyHit: (name: string, n: number): string => `${name} loses ${hearts(n)}.`,
+      same: (move: string): string => `Both chose ${move}. Nothing happens.`,
+    },
+    giveUp: "Give up",
+    giveUpQuestion: (name: string, stake: number): string =>
+      `Give up? ${name} wins and you lose your stake of ${cookies(stake)}.`,
+    giveUpYes: "Yes, give up",
+    giveUpNo: "Keep fighting",
+    givingUp: "Giving up…",
+    giveUpFailed: "Couldn't give up. Try again.",
+    late: "Too late for this round.",
+    moveFailed: "Couldn't send your move. Try again.",
+  },
+  result: {
+    won: "You won!",
+    lost: "You lost.",
+    wonByForfeit: (name: string): string => `You won! ${name} forfeited.`,
+    lostByForfeit: "You forfeited the battle.",
+    draw: "It's a draw.",
+    void: "No contest.",
+    takePot: (n: number): string => `You take the pot of ${cookies(n)}.`,
+    loseStake: (n: number): string => `You lose your stake of ${cookies(n)}.`,
+    returned: (n: number): string => `Your stake of ${cookies(n)} was returned.`,
+  },
+  announce: {
+    start: (no: number, s: number): string => `Round ${no}. Choose your move. ${s} seconds.`,
+    result: (no: number, line: string): string => `Round ${no}: ${line}`,
+    hp: (name: string, you: number, them: number): string =>
+      `You: ${hearts(you)}. ${name}: ${hearts(them)}.`,
+  },
   /** The button floating above the arena on the near member's own screen. */
   map: {
     battle: { text: "Battle", label: "Battle at the pet arena" },
@@ -100,7 +163,8 @@ export const petBattleCopy = {
       open: "Challenge to a battle",
       accept: "Accept the challenge",
       waiting: "Waiting for an opponent",
-      started: "Pet battle",
+      ready: "Get ready",
+      match: "Pet battle",
       ended: "Battle over",
       closed: "Challenge closed",
     },
@@ -130,12 +194,10 @@ export const petBattleCopy = {
     notNow: "Not now",
     noPet: "Equip a pet to battle",
     choosePet: "Choose a pet",
-    started: "The battle has started.",
     ended: {
       cancelled: "Your challenge was cancelled. No cookies were taken.",
       expired: "Your challenge expired. No cookies were taken.",
       gone: "That challenge is no longer open. No cookies were taken.",
-      finished: "This battle is over.",
     },
     done: "Done",
     loading: "Loading battle…",

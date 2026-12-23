@@ -22,6 +22,11 @@ export function LotteryDialog(p: {
   fallbackFocus?: string;
   /** false = a press beside the dialog does nothing. */
   scrimCloses?: boolean;
+  /**
+   * Keys pressed anywhere in the dialog. The dialog's content is then focusable, so a press on an empty part keeps the
+   * keys working, and on short screens the footer scrolls with the body.
+   */
+  onKeyDown?: (e: React.KeyboardEvent) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
@@ -71,14 +76,20 @@ export function LotteryDialog(p: {
       className={`m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] ${p.size === "lg" ? "max-w-lg" : "max-w-md"} overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog`}
       style={{ animation: "popin var(--duration-ui) ease-out" }}
     >
-      <div className="flex max-h-[inherit] flex-col">
+      <div
+        tabIndex={p.onKeyDown ? -1 : undefined}
+        onKeyDown={p.onKeyDown}
+        className={`flex max-h-[inherit] flex-col ${p.onKeyDown ? "outline-none short:overflow-y-auto" : ""}`}
+      >
         <div className="flex flex-none items-center justify-between gap-2 px-6 pt-4 pb-2">
           <h2 id={titleId} className="text-subtitle text-text-primary">
             {p.title}
           </h2>
           <IconButton icon="close" label={p.closeLabel ?? lotteryCopy.close} onClick={p.onClose} />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 ${p.onKeyDown ? "short:flex-none short:overflow-visible" : ""}`}
+        >
           {p.children}
         </div>
         {p.footer && (

@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clockFrom, type ServerClock } from "@/lib/lottery/clock";
 import {
   arenaButton,
+  endedIntent,
   isLive,
   mergeAnswer,
   mergeBattle,
   nextBattleWake,
   resumeIntent,
   sheetFor,
+  withoutCancelled,
   type SheetIntent,
 } from "@/lib/pet-battle/sheet";
 import type {
@@ -21,6 +23,7 @@ import type {
 import type { BattleApi, Timed } from "./battle-api";
 import { createBattleFlow, IDLE_FLOW, type FlowState } from "./battle-flow";
 import { createBattleSync, createEndReader, ownPollMs } from "./battle-sync";
+import { createPlayFlow, IDLE_PLAY, type PlayState } from "./play-flow";
 
 /** Fighters read soon after a boundary: a result shows for 2 s only. */
 const OWN_MARGIN_MS = 250;
@@ -54,11 +57,17 @@ export function usePetBattle(
     refreshRoom: () => void;
   },
 ) {
-  const [intent, setIntent] = useState<SheetIntent | null>(null);
+  const [asked, setIntent] = useState<SheetIntent | null>(null);
   const [me, setMe] = useState<MyBattleState | null>(null);
   const [followed, setFollowed] = useState<Followed | null>(null);
   const [flowState, setFlowState] = useState<FlowState>(IDLE_FLOW);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [playState, setPlayState] = useState<PlayState>(IDLE_PLAY);
+  const intent = withoutCancelled(asked, flowState.cancelling);
+  /** Matches that have had a sheet, that ran while the page was open, and whose result was closed. */
+  const seen = useRef(new Set<string>());
+  const ran = useRef(new Set<string>());
+  const closedResults = useRef(new Set<string>());
   const followedRef = useRef<Followed | null>(null);
   const resumed = useRef(false);
   const refreshRoom = useRef(o.refreshRoom);
@@ -92,11 +101,9 @@ export function usePetBattle(
     (value: MyBattleState, clock: ServerClock) => {
       setMe(value);
       setLoadFailed(false);
-      if (!resumed.current) {
-        resumed.current = true;
-        const resume = resumeIntent(value);
-        if (resume) setIntent((prev) => prev ?? resume);
-      }
+      const resume = resumeIntent(value, { first: !resumed.current, seen: seen.current });
+      resumed.current = true;
+      if (resume) setIntent((prev) => prev ?? resume);
       const prev = followedRef.current?.battle;
       if (value.battle) apply({ serverNow: value.serverNow, battle: value.battle, clock });
       // A followed battle that left the own read: ask how it ended.
@@ -140,6 +147,22 @@ export function usePetBattle(
     [api, applyAnswer, applyMine],
   );
 
+  const play = useMemo(
+    () =>
+      createPlayFlow({
+        api,
+        current: () => followedRef.current,
+        perfNow: () => performance.now(),
+        onBattle: applyAnswer,
+        onStale: () => {
+          refreshRoom.current();
+          ownRefresh.current();
+        },
+        onChange: setPlayState,
+      }),
+    [api, applyAnswer],
+  );
+
   const known =
     followed && !flowState.cancelling.includes(followed.battle.id) ? followed.battle : null;
   const liveBattle = known && isLive(known.status) ? known : null;
@@ -178,10 +201,25 @@ export function usePetBattle(
   }, [own, flow]);
   // Leaving the check-in page closes a waiting sheet. Never from the sheet's own cleanup.
   useEffect(() => () => flow.dispose(), [flow]);
+  useEffect(() => () => play.stop(), [play]);
+  useEffect(() => {
+    if (asked !== intent) setIntent(intent);
+  }, [asked, intent]);
+  useEffect(() => {
+    if (intent && intent.kind !== "open") seen.current.add(intent.matchId);
+  }, [intent]);
+  // A hidden match that ends opens its result once (battles send no notification, OQ-355).
+  useEffect(() => {
+    const b = followed?.battle;
+    if (!b) return;
+    if (b.status === "running") ran.current.add(b.id);
+    const next = endedIntent(b, { intent, ran: ran.current, closed: closedResults.current });
+    if (next) setIntent(next);
+  }, [followed, intent]);
 
   // A stake sheet whose battle now exists follows that match.
   const showId =
-    stakeSheet && (sheet.kind === "waiting" || sheet.kind === "started")
+    stakeSheet && (sheet.kind === "waiting" || sheet.kind === "match" || sheet.kind === "result")
       ? sheet.battle.id
       : intent?.kind === "accept" && known?.id === intent.matchId
         ? intent.matchId
@@ -190,10 +228,12 @@ export function usePetBattle(
     if (showId !== null) setIntent({ kind: "match", matchId: showId });
   }, [showId]);
 
-  /** Closes the sheet; a waiting sheet cancels its challenge. */
+  /** Closes the sheet; a waiting sheet cancels its challenge. A running match goes on. */
   const close = () => {
     if (sheet.kind === "waiting") void flow.cancel(sheet.battle.id);
     else flow.sheetClosed();
+    if (sheet.kind === "result") closedResults.current.add(sheet.battle.id);
+    play.keepFighting();
     flow.reset();
     setIntent(null);
   };
@@ -249,6 +289,11 @@ export function usePetBattle(
       if (intent?.kind === "accept") void flow.accept(intent.matchId);
     },
     retry: own.refresh,
+    play: playState,
+    choose: play.choose,
+    askGiveUp: play.askGiveUp,
+    keepFighting: play.keepFighting,
+    confirmGiveUp: play.confirmGiveUp,
     /** A `battle` signal or `ready`. */
     refresh: own.refresh,
   };

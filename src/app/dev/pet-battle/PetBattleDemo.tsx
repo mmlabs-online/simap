@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { ARENA_KEY } from "@/lib/sprites/arena";
+import type { FighterBattle, MyBattleState } from "@/lib/pet-battle/view";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { ApiFetchProvider } from "@/ui/auth/api-fetch-context";
 import type { BattleApi, BattleResult } from "@/ui/pet-battle/battle-api";
@@ -32,15 +33,46 @@ const answer = <T,>(value: T): BattleResult<T> => {
 };
 const serverNow = fx.FIXTURE_NOW;
 
+const PAST = [
+  fx.pastRound(
+    1,
+    { challenger: "attack", opponent: "special" },
+    { challenger: 0, opponent: 1 },
+    -24,
+  ),
+  fx.pastRound(2, { challenger: null, opponent: "guard" }, { challenger: 1, opponent: 0 }, -12),
+];
+const hurt = {
+  challenger: { ...fx.runningFixture.challenger, hp: 2 },
+  opponent: { ...fx.runningFixture.opponent!, hp: 2 },
+};
+const third = (o: Parameters<typeof fx.fighterBattle>[0] = {}) =>
+  fx.fighterBattle({ no: 3, opensIn: -2, past: PAST, ...hurt, ...o });
+const ended = (outcome: "win" | "draw" | "void", winner: "challenger" | "opponent" | null) =>
+  fx.endedBattle({ outcome, winner }, { past: PAST, ...hurt }, -5);
+
+/** The states of the match sheet, each as the own read answers it. The server time stands still. */
+const MATCHES: Record<string, FighterBattle> = {
+  ready: fx.fighterBattle({ opensIn: 5 }),
+  choose: third({ opponentReady: true }),
+  chosen: third({ yourMove: "guard" }),
+  reveal: third({ opensIn: 2 }),
+  "give-up": third(),
+  win: ended("win", "challenger"),
+  lose: ended("win", "opponent"),
+  draw: ended("draw", null),
+  void: ended("void", null),
+};
+
 /** A made-up server for one demo state. Every call is listed on `window.petBattleCalls`. */
 function demoApi(state: string): { api: BattleApi; expire: () => void } {
   const log = (call: string) => {
     const w = window as unknown as { petBattleCalls?: string[] };
     (w.petBattleCalls ??= []).push(call);
   };
-  let mine = {
+  let mine: MyBattleState = {
     ...(state === "no-pet" ? fx.noPetStateFixture : fx.myStateFixture),
-    battle: state === "waiting" || state === "ended" ? fx.waitingFixture : null,
+    battle: MATCHES[state] ?? (state === "waiting" || state === "ended" ? fx.waitingFixture : null),
   };
   const room = () => ({
     ...fx.roomStateFixture,
@@ -49,7 +81,7 @@ function demoApi(state: string): { api: BattleApi; expire: () => void } {
   // As on the server, every challenge is a new match.
   let opened = 0;
   let current = fx.waitingFixture;
-  const set = (battle: typeof fx.waitingFixture) => {
+  const set = (battle: FighterBattle) => {
     mine = { ...mine, battle: battle.status === "cancelled" ? null : battle };
     return answer({ serverNow, battle });
   };
@@ -100,9 +132,21 @@ function Demo({ state }: { state: string }) {
   });
   // Press the way into the wanted sheet once.
   const step = useRef(0);
-  const { button, sheet, press, submitOpen, refresh } = battle;
+  const { button, sheet, press, submitOpen, refresh, askGiveUp } = battle;
+  // A read every few ticks keeps the clock at the fixture's time.
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   useEffect(() => {
-    if (state === "button" || state === "waiting") return;
+    if (!MATCHES[state]) return;
+    const id = setInterval(() => refreshRef.current(), 100);
+    return () => clearInterval(id);
+  }, [state]);
+  useEffect(() => {
+    if (state === "give-up" && step.current === 0 && sheet.kind === "match") {
+      step.current = 1;
+      askGiveUp();
+    }
+    if (state === "button" || state === "waiting" || MATCHES[state]) return;
     if (step.current === 0 && state !== "ended" && button) {
       step.current = 1;
       press();
