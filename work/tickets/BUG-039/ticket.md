@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-23T08:02:59Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -41,9 +41,9 @@ SIM-229.3 review (2026-12-17): in `lobby-idle.png` the tag "Trần Đức Anh" o
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] A follow tag (name + status pill) of a character next to the left or right edge is fully inside the map.
-- [ ] Bubbles keep their current clamp.
-- [ ] Seated tags and the placement golden snapshot are unchanged.
+- [x] A follow tag (name + status pill) of a character next to the left or right edge is fully inside the map.
+- [x] Bubbles keep their current clamp.
+- [x] Seated tags and the placement golden snapshot are unchanged.
 
 ## Technical notes
 - Files: `src/lib/sprites/follow.ts`, `src/ui/roomlayout/FollowTags.tsx`
@@ -55,3 +55,9 @@ SIM-229.3 review (2026-12-17): in `lobby-idle.png` the tag "Trần Đức Anh" o
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls: 3, tokens about 181k reported for planner×1 sonnet (93k) and implementer×1 (87k); reviewer×1 sonnet not reported.
+- Done: follow tag and status pill clamped to the map with the tag's real width; review attempt 1 PASS, 0 reworks.
+- In progress / next: Ming merges the PR.
+- Gotchas: the emote and the pill still use the estimated tag width (160 px cap), so at a wall a longer name covers most of the emote badge (follow-up).
