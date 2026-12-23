@@ -88,3 +88,55 @@ the lower version. It still has to be released first or together with this ticke
 ### Follow-ups (out of scope)
 - A component test for `AuthGate.tsx` (re-check, restore, org switch).
 - `org_settings.season_set` has no label in `src/ui/copy/audit.ts` (from impl-log).
+
+## Attempt 2 — 2026-12-23
+Verdict: PASS
+
+Reviewed: merge commit `30d032fc` (parents `71000967` and `572c2eb3`, the current `origin/main`; branch 0 commits
+behind). Issue 1 of attempt 1 is fixed.
+
+### Checks (run by reviewer)
+Run on the merged tree.
+- `pnpm format:check` — exit 0, all files formatted
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, 2697 files, no violations
+- `pnpm test` — exit 0, 11459 passed, 7 skipped (same as impl-log)
+- `pnpm build` — exit 0
+- `pnpm migrate` (local throwaway DB) — exit 0, `up to date`: the implementer had already recreated and migrated it, so
+  the recorded checksums match the edited file. The apply itself is covered by `schema:check`.
+- `pnpm schema:check` — exit 0, `schema check ok`, with both the SIM-269 (51) and the SIM-271 (28c) checks
+- `pnpm test:db` — exit 0, 1810 passed (same as impl-log)
+
+### Issue 1 of attempt 1
+- [x] D243 at all six places (`work/decisions.md:250`; `docs/spec-v1.md:1538`, `:1647`, `:5654`;
+  `db/migrations/README.md:612`; migration line 1). SIM-269's D242 references are unchanged. `impl-log.md` records the
+  renumbering; `plan.md` and the attempt 1 notes keep the old number on purpose.
+- [x] Nothing from `main` was lost: `git diff origin/main HEAD` holds only this ticket's files. In `docs`, `db`,
+  `scripts` and the shared `work` files, the only lines replaced are the two planned ones (spec §4 OrgSeason row,
+  `schema-check.mjs` column count 5 → 6).
+- [x] Conflict resolution (`git show --remerge-diff`): both sides kept in the three files; no other change in the merge
+  except the renumbering and `impl-log.md`.
+- [x] Migration order: `20261223150000` (SIM-269), then `20261223160000` (this ticket).
+
+### Acceptance criteria
+- [x] All seven — evidence as in attempt 1. This ticket's application code and tests did not change since then; the tests
+  pass on the merged tree. Criterion 6 still has only a code trace.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None (`security-review.md`, attempt 1).
+
+### Nits (do not block)
+- The attempt 1 nits remain open; none needs a change in this ticket.
+
+### Ming verification after merge (for the PR)
+- As listed in attempt 1, including "Try again" as a User after maintenance is turned off. The PR notes there still
+  apply (run `migrate` before the new image; an image rollback opens an org that is in maintenance).
+
+### Follow-ups (out of scope)
+- As in attempt 1.

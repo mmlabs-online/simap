@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -35,15 +35,15 @@ Not in `docs/spec-v1.md` yet; requested by Ming on 2026-12-23. This ticket adds 
 - Pausing time-based data: lottery draws, battle timeouts and streaks run by their normal rules.
 
 ## Acceptance criteria
-- [ ] While on, every org API call by a Manager or User is refused with 403 `org_maintenance`, from the auth wrapper and
+- [x] While on, every org API call by a Manager or User is refused with 403 `org_maintenance`, from the auth wrapper and
   before any side effect (R7). Admins, including the D86 super-admin grant, are not affected.
-- [ ] The tier comes only from the verified token, never from `members.tier` (R6, D127). Another org is not affected.
-- [ ] Only an Admin turns it on or off (403 for others). Each change writes one audit row with the old and new value.
-- [ ] A refused member sees a maintenance screen with "Try again", "Switch organization" (when they have several) and
+- [x] The tier comes only from the verified token, never from `members.tier` (R6, D127). Another org is not affected.
+- [x] Only an Admin turns it on or off (403 for others). Each change writes one audit row with the old and new value.
+- [x] A refused member sees a maintenance screen with "Try again", "Switch organization" (when they have several) and
   "Sign out". A page already open moves to that screen at its next API call.
-- [ ] A refusal from another org's token (the cross-org cookie total, D161) does not move the current org to that screen.
-- [ ] After the switch is turned off, "Try again" lets the member in without signing in again.
-- [ ] The migration is expand-only; the previous image keeps working (R2). A failed read of the switch answers 503, as
+- [x] A refusal from another org's token (the cross-org cookie total, D161) does not move the current org to that screen.
+- [x] After the switch is turned off, "Try again" lets the member in without signing in again.
+- [x] The migration is expand-only; the previous image keeps working (R2). A failed read of the switch answers 503, as
   the member gate does today.
 
 ## Technical notes

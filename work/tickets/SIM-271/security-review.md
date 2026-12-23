@@ -76,3 +76,26 @@ This was a code read only: no git, and I ran no checks. The test results are the
 
 ## Follow-ups (out of scope)
 - `/home/user/simap/src/server/members/members.ts:13-17` and `/home/user/simap/src/server/members/look.ts:16-22` define 403 refusals in domain code, while R7 reserves these codes for the wrapper. Neither file is in this ticket's change list. I did not trace whether they can follow a write.
+
+## Attempt 2
+
+# Security re-check: SIM-271, attempt 2 (merged with SIM-269)
+
+**Result: no 🔴, no 🟡 and no new findings. The attempt 1 🟡 is resolved; the five 💭 are unchanged.** This was a code read only: no git, and I ran no checks.
+
+## Changes to the attempt 1 findings
+- **🟡 1 (migration order with SIM-269): resolved in the tree.** `db/migrations/20261223150000_points_event_hold.sql` is now present and sorts before `db/migrations/20261223160000_org_settings_maintenance.sql:1`. A database with neither migration applies them in order.
+  - **Leftover, local databases only:** one that applied the attempt 1 version of `…160000` will now fail `pnpm migrate`. The header comment changed (D242 to D243), so the checksum differs (`db/migrator.js:66-67`), and `…150000` would be older than the newest applied one (`db/migrator.js:74-75`). Recreate that database.
+- **💭 2 to 6: unchanged, still optional.** The lines for 2 and 3 are the same: `src/server/members/gate.ts:25-26` and `src/server/http/with-auth.ts:100-102`. I did not re-read the client files or `stream.ts` behind 4 to 6.
+
+## Re-checked on the merged tree
+- **`with-auth.ts`, `gate.ts`, `setMaintenance` and the maintenance route:** the logic matches attempt 1. The check order, 503 on a gate error, token-only tier and frozen `ctx` are all intact.
+- **Migration:** the SQL statements are the same; only the decision number in the header changed.
+- **SIM-269 routes:** it added two route files with three methods, and all go through `withAuth` with `tier: "admin"`:
+  - `src/app/api/admin/points/event-hold/route.ts:12` (GET) and `:21` (POST)
+  - `src/app/api/admin/points/event-hold/return/route.ts:12` (POST)
+  - Org and actor come from `ctx`, so Managers and Users are refused during maintenance before any side effect.
+- **All API routes:** every `route.ts` uses `withAuth` directly or through the music `controlRoute` / `playlistRoute` factories, except the `healthz` and `readyz` probes.
+- **Merge leftovers:** no conflict markers under `src`, `db`, `docs`, `scripts` or `work`. The D242 and D243 references in code, migrations and the spec point to the right tickets.
+
+All paths are under `/home/user/simap/`.
