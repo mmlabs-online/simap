@@ -25,7 +25,8 @@ export type BoardRect = {
 
 /**
  * Centred above the arena art, below the arena when there is no room for it (and for the button, when there is one),
- * and kept inside the map.
+ * and kept inside the map. The pets come before the button: a match board that does not fit below the arena goes above
+ * it even if the button then takes the top of the board.
  */
 export function arenaBoardRect(
   arena: Rect,
@@ -38,15 +39,16 @@ export function arenaBoardRect(
   const canvas = canvasSize(bounds, zoom);
   const width = Math.min(ARENA_BOARD_W, canvas.w);
   const height = ARENA_BOARD_H[o.kind];
-  const above = art.top >= height + ARENA_BOARD_GAP + (o.button ? BUTTON_H + ARENA_BOARD_GAP : 0);
-  const centred = art.left + art.width / 2 - width / 2;
   const under = foot.top + foot.height + ARENA_BOARD_GAP;
   const lowest = Math.max(0, canvas.h - height);
-  // A map too small for both: the clamped place that covers less of the arena. With a button it is the lower one,
-  // which leaves the room above for the button.
+  const reserved = o.button && !(o.kind === "match" && under > lowest);
+  const above = art.top >= height + ARENA_BOARD_GAP + (reserved ? BUTTON_H + ARENA_BOARD_GAP : 0);
+  const centred = art.left + art.width / 2 - width / 2;
+  // Room for it in neither place: the one that covers less of the arena, so the pets stay in view. An open challenge
+  // with a button stays off the top, where the button floats.
   const onTop =
     above ||
-    (!o.button &&
+    ((o.kind === "match" || !o.button) &&
       under > lowest &&
       Math.max(0, height - art.top) < Math.max(0, foot.top + foot.height - lowest));
   const top = onTop

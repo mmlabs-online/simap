@@ -180,3 +180,57 @@ Retaken: `zoom-06`, `zoom-3`, `open`, `390-open`, `top-edge`, `arena-removed`, `
 
 ### Out-of-plan files
 None new.
+
+## Attempt 3 (rework of review attempt 2, on HEAD 069472d4 with origin/main merged)
+
+### Fixed (Issue 1 only)
+- `arenaBoardRect`: a match board that does not fit below the arena now ignores the button's space. It goes above the
+  arena when `art.top >= height + gap`, otherwise it takes attempt 1's place (the one covering less of the arena).
+  The open-challenge rule is unchanged. Attempt 2's `!o.button` condition caused the blocker.
+- No case was found where this rule hides a pet that another placement would show.
+
+### Files touched
+- `src/lib/sprites/arena-board.ts`: required because the blocker is in this rule.
+- `src/lib/sprites/arena-board.test.ts`: required for the tests below.
+- `work/tickets/SIM-266/screenshots/390-checked-in-{reveal,result}.png`: new.
+
+### Tests
+- A 16 px pet bottom-centre in its box is clear of the match board: 10 x 9, zoom 0.6, arena rows 4 and 5, `button: true`.
+- Table over every arena position of 10x9, 12x9, 14x10, 16x10, 20x12 and 24x16 at the fit zoom of a 356 x 590 frame, for
+  not checked in, checked in and near: each fighter box and 16 px pet is covered no more than with attempt 1's rule; none
+  is half covered when some `top` avoids it; near: the button stays off the board from 44 px down (above the result line).
+- "keeps the button off the board" now lists only positions where both fit ((1, 4), (1, 6)).
+- Before the fix: 12 of 28 tests failed (both new single cases, and checked in and near in 12x9 to 24x16). After: all pass.
+
+### Positions where every placement covers part of a pet (always less than half)
+- 16 x 10, arena row 4 (zoom 0.6): up to 40% of a 16 px pet, 14% of a fighter box (browser: 0.37).
+- 20 x 12, arena row 5 (zoom 0.5): up to 38% of a 16 px pet (browser: 0.28).
+- No position leaves every placement with a pet at least half hidden.
+
+### Checks
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck` + `pnpm check:layers`: exit 0; 2728 files, no violations.
+- `pnpm test`: 1070 files passed, 1 skipped; 11636 tests passed, 7 skipped.
+- `pnpm build`: exit 0. `pnpm check:dev-bundle`: no dev-token strings in .next/static.
+- `pnpm test:db`: not run (no server or database change in this attempt).
+
+### Browser (real `useRoomBattle`, `createBattleApi`, `arenaButton`, `RoomMap` fit zoom; temporary page, removed)
+- 390 x 844; six rooms, every arena row (column 3), not checked in / checked in / near; choose, reveal, result:
+  1740 of 1740 checks passed (no pet half hidden, board does not move, button off the result line and shown at the
+  result for a near viewer, no page errors, tags off the board wherever a tag row is free).
+- Name tags still move off the board after the merge. The harness put desks directly above and below the arena; in 147 of
+  its sessions a desk close under the board had no free tag row (see Follow-ups).
+- Demo screenshots not retaken: the demo passes a button only on `map-open`, and the open-board rule is unchanged.
+
+### Follow-ups
+- `layoutTags` only stacks three rows upward, so the tag of a desk just under the match board overlaps the board
+  (and draws over it). Placing tags below a head, or raising the board's z-order, would need its own decision.
+- Name tags of walking characters (`follow.ts`) do not treat the board as an obstacle.
+- Where the board cannot fit below the arena, a near viewer's **Battle** button at the result covers the board's names
+  and hearts (rooms 12x9 and larger at some rows), never the result line.
+
+### Out-of-plan files
+- None new in this attempt.
+
+### Scope self-check
+- Only the review's Issue 1: yes. No change to `review.md` or `plan.md`; no commit.
