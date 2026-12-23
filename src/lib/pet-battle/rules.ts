@@ -13,7 +13,7 @@ export const MAX_ROUNDS = 10;
 export const MISS_DAMAGE = 1;
 export const MISS_LIMIT = 2;
 
-/** What each move beats and for how much: 1 HP each, as rock, paper, scissors (D246). */
+/** What each move beats and for how much: 1 HP each, as rock, paper, scissors (D247). */
 export const BEATS: Record<PetMove, { move: PetMove; damage: number }> = {
   attack: { move: "special", damage: 1 },
   guard: { move: "attack", damage: 1 },

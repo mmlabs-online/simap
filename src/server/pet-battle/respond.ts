@@ -10,7 +10,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export const battleJson = (value: unknown, status = 200): Response =>
   Response.json(value, { status, headers: NO_STORE });
 
-/** A service result as a response; the stake refusals carry their `cap` or `remaining`. */
+/** A service result as a response; the stake refusals carry their `cap` or `remaining`, the opening limit its wait. */
 export function battleResponse(
   r: ChallengeResult | PlayResult | { ok: true; status?: 200; value: BattleAnswer },
 ): Response {
@@ -24,5 +24,7 @@ export function battleResponse(
     };
     return battleJson(body, r.status);
   }
-  return apiError(r.status, r.code);
+  const res = apiError(r.status, r.code);
+  if (r.code === "too_many_challenges") res.headers.set("Retry-After", String(r.retryAfterS));
+  return res;
 }

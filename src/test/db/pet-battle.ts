@@ -269,6 +269,50 @@ export async function backdateOpen(w: World, id: string): Promise<void> {
   );
 }
 
+/**
+ * Moves the member's ended challenges out of the opening limit window. Never an open one: that would expire it.
+ * Ended rows are fixed by the trigger, so it is switched off for this test clock change only.
+ */
+export async function ageOpens(f: Fighter): Promise<void> {
+  const c = await f.w.pool.connect();
+  try {
+    await c.query("begin");
+    await c.query("alter table pet_battles disable trigger pet_battles_sync_fighters_trg");
+    await c.query(
+      `update pet_battles set opened_at = opened_at - interval '11 minutes'
+       where org_id = $1 and challenger_id = $2 and status not in ('open', 'running')`,
+      [f.w.orgId, f.id],
+    );
+    await c.query("alter table pet_battles enable trigger pet_battles_sync_fighters_trg");
+    await c.query("commit");
+  } catch (err) {
+    await c.query("rollback");
+    throw err;
+  } finally {
+    c.release();
+  }
+}
+
+/** Stores ended challenges of the member, opened that many seconds ago. A `finished` one is void (no stake counted). */
+export async function addOpens(
+  f: Fighter,
+  secondsAgo: number[],
+  status: "cancelled" | "expired" | "finished" = "cancelled",
+): Promise<void> {
+  const other = status === "finished" ? await addMember(f.w.pool, f.w.orgId) : null;
+  for (const s of secondsAgo) {
+    await f.w.pool.query(
+      `insert into pet_battles (org_id, room_id, challenger_id, challenger_pet_id, stake, open_request_id, opponent_id,
+         opponent_pet_id, accept_request_id, status, outcome, opened_at, started_at, ended_at)
+       select $1, gen_random_uuid(), $2, $3::uuid, 1, gen_random_uuid(), $4::uuid,
+         case when $4::uuid is not null then $3::uuid end, case when $4::uuid is not null then gen_random_uuid() end,
+         $5, case when $5 = 'finished' then 'void' end, t.at, case when $5 = 'finished' then t.at end, t.at
+       from (select clock_timestamp() - $6::int * interval '1 second' as at) t`,
+      [f.w.orgId, f.id, f.petId, other, status, s],
+    );
+  }
+}
+
 export const move = (f: Fighter, id: string, round: number, m: PetMove) =>
   chooseMove(f.w.pool, f.w.scope, f.caller, id, { round, move: m });
 

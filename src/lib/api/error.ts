@@ -196,6 +196,7 @@ export const API_ERROR_CODES = [
   "own_challenge",
   "stake_limit",
   "daily_stake_limit",
+  "too_many_challenges",
   "already_picked",
   "round_closed",
 ] as const;

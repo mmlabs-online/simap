@@ -213,6 +213,7 @@ export const apiCopy = {
     own_challenge: "You cannot accept your own challenge.",
     stake_limit: "This stake is above the limit.",
     daily_stake_limit: "This stake is above what is left of today's limit.",
+    too_many_challenges: "Too many challenges in a short time. Wait a while and try again.",
     already_picked: "You already chose a move for this round.",
     round_closed: "This round is closed.",
   } satisfies Record<ApiErrorCode, string>,

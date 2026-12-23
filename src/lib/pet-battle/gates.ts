@@ -1,9 +1,26 @@
-/** Pure money and re-send rules of the pet battle service (GAM-09, GAM-10). */
+/** Pure money, re-send and opening limit rules of the pet battle service (GAM-09, GAM-10). */
 import type { Round } from "./match";
 import type { Outcome, PetMove, Side } from "./rules";
 
 /** An open challenge expires this long after it was opened (OQ-346). */
 export const OPEN_EXPIRY_MS = 120_000;
+
+/** A member's opening limit in one org (GAM-09, D244). */
+export const OPEN_LIMIT = { gapMs: 3_000, windowMs: 600_000, perWindow: 10 } as const;
+
+/** Whole seconds until this member may open again (GAM-09), at least 1; null = now. `recent`: their opening times. */
+export function openWaitS(recent: readonly Date[], now: Date): number | null {
+  const [newest, ...rest] = recent.map((d) => d.getTime()).sort((a, b) => b - a);
+  if (newest === undefined) return null;
+  const tenth = rest[OPEN_LIMIT.perWindow - 2];
+  // Both limits have to be over, so the later of the two.
+  const at = Math.max(
+    newest + OPEN_LIMIT.gapMs,
+    tenth === undefined ? 0 : tenth + OPEN_LIMIT.windowMs,
+  );
+  const ms = at - now.getTime();
+  return ms > 0 ? Math.ceil(ms / 1000) : null;
+}
 
 export type StakeRefusal =
   | { code: "stake_limit"; cap: number }

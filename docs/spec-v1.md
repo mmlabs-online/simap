@@ -3891,7 +3891,7 @@ the game is unfair.
 *Decided by Ming (2026-12-23, D236):*
 1. **Gameplay:** tactical rock-paper-scissors ("Oẳn tù tì chiến thuật"). Each round both players secretly choose Attack,
    Guard or Special (Tấn công / Đỡ / Tuyệt chiêu), which counter each other; the match runs until one pet is out of HP,
-   about 1 minute; no fast network needed. Shown as Rock, Paper and Scissors since D245 (GAM-10).
+   about 1 minute; no fast network needed. Shown as Rock, Paper and Scissors since D246 (GAM-10).
 2. **Place:** an arena object on the map ("Tại sàn đấu trên map"). The Admin places it and members must be there to
    fight, like the SiLoteri kiosk.
 3. **Cookies:** both sides stake cookies and the winner takes the pot ("Hai bên đặt cược"). Ming was told that this
@@ -3940,9 +3940,14 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 - [ ] **Refusals.** 409: `battles_off`, `points_off`, `no_arena`, `not_checked_in`, `arena_busy` (the arena has an open
   challenge or a running match), `already_in_battle` (the member has one elsewhere). 422: `not_checked_in_here`,
   `too_far`, `no_pet`, `own_challenge`, `stake_limit`, `daily_stake_limit` (with what is left), `not_enough_points`,
-  `not_allowed` (D86 grant accounts, which have no member row).
+  `not_allowed` (D86 grant accounts, which have no member row). 429: `too_many_challenges` (*Opening limit*), checked
+  last.
 - [ ] **One at a time.** An arena holds one open challenge or one running match. A member is in at most one challenge or
   match in the org. The server guarantees both under parallel requests.
+- [ ] **Opening limit** (D244). A member opens at most one challenge every 3 seconds and 10 in 10 minutes, per org. Every
+  opened challenge counts, whether it was cancelled, expired or played; refused openings and re-sends do not. Beyond
+  that: 429 `too_many_challenges` with `Retry-After` (the longer wait when both limits apply); nothing is written and no
+  signal is sent. Accepting is not limited.
 - [ ] **Daily cap.** Counts the member's stakes in matches started on the UTC+7 day (D35); stakes refunded by a draw or
   a void match do not count.
 - [ ] **No pet** (OQ-348). A member with no pet equipped sees "Equip a pet to battle" with a link to the picker
@@ -3952,8 +3957,8 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 
 **GAM-10 Rounds and result** (D236 decisions 1, 4; numbers OQ-343)
 - [ ] **HP and moves.** Each pet starts with 3 HP, whatever the pet. **Attack** beats Special for 1 damage, **Guard**
-  beats Attack for 1 damage (a counter), **Special** beats Guard for 1 damage (D246; 2 before). The same move on both sides does nothing.
-  **Shown as rock, paper, scissors** (D245): Attack is **Rock** (beats Scissors, 1), Guard is **Paper** (beats Rock, 1)
+  beats Attack for 1 damage (a counter), **Special** beats Guard for 1 damage (D247; 2 before). The same move on both sides does nothing.
+  **Shown as rock, paper, scissors** (D246): Attack is **Rock** (beats Scissors, 1), Guard is **Paper** (beats Rock, 1)
   and Special is **Scissors** (beats Paper, 1). Only the words and pictures change; the API and the database keep
   `attack`, `guard` and `special`, and this spec uses those names for the rules.
 - [ ] **Rounds.** After a 5 s "Get ready", each round gives 8 s to choose, then 2 s to show both moves. A round resolves
@@ -3983,13 +3988,13 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 
 **GAM-11 Battle on the map** (D236 decisions 1, 2, 4)
 - [ ] **Fighter's sheet.** Both pets, HP as hearts with a number, the round, the countdown, three move buttons (a rock, paper or
-  scissors hand with its word, D245) with what each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
+  scissors hand with its word, D246) with what each beats, the opponent's state ("Choosing" or "Ready", never the move), the moves of past rounds, the pot, and
   **Give up**. The end shows the result and the cookies won, lost or returned.
 - [ ] **On the arena.** During a match every viewer of the room sees the two pets on the arena instead of beside their
   owners, with names, HP, each round's moves after it resolves, and the result ("Lan's Shiba wins!"). The losing pet
   lies down (`sleep` frame); no blood or injury. Characters stay where they are. If the arena is removed during the
   match, the pets return to their owners on the map and the match goes on in the fighters' sheets. Fights use the existing pet frames plus
-  code-drawn effects (the hand each fighter chose, D245), so every pet works with no new art (OQ-354).
+  code-drawn effects (the hand each fighter chose, D246), so every pet works with no new art (OQ-354).
 - [ ] **Spectators** (OQ-351). Anyone viewing the room may watch, checked in or not. They cannot bet, act or see a move
   before the round resolves. The stake shows on the open challenge; during and after the match only the fighters see it.
 - [ ] **Updates.** Each change sends a data-free `battle` room signal (D93) and viewers re-read the match. While the
@@ -5602,7 +5607,7 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
 
 **Pet battles (GAM-08 to GAM-12, D236; opened 2026-12-23 with PM defaults; all accepted the same day (Ming: "Duyệt và tạo 8 ticket"))**
 
-- **OQ-343 Counter and damage numbers.** (Damage amended by D246: every winning move takes 1.) Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
+- **OQ-343 Counter and damage numbers.** (Damage amended by D247: every winning move takes 1.) Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
   beats Guard (2); same move = nothing; 8 s to choose, 2 s to show, at most 10 rounds, then the higher HP wins and equal
   HP is a draw. The 2-damage Special makes the choice tactical, not even thirds; with balanced play a match takes about
   5 or 6 rounds, so about a minute when both use the full time, less when they choose fast (hard limit 105 s).

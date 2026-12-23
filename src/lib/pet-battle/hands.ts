@@ -1,5 +1,5 @@
 /**
- * The three moves as pixel hands (GAM-11, D245): `attack` is Rock, `guard` is Paper and `special` is Scissors. One
+ * The three moves as pixel hands (GAM-11, D246): `attack` is Rock, `guard` is Paper and `special` is Scissors. One
  * drawing for the sheets, the board and the arena. Pure code.
  */
 import { PET_MOVES, type PetMove } from "./rules";

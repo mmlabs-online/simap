@@ -118,6 +118,8 @@ function demoApi(state: string): { api: BattleApi; expire: () => void } {
     open: async (i) => {
       log(`open ${i.stake}`);
       if (state === "refusal") return { ok: false, status: 422, code: "too_far" };
+      if (state === "limited")
+        return { ok: false, status: 429, code: "too_many_challenges", retryAfterS: 240 };
       opened += 1;
       current = {
         ...fx.waitingFixture,
@@ -173,7 +175,11 @@ function Demo({ state }: { state: string }) {
     if (step.current === 0 && state !== "ended" && button) {
       step.current = 1;
       press();
-    } else if (step.current === 1 && state === "refusal" && sheet.kind === "open") {
+    } else if (
+      step.current === 1 &&
+      (state === "refusal" || state === "limited") &&
+      sheet.kind === "open"
+    ) {
       step.current = 2;
       submitOpen(1);
     } else if (step.current === 0 && state === "ended" && sheet.kind === "waiting") {

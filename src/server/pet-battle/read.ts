@@ -43,6 +43,11 @@ const snapshot = <T>(pool: TxPool, fn: (c: TxClient) => Promise<T>): Promise<T> 
     return fn(c);
   });
 
+/** A room's latest finished match since `$3`. */
+export const ROOM_RECENT_SQL = `select id, status from pet_battles
+  where org_id = $1 and room_id = $2 and status = 'finished' and ended_at >= $3
+  order by ended_at desc limit 1`;
+
 /** GAM-11: the arena of one room and its match, as this viewer may see it. */
 export async function readRoomBattle(
   pool: TxPool,
@@ -70,14 +75,10 @@ export async function readRoomBattle(
         [roomId],
       );
       if (rows.length === 0) {
-        ({ rows } = await orgQuery<{ id: string; status: string }>(
-          c,
-          scope,
-          `select id, status from pet_battles
-           where org_id = $1 and room_id = $2 and status = 'finished' and ended_at >= $3
-           order by ended_at desc limit 1`,
-          [roomId, new Date(now.getTime() - RESULT_LINGER_MS)],
-        ));
+        ({ rows } = await orgQuery<{ id: string; status: string }>(c, scope, ROOM_RECENT_SQL, [
+          roomId,
+          new Date(now.getTime() - RESULT_LINGER_MS),
+        ]));
       }
       // An open challenge nobody can accept is hidden.
       if (rows[0] && (enabled || rows[0].status !== "open")) {
