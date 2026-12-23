@@ -80,3 +80,57 @@ None.
 - At 1100 x 800 the volume card can also cover the button when the arena stands in the upper right (seen with a 14 x 11
   room); whether zooming out clears it was not checked.
 - With the stream down, read presence and positions again on arrival.
+
+## Attempt 2 — 2026-12-23
+Verdict: PASS
+
+Limited to the rework (d4741cc0) and one regression walk; the evidence of attempt 1 stands for the rest.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — all matched files use the correct format
+- `pnpm typecheck && pnpm check:layers` — exit 0; 2747 files, no violations
+- `pnpm test` — exit 0; 1078 files passed, 1 skipped; 11751 tests passed, 7 skipped
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run (CI-only; no server or DB change)
+
+### Acceptance criteria
+- [x] Button from anywhere in the room; near it is **Accept** as today — attempt 1, and now at 390 px: touch taps on the middle
+      of the button took effect in 32 of 32 cases (14 x 11 and 22 x 15 rooms; arena row 0, row 1, middle, bottom; far and
+      near; fit and maximum zoom), with a "Now playing" line shown
+- [x] Far press walks, the sheet opens on arrival, nothing staked before confirm — 390 px, arena row 0: one sheet, one POST,
+      0 accept requests before **Stake and battle**, 1 after; arrival now has a test
+- [x] Challenge ends on the way: no sheet, message — attempt 1
+- [x] Walks elsewhere: no sheet; no free tile: message — attempt 1
+- [x] Challenger, fighter, not checked in here: no button — attempt 1
+- [x] Keyboard, 390 px, reduced motion — keyboard and reduced motion from attempt 1; 390 px as above
+
+### Issues
+None open.
+- Issue 1 fixed. Below `lg` (390, 1023) the card is in the flow, 8 px above the map, and an empty slot takes no height and
+  leaves no gap. From `lg` (1024, 1100) it is `absolute`, z 10, 12 px inside the top of the map; with the lights off it is
+  `absolute`, z 30, on top of the cover at all four widths. Slider, mute and unmute work at all four; no horizontal scroll.
+- Issue 2 fixed. "opens once, after both arrival and the accepted write, in either order" fails without the tile condition,
+  and also when only the room part of it is removed.
+- The two changed `RoomMap.test.tsx` assertions pin the new classes for both layouts and are not weaker; the cover
+  assertion (`z-30`) is unchanged.
+
+### Rules (CLAUDE.md)
+No violations found. `RoomMap.test.tsx` is justified as out of plan.
+
+### Blockers from review agents
+None.
+
+### Known points, judged (none blocks)
+- Below `lg` the map moves on the page: 32 px in this run when "Now playing" appears (impl-log: 24 px, with a simulated
+  line), 54 px when the lights go off (86 px with "Now playing" shown). It follows a rare event or the member's own press;
+  the map's size does not change.
+- Below `lg` the volume controls come after the map in the tab order although they are above it. Every control is still
+  reachable and the order inside the map is unchanged; worth a small follow-up.
+
+### Nits (do not block)
+- None.
+
+### Follow-ups (out of scope)
+- Tab order of the volume card below `lg`.
+- From `lg`, the volume card can cover the button when the arena stands in the upper right.
+- With the stream down, read presence and positions again on arrival.
