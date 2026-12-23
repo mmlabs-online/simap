@@ -84,3 +84,63 @@ The three steps of the plan (a full match with two members, one on a phone; a re
 
 ### Follow-ups (out of scope)
 - `LotteryDialog` is now a shared shell under a lottery name (also in impl-log).
+
+## Attempt 2 — 2026-12-23
+Verdict: PASS
+
+Reviewed: `git diff HEAD~1 HEAD` (c7d86bde) and the whole diff against `origin/main`.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, 2702 files, no violations
+- `pnpm test`: exit 0, 1061 files passed, 1 skipped; 11507 tests passed, 7 skipped (same as impl-log)
+- `pnpm build`: exit 0; the build output has no demo code
+- `pnpm test:db`: not run (CI-only; the diff changes no server code or SQL)
+
+### Acceptance criteria
+- [x] 1. Match sheet contents and **Give up** with a confirmation — evidence: as in attempt 1; all scenarios rerun.
+- [x] 2. Result, cookies, return after a reload — evidence: as in attempt 1; six outcomes from both sides and the reloads rerun.
+- [x] 3. Keys, announcements, icon and word, 390 px, reduced motion — evidence: `keys.test.ts`, `MoveButtons.test.tsx`,
+  `announce.test.ts`, `MatchView.test.tsx` pass; probe below.
+
+### Issues of attempt 1
+- [x] Issue 1: `moveForKeyDown` passes the browser's event on (`src/lib/pet-battle/keys.ts:34`), with a test on prototype
+  getters. Alt+1, Meta+2 and Ctrl+3 send nothing.
+- [x] Issue 2: `LotteryDialog.tsx` uses `tight:`, and `globals.css` is out of the diff. The moves and the give-up controls
+  are inside the sheet in every state sampled at 390x720, 390x667, 360x640 and 1280x720. 844x390 scrolls as a whole. No scrolling at
+  390x844.
+- [x] Nits: the unsent note, Escape while giving up, the demo's hearts.
+
+### Browser probe (Chromium, `next dev`, real key events, real hooks on a fake server)
+- 1, 2, Enter and Space, each held from "Get ready" into round 1 and from a reveal into round 2: nothing sent. A new press
+  after release sends one move. Held on into round 3, it sends nothing more.
+- One press of each key, a mouse press, `element.click()` and a click event with no key event each choose once.
+- Enter held on **Give up** never confirms.
+- All tries dropped: "Couldn't send your move in time." shows from about 0.1 s after the deadline until the next round opens. When the
+  server did record the move, the note never showed.
+- Escape during "Giving up…" keeps the sheet; after a failure it closes the question.
+- Rerun with the same good result: late, lost, dropped, hung and refused answers, a stale read, a give-up that races the round or
+  the end, a hidden match, polling only, a wrong client clock, SIM-265 issue 5. No announcement was repeated and no page error
+  occurred.
+- Not tried: Firefox, a real screen reader.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. No out-of-plan product file except `PastRounds.tsx`, `round-text.ts` and `MoveButtons.test.tsx`, which
+impl-log justifies.
+
+### Blockers from review agents
+None (no trigger matches the changed paths).
+
+### Ming verification after merge
+The three steps of the plan (a full match with two members, one on a phone; a reload during a round; one give-up).
+
+### Nits (do not block)
+- `MatchView.tsx:86-87`: the comment "A note belongs to its round" now sits above `recorded`; it describes `noteShown`.
+
+### Follow-ups (out of scope)
+- At 360x640 the outcome line of the reveal needs a scroll (also in impl-log).
+- `LotteryDialog` is a shared shell under a lottery name.
