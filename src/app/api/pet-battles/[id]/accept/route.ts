@@ -21,7 +21,7 @@ export const POST = withAuth<{ id: string }>(
     if (!v.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, "wait");
+    await settleBattlesQuietly(pool, ctx.scope, { sub: ctx.sub, matchId: id });
     return battleResponse(await acceptChallenge(pool, ctx.scope, ctx, id, v.value.requestId));
   },
   { tier: "user" },

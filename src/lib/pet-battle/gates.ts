@@ -2,7 +2,7 @@
 import type { Round } from "./match";
 import type { Outcome, PetMove, Side } from "./rules";
 
-/** An open challenge expires this long after it was opened (OQ-348). */
+/** An open challenge expires this long after it was opened (OQ-346). */
 export const OPEN_EXPIRY_MS = 120_000;
 
 export type StakeRefusal =

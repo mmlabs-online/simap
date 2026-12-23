@@ -50,7 +50,7 @@ async function match(balance = 100) {
 }
 
 const giveUp = (f: Fighter, id: string) => giveUpMatch(pool, f.w.scope, f.caller, id);
-const settle = (w: World) => settleBattlesDue(pool, w.scope, "wait");
+const settle = (w: World) => settleBattlesDue(pool, w.scope);
 const sorted = (rows: [string, string, number][]) => rows.map((r) => r.join()).sort();
 
 async function expectLedger(id: string, w: World, rows: [Fighter, string, number][]) {
@@ -362,7 +362,9 @@ describe("secrecy (db)", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(logged).toEqual([JSON.stringify({ event: "pet_battle_settle_failed", code: "error" })]);
+    expect(logged).toEqual([
+      JSON.stringify({ event: "pet_battle_settle_failed", code: "error", matchId: id }),
+    ]);
     expect((await matchRow(w, id)).status).toBe("running");
   });
 });

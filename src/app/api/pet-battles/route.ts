@@ -18,7 +18,7 @@ export const GET = withAuth(
     if (!isCanonicalUuid(roomId)) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, "skip");
+    await settleBattlesQuietly(pool, ctx.scope);
     const r = await readRoomBattle(pool, ctx.scope, ctx, roomId);
     return r.ok ? battleJson(r.value) : apiError(r.status, r.code);
   },
@@ -34,7 +34,7 @@ export const POST = withAuth(
     if (!v.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, "wait");
+    await settleBattlesQuietly(pool, ctx.scope, { sub: ctx.sub, roomId: v.value.roomId });
     return battleResponse(await openChallenge(pool, ctx.scope, ctx, v.value));
   },
   { tier: "user" },

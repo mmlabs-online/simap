@@ -15,13 +15,21 @@ import { logBattleFailure, withBattleTx } from "./tx";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 type Pool = TxPool & Db;
-/** "wait" (writes) queues on a locked match; "skip" (reads) leaves it to whoever holds it. */
-export type SettleMode = "wait" | "skip";
+/**
+ * What an open or an accept can be blocked by: the caller's own match, the one in the room, and for an accept the named
+ * challenge with its challenger's matches. The sweep queues on these only and skips every other locked match.
+ */
+export type SettleWait = { sub: string; roomId?: string; matchId?: string };
+/** Every settlement transaction gives up on a lock after this, so a held row cannot drain the pool. */
+const LOCK_TIMEOUT = "1s";
 
 const EXPIRY_SQL = `interval '${OPEN_EXPIRY_MS} milliseconds'`;
 
-/** Live matches with something overdue; `b` is `pet_battles`, `$1` the org. */
-const DUE_SQL = `b.org_id = $1 and (
+/**
+ * Live matches with something overdue; `b` is `pet_battles`, `$1` the org. The status list is the predicate of the
+ * partial index `pet_battles_org_room_live_key`, spelled out so the planner can use it.
+ */
+const DUE_SQL = `b.org_id = $1 and b.status in ('open', 'running') and (
   (b.status = 'open' and b.opened_at <= clock_timestamp() - ${EXPIRY_SQL})
   or (b.status = 'running' and exists(select 1 from pet_battle_rounds r
         where r.org_id = b.org_id and r.match_id = b.id and r.resolved_at is null
@@ -54,33 +62,41 @@ async function settleOne(
   pool: Pool,
   scope: OrgScope,
   id: string,
-  mode: SettleMode,
-  lockTimeout?: string,
+  mode: "wait" | "skip",
 ): Promise<void> {
-  await withBattleTx(pool, async (c) => {
-    if (lockTimeout) await c.query(`set local lock_timeout = '${lockTimeout}'`);
-    const m = await lockMatch(c, scope, id, mode);
-    if (m) await settleLocked(c, scope, m);
-  });
+  try {
+    await withBattleTx(pool, async (c) => {
+      await c.query(`set local lock_timeout = '${LOCK_TIMEOUT}'`);
+      const m = await lockMatch(c, scope, id, mode);
+      if (m) await settleLocked(c, scope, m);
+    });
+  } catch (err) {
+    logBattleFailure(err, id);
+  }
 }
 
 /** Settles every due match of the org. An unlocked probe first: nothing due opens no transaction. */
 export async function settleBattlesDue(
   pool: Pool,
   scope: OrgScope,
-  mode: SettleMode,
+  wait?: SettleWait,
 ): Promise<void> {
-  const { rows } = await orgQuery<{ id: string }>(
+  const { rows } = await orgQuery<{ id: string; blocking: boolean }>(
     pool,
     scope,
-    `select b.id from pet_battles b where ${DUE_SQL} order by b.id`,
+    `select b.id, coalesce(
+         b.id = $2::uuid
+         or b.room_id = $3::uuid
+         or exists(select 1 from members m where m.org_id = b.org_id and m.sub = $4::uuid
+              and m.id in (b.challenger_id, b.opponent_id))
+         or exists(select 1 from pet_battles t where t.org_id = $1 and t.id = $2::uuid
+              and (t.room_id = b.room_id or t.challenger_id in (b.challenger_id, b.opponent_id))),
+         false) as blocking
+     from pet_battles b where ${DUE_SQL} order by b.id`,
+    [wait?.matchId ?? null, wait?.roomId ?? null, wait?.sub ?? null],
   );
-  for (const { id } of rows) {
-    try {
-      await settleOne(pool, scope, id, mode);
-    } catch (err) {
-      logBattleFailure(err);
-    }
+  for (const { id, blocking } of rows) {
+    await settleOne(pool, scope, id, blocking ? "wait" : "skip");
   }
 }
 
@@ -96,17 +112,17 @@ export async function settleOwnBattle(pool: Pool, scope: OrgScope, sub: string):
        where f.org_id = $1 and m.sub = $2)`,
     [sub],
   );
-  if (rows[0]) await settleOne(pool, scope, rows[0].id, "skip", "1s");
+  if (rows[0]) await settleOne(pool, scope, rows[0].id, "skip");
 }
 
 /** `settleBattlesDue` that never throws: a failed settlement never fails the request. */
 export async function settleBattlesQuietly(
   pool: Pool,
   scope: OrgScope,
-  mode: SettleMode,
+  wait?: SettleWait,
 ): Promise<void> {
   try {
-    await settleBattlesDue(pool, scope, mode);
+    await settleBattlesDue(pool, scope, wait);
   } catch (err) {
     logBattleFailure(err);
   }

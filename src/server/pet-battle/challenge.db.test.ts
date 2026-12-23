@@ -338,6 +338,52 @@ describe("parallel (db)", () => {
     }
   });
 
+  it("one member accepting on two arenas in parallel: one match, one stake", async () => {
+    const { w, a, b } = await pair();
+    const roomB = await addArena(w, "B01");
+    const c = await addFighter(w);
+    await moveTo(c, roomB);
+    const first = await opened(a);
+    const second = await opened(c, { room: roomB });
+    // A pet only `b` wears: holding its row stops b's first accept at the foreign key, past its reach check.
+    const pet = (
+      await pool.query(
+        "select id from wardrobe_items where org_id = $1 and slot = 'pet' and id <> $2 limit 1",
+        [w.orgId, b.petId],
+      )
+    ).rows[0].id;
+    await setPet(b, pet);
+    const waiting = async (n: number) => {
+      for (let i = 0; i < 80; i++) {
+        const { rows } = await pool.query(
+          `select count(*)::int as n from pg_stat_activity
+           where datname = current_database() and wait_event_type = 'Lock'`,
+        );
+        if (rows[0].n >= n) return true;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return false;
+    };
+    const holder = await pool.connect();
+    let both: Promise<ChallengeResult[]>;
+    try {
+      await holder.query("begin");
+      await holder.query("select 1 from wardrobe_items where id = $1 for update", [pet]);
+      const one = accept(b, first);
+      expect(await waiting(1)).toBe(true);
+      await moveTo(b, roomB);
+      const two = accept(b, second);
+      both = Promise.all([one, two]);
+      expect(await waiting(2)).toBe(true);
+    } finally {
+      await holder.query("rollback");
+      holder.release();
+    }
+    expect((await both).map(code)).toEqual([201, "already_in_battle"]);
+    expect(await balanceOf(b)).toBe(90);
+    expect((await matchRow(w, second)).status).toBe("open");
+  });
+
   it("an accept against a gift of the same balance never goes below 0", async () => {
     for (let i = 0; i < 10; i++) {
       const w = await battleWorld(pool);
@@ -481,7 +527,10 @@ describe("locks (db)", () => {
       const prior = await running(c, b);
       await backdateRound(w, prior, 60_000);
       const next = await opened(a, { room: await useRoom(w, a, b) });
-      const [, r] = await Promise.all([settleBattlesDue(pool, w.scope, "wait"), accept(b, next)]);
+      const [, r] = await Promise.all([
+        settleBattlesDue(pool, w.scope, { sub: b.sub, matchId: next }),
+        accept(b, next),
+      ]);
       expect([201, "already_in_battle"]).toContain(code(r));
       expect((await matchRow(w, prior)).status).toBe("finished");
     }
@@ -527,7 +576,7 @@ describe("daily cap (db)", () => {
     for (let round = 1; round <= 10; round++) await playRound(c, d, draw, round, "guard", "guard");
     const voided = await running(c, d, { stake: 20 });
     await backdateRound(w, voided, 60_000);
-    await settleBattlesDue(pool, w.scope, "wait");
+    await settleBattlesDue(pool, w.scope);
     expect((await matchRow(w, draw)).outcome).toBe("draw");
     expect((await matchRow(w, voided)).outcome).toBe("void");
     expect(code(await open(c, { stake: 20 }))).toBe(201);
@@ -623,7 +672,7 @@ describe("replay (db)", () => {
     const id = await opened(a);
     await backdateOpen(w, id);
     await refused(w, () => open(b), 409, "arena_busy");
-    await settleBattlesDue(pool, w.scope, "wait");
+    await settleBattlesDue(pool, w.scope);
     const row = await matchRow(w, id);
     expect(row.status).toBe("expired");
     expect(code(await open(b))).toBe(201);

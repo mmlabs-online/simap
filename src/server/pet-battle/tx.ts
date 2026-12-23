@@ -36,13 +36,17 @@ export function battleConflict(err: unknown): "arena_busy" | "already_in_battle"
   }
 }
 
-/** Logs the SQLSTATE only: a pg check error's `detail` holds the failing row, pending moves included (GAM-12, R3). */
-export function logBattleFailure(err: unknown): void {
+/**
+ * Logs the SQLSTATE and the match id only: a pg check error's `detail` holds the failing row, pending moves included
+ * (GAM-12, R3).
+ */
+export function logBattleFailure(err: unknown, matchId?: string): void {
   const code = sqlState(err);
   console.error(
     JSON.stringify({
       event: "pet_battle_settle_failed",
       code: typeof code === "string" ? code : "error",
+      matchId,
     }),
   );
 }

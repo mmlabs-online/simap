@@ -146,13 +146,13 @@ describe("/api/pet-battles/settings", () => {
     expect(vi.mocked(readPetBattleView).mock.calls[0]![2]).toBe("admin");
   });
 
-  it("settles first, GET without waiting on locked matches, PUT waiting", async () => {
+  it("settles first, without queueing on locked matches", async () => {
     fakeAuth(["simap:admin"]);
     const pool = {};
     withPool(pool);
     const order: string[] = [];
-    vi.mocked(settleBattlesQuietly).mockImplementation(async (_p, _s, mode) => {
-      order.push(`settle:${mode}`);
+    vi.mocked(settleBattlesQuietly).mockImplementation(async (_p, _s, wait) => {
+      order.push(wait ? "settle:wait" : "settle");
     });
     vi.mocked(readPetBattleView).mockImplementation(async () => {
       order.push("read");
@@ -164,7 +164,7 @@ describe("/api/pet-battles/settings", () => {
     });
     await GET(req(), ctx);
     await PUT(req("PUT", BODY), ctx);
-    expect(order).toEqual(["settle:skip", "read", "settle:wait", "save", "read"]);
+    expect(order).toEqual(["settle", "read", "settle", "save", "read"]);
   });
 
   it("still answers when settlement fails", async () => {

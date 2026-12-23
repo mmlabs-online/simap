@@ -72,7 +72,8 @@ type Route = {
   name: string;
   handler: unknown;
   service: (...a: never[]) => unknown;
-  mode: "skip" | "wait";
+  /** What the sweep queues on; undefined = it skips every locked match. */
+  wait?: object;
   call: Handler;
 };
 const ROUTES: Route[] = [
@@ -80,56 +81,50 @@ const ROUTES: Route[] = [
     name: "room",
     handler: ROOM,
     service: readRoomBattle,
-    mode: "skip",
     call: (r) => ROOM(r ?? req(undefined, `?roomId=${ID}`), none),
   },
   {
     name: "open",
     handler: OPEN,
     service: openChallenge,
-    mode: "wait",
+    wait: { sub: "s1", roomId: ID },
     call: (r) => OPEN(r ?? post({ requestId: REQ, roomId: ID, stake: 5 }), none),
   },
   {
     name: "me",
     handler: MINE,
     service: readMyBattle,
-    mode: "skip",
     call: (r) => MINE(r ?? req(), none),
   },
   {
     name: "one",
     handler: ONE,
     service: readOwnMatch,
-    mode: "skip",
     call: (r, id) => ONE(r ?? req(), at(id)),
   },
   {
     name: "cancel",
     handler: CANCEL,
     service: cancelChallenge,
-    mode: "wait",
     call: (r, id) => CANCEL(r ?? post(), at(id)),
   },
   {
     name: "accept",
     handler: ACCEPT,
     service: acceptChallenge,
-    mode: "wait",
+    wait: { sub: "s1", matchId: ID },
     call: (r, id) => ACCEPT(r ?? post({ requestId: REQ }), at(id)),
   },
   {
     name: "moves",
     handler: MOVE,
     service: chooseMove,
-    mode: "wait",
     call: (r, id) => MOVE(r ?? post({ round: 2, move: "guard" }), at(id)),
   },
   {
     name: "give-up",
     handler: GIVE_UP,
     service: giveUpMatch,
-    mode: "wait",
     call: (r, id) => GIVE_UP(r ?? post(), at(id)),
   },
 ];
@@ -164,7 +159,7 @@ describe("/api/pet-battles", () => {
     expect(settleBattlesQuietly).not.toHaveBeenCalled();
   });
 
-  it("every battle route settles first, reads without waiting; no-store", async () => {
+  it("every battle route settles first; only open and accept queue on a match; no-store", async () => {
     for (const r of ROUTES) {
       const order: string[] = [];
       ready(order);
@@ -173,7 +168,7 @@ describe("/api/pet-battles", () => {
       expect(res.headers.get("cache-control")).toBe("no-store");
       expect(await res.json()).toEqual(VALUE);
       expect(order, r.name).toEqual(["settle", "service"]);
-      expect(vi.mocked(settleBattlesQuietly).mock.lastCall![2], r.name).toBe(r.mode);
+      expect(vi.mocked(settleBattlesQuietly).mock.lastCall![2], r.name).toEqual(r.wait);
     }
   });
 

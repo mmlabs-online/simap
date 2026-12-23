@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readOwnBalance } from "@/server/points/history";
-import { assertTestDb, testPool } from "@/test/db/fixtures";
+import { assertTestDb, testPool, waitForLockWait } from "@/test/db/fixtures";
 import { enablePoints } from "@/test/db/lottery";
 import {
   addArena,
@@ -19,6 +19,7 @@ import {
   opened,
   openNow,
   running,
+  type Fighter,
   type World,
 } from "@/test/db/pet-battle";
 import { giveUpMatch } from "./play";
@@ -55,6 +56,13 @@ async function matchElsewhere(w: World) {
   return { a, b, id, room };
 }
 
+/** A fresh arena with these members standing at it. */
+async function useRoom(w: World, ...fs: Fighter[]): Promise<string> {
+  const room = await addArena(w, `U${++w.seq}`);
+  for (const f of fs) await moveTo(f, room);
+  return room;
+}
+
 const rounds = async (id: string) =>
   (
     await pool.query(
@@ -68,7 +76,7 @@ describe("overdue (db)", () => {
     const { w, a, b, id } = await match();
     await backdateRound(w, id, 3_600_000);
     const third = await addFighter(w);
-    await settleBattlesDue(pool, w.scope, "skip");
+    await settleBattlesDue(pool, w.scope);
     const room = await readRoomBattle(pool, w.scope, third.caller, w.room);
     // Settled an hour late: the result is past its 10 s on the map.
     expect(room).toMatchObject({ value: { battle: null } });
@@ -82,7 +90,7 @@ describe("overdue (db)", () => {
     await move(a, id, 1, "attack");
     await backdateRound(w, id, 60_000);
     const [first] = await rounds(id);
-    await settleBattlesDue(pool, w.scope, "wait");
+    await settleBattlesDue(pool, w.scope);
     const all = await rounds(id);
     expect(all.map((r) => r.round_no)).toEqual([1, 2]);
     for (const r of all) expect(r.resolved_at).toEqual(r.deadline_at);
@@ -95,7 +103,7 @@ describe("overdue (db)", () => {
     const a = await addFighter(w);
     const id = await opened(a);
     await backdateOpen(w, id);
-    await settleBattlesDue(pool, w.scope, "skip");
+    await settleBattlesDue(pool, w.scope);
     const { rows } = await pool.query(
       "select status, ended_at - opened_at = interval '2 minutes' as exact from pet_battles where id = $1",
       [id],
@@ -139,8 +147,8 @@ describe("own balance read (db)", () => {
       await holder.query("select 1 from pet_battles where id = $1 for update", [id]);
       const started = Date.now();
       await settleOwnBattleQuietly(pool, w.scope, a.sub);
-      await settleBattlesDue(pool, w.scope, "skip");
-      expect(Date.now() - started).toBeLessThan(2000);
+      await settleBattlesDue(pool, w.scope);
+      expect(Date.now() - started).toBeLessThan(800);
     } finally {
       await holder.query("rollback");
       holder.release();
@@ -149,13 +157,92 @@ describe("own balance read (db)", () => {
   });
 });
 
+describe("locked matches (db)", () => {
+  /** Holds the match row on another connection while `fn` runs. */
+  async function holding(id: string, fn: () => Promise<void>): Promise<void> {
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query("select 1 from pet_battles where id = $1 for update", [id]);
+      await fn();
+    } finally {
+      await holder.query("rollback");
+      holder.release();
+    }
+  }
+
+  it("with match A locked, a move in match B answers without waiting", async () => {
+    const { w, id } = await match();
+    const other = await matchElsewhere(w);
+    await backdateRound(w, id, 60_000);
+    await openNow(w, other.id);
+    await holding(id, async () => {
+      const started = Date.now();
+      // As the moves route does: the sweep, then the move.
+      await settleBattlesQuietly(pool, w.scope);
+      expect(await move(other.a, other.id, 1, "guard")).toMatchObject({ ok: true });
+      expect(Date.now() - started).toBeLessThan(800);
+    });
+    expect((await matchRow(w, id)).status).toBe("running");
+  });
+
+  it("an action settles its own overdue match when the sweep skipped it", async () => {
+    const { w, a, id } = await match();
+    await backdateRound(w, id, 60_000);
+    let pending: ReturnType<typeof move>;
+    await holding(id, async () => {
+      await settleBattlesQuietly(pool, w.scope);
+      pending = move(a, id, 1, "guard");
+      expect(await waitForLockWait(pool, 3000)).toBe(true);
+    });
+    expect(await pending!).toMatchObject({ code: "round_closed" });
+    expect((await matchRow(w, id)).status).toBe("finished");
+    expect(await ledgerSum(w, id)).toBe(0);
+  });
+
+  it("open and accept queue on the matches that can block them, and only those", async () => {
+    const { w, a, b, id } = await match();
+    const other = await matchElsewhere(w);
+    const c = await addFighter(w);
+    const offer = await opened(c, { room: await useRoom(w, c) });
+    await backdateRound(w, id, 60_000);
+    /** The sweep waits for the held match, then gives up after its lock timeout and logs the match id. */
+    const queuesOn = (target: string, wait: { sub: string; roomId?: string; matchId?: string }) =>
+      holding(target, async () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const pending = settleBattlesQuietly(pool, w.scope, wait);
+        expect(await waitForLockWait(pool, 800), JSON.stringify(wait)).toBe(true);
+        const started = Date.now();
+        await pending;
+        expect(Date.now() - started).toBeLessThan(3000);
+        expect(spy.mock.calls).toContainEqual([
+          JSON.stringify({ event: "pet_battle_settle_failed", code: "55P03", matchId: target }),
+        ]);
+        spy.mockRestore();
+      });
+    await queuesOn(id, { sub: a.sub });
+    await queuesOn(id, { sub: b.sub });
+    await queuesOn(id, { sub: c.sub, roomId: w.room });
+    await holding(id, async () => {
+      const started = Date.now();
+      await settleBattlesQuietly(pool, w.scope, { sub: c.sub, roomId: other.room });
+      expect(Date.now() - started).toBeLessThan(800);
+    });
+    // An accept waits for the challenge it names.
+    await backdateOpen(w, offer);
+    await queuesOn(offer, { sub: a.sub, matchId: offer });
+  });
+});
+
 describe("single payout (db)", () => {
   it("5 parallel settles pay once", async () => {
     for (let i = 0; i < 5; i++) {
-      const { w, id } = await match();
+      const { w, a, id } = await match();
       await backdateRound(w, id, 60_000);
       const spy = vi.spyOn(console, "error");
-      await Promise.all(Array.from({ length: 5 }, () => settleBattlesDue(pool, w.scope, "wait")));
+      await Promise.all(
+        Array.from({ length: 5 }, () => settleBattlesDue(pool, w.scope, { sub: a.sub })),
+      );
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
       expect(await ledgerOf(w, id)).toHaveLength(4);
@@ -169,7 +256,7 @@ describe("single payout (db)", () => {
       await backdateRound(w, id, 60_000);
       const spy = vi.spyOn(console, "error");
       const [, g] = await Promise.all([
-        settleBattlesDue(pool, w.scope, "wait"),
+        settleBattlesDue(pool, w.scope, { sub: a.sub }),
         giveUpMatch(pool, w.scope, a.caller, id),
       ]);
       expect(spy).not.toHaveBeenCalled();
@@ -195,7 +282,7 @@ describe("failures (db)", () => {
       [w.orgId, bad!.b.id, bad!.id],
     );
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    await settleBattlesQuietly(pool, w.scope, "wait");
+    await settleBattlesQuietly(pool, w.scope);
     expect(spy).toHaveBeenCalledTimes(1);
     spy.mockRestore();
     expect((await matchRow(w, bad!.id)).status).toBe("running");

@@ -66,10 +66,10 @@ describe("logBattleFailure", () => {
     logBattleFailure(
       pgError("23514", { detail: "Failing row contains (special, guard).", message: "special" }),
     );
-    logBattleFailure(new Error("attack"));
+    logBattleFailure(new Error("attack"), "m1");
     expect(spy.mock.calls).toEqual([
       [JSON.stringify({ event: "pet_battle_settle_failed", code: "23514" })],
-      [JSON.stringify({ event: "pet_battle_settle_failed", code: "error" })],
+      [JSON.stringify({ event: "pet_battle_settle_failed", code: "error", matchId: "m1" })],
     ]);
     spy.mockRestore();
   });

@@ -88,3 +88,70 @@ Each was removed once by a scratch script, its test failed, and the file was res
 ### Scope self-check
 - Could the diff be smaller? No; everything maps to a plan row or a listed test.
 - Diff size: 10 tracked files +145 / -1; new files about 4,000 lines, of which more than half are tests and fixtures.
+
+## Attempt 2 — 2026-12-23
+
+Small fixes after review (PASS) and the security review. Not committed. No migration, no index, no rate limit (finding 2
+and the index of finding 1 wait for Ming).
+
+### Files touched
+| File | Required because |
+|---|---|
+| `settle.ts` | Findings 3, 7, 8 |
+| the eight `pet-battles/**/route.ts` handlers that sweep | Finding 3: only open and accept queue on a match |
+| `read.ts` | Finding 1, the part without a migration |
+| `tx.ts` | Finding 7 |
+| `gates.ts` | Comment cites OQ-346 |
+| tests (`*.db.test.ts`, `tx.test.ts`, both route tests) | Below |
+
+### What changed
+- Finding 3: `settleBattlesDue(pool, scope, wait?)` replaces the `"wait" | "skip"` mode. Without `wait` every locked
+  match is skipped (reads, moves, give-up, cancel, settings GET and PUT). Open passes `{sub, roomId}` and accept
+  `{sub, matchId}`; the sweep queues only on the caller's matches, that room's, the named challenge and its challenger's.
+  Every settlement transaction sets `lock_timeout = '1s'`. An action still locks its own match with a wait and advances
+  its overdue rounds itself; if a skipped or timed-out match is still stale, open and accept can only refuse
+  (`arena_busy`, `already_in_battle`, balance or cap), never move cookies wrongly.
+- Left as is: the sweep is sequential, so several due matches that each wait on a lock add up to 1 s apiece.
+- Finding 1: the room read looks for the live match first (partial index) and searches finished ones only if there is
+  none. The history search still has no index.
+- Finding 7: the settle failure log carries `matchId` when a single match failed. No throttling.
+- Finding 8: the due probe states `status in ('open', 'running')`.
+
+### EXPLAIN (throwaway database, 20 000 ended matches plus one open)
+- Due probe, with and without the new predicate: `Index Scan using pet_battles_org_room_live_key`. This Postgres already
+  inferred it; the predicate removes the reliance on that inference.
+- Live room read: `Index Scan using pet_battles_org_room_live_key`.
+
+### Tests added / changed
+- `settle.db.test.ts` *locked matches*: a move in match B with A locked answers under 800 ms; an action settles its own
+  overdue match after the sweep skipped it; open and accept queue only on blocking matches, give up after the lock
+  timeout and log the match id. *Does not queue* tightened from 2000 ms to 800 ms.
+- `challenge.db.test.ts`: *one member accepting on two arenas in parallel* (review Issue 1).
+- `routes.test.ts`, settings route test, `tx.test.ts`, `play.db.test.ts`: the new arguments and log field.
+
+Guards removed once: sweep waiting on every match, sweep never waiting, and no `lock_timeout` each fail a *locked
+matches* test. The new parallel accept test fails only with both the slot check and the `23505` mapping removed: either
+one alone still refuses the second accept, and the member lock alone is covered by the gift, spend and lock-order tests.
+
+### Correction to attempt 1
+The statement that the two-arena parallel case cannot pass the reach check twice was wrong: a member can change check-in
+after the first accept has passed it. The new test does exactly that.
+
+### Checks (actual output summary)
+- typecheck and check:layers: ok, 2660 files, no violations
+- format:check: ok
+- test: 11296 passed, 7 skipped (1044 files, 1 skipped)
+- build: ok
+- test:db: 102 files, 1758 tests passed
+- flake loop: `pnpm test:db src/server/pet-battle` 85/85 in 15 runs in a row
+
+### Out-of-plan files
+None new.
+
+### Follow-ups (noticed, not done)
+- Before any org turns battles on (Ming): rate limit on open and cancel (finding 2); index such as
+  `(org_id, room_id, ended_at) where status = 'finished'` (finding 1).
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: 19 files, +238 / -74 (before this log).

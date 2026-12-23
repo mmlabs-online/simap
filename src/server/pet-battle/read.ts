@@ -31,7 +31,7 @@ type ReadResult<T> = { ok: true; value: T } | NotFound;
 
 const NOT_FOUND = { ok: false, status: 404, code: "not_found" } as const;
 
-/** Live, or finished a moment ago; `$n` is the earliest `ended_at` still shown. Live rows first. */
+/** The caller's live match, or one finished a moment ago; `$n` is the earliest `ended_at` still shown. Live first. */
 const liveOrRecent = (n: number) =>
   `(status in ('open', 'running') or (status = 'finished' and ended_at >= $${n}))`;
 const LIVE_FIRST = "order by (status in ('open', 'running')) desc, ended_at desc limit 1";
@@ -61,13 +61,24 @@ export async function readRoomBattle(
       !arena.roomDisabled;
     let battle = null;
     if (arena) {
-      const { rows } = await orgQuery<{ id: string; status: string }>(
+      // Two reads: the live one uses the partial index; the history is searched only when nothing is live.
+      let { rows } = await orgQuery<{ id: string; status: string }>(
         c,
         scope,
-        `select id, status from pet_battles where org_id = $1 and room_id = $2 and ${liveOrRecent(3)}
-         ${LIVE_FIRST}`,
-        [roomId, new Date(now.getTime() - RESULT_LINGER_MS)],
+        `select id, status from pet_battles
+         where org_id = $1 and room_id = $2 and status in ('open', 'running')`,
+        [roomId],
       );
+      if (rows.length === 0) {
+        ({ rows } = await orgQuery<{ id: string; status: string }>(
+          c,
+          scope,
+          `select id, status from pet_battles
+           where org_id = $1 and room_id = $2 and status = 'finished' and ended_at >= $3
+           order by ended_at desc limit 1`,
+          [roomId, new Date(now.getTime() - RESULT_LINGER_MS)],
+        ));
+      }
       // An open challenge nobody can accept is hidden.
       if (rows[0] && (enabled || rows[0].status !== "open")) {
         const viewer = await ownMemberId(c, scope, caller);

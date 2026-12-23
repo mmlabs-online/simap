@@ -12,7 +12,7 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, "skip");
+    await settleBattlesQuietly(pool, ctx.scope);
     return battleJson(await readMyBattle(pool, ctx.scope, ctx));
   },
   { tier: "user" },

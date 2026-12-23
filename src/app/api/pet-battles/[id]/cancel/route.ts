@@ -15,7 +15,7 @@ export const POST = withAuth<{ id: string }>(
     if (!isCanonicalUuid(id)) return apiError(404, "not_found");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    await settleBattlesQuietly(pool, ctx.scope, "wait");
+    await settleBattlesQuietly(pool, ctx.scope);
     return battleResponse(await cancelChallenge(pool, ctx.scope, ctx, id));
   },
   { tier: "user" },

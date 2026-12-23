@@ -184,7 +184,7 @@ describe("org scope (db)", () => {
     await openNow(two.w, second);
     await backdateRound(one.w, first, 60_000);
     await backdateRound(two.w, second, 60_000);
-    await settleBattlesDue(pool, one.w.scope, "wait");
+    await settleBattlesDue(pool, one.w.scope);
     const status = async (id: string) =>
       (await pool.query("select status from pet_battles where id = $1", [id])).rows[0].status;
     expect([await status(first), await status(second)]).toEqual(["finished", "running"]);
