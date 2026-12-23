@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
-| Size | L |
+| Size | M |
 | Areas | db, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-18 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-23T03:20:37Z |
 | PR | — |
 
 ## Goal
@@ -88,5 +88,8 @@ Ming accepted every SHL-07 default (OQ-328 to OQ-342) on 2026-12-18: "Chốt m�
   `draft-art/`), then "Merge both lists": keep this ticket's items and floors and add the drafted ones.
 
 Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge"). Split into slices 1 and 2 (SIM-255.1), đào as a fixed 2 × 2 tree, AI generator skips Tết decor and floors: accepted.
+
+- 2026-12-23: bánh chưng, lanterns, câu đối and the two floors move to SIM-255.1. This ticket ships mai, đào, kumquat, goat,
+  five-fruit tray and firecrackers; its plan.md holds the narrowed acceptance criteria.
 
 ## Handoff
