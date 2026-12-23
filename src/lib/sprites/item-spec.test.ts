@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 95 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(95);
+  it("registrySpecs matches the library for all 96 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(96);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -68,6 +68,17 @@ describe("registrySpecs", () => {
       });
       expect(libraryItem(row.builtinKey)).toBe(row);
     }
+  });
+
+  it("SIM-260 specs: arena.pet fixture, 3 x 2, blocking, not directional", () => {
+    expect(registrySpecs("arena.pet")).toMatchObject({
+      kind: "fixture",
+      group: "games",
+      w: 3,
+      h: 2,
+      blocks: true,
+      directional: false,
+    });
   });
 
   it("SIM-178 specs: rug fixture/floor layer/not blocking; picture.wall rotations [0,90,180,270]; counter.coffee blocks", () => {

@@ -36,6 +36,7 @@ const backfill167 = readFileSync(path.join(dir, "20261209140000_map_items_decor.
 /** The five decor keys SIM-178 added; frozen here because keys are permanent once released. */
 const backfill250 = readFileSync(path.join(dir, "20261217200100_map_items_xmas.sql"), "utf8");
 const backfill255 = readFileSync(path.join(dir, "20261223110000_map_items_tet.sql"), "utf8");
+const backfill260 = readFileSync(path.join(dir, "20261223120000_pet_battles.sql"), "utf8");
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
   "decor.tet.dao",
@@ -133,7 +134,7 @@ describe("map_items migration equals the TS constants", () => {
     );
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153 and SIM-214 keys", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214 and SIM-260 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
     const later = new Set([
       ...SIM_135_KEYS,
@@ -141,6 +142,7 @@ describe("map_items migration equals the TS constants", () => {
       "chair.public",
       "jukebox",
       "kiosk.lottery",
+      "arena.pet",
       ...SIM_250_KEYS,
       ...SIM_255_KEYS,
     ]);
@@ -181,6 +183,12 @@ describe("map_items migration equals the TS constants", () => {
     const rows = backfillRows(backfill255.slice(backfill255.indexOf("-- 2.")));
     expect(rows).toEqual(libraryRows.filter((r) => SIM_255_KEYS.includes(r.builtinKey)));
     expect(rows.map((r) => r.builtinKey)).toEqual(SIM_255_KEYS);
+  });
+
+  it("the SIM-260 backfill row equals the arena.pet LIBRARY_ITEMS row", () => {
+    const rows = backfillRows(backfill260.slice(backfill260.indexOf("-- 6.")));
+    expect(rows).toEqual(libraryRows.filter((r) => r.builtinKey === "arena.pet"));
+    expect(rows).toHaveLength(1);
   });
 
   it("the SIM-178 backfill rows equal the five SIM-178 LIBRARY_ITEMS rows, in order", () => {

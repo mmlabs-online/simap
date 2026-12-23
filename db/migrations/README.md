@@ -578,3 +578,17 @@ The app never migrates.
   image ignores the six unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a
   new migration restores the then-current seed body without these rows and deletes the six rows (placed fixtures first:
   the `map_items` row is `on delete restrict`); rolling the app back needs nothing.
+- Pet battles (SIM-260, GAM-08, GAM-12, LAY-07, D236, `20261223120000_pet_battles.sql`): new tables
+  `pet_battle_settings` (no row = off), `pet_battles` (partial unique index: one open or running match per (org, room);
+  `room_id` has no FK), `pet_battle_rounds` and `pet_battle_fighters` (primary key (org, member): one live match per
+  member, filled only by the trigger `pet_battles_sync_fighters_trg`, which also fixes ended rows and fighters, 55000
+  `pet_battles_fighters_fixed`). `map_items_seed` is redefined (the SIM-255 body) with `arena.pet` (group `games`,
+  3 x 2; 96 rows) and a backfill adds it once to every seeded org; a second name clash aborts the deploy (query in the
+  file header). `points_ledger_source_check` and `_sign_check` gain `battle_stake` (negative), `battle_payout` and
+  `battle_refund`, and `points_ledger_before_insert()` refuses reversing all three. Expand-only: the previous image
+  ignores the tables and the unknown catalog key and never writes the sources. An arena placed by this image is dropped
+  on read by an older one and deleted at its next save of that room. Rollback note: forward-only; rolling the app back
+  after battle rows exist makes the older image count payouts as earned, so ship this one release before the battle
+  service (SIM-264). Any later seed or ledger-check change must keep `arena.pet` and the three sources. The ledger
+  checks are widened last (ACCESS EXCLUSIVE, `lock_timeout 5s`): take the pre-release DB backup before `pnpm migrate`
+  on production.

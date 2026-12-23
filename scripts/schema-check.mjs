@@ -1660,21 +1660,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 95 map items",
-    (await itemCount(oldMemberOrg)) === 95 &&
-      (await itemCount(oldRoomOrg)) === 95 &&
-      (await itemCount(stage2Org)) === 94 &&
+    "11 orgs seeded before SIM-042 get 96 map items",
+    (await itemCount(oldMemberOrg)) === 96 &&
+      (await itemCount(oldRoomOrg)) === 96 &&
+      (await itemCount(stage2Org)) === 95 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 95 map items on first member",
-    (await itemCount(itemOrg)) === 95 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 96 map items on first member",
+    (await itemCount(itemOrg)) === 96 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 95);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 96);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1692,7 +1692,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 94);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 95);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1713,7 +1713,7 @@ try {
     "'decor.xmas.santa','decor.xmas.snowman','decor.xmas.snowqueen','decor.xmas.tree'";
   const sim255Keys =
     "'decor.tet.dao','decor.tet.goat','decor.tet.mai','decor.tet.mam','decor.tet.phao','decor.tet.quat'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery',${sim178Keys},${sim250Keys},${sim255Keys},${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet',${sim178Keys},${sim250Keys},${sim255Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -7130,8 +7130,8 @@ try {
       JSON.stringify(
         await rows(
           `select builtin_key, name, w, h, hidden from map_items
-            where org_id = $1 and builtin_key <> 'kiosk.lottery' and builtin_key not like 'decor.xmas.%'
-              and builtin_key not like 'decor.tet.%' and builtin_key not like 'floor.tet.%'
+            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet')
+              and builtin_key not like 'decor.xmas.%' and builtin_key not like 'decor.tet.%' and builtin_key not like 'floor.tet.%'
             order by builtin_key`,
           [wideOverlapOrg],
         ),
@@ -8081,6 +8081,156 @@ try {
       }, false)) === null &&
         refused(await tx(ntf("gift_other"), false), "23514", "notifications_kind_check"),
     );
+  }
+
+  // 50 pet battles (SIM-260)
+  {
+    const names = (
+      await rows(
+        `select c.relname || ':' || k.conname as n from pg_constraint k join pg_class c on c.oid = k.conrelid
+          where c.relname like 'pet\\_battle%' and k.contype <> 'n'
+          union all
+         select tablename || ':' || indexname from pg_indexes
+          where tablename like 'pet\\_battle%' and indexname like '%\\_idx'
+          union all
+         select 'pet_battles:' || indexname from pg_indexes where indexname = 'pet_battles_org_room_live_key'`,
+      )
+    )
+      .map((r) => r.n)
+      .sort();
+    const expected = [
+      ...["pkey", "stake_check", "cap_check"].map(
+        (n) => `pet_battle_settings:pet_battle_settings_${n}`,
+      ),
+      ...[
+        "pkey",
+        "challenger_fkey",
+        "opponent_fkey",
+        "challenger_pet_fkey",
+        "opponent_pet_fkey",
+        "open_request_key",
+        "accept_request_key",
+        "not_self_check",
+        "stake_check",
+        "status_check",
+        "state_check",
+        "ended_check",
+        "outcome_check",
+        "winner_check",
+        "org_room_live_key",
+        "org_challenger_started_idx",
+        "org_opponent_started_idx",
+      ].map((n) => `pet_battles:pet_battles_${n}`),
+      ...[
+        "pkey",
+        "match_fkey",
+        "no_check",
+        "challenger_move_check",
+        "opponent_move_check",
+        "damage_check",
+        "resolved_check",
+      ].map((n) => `pet_battle_rounds:pet_battle_rounds_${n}`),
+      ...["pkey", "member_fkey", "match_fkey"].map(
+        (n) => `pet_battle_fighters:pet_battle_fighters_${n}`,
+      ),
+      "pet_battle_fighters:pet_battle_fighters_match_idx",
+    ].sort();
+    check(
+      "50 table, constraint and index names",
+      JSON.stringify(names) === JSON.stringify(expected),
+    );
+    const pet = (
+      await rows(`select id from wardrobe_items where org_id = $1 and slot = 'pet' limit 1`, [
+        A.org,
+      ])
+    )[0].id;
+    const battle = (
+      /** @type {string} */ challenger,
+      /** @type {string | null} */ opponent = null,
+      roomId = randomUUID(),
+    ) =>
+      q(
+        `insert into pet_battles (org_id, room_id, challenger_id, challenger_pet_id, stake, open_request_id,
+           opponent_id, opponent_pet_id, accept_request_id, status, started_at)
+         values ($1, $2, $3, $4, 10, gen_random_uuid(), $5::uuid, case when $5::uuid is null then null else $4::uuid end,
+           case when $5::uuid is null then null else gen_random_uuid() end,
+           case when $5::uuid is null then 'open' else 'running' end,
+           case when $5::uuid is null then null else now() end)`,
+        [A.org, roomId, challenger, pet, opponent],
+      );
+    const sameRoom = randomUUID();
+    check(
+      "50 a second live match in a room refused (pet_battles_org_room_live_key)",
+      refused(
+        await tx(async () => {
+          await battle(m1.id, null, sameRoom)();
+          await battle(m3.id, null, sameRoom)();
+        }, false),
+        "23505",
+        "pet_battles_org_room_live_key",
+      ),
+    );
+    check(
+      "50 a member in two live matches refused (pet_battle_fighters_pkey)",
+      refused(
+        await tx(async () => {
+          await battle(m1.id, m3.id)();
+          await battle(m3.id)();
+        }, false),
+        "23505",
+        "pet_battle_fighters_pkey",
+      ),
+    );
+    check(
+      "50 challenger = opponent refused (pet_battles_not_self_check)",
+      refused(await tx(battle(m1.id, m1.id), false), "23514", "pet_battles_not_self_check"),
+    );
+    const led = (
+      /** @type {string} */ source,
+      /** @type {number} */ amount,
+      ref = randomUUID(),
+      reverses = null,
+    ) =>
+      c.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, earn_month)
+         values ($1, $2, $3, $4, $5, $6, 'system', $7, '2000-01-01') returning id`,
+        [A.org, m1.id, amount, source, ref, source === "reversal" ? "why" : null, reverses],
+      );
+    for (const [source, amount] of /** @type {[string, number][]} */ ([
+      ["battle_stake", -5],
+      ["battle_payout", 10],
+      ["battle_refund", 5],
+    ])) {
+      check(
+        `50 ledger ${source} ${amount} accepted, the other sign refused`,
+        (await tx(async () => void (await led(source, amount)), false)) === null &&
+          refused(
+            await tx(async () => void (await led(source, -amount)), false),
+            "23514",
+            "points_ledger_sign_check",
+          ),
+      );
+      const ref = randomUUID();
+      check(
+        `50 one ${source} per member and match; no reversal`,
+        refused(
+          await tx(async () => {
+            await led(source, amount, ref);
+            await led(source, amount, ref);
+          }, false),
+          "23505",
+          "points_ledger_org_member_source_ref_key",
+        ) &&
+          refused(
+            await tx(async () => {
+              const id = (await led(source, amount)).rows[0].id;
+              await led("reversal", -amount, randomUUID(), id);
+            }, false),
+            "23514",
+            "points_ledger_reversal_rule",
+          ),
+      );
+    }
   }
 
   // extras

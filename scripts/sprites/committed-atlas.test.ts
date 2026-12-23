@@ -66,6 +66,8 @@ const GAME_055_KEYS = PET_KEYS.filter((k) =>
 );
 // SIM-218 adds the SiLoteri kiosk placeholder frame; SIM-220 replaced it with the drawn export.
 const SIM_218_KEYS = ["kiosk.lottery"];
+// SIM-260 adds the pet arena placeholder frame.
+const SIM_260_KEYS = ["arena.pet"];
 // SIM-252 adds the vertical sofa export frames (art from sofa-vertical.mjs).
 const SIM_252_KEYS = ["sofa.e", "sofa.w"];
 // SIM-255 adds the six Tết decor export frames (art from tet.mjs).
@@ -304,6 +306,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         249 +
         WARDROBE_KEYS.length +
         SIM_135_FLOORS +
@@ -341,6 +344,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         387 +
         SIM_135_FLOORS +
         SIM_153_KEYS.length +
@@ -353,7 +357,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (
         !(k in before) &&
         !SIM_153_KEYS.includes(k) &&
@@ -392,6 +396,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         406 +
         SIM_167_KEYS.length +
         SIM_218_KEYS.length +
@@ -402,7 +407,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (
         !(k in before) &&
         !SIM_218_KEYS.includes(k) &&
@@ -439,6 +444,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         414 +
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
@@ -448,7 +454,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(
           [
@@ -487,6 +493,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         418 +
         SIM_218_KEYS.length +
         SIT_WAVE_KEYS.length +
@@ -495,7 +502,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(
           [...SIM_218_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS, ...SIM_250_KEYS, ...SIM_252_KEYS],
@@ -526,10 +533,15 @@ describe("committed atlas", () => {
       if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      SIM_255_KEYS.length + 423 + PET_KEYS.length + SIM_250_KEYS.length + SIM_252_KEYS.length,
+      SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
+        423 +
+        PET_KEYS.length +
+        SIM_250_KEYS.length +
+        SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before)) expect([...PET_KEYS, ...SIM_250_KEYS, ...SIM_252_KEYS], k).toContain(k);
     }
   });
@@ -558,6 +570,7 @@ describe("committed atlas", () => {
     // GAME-047 adds the 16 chibi_boy frames, GAME-049 the 16 coat_boy frames, on top.
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         488 +
         48 +
         16 +
@@ -570,7 +583,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
@@ -603,6 +616,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         536 +
         16 +
         16 +
@@ -614,7 +628,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
@@ -647,6 +661,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         552 +
         16 +
         GAME_050_KEYS.length +
@@ -657,7 +672,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before) && [...SIM_250_KEYS, ...SIM_252_KEYS].includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
@@ -690,6 +705,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         568 +
         GAME_050_KEYS.length +
         GAME_052_KEYS.length +
@@ -699,7 +715,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(
           [
@@ -749,6 +765,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         572 +
         GAME_050_KEYS.length +
         GAME_052_KEYS.length +
@@ -757,7 +774,7 @@ describe("committed atlas", () => {
         SIM_252_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(
           [...GAME_050_KEYS, ...GAME_052_KEYS, ...GAME_054_KEYS, ...GAME_055_KEYS, ...SIM_252_KEYS],
@@ -790,6 +807,7 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         574 +
         GAME_050_KEYS.length +
         GAME_052_KEYS.length +
@@ -797,7 +815,7 @@ describe("committed atlas", () => {
         GAME_055_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
           /^pet\.(snake_white|chibi_girl|dress_girl|suit_boy|dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\./,
@@ -834,13 +852,14 @@ describe("committed atlas", () => {
     }
     expect(Object.keys(json.frames)).toHaveLength(
       SIM_255_KEYS.length +
+        SIM_260_KEYS.length +
         590 +
         GAME_052_KEYS.length +
         GAME_054_KEYS.length +
         GAME_055_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
           /^pet\.(chibi_girl|dress_girl|suit_boy|dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\./,
@@ -873,10 +892,10 @@ describe("committed atlas", () => {
       if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      SIM_255_KEYS.length + 606 + GAME_054_KEYS.length + GAME_055_KEYS.length,
+      SIM_255_KEYS.length + SIM_260_KEYS.length + 606 + GAME_054_KEYS.length + GAME_055_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(
           /^pet\.(dress_girl|suit_boy|dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\./,
@@ -907,9 +926,11 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       if (!BUG_043_RECUT.test(key)) expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(SIM_255_KEYS.length + 638 + GAME_055_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      SIM_255_KEYS.length + SIM_260_KEYS.length + 638 + GAME_055_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (SIM_255_KEYS.includes(k)) continue;
+      if (SIM_255_KEYS.includes(k) || SIM_260_KEYS.includes(k)) continue;
       if (!(k in before))
         expect(k, k).toMatch(/^pet\.(dino|bell_cat|bear_kid|kungfu_kid|detective_kid|magician)\./);
       if (!(k in before)) expect(GAME_055_KEYS, k).toContain(k);
@@ -939,7 +960,7 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before))
+        .filter((k) => !(k in before) && !SIM_260_KEYS.includes(k))
         .sort(),
     ).toEqual(SIM_255_KEYS);
   });
