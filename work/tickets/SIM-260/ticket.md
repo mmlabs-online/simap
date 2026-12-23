@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T04:54:36Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/572 |
 
 ## Goal
 Add the data model pet battles need, so battles can later start with safe balances and an older image keeps working.
@@ -54,3 +54,9 @@ strong. Same day: OQ-343 to OQ-356 accepted with their defaults and the eight ti
 Plan approved (2026-12-23, batch 2026-12-23-1, Ming: "Duyệt hết, cho merge"). AI exclusion here and no one-arena index: accepted.
 
 ## Handoff
+
+### 2026-12-23 — claude — DONE
+- Agent calls in BUILD: 3 (implementer 179k, reviewer 119k, security 86k), as reported by the agents
+- Done: four tables, three ledger sources, arena item with placeholder; review PASS on attempt 1, no security blockers; PR opened
+- In progress / next: Ming merges (High); then SIM-262 and SIM-263
+- Gotchas: later seed changes copy this 96-row body; live in production one release before SIM-264
