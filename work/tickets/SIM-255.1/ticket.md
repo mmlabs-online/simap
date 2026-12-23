@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T07:10:06Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/576 |
 
 ## Goal
 Admins can also decorate rooms for Tết with bánh chưng, red lanterns, câu đối scrolls and two Tết floors.
@@ -61,3 +61,9 @@ Plan approved (2026-12-23, Ming: "Duyệt plan SIM-255.1"), Q1 to Q4 as their de
 - Done: plan.md READY, no blocking questions; Q1 to Q4 have defaults
 - In progress / next: Ming approves the plan, then implement
 - Gotchas: copy the 96-row seed body of `20261223120000_pet_battles.sql`; re-check the migration version just before the PR
+
+### 2026-12-23 — claude — DONE
+- Agent calls in BUILD: 4 (implementer 230k plus a docs fix, reviewer 116k, security 94k), as reported by the agents
+- Done: five items, migration, walled dev room; review PASS on attempt 1, no security blockers; PR opened
+- In progress / next: Ming approves the art and merges (High)
+- Gotchas: later seed changes copy this 101-row body; atlas is now 752 frames
