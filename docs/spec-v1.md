@@ -3495,7 +3495,7 @@ and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the res
 (D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định"). Custom draw
 interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from the enable moment; OQ-321 to OQ-327
 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). Second game 2026-12-23 (D236): pet
-battles, GAM-08 to GAM-12; OQ-343 to OQ-356 open with PM defaults.** A new feature area
+battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day.** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map; the second is **pet battles** at an arena on the map. The text up to GAM-07
 is about SiLoteri unless it says otherwise. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
@@ -3837,7 +3837,7 @@ My Portal, ticket gifting or trading, Admin manual draws, a public player list, 
 anything involving money or real lottery data.
 
 **Pet battles (GAM-08 to GAM-12)** (2026-12-23 from Ming's idea: "tôi muốn làm 1 trò cho những con pet giao đấu"; decided
-D236; details OQ-343 to OQ-356 opened with PM defaults, not yet confirmed by Ming; needs VIS-08, PRE-09, PTS-01, GAM-01
+D236; details OQ-343 to OQ-356 opened with PM defaults and accepted the same day (Ming: "Duyệt và tạo 8 ticket"); needs VIS-08, PRE-09, PTS-01, GAM-01
 and LAY-07)
 
 *Problem.* A pet (VIS-08) costs 500 cookies by default and then only follows its owner: there is nothing to do with it,
@@ -5555,7 +5555,7 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
   gold pattern) and `floor.tet.blossom` (cream with scattered mai petals), shown in the palette like the
   `floor.xmas.*` floors. Alternative: no Tết floors. *Blocks: the decor ticket.*
 
-**Pet battles (GAM-08 to GAM-12, D236; opened 2026-12-23 with PM defaults; not yet confirmed by Ming)**
+**Pet battles (GAM-08 to GAM-12, D236; opened 2026-12-23 with PM defaults; all accepted the same day (Ming: "Duyệt và tạo 8 ticket"))**
 
 - **OQ-343 Counter and damage numbers.** Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
   beats Guard (2); same move = nothing; 8 s to choose, 2 s to show, at most 10 rounds, then the higher HP wins and equal
@@ -5609,7 +5609,7 @@ New questions get the next free number (OQ-357).
 
 | Date | Change |
 |---|---|
-| 2026-12-23 | Pet battles shaped from Ming's idea ("tôi muốn làm 1 trò cho những con pet giao đấu"; D236): two members' pets fight at an arena on the map in tactical rock-paper-scissors, both stake cookies and the winner takes the pot; all pets equally strong. New GAM-08 to GAM-12, LAY-07 *Pet arena*, §4 PetBattleSettings, PetBattle and PetBattleRound, ledger sources `battle_stake`, `battle_payout`, `battle_refund`. The rule that a gift is the one transfer between members (D233) is amended in PTS, GAM and §9. PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, VIS-08, GAM-02 (*Off* wording) and §10 amended; PTS-01 now also names `gift_sent` as not earned (already D233). OQ-343 to OQ-356 opened with PM defaults. |
+| 2026-12-23 | Pet battles shaped from Ming's idea ("tôi muốn làm 1 trò cho những con pet giao đấu"; D236): two members' pets fight at an arena on the map in tactical rock-paper-scissors, both stake cookies and the winner takes the pot; all pets equally strong. New GAM-08 to GAM-12, LAY-07 *Pet arena*, §4 PetBattleSettings, PetBattle and PetBattleRound, ledger sources `battle_stake`, `battle_payout`, `battle_refund`. The rule that a gift is the one transfer between members (D233) is amended in PTS, GAM and §9. PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, VIS-08, GAM-02 (*Off* wording) and §10 amended; PTS-01 now also names `gift_sent` as not earned (already D233). OQ-343 to OQ-356 opened with PM defaults and accepted the same day. |
 | 2026-12-21 | D233 (Ming): members may gift cookies from their own balance to another member of the same org (new PTS-16). The PTS constraint "never transferred between members" is amended; `gift_received` counts as earned and in Top Hoa Hậu, `gift_sent` as a spend in Kẻ hủy diệt cookie (PTS-08); new §4 CookieGift and ledger sources. |
 | 2026-12-18 | Tết season proposed from Ming's idea ("bắt đầu plan làm theme mới cho Tết Holiday"): new SHL-07 (season `tet` on the SHL-04 / SHL-06 framework: red and gold palette, Falling blossoms on the `snowfall` effect kind, a Tết cursor; no migration) and LAY-07 *Tết decor* (mai, đào, bánh chưng, lanterns, câu đối, optional Tết floors; expand-only seed migration). SHL-04 season list, SHL-06 effect labels per season, §4 OrgSeason and §10 amended. OQ-328 to OQ-342 opened with PM defaults; Ming accepted every default the same day ("Chốt mặc định", D229). Tickets SIM-254 to SIM-257. |
 | 2026-12-18 | D228 (Ming, SIM-253): on `any_order` draws a ticket's number is stored and shown as entered (581 stays 5 8 1); the sorted digit set stays the uniqueness and settlement key. §4 LotteryTicket, GAM-03, GAM-05 and OQ-303 amended; D219 unchanged. |
