@@ -3952,9 +3952,9 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 
 **GAM-10 Rounds and result** (D236 decisions 1, 4; numbers OQ-343)
 - [ ] **HP and moves.** Each pet starts with 3 HP, whatever the pet. **Attack** beats Special for 1 damage, **Guard**
-  beats Attack for 1 damage (a counter), **Special** beats Guard for 2 damage. The same move on both sides does nothing.
+  beats Attack for 1 damage (a counter), **Special** beats Guard for 1 damage (D246; 2 before). The same move on both sides does nothing.
   **Shown as rock, paper, scissors** (D245): Attack is **Rock** (beats Scissors, 1), Guard is **Paper** (beats Rock, 1)
-  and Special is **Scissors** (beats Paper, 2). Only the words and pictures change; the API and the database keep
+  and Special is **Scissors** (beats Paper, 1). Only the words and pictures change; the API and the database keep
   `attack`, `guard` and `special`, and this spec uses those names for the rules.
 - [ ] **Rounds.** After a 5 s "Get ready", each round gives 8 s to choose, then 2 s to show both moves. A round resolves
   as soon as both have chosen. A choice is final: the same choice sent again returns the first result, another one is 409
@@ -3976,7 +3976,7 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
   loses no stake. An overdue round is resolved by the next request that sees it: any battle read or write in the org, or
   a fighter's own balance read. Several overdue rounds are resolved in order from their stored deadlines, so the result
   does not depend on when it is read.
-- [ ] **Tests.** Unit tests (pure lib): all nine move pairs, 2 damage on 1 HP, each end rule and their order, the
+- [ ] **Tests.** Unit tests (pure lib): all nine move pairs, the third hit, each end rule and their order, the
   10-round end, overdue rounds resolved in order. DB tests: two parallel acceptances start one match, a member's
   parallel acceptances on two arenas start one, balances never go below 0 through a stake, two parallel resolutions pay
   once, and the ledger rows of every finished match sum to 0.
@@ -5602,7 +5602,7 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
 
 **Pet battles (GAM-08 to GAM-12, D236; opened 2026-12-23 with PM defaults; all accepted the same day (Ming: "Duyệt và tạo 8 ticket"))**
 
-- **OQ-343 Counter and damage numbers.** Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
+- **OQ-343 Counter and damage numbers.** (Damage amended by D246: every winning move takes 1.) Default: 3 HP; Attack beats Special (1 damage), Guard beats Attack (1), Special
   beats Guard (2); same move = nothing; 8 s to choose, 2 s to show, at most 10 rounds, then the higher HP wins and equal
   HP is a draw. The 2-damage Special makes the choice tactical, not even thirds; with balanced play a match takes about
   5 or 6 rounds, so about a minute when both use the full time, less when they choose fast (hard limit 105 s).

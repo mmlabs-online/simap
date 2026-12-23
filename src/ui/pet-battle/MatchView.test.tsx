@@ -69,7 +69,7 @@ describe("match view", () => {
     for (const [html, icon, key, word, beats, damage] of [
       [attack, "attack", "1", "Rock", "Scissors", "1 heart"],
       [guard, "guard", "2", "Paper", "Rock", "1 heart"],
-      [special, "special", "3", "Scissors", "Paper", "2 hearts"],
+      [special, "special", "3", "Scissors", "Paper", "1 heart"],
     ]) {
       expect(html).toContain(`data-hand="${icon}"`);
       expect(html).toContain(`>${key}</span>${word}<`);
