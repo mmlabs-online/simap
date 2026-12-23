@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T20:47Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/594 |
 
 ## Goal
 One member who sends many pet battle requests at once cannot slow the app for everyone else or delay a match they are not in.
@@ -60,3 +60,4 @@ One member who sends many pet battle requests at once cannot slow the app for ev
 - 2026-12-23 — Ming: "Duyệt hết, cho merge", before the plan was written. Plan approved with its defaults, merge approved for Medium (2026-12-23, batch 2026-12-23-4).
 
 ## Handoff
+- 2026-12-23 — claude — DONE: attempt 1 PASS, security review pass. Tokens: planner 154k, implementer 107k, security review 115k; the reviewer's count was not known when this was written. Follow-ups are in the PR; they have no tickets yet.
