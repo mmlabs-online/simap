@@ -104,3 +104,57 @@ Screenshots and GIF (made-up names): `work/tickets/SIM-272/screenshots/` — `fa
 - Could the diff be smaller? No.
 - Diff size: +360 / -46 lines or so in 18 tracked files, plus 2 new files (`arena-approach.ts` 159, its test 227);
   about 400 product lines against the plan's estimate of 220.
+
+## Attempt 2 — 2026-12-23 (rework 1: review Issues 1 and 2)
+
+The branch is `wip/sim-272` with SIM-273 and main merged in.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/roomlayout/RoomMap.tsx` | Issue 1: below `lg` the top-right block is in the flow above the map, with the review's class string plus `empty:mb-0` (an empty slot leaves no gap). Under a `cover` and from `lg` it is the overlay as before. |
+| `src/ui/roomlayout/RoomMap.test.tsx` | two assertions held the old class string (out of plan) |
+| `src/ui/pet-battle/arena-approach.test.ts` | Issue 2 |
+| `work/tickets/SIM-272/screenshots/` | retaken; new `390-arena-top.png` |
+
+`topRight` is used only by `CheckinPage` through `RoomMapSection` (with `fill`). The room page and the dev demos pass
+none, so no slot is rendered there. Without `fill` the parent is not a flex column and the block would sit under the map;
+no caller does that.
+
+### Tests added / changed
+- `arena-approach.test.ts` › "opens once, after both arrival and the accepted write, in either order": a new read number
+  before arrival, also with the right tile in another room, asks for no refresh and opens nothing. With the tile
+  condition removed from `check()` this test fails (checked).
+- `RoomMap.test.tsx` › the two top-right slot assertions
+
+### Checks (actual output summary)
+- typecheck: exit 0; `check:layers` "2747 files, no violations"
+- format:check: "All matched files use the correct format."
+- test: Test Files 1078 passed, 1 skipped; Tests 11751 passed, 7 skipped
+- build: exit 0
+- db integration: not run (CI-only; no server or DB change)
+
+### Browser checks (same harness, current sources, stream up)
+| Check | Result |
+|---|---|
+| Tap at 390 px | PASS, 64 cases: arena row 0, row 1, middle, bottom; fit, 0.6 (28 x 20 room), 1, 3; far and near. A touch on the middle of the button reaches it and takes effect, with the volume card shown and hidden. The card never overlaps the map (8 px above it). No horizontal scroll. |
+| During a match (same 64) | Board and both hearts present, none under the card, no horizontal scroll. A running match has no button for a viewer; after a finished one, near at row 0, **Battle** takes the tap and opens. |
+| Slider and mute at 390 px | PASS: a tap on the slider sets 80, mute sets 0, unmute returns to 80. |
+| Map when the card changes | Frame size, scroll and zoom unchanged. **The frame does move on the page**: an extra card line (as "Now playing") pushes it down 24 px and back; with the lights off the card returns to the overlay and the frame moves up 54 px. |
+| Desktop | 1024 and 1100: card absolute, 12 px inside the map's top right, as before. 1023: in the flow. |
+| Walk at 390, arena row 0 | Message on screen, one POST, sheet opens. |
+| B6 keyboard (1100) | PASS again. |
+
+Not run again: B2 to B5, B8 (the change is layout only) and B1; lounge and "Now playing" with real music data (simulated
+with an added line).
+
+### Out-of-plan files
+`src/ui/roomlayout/RoomMap.test.tsx` — assertions of the changed class string.
+
+### Follow-ups (noticed, not done)
+- From `lg`, the volume card can still cover the button when the arena stands in the upper right (review follow-up).
+- Below `lg` the card is above the map but after it in the tab order.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: 3 source files (the class string and a comment, two test assertions, one test block) and the screenshots.

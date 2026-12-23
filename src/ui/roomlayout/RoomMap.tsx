@@ -1107,10 +1107,15 @@ export function RoomMap({
               <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
             </div>
           )}
+          {/* Below `lg` it sits above the map: over it, it would hide the arena's button (SIM-272). */}
           {topRight && (
             <div
               data-map-top-right
-              className={`absolute top-3 right-5 ${cover ? "z-30" : "z-10"} flex flex-col items-end gap-1`}
+              className={
+                cover
+                  ? "absolute top-3 right-5 z-30 flex flex-col items-end gap-1"
+                  : "order-first mb-2 flex flex-col items-end gap-1 empty:mb-0 lg:absolute lg:top-3 lg:right-5 lg:z-10 lg:mb-0"
+              }
             >
               {topRight}
             </div>

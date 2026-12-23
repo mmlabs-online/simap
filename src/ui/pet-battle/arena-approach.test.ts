@@ -55,7 +55,11 @@ describe("createApproach", () => {
     arrivedFirst.a.written(to(4));
     const writtenFirst = walking();
     writtenFirst.a.written(to(4));
-    writtenFirst.update({});
+    // A newer read alone, or the right tile in another room, is not an arrival.
+    for (const tile of [world.tile, { ...there, roomId: "r2" }]) {
+      writtenFirst.update({ tile, readNo: 2 });
+    }
+    expect(writtenFirst.refresh).not.toHaveBeenCalled();
     expect(writtenFirst.onOpen).not.toHaveBeenCalled();
     writtenFirst.update({ tile: there });
     for (const s of [arrivedFirst, writtenFirst]) {

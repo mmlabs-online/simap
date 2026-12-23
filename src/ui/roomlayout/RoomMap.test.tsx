@@ -547,13 +547,15 @@ describe("RoomMap top right slot", () => {
     topRight: <button type="button">Music</button>,
   };
 
-  it("renders in the corner wrapper, top-right, apart from the zoom stepper", () => {
+  it("renders above the map below lg and top-right over it from lg, apart from the zoom stepper", () => {
     loaded.on = true;
     const html = renderToStaticMarkup(
       <RoomMap {...base} onZoom={() => {}} zoomPlacement="corner" />,
     );
     expect(html).toContain("data-map-top-right");
-    expect(html).toMatch(/class="absolute top-3 right-5 [^"]*"[^>]*><button[^>]*>Music/);
+    expect(html).toMatch(
+      /class="order-first mb-2 [^"]*lg:absolute lg:top-3 lg:right-5 [^"]*"[^>]*><button[^>]*>Music/,
+    );
     expect(html).toContain("absolute bottom-3 left-3");
   });
 
@@ -611,7 +613,7 @@ describe("RoomMap bottomRight and cover slots (D211)", () => {
     const open = renderToStaticMarkup(
       <RoomMap {...props} topRight={<button type="button">Mute</button>} />,
     );
-    expect(open).toContain("absolute top-3 right-5 z-10 ");
+    expect(open).toContain("lg:absolute lg:top-3 lg:right-5 lg:z-10 ");
     expect(open).toContain("absolute bottom-3 left-3");
   });
 });
