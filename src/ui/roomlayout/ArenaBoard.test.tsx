@@ -3,13 +3,22 @@ import { describe, expect, it } from "vitest";
 import { announceStep, arenaScene, type ArenaScene } from "@/lib/pet-battle/arena-scene";
 import type { Side } from "@/lib/pet-battle/rules";
 import type { BattleView, PastRound } from "@/lib/pet-battle/view";
+import { arenaHeartsPlace } from "@/lib/sprites/arena-board";
 import { petBattleCopy } from "../copy/pet-battle";
 import * as fx from "../pet-battle/battle-fixtures";
 import { announcement, ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./ArenaBoard";
 
 const copy = petBattleCopy.map;
 const T = Date.parse(fx.FIXTURE_NOW);
-const at = { left: 0, top: 0, width: 200, height: 92, above: true, lift: 96 };
+const at = {
+  left: 0,
+  top: 0,
+  width: 200,
+  height: 64,
+  above: true,
+  lift: 90,
+  hearts: arenaHeartsPlace({ x: 96, y: 192, w: 96, h: 64 }, { x: 0, y: 0, w: 320, h: 320 }, 1),
+};
 const scene = (b: BattleView, seconds = 0) => arenaScene(b, T + seconds * 1000)!;
 /** The text of the board and of the state line. */
 const markup = (s: ArenaScene) =>
@@ -79,7 +88,7 @@ describe("ArenaBoard", () => {
     });
     const choosing = text(scene(second));
     expect(choosing).toContain(copy.choosing(2));
-    expect(choosing).toContain(copy.lastRound(1));
+    expect(choosing).toContain(copy.last);
   });
 
   it("icon and word for each move, No choice, the damage and No damage", () => {
@@ -101,11 +110,87 @@ describe("ArenaBoard", () => {
       expect(out).toContain(petBattleCopy.moves[move]);
       expect(out).toContain(`data-hand="${move}"`);
       expect(out).toContain(copy.noChoice);
-      expect(out).toContain(">-2<");
+      // The stored 2 stands for a round from before D247: it is shown as the 1 heart it takes.
+      expect(out).toContain(">-1<");
       expect(out).not.toContain(copy.noDamage);
     }
     const even = shown({ challenger: "guard", opponent: "guard" }, { challenger: 0, opponent: 0 });
     expect(even).toContain(copy.noDamage);
+  });
+
+  /** The board's and the hearts' markup, `ago` ms after the revealed round resolved. */
+  const reveal = (ago: number, reduced = false) =>
+    renderToStaticMarkup(
+      <ArenaBoard
+        scene={scene(
+          fx.spectatorBattle({
+            challenger: { ...fx.spectatorBattle().challenger, hp: 2 },
+            opponent: { ...fx.spectatorBattle().opponent!, hp: 3 },
+            past: [round()],
+            round: {
+              no: 2,
+              opensAt: new Date(T + 1000).toISOString(),
+              deadlineAt: new Date(T + 9000).toISOString(),
+            },
+          }),
+        )}
+        at={at}
+        reveal={{ t0: performance.now() - ago }}
+        reduced={reduced}
+      />,
+    );
+  const filled = (markup: string) =>
+    markup
+      .split("data-arena-hearts=")
+      .slice(1)
+      .map((pill) => (pill.match(/class="i f /g) ?? []).length);
+  const moveRow = (markup: string) => markup.split("data-arena-status")[0]!;
+
+  it("hearts change with the hit", () => {
+    const before = reveal(0);
+    expect(filled(before)).toEqual([3, 3]);
+    expect(moveRow(before)).not.toContain(">-1<");
+    const after = reveal(1300);
+    expect(filled(after)).toEqual([2, 3]);
+    expect(moveRow(after)).toContain(">-1<");
+    // The floating number is there from the start, on the hurt side only, and waits for the hit.
+    expect(before.match(/data-arena-loss/g)).toHaveLength(1);
+    expect(before).toMatch(/animation-delay:1[0-9.]+ms/);
+    expect(after).toMatch(/animation-delay:-[0-9.]+ms/);
+  });
+
+  it("reduced motion shows the end at once", () => {
+    const out = reveal(0, true);
+    expect(filled(out)).toEqual([2, 3]);
+    expect(moveRow(out)).toContain(">-1<");
+    expect(out).not.toMatch(/arena-loss|animat|transition/);
+  });
+
+  it("the board has no hearts", () => {
+    const out = reveal(1300);
+    const board = out.split("data-arena-hearts=")[0]!;
+    expect(board).not.toContain("favorite");
+    expect(out.match(/>favorite</g)).toHaveLength(6);
+  });
+
+  it("later rounds show Last: once, both hands and words, without the damage", () => {
+    const out = markup(
+      scene(
+        fx.spectatorBattle({
+          past: [round({ moves: { challenger: "special", opponent: "special" } })],
+          round: {
+            no: 2,
+            opensAt: new Date(T - 1000).toISOString(),
+            deadlineAt: new Date(T + 7000).toISOString(),
+          },
+        }),
+      ),
+    ).split("data-arena-board")[1]!;
+    expect(out.match(/Last:/g)).toHaveLength(1);
+    expect(out.match(/data-hand="special"/g)).toHaveLength(2);
+    expect(out.match(/Scissors</g)).toHaveLength(2);
+    expect(out).not.toContain(">-1<");
+    expect(out).not.toContain(copy.noDamage);
   });
 
   it("win, forfeit, draw and void", () => {

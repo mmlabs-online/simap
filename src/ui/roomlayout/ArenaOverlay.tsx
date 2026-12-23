@@ -39,7 +39,7 @@ export function ArenaOverlay({ list, zoom, button, onPress, lift = 0 }: Props) {
       aria-haspopup="dialog"
       aria-label={copy.label}
       onClick={onPress}
-      className="group absolute flex min-h-control w-18 cursor-pointer flex-col items-center justify-end focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pixel-primary"
+      className="group absolute z-20 flex min-h-control w-18 cursor-pointer flex-col items-center justify-end focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pixel-primary"
       style={{ left: at.left, top: at.top }}
     >
       <span className="rounded-md bg-pixel-primary px-3 py-1 text-label text-on-action shadow-pixel group-hover:bg-pixel-hover">

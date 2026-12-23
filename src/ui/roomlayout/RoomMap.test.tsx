@@ -725,6 +725,49 @@ describe("RoomMap pet battle (GAM-11)", () => {
     expect(markup).toContain('data-arena-board="match"');
   });
 
+  it("hearts for both fighters during a match, none for an open challenge", () => {
+    const pills = (markup: string) =>
+      [...markup.matchAll(/data-arena-hearts="([^"]*)"/g)].map((m) => m[1]);
+    expect(pills(html(snapshot(true)))).toEqual(["challenger", "opponent"]);
+    const open = snapshot(true);
+    const challenge = {
+      ...battle,
+      status: "open" as const,
+      stake: 10,
+      opponent: null,
+      expiresAt: future,
+      round: null,
+    };
+    const markup = html({ ...open, state: { ...open.state, battle: challenge as never } });
+    expect(markup).toContain('data-arena-board="open"');
+    expect(pills(markup)).toEqual([]);
+  });
+
+  it("a round just resolved keeps the old hearts until its hit", () => {
+    const now = Date.now();
+    const moves = { challenger: "attack" as const, opponent: "special" as const };
+    const resolved = {
+      ...battle,
+      opponent: { ...battle.opponent, hp: 2 },
+      round: { no: 2, opensAt: new Date(now + 2000).toISOString(), deadlineAt: future },
+      past: [
+        {
+          no: 1,
+          moves,
+          damage: { challenger: 0, opponent: 1 },
+          resolvedAt: new Date(now).toISOString(),
+        },
+      ],
+    };
+    const base = snapshot(true);
+    const markup = html({ ...base, state: { ...base.state, battle: resolved as never } });
+    const filled = markup
+      .split("data-arena-hearts=")
+      .slice(1)
+      .map((pill) => (pill.split("</div>")[0]!.match(/class="i f /g) ?? []).length);
+    expect(filled).toEqual([3, 3]);
+  });
+
   it("arena removed: buttons back, no board", () => {
     for (const markup of [
       html(snapshot(false)),

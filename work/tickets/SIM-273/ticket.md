@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-266 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T15:54Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/592 |
 
 ## Goal
 A battle on the map looks like a fight: the pets move when they attack and are hit, and everyone sees their hearts.
@@ -63,3 +63,4 @@ A battle on the map looks like a fight: the pets move when they attack and are h
 
 ## Handoff
 - 2026-12-23 — claude — BACKLOG: taken out of batch 2026-12-23-3 before any code. plan.md is READY (updated for D246, D247; approved with the defaults in D248) and expects SIM-272 to be merged first. Tokens: ux-architect 76k, frontend-developer 129k, planner 259k and 330k.
+- 2026-12-23 — claude — DONE: attempt 2 PASS (attempt 1: the arena button covered the hearts in the top rows). Built before SIM-272 merged, so SIM-272 must re-run the 390 px layout check on top of this. Tokens: implementer 282k, reviewer 162k at attempt 1 (attempt 2 not known when this was written).

@@ -3,7 +3,7 @@
  * of the overlay canvas. Every pet uses its own frames, so none needs new art. Pure code.
  */
 import { HAND_SHAPES, HAND_W, type HandBox } from "@/lib/pet-battle/hands";
-import type { BySide, PetMove, Side } from "@/lib/pet-battle/rules";
+import { roundDamage, type BySide, type PetMove, type Side } from "@/lib/pet-battle/rules";
 import { ARENA_FIGHTERS } from "./arena";
 import { fnv1a } from "./avatar";
 import { masksFor, opsRect, type DepthPainter, type Occluder } from "./depth";
@@ -28,6 +28,14 @@ export type ArenaStage = {
 /** An effect travels in `EFFECT_STEPS` positions and then stays: nothing blinks (GAM-11 *Reduced motion*). */
 export const EFFECT_STEP_MS = 125;
 export const EFFECT_STEPS = 4;
+/** The hit of a revealed round, after `resolvedAt`: hearts change and the loser recoils (D245, D248). */
+export const HIT_MS = 1250;
+/** From this step on both pets are at rest again. */
+const REST_STEP = 13;
+/** How far a winner lunges, a tied pet lunges and a hurt pet recoils, in room px. */
+const LUNGE_PX = 16;
+const TIE_PX = 8;
+const RECOIL_PX = 8;
 /** OQ-354: these bundled pets get a few extra sparks around the same shape. */
 export const SPARK_PETS: ReadonlySet<string> = new Set([
   "pet.magician",
@@ -57,13 +65,51 @@ const flies = (stage: ArenaStage, side: Side) =>
 export const arenaMoves = (stage: ArenaStage): boolean =>
   stage.reveal !== null || flies(stage, "challenger") || flies(stage, "opponent");
 
+/** A pet's place during a reveal: `dx` towards the middle of the arena, and its walk frame. */
+export type RevealPose = { dx: number; frame: number };
+
+const AT_REST: RevealPose = { dx: 0, frame: 0 };
+
+/**
+ * Both pets in step `step` (125 ms) after `resolvedAt`: the one that lost a heart recoils, one that chose a move and
+ * lost none lunges (half way on the same move).
+ */
+export function revealPose(step: number, moves: BySide<PetMove | null>): BySide<RevealPose> {
+  const lost = roundDamage(moves);
+  const of = (side: Side, other: Side): RevealPose => {
+    if (lost[side] > 0) {
+      if (step < 10 || step > 12) return AT_REST;
+      return { dx: step === 12 ? -RECOIL_PX / 2 : -RECOIL_PX, frame: 0 };
+    }
+    if (!moves[side]) return AT_REST;
+    const full = lost[other] > 0 ? LUNGE_PX : TIE_PX;
+    if (step >= 4 && step < 8) return { dx: -3, frame: 0 };
+    if (step === 8) return { dx: full / 2, frame: 1 };
+    if (step === 9 || step === 10) return { dx: full, frame: 2 };
+    return step === 11 ? { dx: full / 2, frame: 3 } : AT_REST;
+  };
+  return { challenger: of("challenger", "opponent"), opponent: of("opponent", "challenger") };
+}
+
+/** The pose of the stage's reveal at `now`; reduced motion shows the end at once. */
+function poseOf(stage: ArenaStage, now: number, still: boolean): BySide<RevealPose> {
+  if (!stage.reveal) return { challenger: AT_REST, opponent: AT_REST };
+  const { t0, moves } = stage.reveal;
+  const step = still ? REST_STEP : Math.floor((now - t0) / EFFECT_STEP_MS);
+  return revealPose(step, moves);
+}
+
 /** Changes only when a frame of the stage changes. */
 export function arenaFrameKey(
   stage: ArenaStage | null,
   o: { now: number; clock: number; still: boolean },
 ): string {
   if (!stage || o.still) return "";
-  const step = stage.reveal ? `e${effectStep(stage.reveal.t0, o.now, false)}` : "";
+  let step = "";
+  if (stage.reveal) {
+    const { challenger: a, opponent: b } = poseOf(stage, o.now, false);
+    step = `e${effectStep(stage.reveal.t0, o.now, false)}p${a.dx},${a.frame},${b.dx},${b.frame}`;
+  }
   const wings = flies(stage, "challenger") || flies(stage, "opponent");
   return `${step}${wings ? `f${Math.floor(o.clock / FLY_STEP_MS)}` : ""}`;
 }
@@ -81,12 +127,13 @@ function inBox(ops: readonly FrameOp[], box: Rect, lift: number): FrameOp[] {
   }));
 }
 
-/** A pet's ops on its side of the arena: standing and facing the other, or lying down. */
+/** A pet's ops on its side of the arena: facing the other, moved by `pose`, or lying down. */
 function fighterOps(
   stage: ArenaStage,
   side: Side,
   manifest: SpriteManifest,
   o: { clock: number; still: boolean },
+  pose: RevealPose,
 ): FrameOp[] {
   const { prefix, seed } = stage.pets[side];
   const at = ARENA_FIGHTERS[side === "challenger" ? "left" : "right"];
@@ -98,13 +145,15 @@ function fighterOps(
     return inBox(petOps(manifest, { ...rest, tileX: 0, tileY: 0, dx: 0 }, true), box, 0);
   }
   const flying = flies(stage, side);
-  const frame =
-    flying && !o.still ? (Math.floor(o.clock / FLY_STEP_MS) + (fnv1a(seed) % 4)) % 4 : 0;
+  // A flier keeps its wing clock; a walker takes the frame of its lunge.
+  let frame = pose.frame;
+  if (flying) frame = o.still ? 0 : (Math.floor(o.clock / FLY_STEP_MS) + (fnv1a(seed) % 4)) % 4;
   const ops = petPoseOps(manifest, prefix, { anim: "walk", dir: "e", frame }, 0, 0, 0);
   const faced = right
     ? ops.map((op) => (op.key === "pet.shadow" ? op : { ...op, flip: true }))
     : ops;
-  return inBox(faced, box, flying ? HOVER_PX : 0);
+  const moved = { ...box, x: box.x + (right ? -pose.dx : pose.dx) };
+  return inBox(faced, moved, flying ? HOVER_PX : 0);
 }
 
 const SPARKS: readonly HandBox[] = [
@@ -120,7 +169,7 @@ const EFFECT_PATH: Record<PetMove, { x: number; step: number }> = {
   special: { x: 32, step: 4 },
 };
 /** The left effect runs higher than the right one, so both can be read. */
-const EFFECT_Y: Record<Side, number> = { challenger: 8, opponent: 28 };
+const EFFECT_Y: Record<Side, number> = { challenger: -1, opponent: 14 };
 
 /** Ink rects with a light outline, so they read on any arena floor. */
 function effectOps(stage: ArenaStage, side: Side, move: PetMove, step: number): PixelOp[] {
@@ -150,8 +199,9 @@ function effectOps(stage: ArenaStage, side: Side, move: PetMove, step: number): 
 
 /**
  * The stage's painters: `arena:left`, `arena:right` and `arena:fx:*`, on the arena's bottom line, so the arena does not
- * hide them, furniture in front does and a character standing in front sorts after them. A pet whose frames are not
- * loaded draws nothing.
+ * hide them, furniture in front does and a character standing in front sorts after them. The hands go behind both pets,
+ * so a lunging pet passes in front of them and keeps its face: all are `pet` painters, which `sortPainters` orders by
+ * id on one line, `arena:fx:*` first. A pet whose frames are not loaded draws nothing.
  */
 export function arenaPainters(
   stage: ArenaStage,
@@ -165,18 +215,20 @@ export function arenaPainters(
 ): DepthPainter[] {
   const baseY = stage.rect.y + stage.rect.h;
   const out: DepthPainter[] = [];
-  const add = (id: string, kind: "pet" | "ambient", ops: DepthPainter["ops"]) => {
+  const pose = poseOf(stage, o.now, o.still);
+  const add = (id: string, ops: DepthPainter["ops"]) => {
     const rect = opsRect(ops);
     if (rect) {
-      out.push({ id, kind, baseY, ops, alpha: 1, mask: masksFor(o.occluders, baseY, rect) });
+      const mask = masksFor(o.occluders, baseY, rect);
+      out.push({ id, kind: "pet", baseY, ops, alpha: 1, mask });
     }
   };
   for (const [side, at] of SIDES) {
-    add(`arena:${at}`, "pet", fighterOps(stage, side, o.manifest, o));
+    add(`arena:${at}`, fighterOps(stage, side, o.manifest, o, pose[side]));
     const move = stage.reveal?.moves[side];
     if (move) {
       const step = effectStep(stage.reveal!.t0, o.now, o.still);
-      add(`arena:fx:${at}`, "ambient", effectOps(stage, side, move, step));
+      add(`arena:fx:${at}`, effectOps(stage, side, move, step));
     }
   }
   return out;

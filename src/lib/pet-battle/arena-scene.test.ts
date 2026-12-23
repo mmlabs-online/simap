@@ -10,8 +10,16 @@ import {
   type ArenaScene,
   type MatchScene,
 } from "./arena-scene";
-import type { Side } from "./rules";
-import type { BattleView, FighterBattle, PastRound, SpectatorBattle } from "./view";
+import type { Round } from "./match";
+import type { PetMove, Side } from "./rules";
+import {
+  battleViewFor,
+  type BattleRecord,
+  type BattleView,
+  type FighterBattle,
+  type PastRound,
+  type SpectatorBattle,
+} from "./view";
 
 const T = Date.parse("2026-12-23T03:00:00.000Z");
 const at = (ms: number) => new Date(T + ms).toISOString();
@@ -261,5 +269,67 @@ describe("sceneEvent and the announcer", () => {
     expect(stillTrue(said, first)).toBe(false);
     expect(stillTrue({ battleId: "b1", event: "started" }, next)).toBe(true);
     expect(stillTrue({ battleId: "b1", event: "started" }, result)).toBe(false);
+  });
+});
+
+describe("arenaScene: HP before the last round", () => {
+  type Pick = PetMove | null;
+  /** A resolved round with what the server stored: the moves, and a damage that is only read for `past`. */
+  const stored = (challenger: Pick, opponent: Pick, damage = { challenger: 0, opponent: 0 }) => ({
+    moves: { challenger, opponent },
+    damage,
+  });
+  const read = (rounds: ReturnType<typeof stored>[]) => {
+    const fighter = (memberId: string, name: string) => ({
+      memberId,
+      name,
+      pet: { key: "pet.shiba", name: "Shiba" },
+    });
+    const record: BattleRecord = {
+      id: "b1",
+      roomId: "r1",
+      status: "running",
+      stake: 10,
+      challenger: fighter("m-lan", "Lan"),
+      opponent: fighter("m-minh", "Minh"),
+      openedAt: T - 60_000,
+      endedAt: null,
+      outcome: null,
+      winnerId: null,
+    };
+    const resolved = rounds.map((r, i): Round => ({
+      ...r,
+      no: i + 1,
+      deadlineAt: T - 2000,
+      resolvedAt: T - 1000,
+    }));
+    return battleViewFor("m-ha", record, resolved);
+  };
+  const hearts = (view: BattleView) => {
+    const { challenger: a, opponent: b } = match(view, 0).fighters;
+    return { hp: [a.hp, b.hp], before: [a.hpBefore, b.hpBefore] };
+  };
+
+  const hit = stored("attack", "special");
+  it.each([
+    ["a hit", [hit]],
+    ["a tie", [hit, stored("guard", "guard")]],
+    ["a miss", [hit, stored(null, "guard")]],
+    ["the third hit", [hit, hit, hit]],
+  ])("hpBefore is the HP before the last round: %s", (_, rounds) => {
+    const without = hearts(read(rounds.slice(0, -1))).hp;
+    expect(hearts(read(rounds)).before).toEqual(without);
+  });
+
+  it("hpBefore is the HP without a past round", () => {
+    expect(hearts(read([]))).toEqual({ hp: [3, 3], before: [3, 3] });
+  });
+
+  it("a round stored with damage 2 counts as 1", () => {
+    const view = read([stored("attack", "special", { challenger: 0, opponent: 2 })]);
+    expect(view.past[0]!.damage.opponent).toBe(2);
+    expect(match(view, 0).last!.damage.opponent).toBe(1);
+    const { hp, before } = hearts(view);
+    expect(before[1]! - hp[1]!).toBe(1);
   });
 });
