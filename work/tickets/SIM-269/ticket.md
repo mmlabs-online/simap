@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -32,12 +32,12 @@ yet to building it). Not in the spec: the ticket adds spec text (PTS) and a deci
 - Automatic hold or return by date; holding part of a balance; holding a single member.
 
 ## Acceptance criteria
-- [ ] An Admin holds all cookies of the org after a confirmation; every positive balance becomes 0.
-- [ ] An Admin returns them; each member gets exactly the held amount and keeps what they earned meanwhile.
-- [ ] A double click, a retry or two Admins at once never hold or return twice.
-- [ ] Hold and return rows never count as earned, on any weekly board or on the SIM-268 event boards.
-- [ ] Members see both rows in their own cookie history with a clear label.
-- [ ] Admin only, org-scoped (R6), audited without per-member balances (PTS-10).
+- [x] An Admin holds all cookies of the org after a confirmation; every positive balance becomes 0.
+- [x] An Admin returns them; each member gets exactly the held amount and keeps what they earned meanwhile.
+- [x] A double click, a retry or two Admins at once never hold or return twice.
+- [x] Hold and return rows never count as earned, on any weekly board or on the SIM-268 event boards.
+- [x] Members see both rows in their own cookie history with a clear label.
+- [x] Admin only, org-scoped (R6), audited without per-member balances (PTS-10).
 
 ## Technical notes
 - Risks / open questions: spends and awards racing the hold; an Admin reversal of an older row during a hold; members who
