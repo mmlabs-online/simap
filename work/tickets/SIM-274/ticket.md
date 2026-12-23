@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security, db |
@@ -57,5 +57,6 @@ One member who sends many pet battle requests at once cannot slow the app for ev
 
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "Tạo hai ticket", after the report of batch 2026-12-23-3 proposed it for before many people play.
+- 2026-12-23 — Ming: "Duyệt hết, cho merge", before the plan was written. Plan approved with its defaults, merge approved for Medium (2026-12-23, batch 2026-12-23-4).
 
 ## Handoff
