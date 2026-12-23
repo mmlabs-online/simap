@@ -509,7 +509,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-265 | Battle sheet for the two fighters (GAM-09, GAM-11) | MERGED | P2 | M | ui, ux | SIM-264 | none | 1 | 2026-12-23 |
 | SIM-265.1 | Match and result sheet for the two fighters (GAM-10, GAM-11) | MERGED | P2 | M | ui, ux | SIM-265 | none | 1 | 2026-12-23 |
 | SIM-266 | Pet battle on the room map (GAM-11) | MERGED | P2 | M | ui, ux | SIM-262, SIM-264, SIM-265.1 | none | 2 | 2026-12-23 |
-| SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | DONE | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-265.1, SIM-266 | none | 0 | 2026-12-23 |
+| SIM-267 | Pet battle history labels and Cookie rules (GAM-12, PTS-13) | MERGED | P2 | S | ui | SIM-263, SIM-264, SIM-265, SIM-265.1, SIM-266 | none | 0 | 2026-12-23 |
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | DONE | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | BACKLOG | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
