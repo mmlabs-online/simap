@@ -463,7 +463,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
-| BUG-039 | A character's name tag is clipped at the map's left or right edge | PLANNING | P2 | S | ui | — | none | 0 | 2026-12-23 |
+| BUG-039 | A character's name tag is clipped at the map's left or right edge | DONE | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | BUG-041 | Find a colleague shows only an error when one room or lobby read fails | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
