@@ -99,3 +99,68 @@ Items 1 and 2 of plan.md *Ming verification after merge* (two signed-in members)
 
 ### Follow-ups (out of scope)
 - `LotteryDialog` is now a shared shell under a lottery name and folder.
+
+## Attempt 2 — 2026-12-23
+Verdict: PASS
+
+Reviewed the delta 466cb6e9 against attempt 1. All four issues and the title nit are fixed, checked with the real hooks in
+a browser. One new should-fix (Issue 5) remains, in a rarer sequence; it does not block and should be fixed in SIM-265.1.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, 2828 files
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, 2682 files, no violations
+- `pnpm test`: exit 0, 1053 files passed, 1 skipped; 11422 tests passed, 7 skipped (same as impl-log)
+- `pnpm build`: exit 0
+- `pnpm test:db`: exit 0, 102 files, 1787 tests passed (throwaway local Postgres 16)
+
+### Issues of attempt 1 (browser probe: real hooks and host, simulated server, Strict Mode)
+- [x] Issue 1: closed before a 1.5 s open answer: one cancel, the sheet stays closed. If the challenge was accepted
+  meanwhile, it is not cancelled and the chip shows.
+- [x] Issue 2: leaving after a lost open answer reads `/me` and cancels once; a match already accepted is left alone.
+- [x] Issue 3: with no signal at all, the sheet shows "expired" within 1.5 s of expiry. One failed `/[id]` read is retried and
+  recovers. If all four reads fail it stays on "Expiring…" until the next `ready` or signal, then recovers.
+- [x] Issue 4: with `/me` failing and the stream down, 5 reads in 12 s (first read, Strict Mode remount, three retries), then
+  none. The stake sheet still polls while open and stops when closed.
+- [x] Title: "Challenge closed" for an expired challenge (screenshots updated).
+
+### Same races on accept, and legitimate use
+- Closed before the accept answer, with or without the signal: stays closed, the chip shows and reopens the match.
+- Accept answer lost: the started match shows if the sheet is open, the chip if it is closed. One accept was sent in every case.
+- Refused after closing: a sheet opened again shows no old message. Refused while open: the message shows.
+- A legitimate open or accept shows its sheet with a prompt answer, with a slow answer after the signal, and with a slow
+  answer and no signal. A second challenge after a closed one also shows.
+- Still correct: a cancel that fails twice brings the chip back; a challenge accepted while cancelling shows the match.
+
+### Acceptance criteria
+- [x] 1. **Battle**, stake sheet, cancel by closing — evidence: attempt 1 plus the probes above, `battle-flow.test.ts`
+- [x] 2. Accept, refusals, no-pet link — evidence: attempt 1 plus the accept probes above
+- [x] 6. "Just for fun. Cookies have no cash value." — evidence: attempt 1; unchanged
+- 3, 4, 5: SIM-265.1, not reviewed.
+
+### Issues
+#### Issue 5 — 🟡 should-fix (not blocking, carry to SIM-265.1) — correctness
+- **Where**: `src/ui/pet-battle/battle-flow.ts:90-103` (`open`), `src/lib/pet-battle/sheet.ts:50-52` (`sheetFor`, match intent)
+- **Expected**: a sheet never stays on "Loading battle…" for a challenge that is being cancelled.
+- **Actual**: press **Challenge**, close before the answer, open the sheet again before the answer. The own read shows the
+  waiting sheet; the late answer then cancels that challenge, as asked by the first close, and the sheet stays on
+  "Loading battle…". Reproduced with a 1.8 s open answer.
+- **Why not a blocker**: it needs a close and a reopen within one slow request. The challenge is cancelled, no cookies move, the
+  X closes the sheet and a new challenge then works. Battles cannot be turned on in production before SIM-267.
+- **Fix instruction**: in `usePetBattle`, clear a `match` intent whose id is in `flowState.cancelling`. An acceptance found
+  while cancelling still reopens through `onShow`.
+
+### Rules (CLAUDE.md)
+No violations found. Every changed file is in the plan's list.
+
+### Blockers from review agents
+None. No review trigger matches the changed paths.
+
+### Nits (do not block)
+- The hook wiring has no unit test (no jsdom); the evidence for it is the browser probe above.
+
+### Ming verification after merge
+Unchanged from attempt 1: items 1 and 2 of plan.md (two signed-in members). `CheckinPage` was not run signed in.
+
+### Follow-ups (out of scope)
+- Issue 5, in SIM-265.1.
