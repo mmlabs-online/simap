@@ -117,6 +117,31 @@ async function finishedMatch(f: Fighter, stake: number, startedAt = "now()"): Pr
   );
 }
 
+/**
+ * With the match row held on a connection of its own: true when the call is answered, false as soon as it waits for a
+ * lock.
+ */
+async function answersUnderMatchLock(id: string, call: () => Promise<unknown>) {
+  const holder = new pg.Client({ connectionString: inject("simapTestDbUrl") });
+  await holder.connect();
+  let pending: Promise<unknown> = Promise.resolve();
+  try {
+    await holder.query("begin");
+    await holder.query("select 1 from pet_battles where id = $1 for update", [id]);
+    let done = false;
+    pending = call().finally(() => (done = true));
+    const deadline = Date.now() + 4000;
+    while (!done && Date.now() < deadline) {
+      if (await waitForLockWait(pool, 25)) return { answered: false };
+    }
+    return { answered: done, value: done ? await pending : undefined };
+  } finally {
+    await holder.query("rollback");
+    await holder.end();
+    await pending;
+  }
+}
+
 describe("refusals (db)", () => {
   it("open: each code writes nothing", async () => {
     const { w, a, b } = await pair();
@@ -800,5 +825,61 @@ describe("open limit (db)", () => {
     await cancel(a, await opened(a));
     await limited(w, () => open(a), 1, 3);
     await refused(w, () => open(a, { stake: 21 }), 422, "stake_limit", { cap: 20 });
+  });
+});
+
+describe("outsiders (db)", () => {
+  const notAllowed = { ok: false, status: 422, code: "not_allowed" };
+
+  it("a stranger's cancel does not wait for the match lock", async () => {
+    const { w, a, b } = await pair();
+    const spectator = await addFighter(w);
+    const id = await opened(a);
+    expect(await answersUnderMatchLock(id, () => cancel(spectator, id))).toEqual({
+      answered: true,
+      value: notAllowed,
+    });
+    battleOf(await accept(b, id));
+    expect(await answersUnderMatchLock(id, () => cancel(b, id))).toEqual({
+      answered: true,
+      value: notAllowed,
+    });
+    expect(await cancel(spectator, randomUUID())).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+  });
+
+  it("accepting a match that is no longer open does not wait for its lock", async () => {
+    const { w, a, b } = await pair();
+    const late = await addFighter(w);
+    const id = await running(a, b);
+    expect(await answersUnderMatchLock(id, () => accept(late, id))).toEqual({
+      answered: true,
+      value: { ok: false, status: 409, code: "challenge_gone" },
+    });
+  });
+
+  it("the challenger's cancel waits and sees the change made while it waited", async () => {
+    const { a } = await pair();
+    const id = await opened(a);
+    const holder = new pg.Client({ connectionString: inject("simapTestDbUrl") });
+    await holder.connect();
+    let pending: Promise<ChallengeResult> | undefined;
+    try {
+      await holder.query("begin");
+      await holder.query("select 1 from pet_battles where id = $1 for update", [id]);
+      pending = cancel(a, id);
+      expect(await waitForLockWait(pool, 2000)).toBe(true);
+      await holder.query(
+        "update pet_battles set status = 'cancelled', ended_at = now() where id = $1",
+        [id],
+      );
+      await holder.query("commit");
+    } finally {
+      await holder.end();
+    }
+    expect(battleOf(await pending!).status).toBe("cancelled");
   });
 });

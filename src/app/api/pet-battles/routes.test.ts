@@ -233,6 +233,33 @@ describe("/api/pet-battles", () => {
     expect(await res.json()).toEqual({ error: { code: "too_many_challenges" } });
   });
 
+  it("over the in-flight cap is 429 before any work", async () => {
+    ready();
+    let release = () => {};
+    const hang = new Promise<void>((resolve) => (release = resolve));
+    const writes = ROUTES.filter((r) =>
+      ["open", "cancel", "accept", "moves", "give-up"].includes(r.name),
+    );
+    for (const r of writes) {
+      service(r).mockImplementation(async () => {
+        await hang;
+        return { ok: true, status: 200, value: VALUE };
+      });
+    }
+    // One member's one budget over all five writes: 1 runs, 4 wait, the sixth is refused.
+    const sent = [...writes, writes[0]!].map((r) => r.call());
+    const refused = await Promise.race(sent);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe("1");
+    expect(refused.headers.get("cache-control")).toBe("no-store");
+    expect(await refused.json()).toEqual({ error: { code: "too_many_battle_requests" } });
+    expect(settleBattlesQuietly).toHaveBeenCalledTimes(1);
+    expect(writes.reduce((n, r) => n + service(r).mock.calls.length, 0)).toBe(1);
+    release();
+    const statuses = (await Promise.all(sent)).map((r) => r.status);
+    expect(statuses.sort()).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
   it("400 for a bad body or roomId, 404 for a malformed id, before settling", async () => {
     ready();
     const bad = [

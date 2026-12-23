@@ -199,6 +199,7 @@ export const API_ERROR_CODES = [
   "too_many_challenges",
   "already_picked",
   "round_closed",
+  "too_many_battle_requests",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
