@@ -33,6 +33,8 @@ export function useRoomBattle(
     state: RoomBattleState;
     /** The server clock of the latest read, for what the map shows at which moment. */
     clock: ServerClock;
+    /** The number of the latest read (`refresh` returns the first one that is newer than the call). */
+    readNo: number;
   } | null>(null);
   const sync = useMemo(
     () =>
@@ -44,11 +46,12 @@ export function useRoomBattle(
             margin: ROOM_MARGIN_MS,
             perfNow: () => performance.now(),
             isVisible: () => document.visibilityState === "visible",
-            onValue: (state, clock) =>
+            onValue: (state, clock, readNo) =>
               setSnapshot((prev) => ({
                 roomId,
                 state: keep(prev?.roomId === roomId ? prev.state : null, state),
                 clock,
+                readNo,
               })),
             // A failed read keeps the last answer.
             onError: () => {},
@@ -70,7 +73,7 @@ export function useRoomBattle(
       sync.stop();
     };
   }, [sync, o.active]);
-  const refresh = useCallback(() => sync?.refresh(), [sync]);
+  const refresh = useCallback(() => sync?.refresh() ?? Infinity, [sync]);
   const current = o.active && snapshot?.roomId === roomId ? snapshot : null;
   return {
     state: current?.state ?? null,

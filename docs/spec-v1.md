@@ -3930,10 +3930,16 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
   with the member's pet, the balance, the stake (whole cookies) and what is left of today's cap. Confirming opens a
   challenge that everyone viewing the room sees on the arena ("Lan · Shiba · 10 cookies"). No cookies are taken yet. The
   challenger may cancel; closing the waiting sheet cancels too; it expires after 2 minutes (OQ-346).
-- [ ] **Accept.** Another near member sees **Accept** and confirms the same stake ("Stake 10 cookies? The winner takes
-  20."). The first accepted request wins; a later one is 409 `challenge_gone`. The server rechecks the challenger too
-  (check-in, distance, pet, balance, cap, active member); if the challenger no longer qualifies the challenge is
-  cancelled, the accepter gets 409 `challenge_gone` and nobody pays.
+- [ ] **Accept.** Another checked-in member of the room sees **Accept** and, once near, confirms the same stake
+  ("Stake 10 cookies? The winner takes 20."). The first accepted request wins; a later one is 409 `challenge_gone`. The
+  server rechecks the challenger too (check-in, distance, pet, balance, cap, active member); if the challenger no longer
+  qualifies the challenge is cancelled, the accepter gets 409 `challenge_gone` and nobody pays.
+- [ ] **Walking over** (D245). From anywhere in the arena's room, **Accept** walks the member's own character to the
+  nearest free tile within 2 tiles of the arena that they can reach. The accept sheet opens when the character has
+  arrived, the server has the new position and a room read sent after that still shows the challenge; nothing is staked
+  before the member confirms. Another walk or step, a check-out, move or room change, or a hidden page drops it, and no
+  sheet opens. If the challenge ends on the way, or no free tile can be reached, a message says so. **Battle** still
+  shows only near the arena.
 - [ ] **Escrow.** Accepting starts the match and writes one `battle_stake` ledger row (−stake, ref = match id) for each
   fighter in the same transaction, with both balances checked under both members' locks (PTS-01), taken in a fixed order
   so two acceptances cannot deadlock. Either both rows are written or none.

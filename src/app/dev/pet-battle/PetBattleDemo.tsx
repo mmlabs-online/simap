@@ -154,6 +154,15 @@ function Demo({ state }: { state: string }) {
     room: roomBattle.state,
     near: true,
     refreshRoom: roomBattle.refresh,
+    roomReadNo: null,
+    // Always near: the walk to the arena (D245) never runs here.
+    here: true,
+    seatId: null,
+    ownTile: null,
+    layoutKey: null,
+    arena: true,
+    walk: () => null,
+    send: () => {},
   });
   // Press the way into the wanted sheet once.
   const step = useRef(0);

@@ -38,7 +38,7 @@ import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
-import { arenaRect } from "@/lib/sprites/arena";
+import { arenaRect, arenaStandTile } from "@/lib/sprites/arena";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
@@ -192,7 +192,7 @@ export type PresenceMapProps = {
    * the button clear of what floats above the arena.
    */
   arena?: {
-    button: "battle" | "accept" | null;
+    button: "battle" | "accept" | "go" | null;
     onPress: () => void;
     lift?: number;
     /** The read of this room's arena (GAM-11): its challenge or match is shown to every viewer of the map. */
@@ -444,18 +444,30 @@ export function RoomMap({
   const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
   useEffect(() => {
     if (!handle) return;
+    // The tile a new walk is judged from: where the current one starts, else where the character rests.
+    const walkStart = (r: typeof refusal.current) => {
+      const m = r.ownMotion;
+      const seat = r.ownSeatId ? r.grid?.spots[r.ownSeatId] : undefined;
+      return m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : (m?.spawn ?? seat));
+    };
     handle.current = {
       intent: own.store.intent,
+      goNear: (rect, avoid) => {
+        const r = refusal.current;
+        const from = walkStart(r);
+        if (!r.grid || !from) return { ok: false, reason: "not_ready" };
+        const who = { ownSeatId: r.ownSeatId, takenSitSpots: r.taken };
+        const tile = arenaStandTile(r.grid, rect, from, avoid, who);
+        if (!tile) return { ok: false, reason: "no_spot" };
+        return own.store.intent({ kind: "goto", tile }).ok
+          ? { ok: true, tile }
+          : { ok: false, reason: "not_ready" };
+      },
       // GAME-033: the sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
       spotTaken: (spot) => {
         const r = refusal.current;
         if (!r.grid) return;
-        const m = r.ownMotion;
-        const seat = r.ownSeatId ? r.grid.spots[r.ownSeatId] : undefined;
-        const from =
-          m?.walk?.path?.[0] ??
-          (m && m.rest.kind !== "seat" ? m.rest.tile : (m?.spawn ?? seat)) ??
-          spot;
+        const from = walkStart(r) ?? spot;
         const tile = fallbackTile(r.grid, spot, from, r.taken);
         const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
         if (!out.ok) own.store.intent({ kind: "seat" });
@@ -1095,10 +1107,15 @@ export function RoomMap({
               <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
             </div>
           )}
+          {/* Below `lg` it sits above the map: over it, it would hide the arena's button (SIM-272). */}
           {topRight && (
             <div
               data-map-top-right
-              className={`absolute top-3 right-5 ${cover ? "z-30" : "z-10"} flex flex-col items-end gap-1`}
+              className={
+                cover
+                  ? "absolute top-3 right-5 z-30 flex flex-col items-end gap-1"
+                  : "order-first mb-2 flex flex-col items-end gap-1 empty:mb-0 lg:absolute lg:top-3 lg:right-5 lg:z-10 lg:mb-0"
+              }
             >
               {topRight}
             </div>

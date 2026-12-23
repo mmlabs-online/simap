@@ -58,6 +58,20 @@ describe("battle sync", () => {
     expect(s.onValue).toHaveBeenCalledTimes(2);
   });
 
+  it("numbers the reads: refresh names the first one sent after the call", async () => {
+    const s = setup();
+    s.sync.start();
+    // Read 1 is in flight: only the follow-up is new.
+    expect(s.sync.refresh()).toBe(2);
+    await s.answer();
+    expect(s.onValue.mock.lastCall![2]).toBe(1);
+    await s.answer();
+    expect(s.onValue.mock.lastCall![2]).toBe(2);
+    expect(s.sync.refresh()).toBe(3);
+    await s.answer();
+    expect(s.onValue.mock.lastCall![2]).toBe(3);
+  });
+
   it("reads just after the boundary", async () => {
     const s = setup();
     s.sync.start();

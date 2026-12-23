@@ -165,6 +165,13 @@ export const petBattleCopy = {
     /** The button floating above the arena on the near member's own screen. */
     battle: { text: "Battle", label: "Battle at the pet arena" },
     accept: { text: "Accept", label: "Accept the pet battle challenge" },
+    /** **Accept** from across the room (D245), and what the walk to the arena says. */
+    go: { text: "Accept", label: "Accept: walk to the pet arena" },
+    walk: {
+      walking: "Walking to the arena…",
+      no_spot: "No free spot by the arena. Try again in a moment.",
+      failed: "Couldn't move you to the arena. Press Accept again.",
+    },
     /** The board above the arena and what a screen reader gets of it (GAM-11 *On the arena*). */
     stake: (n: number): string => cookies(n),
     getReady: "Get ready!",

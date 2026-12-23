@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-266, SIM-270 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-23T15:25Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/593 |
 
 ## Goal
 A member who sees an open challenge but stands far from the arena can go for it with one press.
@@ -58,3 +58,4 @@ A member who sees an open challenge but stands far from the arena can go for it 
 - 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D248).
 
 ## Handoff
+- 2026-12-23 — claude — DONE: attempt 2 PASS (attempt 1: the volume card covered the button on phones; a weak arrival test). Tokens: planner 197k (with BUG-047), implementer 364k, reviewer 198k at attempt 1 (attempt 2 not known when this was written). Follow-ups are in the PR; they have no tickets yet.
