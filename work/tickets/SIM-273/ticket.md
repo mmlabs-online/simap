@@ -56,6 +56,6 @@ A battle on the map looks like a fight: the pets move when they attack and are h
 ## Notes / answers from Ming
 - 2026-12-23 — Ming: "lời thách đấu sẽ hiện ngay cả khi không đứng gần, và animate lúc 2 con pet đấu nhau trên sàn kèm lượng máu".
 - 2026-12-23 — Answers: "Lao vào và giật lùi"; "Trên đầu pet, bỏ ở bảng" (D245).
-- 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D246).
+- 2026-12-23 — Plan approved (2026-12-23, batch 2026-12-23-3). Merge approved (2026-12-23, batch 2026-12-23-3). Ming: "Duyệt hết, cho merge"; plan questions by their defaults (D248).
 
 ## Handoff
