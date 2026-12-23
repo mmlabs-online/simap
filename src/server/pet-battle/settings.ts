@@ -7,10 +7,12 @@ import {
   type PetBattleView,
 } from "@/lib/pet-battle/settings";
 import { ARENA_KEY } from "@/lib/sprites/arena";
+import type { Tier } from "@/lib/auth/tier";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readPointsSettings } from "@/server/points/settings";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -26,15 +28,15 @@ export async function readPetBattleSettings(db: Db, scope: OrgScope): Promise<Pe
   return petBattleSettingsFromRow(rows[0]);
 }
 
-/** The rooms of the org that have a pet arena, ordered by code; disabled rooms are included and flagged. */
-export async function listArenas(db: Db, scope: OrgScope): Promise<PetBattleArena[]> {
+/** The rooms of the org that have a pet arena, ordered by code; disabled rooms are flagged and hidden from Users. */
+export async function listArenas(db: Db, scope: OrgScope, tier: Tier): Promise<PetBattleArena[]> {
   const { rows } = await orgQuery<{ code: string; name: string; disabled: boolean }>(
     db,
     scope,
     `select distinct r.code, r.name, r.disabled_at is not null as disabled
      from layout_fixtures f
      join rooms r on r.org_id = f.org_id and r.id = f.room_id
-     where f.org_id = $1 and f.sprite_key = $2
+     where f.org_id = $1 and f.sprite_key = $2 and ${visibleRoomSql("r", tier)}
      order by r.code`,
     [ARENA_KEY],
   );
@@ -42,11 +44,15 @@ export async function listArenas(db: Db, scope: OrgScope): Promise<PetBattleAren
 }
 
 /** GAM-08: the settings, whether cookies are on and where the arenas are. */
-export async function readPetBattleView(db: Db, scope: OrgScope): Promise<PetBattleView> {
+export async function readPetBattleView(
+  db: Db,
+  scope: OrgScope,
+  tier: Tier,
+): Promise<PetBattleView> {
   return {
     settings: await readPetBattleSettings(db, scope),
     pointsOn: (await readPointsSettings(db, scope)).enabled,
-    arenas: await listArenas(db, scope),
+    arenas: await listArenas(db, scope, tier),
   };
 }
 

@@ -55,7 +55,7 @@ const roomWith = async (o: Org, code: string, key: string) => {
 describe("readPetBattleView (db)", () => {
   it("no row: the defaults, pointsOn false, no arenas", async () => {
     const o = newOrg();
-    expect(await readPetBattleView(pool, o.scope)).toEqual({
+    expect(await readPetBattleView(pool, o.scope, "admin")).toEqual({
       settings: { enabled: false, maxStake: 20, dailyStakeCap: 50 },
       pointsOn: false,
       arenas: [],
@@ -159,7 +159,7 @@ describe("two first saves in parallel (db)", () => {
 });
 
 describe("arenas (db)", () => {
-  it("rooms ordered by code, a disabled one flagged, a room with only a kiosk absent", async () => {
+  it("rooms ordered by code, a disabled one flagged and hidden from a User, a kiosk-only room absent", async () => {
     const o = newOrg();
     await roomWith(o, "C401", "arena.pet");
     const disabled = await roomWith(o, "C210", "arena.pet");
@@ -167,10 +167,12 @@ describe("arenas (db)", () => {
     await pool.query("update rooms set disabled_at = now(), disabled_by = 'x' where id = $1", [
       disabled,
     ]);
-    expect(await listArenas(pool, o.scope)).toEqual([
-      { roomCode: "C210", roomName: "Room C210", roomDisabled: true },
-      { roomCode: "C401", roomName: "Room C401", roomDisabled: false },
-    ]);
+    const enabled = { roomCode: "C401", roomName: "Room C401", roomDisabled: false };
+    const all = [{ roomCode: "C210", roomName: "Room C210", roomDisabled: true }, enabled];
+    expect(await listArenas(pool, o.scope, "admin")).toEqual(all);
+    expect(await listArenas(pool, o.scope, "manager")).toEqual(all);
+    expect(await listArenas(pool, o.scope, "user")).toEqual([enabled]);
+    expect((await readPetBattleView(pool, o.scope, "user")).arenas).toEqual([enabled]);
   });
 });
 
@@ -182,7 +184,7 @@ describe("org scope (db)", () => {
     const before = await row(other.orgId);
 
     const o = await setup();
-    expect(await readPetBattleView(pool, o.scope)).toEqual({
+    expect(await readPetBattleView(pool, o.scope, "admin")).toEqual({
       settings: { enabled: false, maxStake: 20, dailyStakeCap: 50 },
       pointsOn: true,
       arenas: [],

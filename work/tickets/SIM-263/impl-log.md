@@ -54,3 +54,36 @@ None. (`closed-*.png` are two screenshots beyond the plan's list.)
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan.
 - Diff size: tracked files +214 / -26; new files under `src/` +1393 lines (tests included).
+
+## Attempt 2 — 2026-12-23
+
+Fixes review Issue 1 (= security-review finding 1): the settings GET showed disabled rooms to Users (ROO-03, D96).
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/server/pet-battle/settings.ts` | `listArenas` and `readPetBattleView` take the tier; the query applies `visibleRoomSql` |
+| `src/app/api/pet-battles/settings/route.ts` | GET and PUT pass `ctx.tier` |
+| `settings.db.test.ts`, `route.test.ts` | Cover the fix |
+
+### Tests added / changed
+- `settings.db.test.ts` › arenas: a User gets only C401; Manager and Admin get C210 (flagged) and C401
+- `route.test.ts`: the tier is passed on by GET (`user`) and PUT (`admin`)
+
+### Checks (actual output summary)
+Run after the last code change.
+- typecheck: exit 0; check:layers: `2629 files, no violations`
+- format:check: exit 0
+- test: `Test Files 1037 passed | 1 skipped (1038)`, `Tests 11219 passed | 7 skipped (11226)`
+- build: exit 0, `Compiled successfully`
+- test:db: `Test Files 98 passed (98)`, `Tests 1687 passed (1687)`
+
+### Out-of-plan files
+None.
+
+### Follow-ups (noticed, not done)
+- None new.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: +24 / -14 lines

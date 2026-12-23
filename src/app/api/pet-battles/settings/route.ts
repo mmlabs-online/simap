@@ -15,7 +15,7 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    return Response.json(await readPetBattleView(pool, ctx.scope), { headers: NO_STORE });
+    return Response.json(await readPetBattleView(pool, ctx.scope, ctx.tier), { headers: NO_STORE });
   },
   { tier: "user" },
 );
@@ -35,7 +35,7 @@ export const PUT = withAuth(
     if (!pool) return apiError(503, "unavailable");
     const saved = await savePetBattleSettings(pool, ctx.scope, ctx.sub, v.value);
     if (!saved.ok) return apiError(409, saved.code);
-    return Response.json(await readPetBattleView(pool, ctx.scope), { headers: NO_STORE });
+    return Response.json(await readPetBattleView(pool, ctx.scope, ctx.tier), { headers: NO_STORE });
   },
   { tier: "admin" },
 );

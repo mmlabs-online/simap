@@ -64,6 +64,7 @@ describe("/api/pet-battles/settings", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("no-store");
     expect(await r.json()).toEqual({ marker: 1 });
+    expect(vi.mocked(readPetBattleView).mock.calls[0]![2]).toBe("user");
   });
 
   it("Manager and User get 403 on PUT before any service call", async () => {
@@ -140,6 +141,7 @@ describe("/api/pet-battles/settings", () => {
     expect(scope).toMatchObject({ orgId: "o1" });
     expect(sub).toBe("s1");
     expect(value).toEqual(BODY);
+    expect(vi.mocked(readPetBattleView).mock.calls[0]![2]).toBe("admin");
   });
 
   it("503 unavailable without a pool (GET, and PUT after validation)", async () => {
