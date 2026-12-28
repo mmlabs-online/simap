@@ -267,9 +267,7 @@ describe("RankingView event boards (D241)", () => {
     expect(html).toContain('<span lang="vi">Top đại gia</span>');
     expect(html).toContain('<span lang="vi">Top Hoa Hậu</span>');
     expect(html).not.toContain("Kẻ hủy diệt cookie");
-    expect(html).toContain(
-      "Event: most cookies earned since Thu Dec 24, 00:00 (UTC+7), spending not deducted",
-    );
+    expect(html).toContain("Event: most cookies right now");
     expect(html).toContain(
       "Event: most cookies received from colleagues since Thu Dec 24, 00:00 (UTC+7)",
     );
@@ -285,7 +283,7 @@ describe("RankingView event boards (D241)", () => {
     });
     expect(outside.match(/Your rank: 12 · 40 cookies/g)).toHaveLength(2);
     const empty = render({ boards: eventBoards((b) => ready(b, { items: [], own: null })) });
-    expect(empty).toContain("No one has earned cookies since Thu Dec 24 yet.");
+    expect(empty).toContain("No one has cookies yet.");
     expect(empty).toContain("No one has received cookies from colleagues since Thu Dec 24 yet.");
   });
 

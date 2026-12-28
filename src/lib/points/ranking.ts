@@ -15,20 +15,11 @@ export type AnyRankingBoard = RankingBoard | EventRankingBoard;
 /** One value per board of the set the page shows: the normal or the event one. */
 export type RankingBoardSet<T> = Record<RankingBoard, T> | Record<EventRankingBoard, T>;
 export const EVENT_RANKING_START = "2026-12-24T00:00:00+07:00";
-/** The rows each event board adds up (D241). Never list `reversal`: the SQL adds reversals of these rows. */
-export const EVENT_BOARD_SOURCES: Record<EventRankingBoard, readonly PointsSource[]> = {
-  eventRichest: [
-    "checkin",
-    "checkin_early",
-    "device_return_on_time",
-    "profile_complete",
-    "mission",
-    "kudos",
-    "grant",
-    "gift_received",
-  ],
-  eventEarners: ["kudos", "gift_received"],
-};
+/**
+ * The rows the event Top Hoa Hậu adds up (D241). Never list `reversal`: the SQL adds reversals of these rows. The event
+ * Top đại gia has no list: it is the current balance (D252).
+ */
+export const EVENT_EARNERS_SOURCES: readonly PointsSource[] = ["kudos", "gift_received"];
 
 /** null: the settings are not read yet. A previous server sends no key, which reads as off. */
 export function eventRankingMode(s: { eventRankingOn?: boolean } | null): boolean | null {

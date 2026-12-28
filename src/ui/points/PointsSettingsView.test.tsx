@@ -86,7 +86,9 @@ describe("PointsSettingsView", () => {
       /<input [^>]*role="switch"[^>]*>/.exec(html.split("<fieldset")[2])![0];
     const off = unescape(ready(clean));
     expect(off).toContain("Show the event ranking");
-    expect(off).toContain("two event boards that count cookies from Dec 24, 2026, 00:00 (UTC+7)");
+    expect(off).toContain(
+      "two event boards: the cookies each member has now, and cookies received from colleagues since Dec 24, 2026, 00:00 (UTC+7)",
+    );
     expect(eventSwitch(off)).not.toContain('checked=""');
     expect(eventSwitch(ready(setField(clean, "eventRankingOn", true)))).toContain('checked=""');
   });

@@ -43,9 +43,9 @@ export const rankingCopy = {
     },
     eventRichest: {
       title: "Top đại gia",
-      subtitle: `Event: most cookies earned ${eventSince}, spending not deducted`,
-      listLabel: "Members who earned the most cookies in the event",
-      empty: `No one has earned cookies since ${eventStart} yet.`,
+      subtitle: "Event: most cookies right now",
+      listLabel: "Richest members by cookies now",
+      empty: "No one has cookies yet.",
     },
     eventEarners: {
       title: "Top Hoa Hậu",

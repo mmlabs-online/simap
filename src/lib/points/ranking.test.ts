@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  EVENT_BOARD_SOURCES,
+  EVENT_EARNERS_SOURCES,
   EVENT_RANKING_BOARDS,
   EVENT_RANKING_START,
   eventRankingMode,
@@ -9,7 +9,6 @@ import {
   topAndOwn,
   type RankRow,
 } from "./ranking";
-import { EARNING_SOURCES } from "./sources";
 
 const r = (memberId: string, displayName: string, points: number): RankRow => ({
   memberId,
@@ -78,19 +77,13 @@ describe("topAndOwn", () => {
 });
 
 describe("event ranking (D241)", () => {
-  it("has two boards counted from 2026-12-24 00:00 UTC+7", () => {
+  it("has two boards; Top Hoa Hậu counts from 2026-12-24 00:00 UTC+7", () => {
     expect(EVENT_RANKING_BOARDS).toEqual(["eventRichest", "eventEarners"]);
     expect(new Date(EVENT_RANKING_START).toISOString()).toBe("2026-12-23T17:00:00.000Z");
   });
 
-  it("eventRichest adds every earned source but reversal; eventEarners only received cookies", () => {
-    expect([...EVENT_BOARD_SOURCES.eventRichest].sort()).toEqual(
-      EARNING_SOURCES.filter((s) => s !== "reversal").sort(),
-    );
-    for (const s of EVENT_BOARD_SOURCES.eventRichest) {
-      expect(s).not.toMatch(/purchase|music|lottery|battle|refund|gift_sent/);
-    }
-    expect(EVENT_BOARD_SOURCES.eventEarners).toEqual(["kudos", "gift_received"]);
+  it("the event Top Hoa Hậu adds only received cookies", () => {
+    expect(EVENT_EARNERS_SOURCES).toEqual(["kudos", "gift_received"]);
   });
 
   it("the mode is unknown without settings and off without the key", () => {
