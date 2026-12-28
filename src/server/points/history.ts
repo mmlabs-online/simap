@@ -186,10 +186,11 @@ async function loadMember(db: Db, scope: OrgScope, memberId: string) {
     status: string;
     left_org_at: unknown;
     removal_requested_at: unknown;
+    earners_hidden: boolean;
   }>(
     db,
     scope,
-    "select id, display_name, status, left_org_at, removal_requested_at from members where org_id = $1 and id = $2",
+    "select id, display_name, status, left_org_at, removal_requested_at, earners_hidden from members where org_id = $1 and id = $2",
     [memberId],
   );
   return rows[0] ?? null;
@@ -206,6 +207,8 @@ export async function readMemberPoints(
       ok: true;
       value: {
         member: { id: string; displayName: string | null; active: boolean };
+        /** Left out of Top Hoa Hậu by an Admin (D253); returned to Admins only. */
+        earnersHidden: boolean;
       } & PointsBalanceDto;
     }
   | PointsOff
@@ -222,6 +225,7 @@ export async function readMemberPoints(
         displayName: m.display_name,
         active: m.status === "active" && m.left_org_at === null && m.removal_requested_at === null,
       },
+      earnersHidden: m.earners_hidden,
       ...(await dto(db, scope, m.id, now)),
     },
   };

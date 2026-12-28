@@ -31,6 +31,9 @@ type Row = {
 const MEMBER_FILTER = `join members m on m.org_id = $1 and m.id = x.member_id
       where m.status = 'active' and m.left_org_at is null and m.removal_requested_at is null
         and m.tier is distinct from 'admin'`;
+/** Top Hoa Hậu only (weekly and event): members an Admin left out of it (D253). */
+const EARNERS_FILTER = `${MEMBER_FILTER}
+        and not m.earners_hidden`;
 const SELECT = `select m.id, m.display_name, m.pixel_look_v2,
        (m.photo_drive_file_id is not null) as has_photo, m.photo_version, x.points from x`;
 
@@ -57,7 +60,7 @@ export const EARNERS_SQL = `with x as (
           and coalesce(o.created_at, l.created_at) >= $2::timestamptz
           and coalesce(o.created_at, l.created_at) < $3::timestamptz
         group by l.member_id having sum(l.amount) > 0)
-     ${SELECT} ${MEMBER_FILTER}`;
+     ${SELECT} ${EARNERS_FILTER}`;
 
 /** Top spenders: spends minus `music_refund` in the week (`lottery_prize` is not subtracted). Params: from, to. */
 export const SPENDERS_SQL = `with x as (
@@ -80,7 +83,7 @@ export const EVENT_EARNERS_SQL = `with x as (
           and l.earn_month >= $3::date
           and coalesce(o.created_at, l.created_at) >= $2::timestamptz
         group by l.member_id having sum(l.amount) > 0)
-     ${SELECT} ${MEMBER_FILTER}`;
+     ${SELECT} ${EARNERS_FILTER}`;
 
 /**
  * The caller's member id for the own-rank row; null for the super-admin grant and for an Admin (`members.tier`), who

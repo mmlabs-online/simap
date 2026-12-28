@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | REVIEW |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | approve `plan.md` |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-28 |
 | Claimed by | claude@2026-12-28 |
@@ -39,4 +39,4 @@ are not written in this repository. Amends PTS-08 and PTS-05; needs a decision r
 
 ## Handoff
 ### 2026-12-28 — claude — PLAN
-- `plan.md` written; waiting for approval (High path: migration).
+- `plan.md` written; approved by Ming on 2026-12-28 ("Duyệt plan SIM-278").

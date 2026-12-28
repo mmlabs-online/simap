@@ -628,3 +628,7 @@ The app never migrates.
   without a key filter; an image without the GAME-057 frames lists and sells the items but draws the base clothes.
   Rollback note: forward-only; a later migration may hide the five items or restore the GAME-037 body; rows are never
   deleted (`wardrobe_unlocks` may reference them).
+- `20261228110000_members_earners_hidden.sql` (SIM-278, PTS-05, PTS-08, D253): `members.earners_hidden boolean not null
+  default false`, an Admin's mark that leaves the member out of both Top Hoa Hậu boards. Expand-only: constant default,
+  no table rewrite, backfill, check or index; the previous image ignores it and lists marked members. Rollback note:
+  rolling the app back needs nothing; forward-only, a later migration may drop the column.

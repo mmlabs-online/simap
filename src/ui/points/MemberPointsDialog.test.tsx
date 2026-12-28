@@ -56,6 +56,19 @@ describe("MemberPointsDialogView", () => {
     expect(html).not.toContain("Deactivated");
   });
 
+  it("D253: the Top Hoa Hậu switch for an Admin only; its state, saving and error", () => {
+    const s = { checked: true, saving: false, errorCode: null, onChange: noop };
+    const sw = (html: string) => /<input[^>]*role="switch"[^>]*>/.exec(html)?.[0];
+    expect(sw(render())).toBeUndefined();
+    expect(sw(render({ mode: "manager", earnersHidden: s }))).toBeUndefined();
+    const on = render({ earnersHidden: s });
+    expect(on).toContain("Leave out of Top Hoa Hậu");
+    expect(sw(on)).toContain('checked=""');
+    const failed = render({ earnersHidden: { ...s, saving: true, errorCode: "unavailable" } });
+    expect(sw(failed)).toContain('disabled=""');
+    expect(failed).toContain('role="alert"');
+  });
+
   it("shows the Deactivated pill for an inactive member", () => {
     expect(render({ active: false })).toContain("Deactivated");
   });

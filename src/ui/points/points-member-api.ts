@@ -39,7 +39,11 @@ export type PointsMemberResult<T> =
 export type PointsPage<T> = { items: T[]; nextCursor: string | null };
 export type AdminMemberPoints = PointsBalanceDto & {
   member: { id: string; displayName: string | null; active: boolean };
+  /** Left out of Top Hoa Hậu (D253). Absent from a previous server: no switch. */
+  earnersHidden?: boolean;
 };
+const readEarnersHidden = (b: unknown): boolean | undefined =>
+  isRecord(b) && typeof b.earnersHidden === "boolean" ? b.earnersHidden : undefined;
 
 const fail = (code: string, status: number | null = null): PointsMemberResult<never> => ({
   ok: false,
@@ -290,6 +294,12 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
       ),
     adminMember: (memberId: string) =>
       call(`/api/admin/points/members/${id(memberId)}`, readAdminMember),
+    /** D253: leave the member out of Top Hoa Hậu, or list them again; resolves to the stored value. */
+    setEarnersHidden: (memberId: string, hidden: boolean) =>
+      call(`/api/admin/points/members/${id(memberId)}/earners-hidden`, readEarnersHidden, {
+        ...post({ hidden }),
+        method: "PUT",
+      }),
     adminHistory: (memberId: string, before?: string) =>
       call<PointsPage<PointsHistoryItem>>(
         `/api/admin/points/members/${id(memberId)}/history${query(before)}`,
