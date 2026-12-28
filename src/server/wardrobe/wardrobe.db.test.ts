@@ -203,6 +203,18 @@ describe("wardrobe items (db)", () => {
     const added = after.filter(isTet);
     expect(added).toHaveLength(5);
     expect(added.every((r) => r.price === 200 && r.hidden === false)).toBe(true);
+    const shape = added.map((r) => ({
+      builtinKey: r.builtin_key,
+      slot: r.slot,
+      name: r.name,
+      hairMode: r.hair_mode,
+      recolourable: r.recolourable,
+      sort: r.sort,
+      price: r.price,
+    }));
+    const want = SEED_WARDROBE_ITEMS.filter((i) => TET.includes(i.builtinKey));
+    expect(shape).toHaveLength(want.length);
+    expect(shape).toEqual(expect.arrayContaining(want));
     await runTet();
     expect((await allItems(o.orgId)).sort(byId)).toEqual(after.sort(byId));
   });

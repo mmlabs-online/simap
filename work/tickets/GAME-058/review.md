@@ -32,3 +32,12 @@ No violations found.
 
 ### Blockers from review agents
 None. `security-review.md`: PASS, two notes.
+
+### Nits (do not block)
+- `work/tickets/GAME-057/ticket.md` (state MERGED) is changed but not mentioned in impl-log; board bookkeeping only.
+- `scripts/schema-check.mjs` 26b checks key prefix, price and visibility of backfilled rows, not name, sort, hair mode or recolour; the DB backfill test has the same gap. I compared the backfill values with the function body and `BUNDLED_ITEMS` by reading: they match. Comparing with `seed26` would pin them.
+
+### Follow-ups (out of scope)
+- None. Accepted in the plan: an org created while the migration runs can miss the items; an image without the GAME-057 frames sells them but draws the base clothes.
+
+After the review: the DB backfill test now compares the backfilled rows with `SEED_WARDROBE_ITEMS` in full (second nit).
