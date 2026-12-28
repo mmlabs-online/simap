@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -33,12 +33,12 @@ Spec VIS-06 *Tết clothing*, VIS-01 (layers, index colours), VIS-07 (frame set)
 - Seeding, prices and `BUNDLED_ITEMS` (GAME-058). Wave frames (no bundled outfit has them). Renderer changes. Changes to existing items.
 
 ## Acceptance criteria
-- [ ] Each outfit has the 32 frames of `itemKeys` (stand, walk, sit, type, trans in 4 directions); each headpiece has `s`, `e`, `n`.
-- [ ] The tunic's long front and back panels read as an áo dài at 1x when standing, walking and seated.
-- [ ] `ao-dai-colour` follows the member's shirt and pants colours; the other items never change colour.
-- [ ] Headpieces draw above every built-in hair style with no gap or bare scalp.
-- [ ] No other atlas frame changes (fixture of the atlas before GAME-057).
-- [ ] Ming approves the preview sheet and an in-map screenshot in the PR (D138).
+- [x] Each outfit has the 32 frames of `itemKeys` (stand, walk, sit, type, trans in 4 directions); each headpiece has `s`, `e`, `n`.
+- [x] The tunic's long front and back panels read as an áo dài at 1x when standing, walking and seated.
+- [x] `ao-dai-colour` follows the member's shirt and pants colours; the other items never change colour.
+- [x] Headpieces draw above every built-in hair style with no gap or bare scalp.
+- [x] No other atlas frame changes (fixture of the atlas before GAME-057).
+- [x] Ming approves the preview sheet and an in-map screenshot in the PR (D138).
 
 ## Technical notes
 - Files: `scripts/sprites/wardrobe.mjs` + test, `assets/art/derive/wardrobe-*.json`, `assets/art/derived/wardrobe-*.png`, `assets/art/sprite-map.json`, `public/sprites/office.*`, `docs/art/style-guide.md`.
@@ -52,6 +52,7 @@ Spec VIS-06 *Tết clothing*, VIS-01 (layers, index colours), VIS-07 (frame set)
 
 ## Notes / answers from Ming
 - 2026-12-28: built in for every org; all four designs; 200 cookies.
+- 2026-12-28 Ming, asked to approve the art (with the men's cut as drawn) and open the PR: "Duyệt hình, mở PR GAME-057".
 
 ## Handoff
 ### 2026-12-28 — claude — BACKLOG
@@ -61,3 +62,6 @@ Spec VIS-06 *Tết clothing*, VIS-01 (layers, index colours), VIS-07 (frame set)
 ### 2026-12-28 — claude — REVIEW
 - Agent calls: 1 (reviewer). Review PASS, no blockers; the no-op map in `spriteMapEntries` was removed afterwards and the men's cut noted in `impl-log.md`.
 - Next: Ming approves the art (D138), then the PR is opened.
+
+### 2026-12-28 — claude — DONE
+- Art approved by Ming. Next: Ming merges the PR; then GAME-058 (plan approved).
