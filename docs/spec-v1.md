@@ -1390,7 +1390,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
   hash or the image's size, D192). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
-  points ledger (which carries the actor); manual grants, reversals, mission and claim decisions, points settings and
+  points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] (D220, OQ-309, OQ-320) Joining: each invitation of a bulk batch (AUT-07) is one `invitation.create` row with

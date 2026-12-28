@@ -18,3 +18,6 @@ None.
 - `pnpm test`: 11783 passed, 7 skipped, 1 failed (`no-literals.test.ts`: the board title was written in `copy/points.ts`).
   Fixed by taking the title from `copy/ranking.ts`; `src/ui/{copy,points,members}` were run again: 408 passed.
 - Screenshot: `leave-out-switch.png` (temporary demo page, not committed; demo data).
+
+## After review
+Reviewer and security review: PASS. The reviewer's full unit run after the copy fix: 11784 passed, 7 skipped. SYS-03 in the spec now lists the Top Hoa Hậu mark. Nits left open: no audit label for `points.earners_hidden` (like the other `points.*` actions), no test of the `saveHidden` container function.
