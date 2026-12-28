@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-28 |
 | Claimed by | claude@2026-12-28 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/600 |
 
 ## Goal
 After cheating is found, an Admin can keep a member off the Top Hoa Hậu boards. Nothing else about the member changes.
