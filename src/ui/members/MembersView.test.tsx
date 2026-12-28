@@ -351,6 +351,15 @@ describe("MembersView points controls (SIM-149)", () => {
     expect(html).not.toContain("View cookies for");
   });
 
+  it("SIM-277: with onNameClick every name is a button for that member's cookies; without it plain text", () => {
+    const nameButton = /<button[^>]*title="[^"]*"[^>]*aria-label="View cookies for [^"]*"[^>]*>/g;
+    const html = render({ ...on, ...handlers, onNameClick: noop, statusFilter: "all" });
+    expect(html.match(nameButton)).toHaveLength(2);
+    // The Cookies button of the row stays.
+    expect(html.match(/aria-label="View cookies for /g)).toHaveLength(4);
+    expect(render({ ...on, ...handlers, statusFilter: "all" }).match(nameButton)).toBeNull();
+  });
+
   it("the notice renders in the status line", () => {
     expect(render({ notice: "Granted 20 cookies to Lan." })).toMatch(
       /<p role="status"[^>]*>Granted 20 cookies to Lan\.<\/p>/,
