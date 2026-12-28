@@ -1640,8 +1640,8 @@ expand-only seed migration (like SIM-250).
 - [ ] **Lucky money (lì xì).** No new cookie mechanic in this scope (OQ-338). An Admin who wants to give lì xì uses the
   existing PTS-15 bulk grant (reason e.g. "Lì xì Tết"); it reads "The system gave you N cookies" (D217).
 - [ ] **Out of scope:** fireworks or a Giao thừa countdown effect (a new effect kind, OQ-334), sounds,
-  automatic dates, a lì xì or red-envelope mechanic in PTS or GAM, Tết outfits (áo dài) or props on characters
-  (VIS-01 wardrobe), Tết banners, copy or logos, a Year of the Goat mascot other than the map decor
+  automatic dates, a lì xì or red-envelope mechanic in PTS or GAM, Tết hand props on characters (the áo dài set
+  is VIS-06 *Tết clothing*, D251), Tết banners, copy or logos, a Year of the Goat mascot other than the map decor
   `decor.tet.goat` (D238). See §10.
 
 **SHL-08 Maintenance mode (Admin; D243, Ming 2026-12-23; P2)**
@@ -2785,6 +2785,11 @@ little, and characters that members dress from the options their Admin sets up.
   accessories) and, with VIS-08 (D208), pet (one fixed, never recolourable pet that follows the character). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
   Admin-uploaded items follow VIS-07. The Admin renames, reorders, hides or shows items. Hand-slot items come only with
   status hand props (later candidate, D156). Which member colour recolours an item: OQ-98.
+- [ ] **Tết clothing** (D251). Five more bundled items, seeded in every org, visible, each priced 200 cookies (PTS-09):
+  outfits "Red áo dài" (`ao-dai-red`), "Men's áo dài" (`ao-dai-men`) and "My colour áo dài" (`ao-dai-colour`, the tunic
+  takes the member's shirt colour and the trousers their pants colour, OQ-98), and headwear "Khăn đóng" (`khan-dong`)
+  and "Mấn" (`khan-man`), which keep the full hair. Any member may wear any of them. Independent of the Tết season
+  switch (SHL-07). Drawn by Claude, reviewed by Ming (D138).
 - [ ] **Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4, hair 6,
   shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-100).
   Existing stored looks map to the seeded rows; nothing changes on any map and no Admin action is needed.
@@ -4218,7 +4223,7 @@ against the machine; win boards, ranks, seasons and tournaments; rematch button;
   entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects. Tết is SHL-07
   with LAY-07 *Tết decor* (D229). Tết extras kept here, each needing Ming's go:
   fireworks or a Giao thừa countdown (a new effect kind, OQ-334), a lì xì / red-envelope cookie mechanic beyond the
-  PTS-15 bulk grant (OQ-338), Tết outfits (áo dài) and props on characters, a Year of the Goat mascot beyond the map
+  PTS-15 bulk grant (OQ-338), Tết hand props on characters (áo dài moved to VIS-06, D251), a Year of the Goat mascot beyond the map
   decor `decor.tet.goat` (D238), banners and sounds.
 - Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
   sender publishing once to all orgs; not built: OQ-177 chose per-org Admins, and it would need a decision against R6
@@ -5679,6 +5684,7 @@ New questions get the next free number (OQ-357).
 
 | Date | Change |
 |---|---|
+| 2026-12-28 | D251 (Ming): Tết clothing (three áo dài outfits, khăn đóng and mấn) moves out of §10 into VIS-06, bundled in every org at 200 cookies each. SHL-07 *Out of scope* and §10 amended. |
 | 2026-12-23 | D243 (Ming, SIM-271): maintenance mode per org, new SHL-08. While an Admin has it on, Managers and Users get 403 `org_maintenance` and a maintenance screen; Admins keep working. AUT-02, SHL-05 and §4 OrgSeason amended. The Admin page and notice are SIM-271.1. |
 | 2026-12-23 | D242 (Ming, SIM-269): an Admin can hold every member's cookies for an event (balance to 0) and return them after it. §4 PointsLedger, PTS constraints, PTS-01, PTS-02 and PTS-03 amended. |
 | 2026-12-23 | D241 (Ming, SIM-268): a temporary event ranking, switched on by an Admin, shows event versions of Top đại gia and Top Hoa Hậu counted from 2026-12-24 00:00 UTC+7 and hides the current boards until it is switched off. §4 PointsSettings, PTS-02 and PTS-08 amended. |
