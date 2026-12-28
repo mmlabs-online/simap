@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-28 |
 | Claimed by | claude@2026-12-28 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/597 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Target: on `main` by about 2027-01-22, like the Tết season (OQ-340).
 
