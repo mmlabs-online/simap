@@ -581,6 +581,25 @@ describe("event boards (db, D241, D252)", () => {
     expect((await read(s, broke, "eventRichest")).own).toEqual({ rank: null, points: 0 });
   });
 
+  it("every earning source is in the balance; eventEarners counts only kudos and gift_received", async () => {
+    const s = await setup(true, true);
+    const a = await member(s.orgId, "A");
+    for (const source of [
+      "checkin",
+      "checkin_early",
+      "device_return_on_time",
+      "profile_complete",
+      "mission",
+      "kudos",
+      "grant",
+      "gift_received",
+    ]) {
+      await earn(s.orgId, a.id, 1, { source, at: IN_EVENT });
+    }
+    expect(await points(s, a, "eventRichest")).toEqual([["A", 8]]);
+    expect(await points(s, a, "eventEarners")).toEqual([["A", 2]]);
+  });
+
   it("eventRichest: spends, refunds, SiLoteri and pet battle rows change the balance; eventEarners counts none", async () => {
     const s = await setup(true, true);
     const a = await member(s.orgId, "A");

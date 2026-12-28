@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | ui |
@@ -39,3 +39,9 @@ D252 (amends D241 Q1), spec PTS-08 *Event boards*.
 ## Handoff
 ### 2026-12-28 — claude — IMPLEMENT
 - Implemented without a separate plan (no High path, no schema change). See `impl-log.md`.
+
+### 2026-12-28 — claude — REVIEW
+- Agent calls: 2 (reviewer, security auditor). Both PASS; the reviewer's test gap is fixed.
+- Follow-ups: PTS-01 in the spec says luck "never moves the ranking", which is not true for Top đại gia (balance);
+  `contact-sheet.test.ts` "CLI renders the committed atlas" takes about 15 s of its 30 s limit.
+- Next: open the PR when Ming says so.

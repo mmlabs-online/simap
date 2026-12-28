@@ -34,7 +34,10 @@ const MEMBER_FILTER = `join members m on m.org_id = $1 and m.id = x.member_id
 const SELECT = `select m.id, m.display_name, m.pixel_look_v2,
        (m.photo_drive_file_id is not null) as has_photo, m.photo_version, x.points from x`;
 
-/** Richest, also on the event page (D252): the current balance, the same expression as `readMemberBalance().spend`. Exported for the EXPLAIN test. */
+/**
+ * Richest, also on the event page (D252): the current balance, the same expression as `readMemberBalance().spend`.
+ * Exported for the EXPLAIN test.
+ */
 export const RICHEST_SQL = `with x as (
        select member_id, ${clampInt("sum(amount)")} as points from points_ledger
         where org_id = $1 group by member_id having sum(amount) > 0)

@@ -3129,8 +3129,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
 - [ ] **Event boards** (D241): while the Admin's event switch (PTS-02) is on, the Ranking view shows only two boards
   instead of the three above. **Top đại gia**: the current cookie balance, exactly like the normal board, with no
   start date (D252; it was every cookie earned since the start). An event hold (D242) sets it to 0 until the return.
-  **Top Hoa Hậu**: `kudos` and `gift_received` since the start. The start is fixed, 2026-12-24 00:00 UTC+7, with no weekly reset and no end date; a reversal counts at the
-  time of the row it reverses. The common rules below are unchanged. Switching the event off brings the three boards
+  **Top Hoa Hậu**: `kudos` and `gift_received` since the start. The start is fixed, 2026-12-24 00:00 UTC+7, with no
+  weekly reset and no end date; a reversal counts at the time of the row it reverses. The common rules below are unchanged. Switching the event off brings the three boards
   back; switching changes no cookie data.
 - [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
   members, members who left or are leaving, super-admin accounts and Admins (`members.tier = admin`, D187, on every
