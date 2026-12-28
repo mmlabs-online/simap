@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-28 |
 | Claimed by | claude@2026-12-28 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/599 |
 
 ## Goal
 An Admin clicks a member's name on the Members page to see how many cookies they have and their cookie history.
