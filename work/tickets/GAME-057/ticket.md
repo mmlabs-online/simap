@@ -57,3 +57,7 @@ Spec VIS-06 *Tết clothing*, VIS-01 (layers, index colours), VIS-07 (frame set)
 ### 2026-12-28 — claude — BACKLOG
 - Done: ticket written. Next: draw the art.
 - Gotchas: the board row still has to be added on `main`.
+
+### 2026-12-28 — claude — REVIEW
+- Agent calls: 1 (reviewer). Review PASS, no blockers; the no-op map in `spriteMapEntries` was removed afterwards and the men's cut noted in `impl-log.md`.
+- Next: Ming approves the art (D138), then the PR is opened.

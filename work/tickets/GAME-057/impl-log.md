@@ -15,6 +15,9 @@ The ticket assumed a base pants layer would show in the member's pants colour. T
 `ao-dai-colour` ships its own `avatar.pants.ao-dai-colour.*` (32 frames, index colours). The renderer already asks for
 that key when an outfit is worn; no renderer change.
 
+`ao-dai-men` uses the same cut as `ao-dai-red`, one row shorter (its hem row is trousers), not a looser one. Open for
+Ming to judge at the art review.
+
 ## Checks
 `format:check`, `typecheck`, `check:layers`, `build` and the full `pnpm test` pass (after the snapshot update). Screenshots: `ao-dai-preview.png`, `headpieces-hair.png` (all 7 hair styles) and
 `ao-dai-map.png` (`/dev/roommap-busy` with a temporary, reverted edit that dresses people in these items).

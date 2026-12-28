@@ -455,14 +455,12 @@ export function spriteMapEntries() {
       }
     });
   });
-  /** @type {[string, Record<"s" | "e" | "n", number[]>][]} */
-  const headwear = [
-    ...Object.entries(HATS).map(([id, h]) => /** @type {const} */ ([id, h.box])),
-    ...Object.keys(HEADPIECES).map(
-      (id) => /** @type {const} */ ([id, { s: HEAD_BOX, e: HEAD_BOX, n: HEAD_BOX }]),
-    ),
-  ].map(([id, box]) => [id, box]);
-  headwear.forEach(([id, box], n) => {
+  const drawnBox = { s: HEAD_BOX, e: HEAD_BOX, n: HEAD_BOX };
+  /** @type {Record<string, Record<"s" | "e" | "n", number[]>>} */
+  const headwear = {};
+  for (const [id, h] of Object.entries(HATS)) headwear[id] = h.box;
+  for (const id of Object.keys(HEADPIECES)) headwear[id] = drawnBox;
+  Object.entries(headwear).forEach(([id, box], n) => {
     HAT_DIRS.forEach((d, r) => {
       const [, , w, hh] = box[d];
       put(
