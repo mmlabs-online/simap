@@ -3127,10 +3127,9 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
     A SiLoteri prize is not subtracted. Pet battle stakes, payouts and refunds do not count (GAM-12, OQ-352).
   - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).
 - [ ] **Event boards** (D241): while the Admin's event switch (PTS-02) is on, the Ranking view shows only two boards
-  instead of the three above. **Top đại gia**: every earned cookie since the start (`checkin`, `checkin_early`,
-  `device_return_on_time`, `profile_complete`, `mission`, `kudos`, `grant`, `gift_received`), spending not deducted;
-  SiLoteri prizes, pet battle rows and refunds do not count. **Top Hoa Hậu**: `kudos` and `gift_received` since the
-  start. The start is fixed, 2026-12-24 00:00 UTC+7, with no weekly reset and no end date; a reversal counts at the
+  instead of the three above. **Top đại gia**: the current cookie balance, exactly like the normal board, with no
+  start date (D252; it was every cookie earned since the start). An event hold (D242) sets it to 0 until the return.
+  **Top Hoa Hậu**: `kudos` and `gift_received` since the start. The start is fixed, 2026-12-24 00:00 UTC+7, with no weekly reset and no end date; a reversal counts at the
   time of the row it reverses. The common rules below are unchanged. Switching the event off brings the three boards
   back; switching changes no cookie data.
 - [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
@@ -5685,6 +5684,7 @@ New questions get the next free number (OQ-357).
 | Date | Change |
 |---|---|
 | 2026-12-28 | D251 (Ming): Tết clothing (three áo dài outfits, khăn đóng and mấn) moves out of §10 into VIS-06, bundled in every org at 200 cookies each. SHL-07 *Out of scope* and §10 amended. |
+| 2026-12-28 | D252 (Ming, SIM-276): the event Top đại gia shows the current balance instead of cookies earned since 2026-12-24. PTS-08 *Event boards* amended. |
 | 2026-12-23 | D243 (Ming, SIM-271): maintenance mode per org, new SHL-08. While an Admin has it on, Managers and Users get 403 `org_maintenance` and a maintenance screen; Admins keep working. AUT-02, SHL-05 and §4 OrgSeason amended. The Admin page and notice are SIM-271.1. |
 | 2026-12-23 | D242 (Ming, SIM-269): an Admin can hold every member's cookies for an event (balance to 0) and return them after it. §4 PointsLedger, PTS constraints, PTS-01, PTS-02 and PTS-03 amended. |
 | 2026-12-23 | D241 (Ming, SIM-268): a temporary event ranking, switched on by an Admin, shows event versions of Top đại gia and Top Hoa Hậu counted from 2026-12-24 00:00 UTC+7 and hides the current boards until it is switched off. §4 PointsSettings, PTS-02 and PTS-08 amended. |

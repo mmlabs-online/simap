@@ -4,14 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyRankingBoard } from "@/lib/points/ranking";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { readMemberBalance } from "./balance";
-import {
-  EARNERS_SQL,
-  EVENT_EARNERS_SQL,
-  EVENT_RICHEST_SQL,
-  readRanking,
-  RICHEST_SQL,
-  SPENDERS_SQL,
-} from "./ranking";
+import { EARNERS_SQL, EVENT_EARNERS_SQL, readRanking, RICHEST_SQL, SPENDERS_SQL } from "./ranking";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -492,7 +485,7 @@ describe("richest board (db)", () => {
   });
 });
 
-describe("event boards (db, D241)", () => {
+describe("event boards (db, D241, D252)", () => {
   const BOARDS = ["eventRichest", "eventEarners"] as const;
   const points = async (
     s: Parameters<typeof read>[0],
@@ -528,13 +521,18 @@ describe("event boards (db, D241)", () => {
     expect(await points(s, a, "spenders")).toEqual([["A", 2]]);
   });
 
-  it("starts at 2026-12-24 00:00 UTC+7", async () => {
+  it("eventEarners starts at 2026-12-24 00:00 UTC+7; eventRichest has no start", async () => {
     const s = await setup(true, true);
     const before = await member(s.orgId, "Before");
     const start = await member(s.orgId, "Start");
     await kudos(s.orgId, before.id, 5, { at: "2026-12-23T16:59:59.999Z" });
     await kudos(s.orgId, start.id, 6, { at: "2026-12-23T17:00:00Z" });
-    for (const board of BOARDS) expect(await points(s, start, board)).toEqual([["Start", 6]]);
+    expect(await points(s, start, "eventEarners")).toEqual([["Start", 6]]);
+    // Top đại gia is the balance (D252): cookies from before the start count.
+    expect(await points(s, start, "eventRichest")).toEqual([
+      ["Start", 6],
+      ["Before", 5],
+    ]);
   });
 
   it("no weekly reset and no end: later rows add up; weekStart is null", async () => {
@@ -563,28 +561,27 @@ describe("event boards (db, D241)", () => {
     }
   });
 
-  it("eventRichest adds every earning source; a balance from before the start is not listed", async () => {
+  it("eventRichest is the member's own balance and equals the normal richest board, with or without spends", async () => {
     const s = await setup(true, true);
     const a = await member(s.orgId, "A");
     const old = await member(s.orgId, "Old");
+    const broke = await member(s.orgId, "Broke");
     await earn(s.orgId, old.id, 500);
-    for (const source of [
-      "checkin",
-      "checkin_early",
-      "device_return_on_time",
-      "profile_complete",
-      "mission",
-      "kudos",
-      "grant",
-      "gift_received",
-    ]) {
-      await earn(s.orgId, a.id, 1, { source, at: IN_EVENT });
-    }
-    expect(await points(s, a, "eventRichest")).toEqual([["A", 8]]);
-    expect(await points(s, a, "eventEarners")).toEqual([["A", 2]]);
+    await earn(s.orgId, a.id, 300, { at: IN_EVENT });
+    await earn(s.orgId, a.id, -200, { source: "purchase", at: IN_EVENT });
+    await earn(s.orgId, broke.id, 5, { at: IN_EVENT });
+    await earn(s.orgId, broke.id, -5, { source: "purchase", at: IN_EVENT });
+    const got = await points(s, a, "eventRichest");
+    expect(got).toEqual([
+      ["Old", 500],
+      ["A", 100],
+    ]);
+    expect(got).toEqual(await points(s, a, "richest"));
+    expect((await readMemberBalance(pool, s.scope, a.id, NOW)).spend).toBe(100);
+    expect((await read(s, broke, "eventRichest")).own).toEqual({ rank: null, points: 0 });
   });
 
-  it("spends, refunds, SiLoteri and pet battle rows never count", async () => {
+  it("eventRichest: spends, refunds, SiLoteri and pet battle rows change the balance; eventEarners counts none", async () => {
     const s = await setup(true, true);
     const a = await member(s.orgId, "A");
     const b = await member(s.orgId, "B");
@@ -606,7 +603,10 @@ describe("event boards (db, D241)", () => {
     }
     await earn(s.orgId, b.id, 25, { source: "lottery_prize", at: IN_EVENT });
     await earn(s.orgId, b.id, 10, { source: "battle_payout", at: IN_EVENT });
-    expect(await points(s, a, "eventRichest")).toEqual([["A", 100]]);
+    expect(await points(s, a, "eventRichest")).toEqual([
+      ["A", 110],
+      ["B", 35],
+    ]);
     expect(await points(s, a, "eventEarners")).toEqual([]);
   });
 
@@ -620,13 +620,13 @@ describe("event boards (db, D241)", () => {
 });
 
 describe("event hold rows on the boards (db, D242)", () => {
-  it("a hold and a return change no weekly or event board; richest drops the member and lists them again", async () => {
+  it("a hold and a return change no board that counts received or spent cookies; both richest boards drop the member and list them again", async () => {
     const s = await setup(true, true);
     const a = await member(s.orgId, "A");
     await kudos(s.orgId, a.id, 9);
     await kudos(s.orgId, a.id, 4, { at: IN_EVENT });
     await earn(s.orgId, a.id, -2, { source: "purchase" });
-    const boards = ["earners", "spenders", "eventRichest", "eventEarners"] as const;
+    const boards = ["earners", "spenders", "eventEarners"] as const;
     const snapshot = () => Promise.all(boards.map(async (b) => (await read(s, a, b)).items));
     const before = await snapshot();
     const richest = (await read(s, a, "richest")).items;
@@ -637,13 +637,15 @@ describe("event hold rows on the boards (db, D242)", () => {
     }
     // Two holds' worth of rows in both windows; the balance is below zero and no board moves.
     expect(await snapshot()).toEqual(before);
-    expect((await read(s, a, "richest")).items).toEqual([]);
+    for (const b of ["richest", "eventRichest"] as const)
+      expect((await read(s, a, b)).items).toEqual([]);
 
     for (const at of [IN_WEEK, IN_EVENT]) {
       await earn(s.orgId, a.id, 11, { source: "event_return", at });
     }
     expect(await snapshot()).toEqual(before);
-    expect((await read(s, a, "richest")).items).toEqual(richest);
+    for (const b of ["richest", "eventRichest"] as const)
+      expect((await read(s, a, b)).items).toEqual(richest);
   });
 });
 
@@ -752,14 +754,14 @@ describe("EXPLAIN (db)", () => {
     ).toEqual([]);
   });
 
-  it.each([
-    ["eventRichest", EVENT_RICHEST_SQL],
-    ["eventEarners", EVENT_EARNERS_SQL],
-  ])("%s: the l ledger scan uses points_ledger_org_month_member_idx", async (_board, sql) => {
-    const orgId = await seedLedger();
-    const params = [orgId, "2026-12-24T00:00:00+07:00", "2026-12-01"];
-    expect(await explain(sql, params, "l", COMPETING_IDX)).toEqual([TARGET_IDX]);
-  });
+  it.each([["eventEarners", EVENT_EARNERS_SQL]])(
+    "%s: the l ledger scan uses points_ledger_org_month_member_idx",
+    async (_board, sql) => {
+      const orgId = await seedLedger();
+      const params = [orgId, "2026-12-24T00:00:00+07:00", "2026-12-01"];
+      expect(await explain(sql, params, "l", COMPETING_IDX)).toEqual([TARGET_IDX]);
+    },
+  );
 
   it("richest and spenders: every points_ledger index used leads with org_id", async () => {
     const orgId = await seedLedger();

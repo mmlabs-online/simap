@@ -1,12 +1,11 @@
 import "server-only";
 import { characterOfStored } from "@/lib/character-look/resolve";
 import {
-  EVENT_BOARD_SOURCES,
+  EVENT_EARNERS_SOURCES,
   EVENT_RANKING_START,
   rankRows,
   topAndOwn,
   type AnyRankingBoard,
-  type EventRankingBoard,
   type RankingDto,
 } from "@/lib/points/ranking";
 import { earnMonthUtc7 } from "@/lib/points/month";
@@ -35,7 +34,7 @@ const MEMBER_FILTER = `join members m on m.org_id = $1 and m.id = x.member_id
 const SELECT = `select m.id, m.display_name, m.pixel_look_v2,
        (m.photo_drive_file_id is not null) as has_photo, m.photo_version, x.points from x`;
 
-/** Richest: the current balance, the same expression as `readMemberBalance().spend`. Exported for the EXPLAIN test. */
+/** Richest, also on the event page (D252): the current balance, the same expression as `readMemberBalance().spend`. Exported for the EXPLAIN test. */
 export const RICHEST_SQL = `with x as (
        select member_id, ${clampInt("sum(amount)")} as points from points_ledger
         where org_id = $1 group by member_id having sum(amount) > 0)
@@ -66,23 +65,19 @@ export const SPENDERS_SQL = `with x as (
      ${SELECT} ${MEMBER_FILTER}`;
 
 /**
- * Event boards (D241): the board's sources since the event start, plus reversals of those rows, a reversal counting at
+ * Event Top Hoa Hậu (D241): its sources since the event start, plus reversals of those rows, a reversal counting at
  * the time of the row it reverses (`earn_month` is that row's). Built from constants only. Params: start, its month.
  */
-const eventSql = (board: EventRankingBoard) => {
-  const list = EVENT_BOARD_SOURCES[board].map((s) => `'${s}'`).join(", ");
-  return `with x as (
+const EVENT_EARNERS_LIST = EVENT_EARNERS_SOURCES.map((s) => `'${s}'`).join(", ");
+export const EVENT_EARNERS_SQL = `with x as (
        select l.member_id, least(sum(l.amount), 2147483647)::int as points from points_ledger l
         left join points_ledger o on o.org_id = $1 and o.id = l.reverses
-        where l.org_id = $1 and (l.source in (${list})
-               or (l.source = 'reversal' and o.source in (${list})))
+        where l.org_id = $1 and (l.source in (${EVENT_EARNERS_LIST})
+               or (l.source = 'reversal' and o.source in (${EVENT_EARNERS_LIST})))
           and l.earn_month >= $3::date
           and coalesce(o.created_at, l.created_at) >= $2::timestamptz
         group by l.member_id having sum(l.amount) > 0)
      ${SELECT} ${MEMBER_FILTER}`;
-};
-export const EVENT_RICHEST_SQL = eventSql("eventRichest");
-export const EVENT_EARNERS_SQL = eventSql("eventEarners");
 
 /**
  * The caller's member id for the own-rank row; null for the super-admin grant and for an Admin (`members.tier`), who
@@ -134,7 +129,7 @@ export async function readRanking(
     richest: [RICHEST_SQL, []],
     earners: [EARNERS_SQL, [w.from, w.to, months[0], months[months.length - 1]]],
     spenders: [SPENDERS_SQL, [w.from, w.to]],
-    eventRichest: [EVENT_RICHEST_SQL, eventParams],
+    eventRichest: [RICHEST_SQL, []],
     eventEarners: [EVENT_EARNERS_SQL, eventParams],
   };
   const [sql, params] = queries[board];

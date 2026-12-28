@@ -28,7 +28,7 @@ export const pointsCopy = {
   },
   eventRanking: {
     label: "Show the event ranking",
-    hint: "Replaces the ranking boards with two event boards that count cookies from Dec 24, 2026, 00:00 (UTC+7). Turn it off to show the normal boards again. No cookies change. Needs cookies turned on.",
+    hint: "Replaces the ranking boards with two event boards: the cookies each member has now, and cookies received from colleagues since Dec 24, 2026, 00:00 (UTC+7). Turn it off to show the normal boards again. No cookies change. Needs cookies turned on.",
   },
   /** D242: the Admin card that holds every member's cookies for an event and returns them. */
   eventHold: {
