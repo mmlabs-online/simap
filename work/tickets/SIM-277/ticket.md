@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
@@ -39,3 +39,7 @@ Spec PTS-05 (an Admin opens any member's history and balance from the Members pa
 ## Handoff
 ### 2026-12-28 — claude — IMPLEMENT
 - Implemented without a separate plan (UI only, no High path). See `impl-log.md`.
+
+### 2026-12-28 — claude — REVIEW
+- Agent calls: 1 (reviewer). PASS, no blockers; full unit tests 11782 passed, 7 skipped.
+- Next: open the PR when Ming says so.
