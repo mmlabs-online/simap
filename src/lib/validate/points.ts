@@ -298,6 +298,14 @@ export function validateReversalBody(body: unknown): Result<ReversalInput> {
   return { ok: true, value: { ledgerId: body.ledgerId, reason, requestId: body.requestId } };
 }
 
+/** D253: exactly `{ hidden: boolean }`. */
+export function validateEarnersHiddenBody(body: unknown): Result<boolean> {
+  if (!isRecord(body) || !hasExactKeys(body, ["hidden"]) || typeof body.hidden !== "boolean") {
+    return { ok: false, field: "body" };
+  }
+  return { ok: true, value: body.hidden };
+}
+
 /** A body that is exactly one canonical uuid under `key`. */
 function uuidBody(body: unknown, key: string): Result<string> {
   if (!isRecord(body) || !hasExactKeys(body, [key]) || !isCanonicalUuid(body[key])) {

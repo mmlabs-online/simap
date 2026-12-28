@@ -141,7 +141,7 @@ needs to show.
 |---|---|---|
 | Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15), lobby (yes/no, default no; PRE-16) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. Lobby (D216) is added by an expand migration; a lobby has no seats (OQ-280) and may also be a music lounge; an org may have many. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie boards (PTS-08, D187, D226). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin), left out of Top Hoa Hậu `earners_hidden` (yes/no, default no; D253) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie boards (PTS-08, D187, D226). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
@@ -1390,7 +1390,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
   hash or the image's size, D192). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
-  points ledger (which carries the actor); manual grants, reversals, mission and claim decisions, points settings and
+  points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] (D220, OQ-309, OQ-320) Joining: each invitation of a bulk batch (AUT-07) is one `invitation.create` row with
@@ -3074,6 +3074,9 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   no buying there.
 - [ ] An Admin opens any member's points history and balance in their org (on the Members page: the
   row's Cookies button, or the member's name, SIM-277) and reverses a row there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
+- [ ] **Leave out of Top Hoa Hậu** (D253): in that dialog an Admin switches a member off both Top Hoa Hậu boards, for
+  example after cheating, or back on. It stays until an Admin changes it. The member is not notified; no cookies change.
+  One audit row per change (SYS-03). Only Admins can read or change it.
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining weekly budget ("Remaining this week").
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 - [ ] The spend balance also shows in the app header (SHL-01), linking here.
@@ -3135,7 +3138,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
 - [ ] Common rules: ties share a rank and are ordered by display name. Members with 0 or less on a board, deactivated
   members, members who left or are leaving, super-admin accounts and Admins (`members.tier = admin`, D187, on every
   board) are not listed; an Admin or super-admin viewer sees the lists without an own-rank row. A member not listed
-  sees "Not ranked yet".
+  sees "Not ranked yet". A member an Admin left out (PTS-05, D253) is treated the same on both Top Hoa Hậu boards,
+  weekly and event, and stays on the others.
 - [ ] Every member of the org sees the boards while points are on. They are never exported or shown on the Dashboard.
 - [ ] **Own total across orgs** (D161): the Cookies tab can show "All my orgs: N cookies earned", the sum of the account's own
   earned totals in each org it belongs to where points are on. The browser lists the orgs (AUT-06), gets a token per
@@ -5684,6 +5688,7 @@ New questions get the next free number (OQ-357).
 | Date | Change |
 |---|---|
 | 2026-12-28 | D251 (Ming): Tết clothing (three áo dài outfits, khăn đóng and mấn) moves out of §10 into VIS-06, bundled in every org at 200 cookies each. SHL-07 *Out of scope* and §10 amended. |
+| 2026-12-28 | D253 (Ming, SIM-278): an Admin can leave a member out of both Top Hoa Hậu boards. §4 Member, PTS-05 and PTS-08 amended. |
 | 2026-12-28 | SIM-277 (Ming): on the Members page an Admin also opens a member's cookies by clicking their name. PTS-05 amended. |
 | 2026-12-28 | D252 (Ming, SIM-276): the event Top đại gia shows the current balance instead of cookies earned since 2026-12-24. PTS-08 *Event boards* amended. |
 | 2026-12-23 | D243 (Ming, SIM-271): maintenance mode per org, new SHL-08. While an Admin has it on, Managers and Users get 403 `org_maintenance` and a maintenance screen; Admins keep working. AUT-02, SHL-05 and §4 OrgSeason amended. The Admin page and notice are SIM-271.1. |

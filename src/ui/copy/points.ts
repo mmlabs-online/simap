@@ -1,3 +1,4 @@
+import { rankingCopy } from "./ranking";
 import type { PointsSource } from "@/lib/points/sources";
 import type { BulkGrantSkipCode } from "@/lib/points/bulk-grant";
 import { cookieNumber, cookies } from "./cookies";
@@ -302,6 +303,10 @@ export const pointsCopy = {
     close: "Close",
     loading: "Loading cookies…",
     reversedNotice: "Entry reversed.",
+    /** D253. The board keeps its own title (D226). */
+    earnersHidden: `Leave out of ${rankingCopy.boards.earners.title}`,
+    earnersHiddenHint:
+      "The member is not listed on this ranking board, weekly or event. They are not notified, and their cookies do not change.",
   },
   reverse: {
     heading: "Reverse entry",

@@ -52,6 +52,10 @@ describe("paths", () => {
     const b = fake(() => jsonRes({ ...BAL, member: { id: ID, displayName: "L", active: true } }));
     expect((await b.api.adminMember(ID)).ok).toBe(true);
     expect(b.calls[0][0]).toBe(`/api/admin/points/members/${ID}`);
+    const h = fake(() => jsonRes({ earnersHidden: true }));
+    expect(await h.api.setEarnersHidden(ID, true)).toEqual({ ok: true, value: true, status: 200 });
+    expect(h.calls[0][0]).toBe(`/api/admin/points/members/${ID}/earners-hidden`);
+    expect(h.calls[0][1]).toMatchObject({ method: "PUT", body: JSON.stringify({ hidden: true }) });
     expect(await fake(() => jsonRes(BAL)).api.me()).toMatchObject({ ok: true, status: 200 });
     expect(await fake(() => jsonRes({ enabled: true, ...PRICES })).api.settings()).toMatchObject({
       ok: true,

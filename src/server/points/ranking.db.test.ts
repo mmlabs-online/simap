@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AnyRankingBoard } from "@/lib/points/ranking";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { readMemberBalance } from "./balance";
+import { setEarnersHidden } from "./earners-hidden";
+import { readMemberPoints } from "./history";
 import { EARNERS_SQL, EVENT_EARNERS_SQL, readRanking, RICHEST_SQL, SPENDERS_SQL } from "./ranking";
 
 let pool: pg.Pool;
@@ -635,6 +637,94 @@ describe("event boards (db, D241, D252)", () => {
     await earn(s.orgId, a.id, 2147483647, { at: IN_EVENT });
     await earn(s.orgId, a.id, 5, { at: IN_EVENT });
     expect(await points(s, a, "eventRichest")).toEqual([["A", 2147483647]]);
+  });
+});
+
+describe("a member left out of Top Hoa Hậu (db, D253)", () => {
+  const ADMIN = randomUUID();
+  const audits = async (orgId: string) =>
+    (
+      await pool.query(
+        "select actor_sub, entity, entity_id, meta from audit_log where org_id = $1 and action = 'points.earners_hidden' order by created_at",
+        [orgId],
+      )
+    ).rows;
+  const three = async () => {
+    const s = await setup(true, true);
+    const top = await member(s.orgId, "Top");
+    const mid = await member(s.orgId, "Mid");
+    const low = await member(s.orgId, "Low");
+    for (const [m, n] of [
+      [top, 30],
+      [mid, 20],
+      [low, 10],
+    ] as const) {
+      await kudos(s.orgId, m.id, n);
+      await kudos(s.orgId, m.id, n, { at: IN_EVENT });
+      await earn(s.orgId, m.id, -1, { source: "purchase" });
+    }
+    return { s, top, mid, low };
+  };
+
+  it("is on neither board, ranks close up, the own row is not ranked; clearing lists them again; other boards and the balance do not change", async () => {
+    const { s, top, mid } = await three();
+    const others = ["richest", "spenders", "eventRichest"] as const;
+    const snapshot = () => Promise.all(others.map((b) => read(s, top, b)));
+    const before = await snapshot();
+    const balance = await readMemberBalance(pool, s.scope, top.id, NOW);
+    expect(await setEarnersHidden(pool, s.scope, ADMIN, top.id, true)).toEqual({
+      ok: true,
+      earnersHidden: true,
+    });
+    for (const b of ["earners", "eventEarners"] as const) {
+      const v = await read(s, top, b);
+      expect(v.items.map((i) => [i.rank, i.displayName])).toEqual([
+        [1, "Mid"],
+        [2, "Low"],
+      ]);
+      expect(v.own).toEqual({ rank: null, points: 0 });
+      expect((await read(s, mid, b)).own?.rank).toBe(1);
+    }
+    expect(await snapshot()).toEqual(before);
+    expect(await readMemberBalance(pool, s.scope, top.id, NOW)).toEqual(balance);
+    await setEarnersHidden(pool, s.scope, ADMIN, top.id, false);
+    for (const b of ["earners", "eventEarners"] as const) {
+      expect(names(await read(s, top, b))).toEqual(["Top", "Mid", "Low"]);
+    }
+  });
+
+  it("one audit row per change, none for the same value; the Admin read returns the mark", async () => {
+    const { s, top } = await three();
+    await setEarnersHidden(pool, s.scope, ADMIN, top.id, false);
+    expect(await audits(s.orgId)).toEqual([]);
+    await setEarnersHidden(pool, s.scope, ADMIN, top.id, true);
+    await setEarnersHidden(pool, s.scope, ADMIN, top.id, true);
+    expect(await audits(s.orgId)).toEqual([
+      { actor_sub: ADMIN, entity: "member", entity_id: top.id, meta: { from: false, to: true } },
+    ]);
+    expect(await readMemberPoints(pool, s.scope, top.id)).toMatchObject({
+      ok: true,
+      value: { earnersHidden: true },
+    });
+  });
+
+  it("R6: another org's Admin gets 404 and changes nothing; points off gives 409", async () => {
+    const { s, top } = await three();
+    const other = await setup();
+    expect(await setEarnersHidden(pool, other.scope, ADMIN, top.id, true)).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+    expect(names(await read(s, top, "earners"))).toContain("Top");
+    expect(await audits(other.orgId)).toEqual([]);
+    const off = await setup(false);
+    const m = await member(off.orgId, "Off");
+    expect(await setEarnersHidden(pool, off.scope, ADMIN, m.id, true)).toEqual({
+      ok: false,
+      status: 409,
+      code: "points_off",
+    });
   });
 });
 

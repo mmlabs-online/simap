@@ -10,6 +10,7 @@ import { Pill } from "../Chip";
 import { EntityFormDialog } from "../EntityFormDialog";
 import { HistoryList, type HistoryListProps } from "./HistoryList";
 import { PointsCard } from "./PointsCard";
+import { Switch } from "./PointsSettingsView";
 import { ReverseRowPanel } from "./ReverseRowPanel";
 import { reverseErrorAction } from "./points-errors";
 import { usePointsGate } from "./points-gate";
@@ -25,6 +26,13 @@ export type MemberPointsDialogViewProps = {
   active: boolean | null;
   balance: PointsBalanceDto | null;
   balanceError: string | null;
+  /** Admin: the Top Hoa Hậu switch (D253); null while unknown. */
+  earnersHidden?: {
+    checked: boolean;
+    saving: boolean;
+    errorCode: string | null;
+    onChange: (hidden: boolean) => void;
+  } | null;
   history: HistoryListProps;
   /** Set while the reverse step is open. */
   reverse: { item: PointsHistoryItem; reason: string; onReason: (v: string) => void } | null;
@@ -89,6 +97,22 @@ export function MemberPointsDialogView(p: MemberPointsDialogViewProps) {
             <p role="alert" className="text-label font-semibold text-danger">
               {apiErrorMessage(p.balanceError)}
             </p>
+          )}
+          {admin && p.earnersHidden && (
+            <div className="flex flex-col gap-1">
+              <Switch
+                label={pointsCopy.memberView.earnersHidden}
+                hint={pointsCopy.memberView.earnersHiddenHint}
+                checked={p.earnersHidden.checked}
+                disabled={p.earnersHidden.saving}
+                onChange={p.earnersHidden.onChange}
+              />
+              {p.earnersHidden.errorCode !== null && (
+                <p role="alert" className="text-label font-semibold text-danger">
+                  {apiErrorMessage(p.earnersHidden.errorCode)}
+                </p>
+              )}
+            </div>
           )}
           <h3
             ref={p.headingRef}
@@ -158,6 +182,10 @@ function MemberPointsInner({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  /** The value saved in this dialog; null until a save, then it wins over the loaded one. */
+  const [hiddenSaved, setHiddenSaved] = useState<boolean | null>(null);
+  const [hiddenSaving, setHiddenSaving] = useState(false);
+  const [hiddenError, setHiddenError] = useState<string | null>(null);
   const requestId = useRef("");
   const busy = useRef(false);
   const focusHeading = useRef(false);
@@ -191,6 +219,22 @@ function MemberPointsInner({
       headingRef.current?.focus();
     }
   }, [step]);
+
+  async function saveHidden(next: boolean) {
+    if (hiddenSaving) return;
+    setHiddenSaving(true);
+    setHiddenError(null);
+    const r = await api.setEarnersHidden(member.id, next);
+    setHiddenSaving(false);
+    if (r.ok) return setHiddenSaved(r.value);
+    if (r.code === "points_off") {
+      markOff();
+      return onClose();
+    }
+    if (r.code === "not_found") return onGone();
+    setHiddenError(r.code);
+  }
+  const hidden = hiddenSaved ?? balance.data?.earnersHidden;
 
   function back() {
     focusHeading.current = true;
@@ -252,6 +296,16 @@ function MemberPointsInner({
       active={admin ? (balance.data?.member.active ?? null) : null}
       balance={admin ? balance.data : null}
       balanceError={admin && balance.status === "error" ? balance.errorCode : null}
+      earnersHidden={
+        admin && hidden !== undefined
+          ? {
+              checked: hidden,
+              saving: hiddenSaving,
+              errorCode: hiddenError,
+              onChange: (next) => void saveHidden(next),
+            }
+          : null
+      }
       history={{
         items: history.items,
         status: history.status,

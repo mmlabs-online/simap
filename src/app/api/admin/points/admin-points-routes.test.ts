@@ -4,11 +4,13 @@ import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { listMemberHistory, readMemberPoints } from "@/server/points/history";
 import { holdAllCookies, readEventHold, returnHeldCookies } from "@/server/points/event-hold";
+import { setEarnersHidden } from "@/server/points/earners-hidden";
 import { reversePoints } from "@/server/points/reversals";
 import { readPointsSettingsAdmin, savePointsSettings } from "@/server/points/settings-write";
 import { POST as RETURN } from "./event-hold/return/route";
 import { GET as HOLD_GET, POST as HOLD } from "./event-hold/route";
 import { GET as MEMBER } from "./members/[id]/route";
+import { PUT as EARNERS_HIDDEN } from "./members/[id]/earners-hidden/route";
 import { GET as MEMBER_HISTORY } from "./members/[id]/history/route";
 import { POST as REVERSE } from "./reversals/route";
 import { GET as SETTINGS_GET, PUT as SETTINGS_PUT } from "./settings/route";
@@ -19,6 +21,7 @@ vi.mock("@/server/points/history", () => ({
   listMemberHistory: vi.fn(),
 }));
 vi.mock("@/server/points/reversals", () => ({ reversePoints: vi.fn() }));
+vi.mock("@/server/points/earners-hidden", () => ({ setEarnersHidden: vi.fn() }));
 vi.mock("@/server/points/event-hold", () => ({
   holdAllCookies: vi.fn(),
   readEventHold: vi.fn(),
@@ -72,6 +75,7 @@ describe("admin points routes", () => {
     for (const h of [
       MEMBER,
       MEMBER_HISTORY,
+      EARNERS_HIDDEN,
       REVERSE,
       SETTINGS_GET,
       SETTINGS_PUT,
@@ -92,6 +96,7 @@ describe("admin points routes", () => {
       await REVERSE(req("/x", "POST", { ledgerId: U1, reason: "r", requestId: U2 }), ctx),
       await MEMBER(req("/x"), idCtx(U1)),
       await MEMBER_HISTORY(req("/x"), idCtx(U1)),
+      await EARNERS_HIDDEN(req("/x", "PUT", { hidden: true }), idCtx(U1)),
       await HOLD_GET(req("/x"), ctx),
       await HOLD(req("/x", "POST", { requestId: U1 }), ctx),
       await RETURN(req("/x", "POST", { holdId: U1 }), ctx),
@@ -106,6 +111,7 @@ describe("admin points routes", () => {
       reversePoints,
       readMemberPoints,
       listMemberHistory,
+      setEarnersHidden,
       readEventHold,
       holdAllCookies,
       returnHeldCookies,
@@ -125,6 +131,25 @@ describe("admin points routes", () => {
     expect([r.status, await r.json()]).toEqual([409, { error: { code: "points_off" } }]);
     vi.mocked(listMemberHistory).mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     expect((await MEMBER_HISTORY(req("/x"), idCtx(U1))).status).toBe(404);
+  });
+
+  it("PUT earners-hidden: 404 non-uuid id, 400 bad body, 409/404 from the service, 200 with the verified sub", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const put = (id: string, body: unknown) => EARNERS_HIDDEN(req("/x", "PUT", body), idCtx(id));
+    expect((await put("nope", { hidden: true })).status).toBe(404);
+    for (const body of ["{nope", {}, { hidden: "true" }, { hidden: true, orgId: U2 }]) {
+      expect((await put(U1, body)).status).toBe(400);
+    }
+    expect(setEarnersHidden).not.toHaveBeenCalled();
+    vi.mocked(setEarnersHidden).mockResolvedValue({ ok: false, status: 409, code: "points_off" });
+    expect((await put(U1, { hidden: true })).status).toBe(409);
+    vi.mocked(setEarnersHidden).mockResolvedValue({ ok: false, status: 404, code: "not_found" });
+    expect((await put(U1, { hidden: true })).status).toBe(404);
+    vi.mocked(setEarnersHidden).mockResolvedValue({ ok: true, earnersHidden: true });
+    const ok = await put(U1, { hidden: true });
+    expect([ok.status, await ok.json()]).toEqual([200, { earnersHidden: true }]);
+    expect(setEarnersHidden).toHaveBeenLastCalledWith({}, expect.anything(), "s1", U1, true);
   });
 
   it("PUT settings: 400 bad body, 422 invalid_points, 200 saved with the verified sub", async () => {

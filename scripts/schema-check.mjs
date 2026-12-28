@@ -2920,6 +2920,17 @@ try {
     ).some((r) => r.data_type === "text" && r.is_nullable === "YES"),
   );
   check(
+    "21 members.earners_hidden is boolean not null default false (D253)",
+    (
+      await rows(
+        `select data_type, is_nullable, column_default from information_schema.columns
+         where table_name = 'members' and column_name = 'earners_hidden'`,
+      )
+    ).some(
+      (r) => r.data_type === "boolean" && r.is_nullable === "NO" && r.column_default === "false",
+    ),
+  );
+  check(
     "21 unknown tier refused (23514 members_tier_check)",
     refused(
       await tx(q(`update members set tier = 'owner' where id = $1`, [m1.id])),
