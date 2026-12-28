@@ -33,7 +33,7 @@ describe("avatar walking frames", () => {
       .filter(
         (k) =>
           k.startsWith("avatar.") &&
-          !k.startsWith("avatar.top.") && // wardrobe items (GAME-016) have their own walk frames
+          !/^avatar\.(top|pants)\./.test(k) && // wardrobe items (GAME-016, GAME-057) have their own walk frames
           k.includes(".walk.") &&
           !/\.walk\.[nesw]\.[23]$/.test(k),
       )

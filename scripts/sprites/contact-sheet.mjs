@@ -101,7 +101,9 @@ export function sampleLooks(manifest, items = []) {
     .map(Number)
     .filter((n) => Number.isInteger(n))
     .sort((a, b) => a - b);
-  const hasPants = keys.some((k) => k.startsWith("avatar.pants."));
+  // Base pants only: an outfit's own trousers (`avatar.pants.<id>`, GAME-057) belong to its look below.
+  const tops = ids("avatar.top.");
+  const hasPants = ids("avatar.pants.").some((id) => !tops.includes(id));
   /** @param {number} n */
   const base = (n) => ({
     skin: SKINS[n % SKINS.length],
@@ -117,12 +119,15 @@ export function sampleLooks(manifest, items = []) {
     name: `hair${s}`,
     look: base(n),
   }));
-  for (const id of ids("avatar.top.")) {
+  for (const id of tops) {
+    const ownPants = keys.some((k) => k.startsWith(`avatar.pants.${id}.`));
     const look = base(0);
     look.top.item = id;
+    if (ownPants) look.pants = { item: id, colour: "#33415c" };
     looks.push({ name: `top-${id}`, look });
     const other = base(1);
     other.top.item = id;
+    if (ownPants) other.pants = { item: id, colour: "#ede3cf" };
     looks.push({ name: `top-${id}-b`, look: other });
   }
   for (const id of ids("avatar.face.")) {

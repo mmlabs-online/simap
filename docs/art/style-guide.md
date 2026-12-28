@@ -91,6 +91,7 @@ Add a colour only by updating this table.
 | Floor (seasonal): Gingerbread | `#fbf7f0` `#a86d36` `#e9ecef` `#c98a4b` `#3a2a20` `#e8b8a0` `#fffaf2` | `floor.xmas.gingerbread` |
 | Floor (seasonal): Gingerbread house | `#b98450` `#d29a62` | `floor.xmas.gingerbread.house` |
 | Decor (seasonal): Tết | `#3a2a20` `#a86d36` `#4ea56b` `#337a4d` `#7cc893` `#f2c14e` `#fff6d8` `#d4b46a` `#f59e0b` `#e58a80` `#f4dbd1` `#fffaf2` `#c96f66` `#a8343c` `#d64a52` `#e86a5a` `#5a7bd6` `#4462b5` `#7d98e3` `#f2efe9` `#d6d1c6` `#fbf7f0` `#d2d8e0` `#e9ecef` `#f3e6d0` `#e8b8a0` `#c98a4b` `#262b33` `#3a4250` `#ffffff` `#eadfca` | `decor.tet.*` (SIM-255, SIM-255.1, `scripts/sprites/tet.mjs`), `floor.tet.*` (SIM-255.1, `floors.mjs`) |
+| Clothing (seasonal): Tết | `#d9363e` `#b8262f` `#8f1b26` `#3f62b0` `#304c8c` `#243a6e` `#4a70c4` `#f2c14e` `#ffd966` `#d4b46a` `#fff6d8` `#f7f2e8` | áo dài, khăn đóng and mấn (`scripts/sprites/ao-dai.mjs`, GAME-057, D251) |
 | Effect (seasonal): Tết blossoms | `#f7c61c` `#c98a00` `#c4561a` `#f6a5bd` `#d4577d` `#b03060` | `public/seasons/tet/{mai,dao,petal}.svg` (code-drawn vector, SIM-256; regenerate with `node scripts/seasons/tet-blossoms.mjs`) |
 | State: mine / pending / cannot | `#14b8a6` `#f59e0b` `#ef4444` | overlays (section 6) |
 
@@ -349,6 +350,10 @@ stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still off
   empty today. The tests check that no trim hair lies above a cap and that every cleared pixel is under or above it.
 - Glasses (`GLASSES`, drawn in code, D138): `s`/`e` frames over the `BLINK_GRIDS` eye rows, `n` temple stubs, `w` =
   `mirrorPaint(e)`; colours from `FACE_PALETTE`.
+- Tết clothing (`ao-dai.mjs`, GAME-057, D251): three áo dài and two headpieces drawn in code as pixel grids over a cleared
+  cell; one set of grids, one palette per outfit. `ao-dai-colour` leaves its trousers out of `avatar.top.*` and ships them as
+  `avatar.pants.ao-dai-colour.*` in the index colours, so they take the member's pants colour. The headpieces (hair mode
+  `full`) are rings in the head box; they do not count for `TRIM_CUT`.
 - Review: `pnpm sprites:contact --looks top-,hat-,face- --scale 2 --out <png>` (hats are drawn on every hair style with
   their hair mode; each outfit and pair of glasses on two looks). Pack with `pnpm sprites:pack --keep-atlas` only.
 

@@ -8,7 +8,7 @@
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | GAME-057 |
-| Needs Ming | Plan approval |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-28 |
 | Claimed by | — |
@@ -43,9 +43,10 @@ Spec VIS-06 *Tết clothing*, PTS-09; D251, D160; R2, R6. Same pattern as GAME-0
 
 ## Notes / answers from Ming
 - 2026-12-28: built in for every org; all four designs; 200 cookies.
+- 2026-12-28 Ming: "Duyệt plan GAME-058" — plan approved (2026-12-28) with the defaults DM-1 to DM-6.
 
 ## Handoff
-### 2026-12-28 — claude — BLOCKED
-Waiting for Ming: plan approval (High path).
+### 2026-12-28 — claude — BACKLOG
+Plan approved by Ming (2026-12-28); waits for GAME-057 to be merged.
 - Done: plan READY, SQL tried on a scratch Postgres 16. Next: GAME-057, then implement `plan.md`.
 - Gotchas: the board row still has to be added on `main`.

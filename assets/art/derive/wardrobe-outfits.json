@@ -1,5 +1,5 @@
 {
-  "out": { "sheet": "assets/art/derived/wardrobe-outfits.png", "size": [256, 384] },
+  "out": { "sheet": "assets/art/derived/wardrobe-outfits.png", "size": [256, 896] },
   "cells": [
     {
       "at": [0, 0],
@@ -3158,6 +3158,4926 @@
             "#595959": "#2a3140"
           },
           "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwoowwo...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".olllyllmokko.",
+              ".okoycyllo....",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".ollllllmokko.",
+              ".okolyllmo....",
+              "...oycyllmo...",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".okkolylllllo.",
+              "....oycylloko.",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".okkollllgllo.",
+              "....olylllmko.",
+              "...olycylmo...",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...owwoowwo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...owwoowwo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 384],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 19],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".olwwllo.....",
+              ".olwwlyo.....",
+              ".ohwwhho.....",
+              "..owwwo......",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgo......",
+              "....olllllmo....",
+              "...olllllllko...",
+              "...olllllo......",
+              "....ollllo......",
+              "....ollmmo......",
+              "....olllllo.....",
+              "...ollwwwlllo...",
+              "..olmwwowwlylo..",
+              "..ohhwo...ohhho.",
+              "....oo.........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "...ollllllllko..",
+              "..okolllllo.....",
+              "....ollllo......",
+              "....olllllo.....",
+              "....ollmmmo.....",
+              "...olllllllo....",
+              "..ollwwwwwlylo..",
+              ".ohhwwwo.ohhho..",
+              "..owwo..........",
+              "...oo..........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollglo.....",
+              ".....ollllllo...",
+              "....ollllllk....",
+              "...okllllo......",
+              "......olllo.....",
+              "....olllmmo.....",
+              "....olllllo.....",
+              "...ollwwlllo....",
+              "..olmwwoowwlyo..",
+              "..ohhwo..owhho..",
+              "...oo.....oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "....ollllllk....",
+              "...ollllllo.....",
+              "..okllllllo.....",
+              ".....ollllo.....",
+              "....olllmmo.....",
+              "...ollllllllo...",
+              ".ollwwwwwwlylo..",
+              "..ohhwwoowwhho..",
+              "...oo.....ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollllllllo.",
+              "..omwwwwwllo.",
+              "........ohho.",
+              "........owwwo"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".olooll......",
+              "..ollllllllo.",
+              "..omwwwwwllo.",
+              "........ohho.",
+              "........owwwo"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 416],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 21],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".olwwlyo.....",
+              ".ohwwhho.....",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "...owwoowwo...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okollllmokko.",
+              "...ollllmo....",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".ollllllllollo",
+              ".okkollllmokko",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "....owwo......",
+              ".....oo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okkollllmoko.",
+              "....ollllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              "ollollllllllo.",
+              "okkollllllkko.",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "......owwo....",
+              ".......oo....."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 448],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 19],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....ollwwlo.",
+              ".....oylwwlo.",
+              ".....ohhwwho.",
+              "......owwwo..",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "......ogllo.....",
+              "....omlllllo....",
+              "...oklllllllo...",
+              "......olllllo...",
+              "......ollllo....",
+              "......ommllo....",
+              ".....olllllo....",
+              "...olllwwwllo...",
+              "..olylwwowwmlo..",
+              ".ohhho...owhho..",
+              "..........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "..okllllllllo...",
+              ".....ollllloko..",
+              "......ollllo....",
+              ".....olllllo....",
+              ".....ommmllo....",
+              "....olllllllo...",
+              "..olylwwwwwllo..",
+              "..ohhho.owwwhho.",
+              "..........owwo..",
+              "...........oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....olgllo.....",
+              "...ollllllo.....",
+              "....kllllllo....",
+              "......ollllko...",
+              ".....olllo......",
+              ".....ommlllo....",
+              ".....olllllo....",
+              "....olllwwllo...",
+              "..oylwwoowwmlo..",
+              "..ohhwo..owhho..",
+              "....oo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "....kllllllo....",
+              ".....ollllllo...",
+              ".....ollllllko..",
+              ".....ollllo.....",
+              ".....ommlllo....",
+              "...ollllllllo...",
+              "..olylwwwwwwllo.",
+              "..ohhwwoowwhho..",
+              "...ooo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              ".ollllllllo..",
+              ".ollwwwwwmo..",
+              ".ohho........",
+              "owwwo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              "......lloolo.",
+              ".ollllllllo..",
+              ".ollwwwwwmo..",
+              ".ohho........",
+              "owwwo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 480],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 21],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....oylwwlo.",
+              ".....ohhwwho.",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#d9363e",
+              "m": "#b8262f",
+              "d": "#8f1b26",
+              "g": "#f2c14e",
+              "k": "#f2c14e",
+              "y": "#ffd966",
+              "c": "#fff6d8",
+              "h": "#f2c14e",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwoowwo...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".olllyllmokko.",
+              ".okoycyllo....",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".ollllllmokko.",
+              ".okolyllmo....",
+              "...oycyllmo...",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".okkolylllllo.",
+              "....oycylloko.",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".okkollllgllo.",
+              "....olylllmko.",
+              "...olycylmo...",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...owwoowwo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...owwoowwo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 512],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owllyllmwo..",
+              "..owhhhhhhwo..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 19],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".olwwllo.....",
+              ".olwwlyo.....",
+              ".ohwwhho.....",
+              "..owwwo......",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgo......",
+              "....olllllmo....",
+              "...olllllllko...",
+              "...olllllo......",
+              "....ollllo......",
+              "....ollmmo......",
+              "....olllllo.....",
+              "...ollwwwlllo...",
+              "..olmwwowwlylo..",
+              "..ohhwo...ohhho.",
+              "....oo.........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "...ollllllllko..",
+              "..okolllllo.....",
+              "....ollllo......",
+              "....olllllo.....",
+              "....ollmmmo.....",
+              "...olllllllo....",
+              "..ollwwwwwlylo..",
+              ".ohhwwwo.ohhho..",
+              "..owwo..........",
+              "...oo..........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollglo.....",
+              ".....ollllllo...",
+              "....ollllllk....",
+              "...okllllo......",
+              "......olllo.....",
+              "....olllmmo.....",
+              "....olllllo.....",
+              "...ollwwlllo....",
+              "..olmwwoowwlyo..",
+              "..ohhwo..owhho..",
+              "...oo.....oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "....ollllllk....",
+              "...ollllllo.....",
+              "..okllllllo.....",
+              ".....ollllo.....",
+              "....olllmmo.....",
+              "...ollllllllo...",
+              ".ollwwwwwwlylo..",
+              "..ohhwwoowwhho..",
+              "...oo.....ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollllllllo.",
+              "..omwwwwwllo.",
+              "........ohho.",
+              "........owwwo"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".olooll......",
+              "..ollllllllo.",
+              "..omwwwwwllo.",
+              "........ohho.",
+              "........owwwo"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 544],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 21],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".olwwlyo.....",
+              ".ohwwhho.....",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "...owwoowwo...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okollllmokko.",
+              "...ollllmo....",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "...owwo.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".ollllllllollo",
+              ".okkollllmokko",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "....owwo......",
+              ".....oo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okkollllmoko.",
+              "....ollllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              ".......owwo...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              "ollollllllllo.",
+              "okkollllllkko.",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "......owwo....",
+              ".......oo....."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 576],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..owlllllmwo..",
+              "..owhhhhhhwo..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 19],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....ollwwlo.",
+              ".....oylwwlo.",
+              ".....ohhwwho.",
+              "......owwwo..",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "......ogllo.....",
+              "....omlllllo....",
+              "...oklllllllo...",
+              "......olllllo...",
+              "......ollllo....",
+              "......ommllo....",
+              ".....olllllo....",
+              "...olllwwwllo...",
+              "..olylwwowwmlo..",
+              ".ohhho...owhho..",
+              "..........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "..okllllllllo...",
+              ".....ollllloko..",
+              "......ollllo....",
+              ".....olllllo....",
+              ".....ommmllo....",
+              "....olllllllo...",
+              "..olylwwwwwllo..",
+              "..ohhho.owwwhho.",
+              "..........owwo..",
+              "...........oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....olgllo.....",
+              "...ollllllo.....",
+              "....kllllllo....",
+              "......ollllko...",
+              ".....olllo......",
+              ".....ommlllo....",
+              ".....olllllo....",
+              "....olllwwllo...",
+              "..oylwwoowwmlo..",
+              "..ohhwo..owhho..",
+              "....oo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "....kllllllo....",
+              ".....ollllllo...",
+              ".....ollllllko..",
+              ".....ollllo.....",
+              ".....ommlllo....",
+              "...ollllllllo...",
+              "..olylwwwwwwllo.",
+              "..ohhwwoowwhho..",
+              "...ooo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              ".ollllllllo..",
+              ".ollwwwwwmo..",
+              ".ohho........",
+              "owwwo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              "......lloolo.",
+              ".ollllllllo..",
+              ".ollwwwwwmo..",
+              ".ohho........",
+              "owwwo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 608],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 21],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....oylwwlo.",
+              ".....ohhwwho.",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "#3f62b0",
+              "m": "#304c8c",
+              "d": "#243a6e",
+              "g": "#f2c14e",
+              "k": "#304c8c",
+              "y": "#d4b46a",
+              "c": "#3f62b0",
+              "h": "#f7f2e8",
+              "w": "#f7f2e8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              "...o..oo..o...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".olllyllmokko.",
+              ".okoycyllo....",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              "...o..o.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".ollllllmokko.",
+              ".okolyllmo....",
+              "...oycyllmo...",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              "...o..o.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              ".okkolylllllo.",
+              "....oycylloko.",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              ".......o..o...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".okkollllgllo.",
+              "....olylllmko.",
+              "...olycylmo...",
+              "...ollyllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              ".......o..o...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...o..oo..o..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ollyllmo...",
+              "...ohhhhhho...",
+              "...o..oo..o..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 640],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmgllgmlo..",
+              ".ollllmgglllo.",
+              ".olllllllgllo.",
+              "ollolylllmollo",
+              "okkoycyllmokko",
+              "...olylllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.llyllm.o..",
+              "..o.hhhhhh.o..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 19],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".ol..llo.....",
+              ".ol..lyo.....",
+              ".oh..hho.....",
+              "..o...o......",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgo......",
+              "....olllllmo....",
+              "...olllllllko...",
+              "...olllllo......",
+              "....ollllo......",
+              "....ollmmo......",
+              "....olllllo.....",
+              "...oll...lllo...",
+              "..olm..o..lylo..",
+              "..ohh.o...ohhho.",
+              "....oo.........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "...ollllllllko..",
+              "..okolllllo.....",
+              "....ollllo......",
+              "....olllllo.....",
+              "....ollmmmo.....",
+              "...olllllllo....",
+              "..oll.....lylo..",
+              ".ohh...o.ohhho..",
+              "..o..o..........",
+              "...oo..........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollglo.....",
+              ".....ollllllo...",
+              "....ollllllk....",
+              "...okllllo......",
+              "......olllo.....",
+              "....olllmmo.....",
+              "....olllllo.....",
+              "...oll..lllo....",
+              "..olm..oo..lyo..",
+              "..ohh.o..o.hho..",
+              "...oo.....oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....ollgllo....",
+              "....ollllllk....",
+              "...ollllllo.....",
+              "..okllllllo.....",
+              ".....ollllo.....",
+              "....olllmmo.....",
+              "...ollllllllo...",
+              ".oll......lylo..",
+              "..ohh..oo..hho..",
+              "...oo.....ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollllllllo.",
+              "..om.....llo.",
+              "........ohho.",
+              "........o...o"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".olooll......",
+              "..ollllllllo.",
+              "..om.....llo.",
+              "........ohho.",
+              "........o...o"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 672],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 21],
+            "rows": [
+              "..ollgo......",
+              "..olllo......",
+              ".oollolo.....",
+              ".ookkolo.....",
+              ".oo..olo.....",
+              ".oloollo.....",
+              "..ollmo......",
+              ".ol..lyo.....",
+              ".oh..hho.....",
+              "...ooo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              "...o..oo..o...",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okollllmokko.",
+              "...ollllmo....",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              "...o..o.......",
+              "....oo........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".ollllllllollo",
+              ".okkollllmokko",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              "....o..o......",
+              ".....oo......."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              ".olllllllllmo.",
+              ".okkollllmoko.",
+              "....ollllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              ".......o..o...",
+              "........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              "ollollllllllo.",
+              "okkollllllkko.",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              "......o..o....",
+              ".......oo....."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...olllllmo...",
+              "...olllllmo...",
+              "...ohhhhhho...",
+              "...oooooooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 704],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..olmmmmmmlo..",
+              ".ollllllllllo.",
+              ".olllllllllmo.",
+              "ollollllllollo",
+              "okkolllllmokko",
+              "...olllllmo...",
+              "...ollmmlmo...",
+              "...ommllmdo...",
+              "..o.lllllm.o..",
+              "..o.hhhhhh.o..",
+              "....oo..oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 19],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....oll..lo.",
+              ".....oyl..lo.",
+              ".....ohh..ho.",
+              "......o...o..",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "......ogllo.....",
+              "....omlllllo....",
+              "...oklllllllo...",
+              "......olllllo...",
+              "......ollllo....",
+              "......ommllo....",
+              ".....olllllo....",
+              "...olll...llo...",
+              "..olyl..o..mlo..",
+              ".ohhho...o.hho..",
+              "..........oo...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "..okllllllllo...",
+              ".....ollllloko..",
+              "......ollllo....",
+              ".....olllllo....",
+              ".....ommmllo....",
+              "....olllllllo...",
+              "..olyl.....llo..",
+              "..ohhho.o...hho.",
+              "..........o..o..",
+              "...........oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              ".....olgllo.....",
+              "...ollllllo.....",
+              "....kllllllo....",
+              "......ollllko...",
+              ".....olllo......",
+              ".....ommlllo....",
+              ".....olllllo....",
+              "....olll..llo...",
+              "..oyl..oo..mlo..",
+              "..ohh.o..o.hho..",
+              "....oo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "....ollgllo.....",
+              "....kllllllo....",
+              ".....ollllllo...",
+              ".....ollllllko..",
+              ".....ollllo.....",
+              ".....ommlllo....",
+              "...ollllllllo...",
+              "..olyl......llo.",
+              "..ohh..oo..hho..",
+              "...ooo.....oo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              ".ollllllllo..",
+              ".oll.....mo..",
+              ".ohho........",
+              "o...o........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              "......lloolo.",
+              ".ollllllllo..",
+              ".oll.....mo..",
+              ".ohho........",
+              "o...o........"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 736],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 21],
+            "rows": [
+              "......ogllo..",
+              "......olllo..",
+              ".....ololloo.",
+              ".....olokkoo.",
+              ".....olo..oo.",
+              ".....olloolo.",
+              "......omllo..",
+              ".....oyl..lo.",
+              ".....ohh..ho.",
+              ".......ooo..."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "....ww..ww....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "....ww........",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "....ww........",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "........ww....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "........ww....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "....ww..ww...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "....ww..ww...."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 768],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 19],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "...ww........",
+              "...ww........",
+              "...ww........",
+              "...www.......",
+              "............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "......www.......",
+              ".....ww.ww......",
+              ".....w..........",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              ".....wwwww......",
+              "....www.........",
+              "...ww...........",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "......ww........",
+              ".....ww..ww.....",
+              ".....w....w.....",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "....wwwwww......",
+              ".....ww..ww.....",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "....wwwww....",
+              ".............",
+              ".........www."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 22],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "....wwwww....",
+              ".............",
+              ".........www."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 800],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [11, 21],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "...ww........",
+              "...ww........",
+              "............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 18],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "....ww..ww....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "....ww........",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              ".....ww.......",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              "........ww....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 17],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              "...w......w...",
+              ".......ww.....",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 21],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 832],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [9, 20],
+            "rows": [
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "..............",
+              "...w......w...",
+              "...w......w...",
+              ".............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 19],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "........ww...",
+              "........ww...",
+              "........ww...",
+              ".......www...",
+              "............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              ".......www......",
+              "......ww.ww.....",
+              "..........w.....",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [64, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "......wwwww.....",
+              ".........www....",
+              "...........ww...",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [96, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "........ww......",
+              ".....ww..ww.....",
+              ".....w....w.....",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [128, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 18],
+            "rows": [
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................",
+              "......wwwwww....",
+              ".....ww..ww.....",
+              "................"
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [160, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "....wwwww....",
+              ".............",
+              ".www........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [192, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 22],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "....wwwww....",
+              ".............",
+              ".www........."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [224, 864],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 0, 32, 32] },
+        {
+          "paint": {
+            "at": [8, 21],
+            "rows": [
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              ".............",
+              "........ww...",
+              "........ww...",
+              "............."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "g": "#fff6d8",
+              "k": "#fff6d8",
+              "y": "#fff6d8",
+              "c": "#f2c14e",
+              "h": "#fff6d8",
+              "w": "light"
+            }
+          }
         }
       ]
     }

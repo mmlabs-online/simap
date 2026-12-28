@@ -11,7 +11,8 @@ import {
 } from "@/lib/sprites/character";
 import { REGISTRY } from "@/lib/sprites/registry";
 import type { SpriteManifest } from "@/lib/sprites/types";
-import { BUNDLED_ITEMS, hairModeOf, itemKeyPrefix, itemKeys } from "@/lib/sprites/wardrobe";
+import { BUNDLED_ITEMS, itemKeyPrefix, itemKeys, type BundledItem } from "@/lib/sprites/wardrobe";
+import { AO_DAI, AO_DAI_PANTS, HEADPIECES } from "./ao-dai.mjs";
 import {
   BLINK_GRIDS,
   DIRS,
@@ -79,8 +80,30 @@ const tops = (pixels: Set<string>) => {
 
 const OUTLINE = "#2a3140";
 const INDEX_HEX = new Set(Object.values(INDEX));
-const bySlot = (slot: string) => BUNDLED_ITEMS.filter((i) => i.slot === slot);
-const outfits = BUNDLED_ITEMS.filter((i) => i.slot === "outfit" || i.slot === "top");
+// The GAME-057 items are drawn before GAME-058 adds them to BUNDLED_ITEMS; they are tested here as if they were bundled.
+const TET_ITEMS: BundledItem[] = [
+  ...Object.keys(AO_DAI).map((id) => ({
+    id,
+    slot: "outfit" as const,
+    name: id,
+    recolourable: id === "ao-dai-colour",
+    source: "in-house" as const,
+  })),
+  ...Object.keys(HEADPIECES).map((id) => ({
+    id,
+    slot: "headwear" as const,
+    name: id,
+    recolourable: false,
+    hairMode: "full" as const,
+    source: "in-house" as const,
+  })),
+];
+const ITEMS: readonly BundledItem[] = [...BUNDLED_ITEMS, ...TET_ITEMS];
+const PANTS_KEYS = AO_DAI_PANTS.flatMap((id) =>
+  itemKeys({ id, slot: "outfit" }).map((k) => k.replace("avatar.top.", "avatar.pants.")),
+);
+const bySlot = (slot: string) => ITEMS.filter((i) => i.slot === slot);
+const outfits = ITEMS.filter((i) => i.slot === "outfit" || i.slot === "top");
 const hats = bySlot("headwear");
 const trimHats = hats.filter((h) => h.hairMode === "trim");
 const faces = bySlot("face");
@@ -96,7 +119,8 @@ const look = (style: number, skin = "#f1c9a5"): CharacterLook => ({
   hand: null,
 });
 const withItem = (l: CharacterLook, id: string, slot: string): CharacterLook => {
-  if (slot === "headwear") return { ...l, headwear: { item: id, hairMode: hairModeOf(id)! } };
+  if (slot === "headwear")
+    return { ...l, headwear: { item: id, hairMode: ITEMS.find((i) => i.id === id)!.hairMode! } };
   if (slot === "face") return { ...l, face: id };
   return { ...l, top: { item: id, colour: "#c0392b" } };
 };
@@ -115,22 +139,27 @@ const poses = (d: Pose["dir"]): PoseCase[] => [
 ];
 
 describe("wardrobe metadata and generator (GAME-016)", () => {
-  it("generator ids equal the BUNDLED_ITEMS ids per slot", () => {
-    expect(Object.keys(OUTFITS).sort()).toEqual(outfits.map((i) => i.id).sort());
-    expect(Object.keys(HATS).sort()).toEqual(hats.map((i) => i.id).sort());
+  it("generator ids equal the BUNDLED_ITEMS and GAME-057 ids per slot", () => {
+    expect([...Object.keys(OUTFITS), ...Object.keys(AO_DAI)].sort()).toEqual(
+      outfits.map((i) => i.id).sort(),
+    );
+    expect([...Object.keys(HATS), ...Object.keys(HEADPIECES)].sort()).toEqual(
+      hats.map((i) => i.id).sort(),
+    );
     expect(Object.keys(GLASSES).sort()).toEqual(faces.map((i) => i.id).sort());
   });
 
-  it("WARDROBE_KEYS = the item keys plus avatar.hair.<s>.trim.<d> for every style and direction", () => {
+  it("WARDROBE_KEYS = the item keys, the own trousers of ao-dai-colour and avatar.hair.<s>.trim.<d> for every style and direction", () => {
     const want = [
-      ...BUNDLED_ITEMS.flatMap(itemKeys),
+      ...ITEMS.flatMap(itemKeys),
+      ...PANTS_KEYS,
       ...HAIR_STYLE_IDS.flatMap((s) => DIRS.map((d) => `avatar.hair.${s}.trim.${d}`)),
     ].sort();
     expect(WARDROBE_KEYS).toEqual(want);
     expect(new Set(WARDROBE_KEYS).size).toBe(WARDROBE_KEYS.length);
-    // 3 outfits x 32 + 2 hats x 3 + 2 face x 4 + 7 styles x 4
-    expect(WARDROBE_KEYS).toHaveLength(3 * 32 + 2 * 3 + 2 * 4 + HAIR_STYLE_IDS.length * 4);
-    expect(WARDROBE_KEYS).toHaveLength(138);
+    // (6 outfits + 1 pair of trousers) x 32 + 4 headwear x 3 + 2 face x 4 + 7 styles x 4
+    expect(WARDROBE_KEYS).toHaveLength(7 * 32 + 4 * 3 + 2 * 4 + HAIR_STYLE_IDS.length * 4);
+    expect(WARDROBE_KEYS).toHaveLength(272);
   });
 
   it("generator output equals the committed derive files and the sprite-map wardrobe source and entries", () => {
@@ -154,7 +183,7 @@ describe("wardrobe metadata and generator (GAME-016)", () => {
         (manifest as unknown as { meta: { sources: Record<string, string> } }).meta.sources[key],
       ).toBe("map");
     }
-    for (const item of BUNDLED_ITEMS)
+    for (const item of ITEMS)
       for (const key of itemKeys(item)) expect(manifest.frames[key], key).toBeDefined();
   });
 });
@@ -163,7 +192,7 @@ describe("wardrobe items resolve (GAME-016)", () => {
   it("every item resolves to its own frame in every pose and direction, nothing missing; a hat in w is its own e frame mirrored by its width", () => {
     for (const style of HAIR_STYLE_IDS)
       for (const skin of ["#f1c9a5", "#6b4226"])
-        for (const item of BUNDLED_ITEMS)
+        for (const item of ITEMS)
           for (const d of DIRS)
             for (const { pose, suffix } of poses(d)) {
               const label = `${item.id} style ${style} ${suffix} ${pose.anim}.${pose.frame}`;
@@ -338,7 +367,7 @@ describe("trim hair under the caps (GAME-016)", () => {
 
   it("the mirrored e hat in w covers the columns of the source w block (peaked x5-23, baseball x5-22)", () => {
     const suit = decodePng(readFileSync("assets/art/sources/metrocity/v2/Suit.png"));
-    for (const hat of hats) {
+    for (const hat of trimHats) {
       const { ops } = resolveCharacter(
         trimLook(1, hat.id),
         { anim: "stand", dir: "w", frame: 0 },
@@ -378,7 +407,7 @@ describe("trim hair under the caps (GAME-016)", () => {
 
 describe("wardrobe colours and glasses (GAME-016)", () => {
   it("recolourable outfits hold at least two index tones plus only their ITEM_COLOURS and the outline; fixed outfits, hats and glasses hold no index colour; trim frames only index colours and the outline", () => {
-    for (const item of BUNDLED_ITEMS) {
+    for (const item of ITEMS) {
       const all = new Set<string>();
       for (const key of itemKeys(item)) for (const c of coloursOf(key)) all.add(c);
       const allowed = new Set([...ITEM_COLOURS[item.id], OUTLINE]);
@@ -422,5 +451,65 @@ describe("wardrobe colours and glasses (GAME-016)", () => {
       expect(coloursOf(`${p}.n`).size, `${item.id} n`).toBeGreaterThan(0);
       expect([...flipX(cut(`${p}.e`)).data], `${item.id} w`).toEqual([...cut(`${p}.w`).data]);
     }
+  });
+});
+
+describe("Tết clothing (GAME-057)", () => {
+  const dressed = (id: string): CharacterLook => ({
+    ...withItem(look(1), id, "outfit"),
+    pants: { item: id, colour: "#33415c" },
+  });
+
+  it("each áo dài covers the body from the waist to the feet in every pose and direction", () => {
+    for (const id of Object.keys(AO_DAI))
+      for (const d of DIRS)
+        for (const { pose, suffix } of poses(d)) {
+          const { ops } = resolveCharacter(dressed(id), pose, manifest);
+          const worn = new Set(
+            ops
+              .filter((o) => o.slot === "top" || o.slot === "pants")
+              .flatMap((o) => [...pixelsOf(o)]),
+          );
+          const body = [...pixelsOf(ops.find((o) => o.slot === "body")!)];
+          const feet = Math.max(...body.map((s) => xy(s)[1]));
+          const bare = body.filter((s) => xy(s)[1] > feet - 4 && !worn.has(s));
+          expect(bare, `${id} ${suffix}`).toEqual([]);
+        }
+  });
+
+  it("only ao-dai-colour has own trousers: index colours in the pants layer, disjoint from the tunic", () => {
+    for (const id of Object.keys(AO_DAI))
+      for (const d of DIRS)
+        for (const { pose, suffix } of poses(d)) {
+          const { ops } = resolveCharacter(dressed(id), pose, manifest);
+          const pants = ops.find((o) => o.slot === "pants");
+          if (!AO_DAI_PANTS.includes(id)) {
+            expect(pants, `${id} ${suffix}`).toBeUndefined();
+            continue;
+          }
+          expect(pants, `${id} ${suffix}`).toMatchObject({
+            key: `avatar.pants.${id}.${suffix}`,
+            tint: "#33415c",
+          });
+          const top = pixelsOf(ops.find((o) => o.slot === "top")!);
+          for (const s of pixelsOf(pants!)) expect(top.has(s), `${id} ${suffix} ${s}`).toBe(false);
+        }
+    for (const k of PANTS_KEYS)
+      for (const c of coloursOf(k)) expect(INDEX_HEX.has(c), `${k} ${c}`).toBe(true);
+  });
+
+  it("the headpieces keep the full hair and are drawn above it", () => {
+    for (const id of Object.keys(HEADPIECES))
+      for (const style of HAIR_STYLE_IDS)
+        for (const d of DIRS) {
+          const { ops } = resolveCharacter(
+            withItem(look(style), id, "headwear"),
+            { anim: "stand", dir: d, frame: 0 },
+            manifest,
+          );
+          const hair = ops.findIndex((o) => o.slot === "hair");
+          expect(ops[hair].key).not.toContain(".trim.");
+          expect(ops.findIndex((o) => o.slot === "headwear")).toBeGreaterThan(hair);
+        }
   });
 });

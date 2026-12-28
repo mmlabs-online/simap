@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-28 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-28 |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Target: on `main` by about 2027-01-22, like the Tết season (OQ-340).
@@ -25,7 +25,7 @@ Spec VIS-06 *Tết clothing*, VIS-01 (layers, index colours), VIS-07 (frame set)
 ## Scope
 - `ao-dai-red`: long red tunic with side slits, gold collar and trim, small mai blossoms, white trousers.
 - `ao-dai-men`: looser, knee-length dark blue tunic, gold trim, white trousers.
-- `ao-dai-colour`: tunic in the three index colours; the trousers are left undrawn, so the base pants layer below shows in the member's pants colour.
+- `ao-dai-colour`: tunic in the three index colours; the trousers are their own `avatar.pants.ao-dai-colour.*` frames in the index colours, so they take the member's pants colour (the atlas has no base pants layer).
 - `khan-dong` (dark blue, low band) and `khan-man` (red and gold, wide halo): hair mode `full`.
 - Generator `scripts/sprites/wardrobe.mjs`, derived sheets, sprite map, atlas, registry keys, style guide.
 

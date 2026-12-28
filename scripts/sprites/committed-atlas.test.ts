@@ -102,8 +102,10 @@ const SIM_250_KEYS = [
 ];
 // 13 seasonal floors of SIM-135 (floors.mjs, without the later Tết ones) and 5 pastels.
 const SIM_135_FLOORS = 18;
+// GAME-057 adds the áo dài outfits (32 frames each, plus 32 trouser frames of ao-dai-colour) and two headpieces.
+const GAME_057_KEYS = WARDROBE_KEYS.filter((k) => /\.(ao-dai|khan)-/.test(k));
 // Keys that older frame-count tests leave out: everything added after them.
-const LATER_KEYS = [...SIM_255_KEYS, ...SIM_260_KEYS, ...SIM_255_1_KEYS];
+const LATER_KEYS = [...SIM_255_KEYS, ...SIM_260_KEYS, ...SIM_255_1_KEYS, ...GAME_057_KEYS];
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
 
@@ -324,7 +326,7 @@ describe("committed atlas", () => {
     expect(Object.keys(json.frames)).toHaveLength(
       LATER_KEYS.length +
         249 +
-        WARDROBE_KEYS.length +
+        (WARDROBE_KEYS.length - GAME_057_KEYS.length) +
         SIM_135_FLOORS +
         SIM_153_KEYS.length +
         SIM_167_KEYS.length +
@@ -954,7 +956,10 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before) && ![...SIM_260_KEYS, ...SIM_255_1_KEYS].includes(k))
+        .filter(
+          (k) =>
+            !(k in before) && ![...SIM_260_KEYS, ...SIM_255_1_KEYS, ...GAME_057_KEYS].includes(k),
+        )
         .sort(),
     ).toEqual(SIM_255_KEYS);
   });
@@ -1234,7 +1239,7 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(741);
     expect(
       Object.keys(json.frames)
-        .filter((k) => !SIM_255_1_KEYS.includes(k))
+        .filter((k) => !SIM_255_1_KEYS.includes(k) && !GAME_057_KEYS.includes(k))
         .sort(),
     ).toEqual(Object.keys(before).sort());
     for (const [key, b] of Object.entries(before)) {
@@ -1276,9 +1281,37 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before))
+        .filter((k) => !(k in before) && !GAME_057_KEYS.includes(k))
         .sort(),
     ).toEqual(SIM_255_1_KEYS);
+  });
+
+  // Fixture generated once from the committed atlas before GAME-057 (752 frames) with `frameDigest` of pack.mjs.
+  it("every pre-GAME-057 frame is unchanged and only the 134 Tết clothing frames are added", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-057.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(752);
+    expect(GAME_057_KEYS).toHaveLength(3 * 32 + 32 + 2 * 3);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(
+      Object.keys(json.frames)
+        .filter((k) => !(k in before))
+        .sort(),
+    ).toEqual([...GAME_057_KEYS].sort());
   });
 
   it("the SIM-255.1 frames: banhchung 32x48 anchor [0,-16] blocks; wall views 32x32 anchor [0,0], not blocking; these nine are export frames equal to tet.mjs; the floors equal floors.mjs", () => {
