@@ -60,6 +60,8 @@ export type MembersViewProps = {
   canViewPoints?: boolean;
   onGrantPoints?: (member: MemberDto) => void;
   onViewPoints?: (member: MemberDto) => void;
+  /** Admin with points on (PTS-05): the member's name opens their cookies. Absent keeps plain text. */
+  onNameClick?: (member: MemberDto) => void;
   /** Polite status line text (e.g. "Granted 20 points to Lan."). */
   notice?: string;
   /** Admin with points on (PTS-15): row checkboxes, the selection bar and Select all. Null or absent hides them. */
@@ -254,9 +256,21 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
       <td className={`${TABLE_CELL} max-w-64 font-semibold`}>
         <span className="flex min-w-0 items-center gap-2">
           <Avatar name={m.displayName} src={p.photoUrl?.(m) ?? null} size={32} />
-          <span className="min-w-0 truncate" title={m.displayName}>
-            {m.displayName}
-          </span>
+          {p.onNameClick ? (
+            <button
+              type="button"
+              className="min-h-control min-w-0 cursor-pointer truncate text-left font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid"
+              title={m.displayName}
+              aria-label={pointsCopy.memberView.buttonLabel(m.displayName)}
+              onClick={() => p.onNameClick?.(m)}
+            >
+              {m.displayName}
+            </button>
+          ) : (
+            <span className="min-w-0 truncate" title={m.displayName}>
+              {m.displayName}
+            </span>
+          )}
         </span>
       </td>
       <td className={`${TABLE_CELL} break-all`}>{m.email ?? membersCopy.hiddenEmail}</td>

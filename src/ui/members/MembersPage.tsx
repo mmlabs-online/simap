@@ -42,7 +42,8 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
   const gateOn = usePointsGate().on;
   const pointsOn = gateOn && canManage;
-  const bulkAllowed = !!session && atLeastTier(session.tier, "admin") && gateOn;
+  /** Admin with points on: bulk grants (PTS-15) and the name that opens a member's cookies (PTS-05). */
+  const adminPoints = !!session && atLeastTier(session.tier, "admin") && gateOn;
   const thanks = useThanks();
 
   const [search, setSearch] = useState("");
@@ -67,7 +68,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const invitations = usePendingInvitations(api, canManage);
   const photoUrl = useMemberPhotos(api, members.items);
 
-  const bulk = useBulkGrant(pointsApi, bulkAllowed, members, query);
+  const bulk = useBulkGrant(pointsApi, adminPoints, members, query);
 
   const close = () => setDialog(null);
   const done = () => {
@@ -109,6 +110,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         canViewPoints={pointsOn}
         onGrantPoints={(member) => setDialog({ kind: "grant", member })}
         onViewPoints={(member) => setDialog({ kind: "points", member })}
+        onNameClick={adminPoints ? (member) => setDialog({ kind: "points", member }) : undefined}
         notice={notice}
         bulk={bulk.control}
         thank={thanks.control}

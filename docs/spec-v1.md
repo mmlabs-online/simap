@@ -3072,8 +3072,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
 - [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
   the tab shows a read-only SiLoteri section (GAM-05; Ming 2026-12-16: "chỉ xem"):
   no buying there.
-- [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
-  there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
+- [ ] An Admin opens any member's points history and balance in their org (on the Members page: the
+  row's Cookies button, or the member's name, SIM-277) and reverses a row there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining weekly budget ("Remaining this week").
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 - [ ] The spend balance also shows in the app header (SHL-01), linking here.
@@ -5684,6 +5684,7 @@ New questions get the next free number (OQ-357).
 | Date | Change |
 |---|---|
 | 2026-12-28 | D251 (Ming): Tết clothing (three áo dài outfits, khăn đóng and mấn) moves out of §10 into VIS-06, bundled in every org at 200 cookies each. SHL-07 *Out of scope* and §10 amended. |
+| 2026-12-28 | SIM-277 (Ming): on the Members page an Admin also opens a member's cookies by clicking their name. PTS-05 amended. |
 | 2026-12-28 | D252 (Ming, SIM-276): the event Top đại gia shows the current balance instead of cookies earned since 2026-12-24. PTS-08 *Event boards* amended. |
 | 2026-12-23 | D243 (Ming, SIM-271): maintenance mode per org, new SHL-08. While an Admin has it on, Managers and Users get 403 `org_maintenance` and a maintenance screen; Admins keep working. AUT-02, SHL-05 and §4 OrgSeason amended. The Admin page and notice are SIM-271.1. |
 | 2026-12-23 | D242 (Ming, SIM-269): an Admin can hold every member's cookies for an event (balance to 0) and return them after it. §4 PointsLedger, PTS constraints, PTS-01, PTS-02 and PTS-03 amended. |
