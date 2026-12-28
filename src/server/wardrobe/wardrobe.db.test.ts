@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { SEED_WARDROBE_ITEMS } from "@/lib/wardrobe/seed";
+import { updateWardrobeItem } from "./edit";
 import { listWardrobeItems } from "./wardrobe";
 
 let pool: pg.Pool;
@@ -15,7 +18,7 @@ const seeded = async () => {
 const allItems = async (org: string) =>
   (await pool.query("select * from wardrobe_items where org_id = $1 order by slot, sort", [org]))
     .rows;
-/** The clothing items of the org: the GAME-017 seed of 7 (pets are GAME-037, see pets.db.test.ts). */
+/** The clothing items of the org: the GAME-017 seed of 7 plus the 5 of GAME-058 (pets are GAME-037, see pets.db.test.ts). */
 const items = async (org: string) => (await allItems(org)).filter((r) => r.slot !== "pet");
 const nColours = async (org: string) =>
   (await pool.query("select count(*)::int as n from character_colours where org_id = $1", [org]))
@@ -44,6 +47,17 @@ const refusedWith = async (p: Promise<unknown>, code: string, constraint?: strin
   expect(e?.code).toBe(code);
   if (constraint) expect(e?.constraint).toBe(constraint);
 };
+
+const TET = ["ao-dai-red", "ao-dai-men", "ao-dai-colour", "khan-dong", "khan-man"];
+const TET_SQL = readFileSync(
+  new URL("../../../db/migrations/20261228100000_wardrobe_tet_clothing.sql", import.meta.url),
+  "utf8",
+);
+/** Runs the GAME-058 file as the migrator does: one transaction. */
+const runTet = () => pool.query(`begin;\n${TET_SQL}\ncommit;`);
+const dropTet = (org: string) =>
+  pool.query("delete from wardrobe_items where org_id = $1 and builtin_key = any($2)", [org, TET]);
+const isTet = (r: { builtin_key: string | null }) => TET.includes(r.builtin_key ?? "");
 
 beforeAll(async () => {
   pool = testPool();
@@ -79,6 +93,7 @@ describe("wardrobe items (db)", () => {
         hairMode: r.hair_mode,
         recolourable: r.recolourable,
         sort: r.sort,
+        price: r.price,
       }))
       .sort((a, b) => a.builtinKey.localeCompare(b.builtinKey));
     const want = [...SEED_WARDROBE_ITEMS].sort((a, b) => a.builtinKey.localeCompare(b.builtinKey));
@@ -98,7 +113,7 @@ describe("wardrobe items (db)", () => {
       [o.orgId],
     );
     expect(await nColours(o.orgId)).toBe(23);
-    expect(await items(o.orgId)).toHaveLength(7);
+    expect(await items(o.orgId)).toHaveLength(12);
   });
 
   it("an org seeded before this migration (marker present, wardrobe_seeded_at null) is seeded; colours stay 23", async () => {
@@ -109,11 +124,11 @@ describe("wardrobe items (db)", () => {
       [o.orgId],
     );
     await pool.query("select wardrobe_items_seed($1)", [o.orgId]);
-    expect(await items(o.orgId)).toHaveLength(7);
+    expect(await items(o.orgId)).toHaveLength(12);
     expect(await nColours(o.orgId)).toBe(23);
   });
 
-  it("an org with no marker: wardrobe_items_seed seeds 23 colours, 7 styles and 7 items", async () => {
+  it("an org with no marker: wardrobe_items_seed seeds 23 colours, 7 styles and 12 items", async () => {
     const o = newOrg();
     await pool.query("select wardrobe_items_seed($1)", [o.orgId]);
     expect(await nColours(o.orgId)).toBe(23);
@@ -122,7 +137,7 @@ describe("wardrobe items (db)", () => {
       [o.orgId],
     );
     expect(s.rows[0].n).toBe(7);
-    expect(await items(o.orgId)).toHaveLength(7);
+    expect(await items(o.orgId)).toHaveLength(12);
   });
 
   it("re-seeding is a no-op: a hidden, renamed, resorted item stays; the colour seed never touches items", async () => {
@@ -134,7 +149,7 @@ describe("wardrobe items (db)", () => {
     await pool.query("select wardrobe_items_seed($1)", [o.orgId]);
     await pool.query("select character_options_seed($1)", [o.orgId]);
     const rows = await items(o.orgId);
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(12);
     expect(rows.find((r) => r.builtin_key === "casual")).toMatchObject({
       hidden: true,
       name: "Renamed",
@@ -142,19 +157,19 @@ describe("wardrobe items (db)", () => {
     });
   });
 
-  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 19 pets, 23 colours", async () => {
+  it("seed race: two concurrent listWardrobeItems on a fresh org -> 12 clothing items and 19 pets, 23 colours", async () => {
     const o = newOrg();
     const [a, b] = await Promise.all([
       listWardrobeItems(pool, o.scope),
       listWardrobeItems(pool, o.scope),
     ]);
-    expect(Object.values(a.items).flat()).toHaveLength(26);
-    expect(Object.values(b.items).flat()).toHaveLength(26);
-    expect(await items(o.orgId)).toHaveLength(7);
+    expect(Object.values(a.items).flat()).toHaveLength(31);
+    expect(Object.values(b.items).flat()).toHaveLength(31);
+    expect(await items(o.orgId)).toHaveLength(12);
     expect(await nColours(o.orgId)).toBe(23);
   });
 
-  it("org scope: each org has its own 7 clothing items and 19 pets and the list returns only its rows", async () => {
+  it("org scope: each org has its own 12 clothing items and 19 pets and the list returns only its rows", async () => {
     const a = await seeded();
     const b = await seeded();
     const l = await listWardrobeItems(pool, a.scope);
@@ -163,9 +178,80 @@ describe("wardrobe items (db)", () => {
       .map((i) => i.id);
     const aIds = (await allItems(a.orgId)).map((r) => r.id);
     const bIds = (await allItems(b.orgId)).map((r) => r.id);
-    expect(bIds).toHaveLength(26);
+    expect(bIds).toHaveLength(31);
     expect([...ids].sort()).toEqual([...aIds].sort());
     expect(ids.some((i) => bIds.includes(i))).toBe(false);
+  });
+
+  it("GAME-058 backfill: a seeded org gets exactly the five Tết items at 200, visible; every other row (edited, uploaded, pets) is unchanged; a re-run adds nothing", async () => {
+    const o = await seeded();
+    await dropTet(o.orgId);
+    await pool.query(
+      "update wardrobe_items set hidden = true, name = 'Kept', price = 40 where org_id = $1 and builtin_key = 'casual'",
+      [o.orgId],
+    );
+    await pool.query(
+      `insert into wardrobe_items (org_id, slot, image_drive_file_id, image_version, name, sort)
+       values ($1, 'outfit', 'file_tet_abcdefghijk', 1, 'Uploaded suit', 3)`,
+      [o.orgId],
+    );
+    const before = await allItems(o.orgId);
+    await runTet();
+    const after = await allItems(o.orgId);
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+    expect(after.filter((r) => !isTet(r)).sort(byId)).toEqual(before.sort(byId));
+    const added = after.filter(isTet);
+    expect(added).toHaveLength(5);
+    expect(added.every((r) => r.price === 200 && r.hidden === false)).toBe(true);
+    await runTet();
+    expect((await allItems(o.orgId)).sort(byId)).toEqual(after.sort(byId));
+  });
+
+  it("GAME-058 an org with an Admin-edited ao-dai-red keeps every edit and gets the other four", async () => {
+    const o = await seeded();
+    await dropTet(o.orgId);
+    await pool.query(
+      `insert into wardrobe_items (org_id, slot, builtin_key, name, price, sort, hidden)
+       values ($1, 'outfit', 'ao-dai-red', 'Lucky', 50, 9, true)`,
+      [o.orgId],
+    );
+    const edited = (await items(o.orgId)).filter(isTet);
+    await runTet();
+    const got = (await items(o.orgId)).filter(isTet);
+    expect(got).toHaveLength(5);
+    expect(got.filter((r) => r.builtin_key === "ao-dai-red")).toEqual(edited);
+  });
+
+  it("GAME-058 an unmarked org gets all 12 from the migration's union and its marker set", async () => {
+    const o = await seeded();
+    await pool.query("delete from wardrobe_items where org_id = $1 and slot <> 'pet'", [o.orgId]);
+    await pool.query(
+      "update character_option_catalogs set wardrobe_seeded_at = null where org_id = $1",
+      [o.orgId],
+    );
+    await runTet();
+    expect(await items(o.orgId)).toHaveLength(12);
+    const m = await pool.query(
+      "select wardrobe_seeded_at from character_option_catalogs where org_id = $1",
+      [o.orgId],
+    );
+    expect(m.rows[0].wardrobe_seeded_at).not.toBeNull();
+  });
+
+  it("GAME-058 R6: B gets its own five rows, does not list A's and cannot PATCH A's ao-dai-red (404)", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    for (const o of [a, b]) await dropTet(o.orgId);
+    await runTet();
+    const aRed = (await items(a.orgId)).find((r) => r.builtin_key === "ao-dai-red")!;
+    const bIds = Object.values((await listWardrobeItems(pool, b.scope)).items)
+      .flat()
+      .map((i) => i.id);
+    expect((await items(b.orgId)).filter(isTet)).toHaveLength(5);
+    expect(bIds).not.toContain(aRed.id);
+    const r = await updateWardrobeItem(pool, b.scope, randomUUID(), aRed.id, { name: "Hijack" });
+    expect(r).toMatchObject({ ok: false, status: 404, code: "not_found" });
+    expect((await items(a.orgId)).find((x) => x.id === aRed.id)).toEqual(aRed);
   });
 
   it("constraints refuse bad rows with their SQLSTATE and name", async () => {

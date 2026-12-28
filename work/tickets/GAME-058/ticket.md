@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | REVIEW |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-28 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-28 |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Target: on `main` by about 2027-01-22, like the Tết season (OQ-340).
@@ -50,3 +50,7 @@ Spec VIS-06 *Tết clothing*, PTS-09; D251, D160; R2, R6. Same pattern as GAME-0
 Plan approved by Ming (2026-12-28); waits for GAME-057 to be merged.
 - Done: plan READY, SQL tried on a scratch Postgres 16. Next: GAME-057, then implement `plan.md`.
 - Gotchas: the board row still has to be added on `main`.
+
+### 2026-12-28 — claude — IMPLEMENT
+- GAME-057 merged (https://github.com/mmlabs-online/simap/pull/596). Implemented as planned; the migration SQL equals the plan.
+- Next: reviewer and security auditor, then the PR; Ming merges (High).

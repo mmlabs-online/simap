@@ -8,11 +8,13 @@ export type SeedWardrobeItem = {
   hairMode: HairMode | null;
   recolourable: boolean;
   sort: number;
+  /** Default price in cookies; null = free. */
+  price: number | null;
 };
 
 const next: Partial<Record<WardrobeSlot, number>> = {};
 
-/** The starter set `wardrobe_items_seed` inserts per org (migration 20261204200000); a test keeps them equal. */
+/** The starter set `wardrobe_items_seed` inserts per org (migrations 20261204200000 and 20261228100000); a test keeps them equal. */
 export const SEED_WARDROBE_ITEMS: readonly SeedWardrobeItem[] = BUNDLED_ITEMS.map((b) => {
   const sort = next[b.slot] ?? 0;
   next[b.slot] = sort + 1;
@@ -23,6 +25,7 @@ export const SEED_WARDROBE_ITEMS: readonly SeedWardrobeItem[] = BUNDLED_ITEMS.ma
     hairMode: b.hairMode ?? null,
     recolourable: b.recolourable,
     sort,
+    price: b.price ?? null,
   };
 });
 

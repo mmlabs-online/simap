@@ -18,6 +18,8 @@ export type BundledItem = {
   /** Headwear only: how the hair is drawn under it. */
   hairMode?: HairMode;
   source: "metrocity" | "in-house";
+  /** Default shop price in cookies (PTS-09); absent = free. */
+  price?: number;
 };
 
 export const BUNDLED_ITEMS: readonly BundledItem[] = [
@@ -36,6 +38,31 @@ export const BUNDLED_ITEMS: readonly BundledItem[] = [
     source: "metrocity",
   },
   { id: "casual", slot: "outfit", name: "Casual", recolourable: true, source: "metrocity" },
+  // Tết clothing (GAME-057, GAME-058, D251); art in scripts/sprites/ao-dai.mjs.
+  {
+    id: "ao-dai-red",
+    slot: "outfit",
+    name: "Red áo dài",
+    recolourable: false,
+    source: "in-house",
+    price: 200,
+  },
+  {
+    id: "ao-dai-men",
+    slot: "outfit",
+    name: "Men's áo dài",
+    recolourable: false,
+    source: "in-house",
+    price: 200,
+  },
+  {
+    id: "ao-dai-colour",
+    slot: "outfit",
+    name: "My colour áo dài",
+    recolourable: true,
+    source: "in-house",
+    price: 200,
+  },
   {
     id: "peaked-cap",
     slot: "headwear",
@@ -51,6 +78,24 @@ export const BUNDLED_ITEMS: readonly BundledItem[] = [
     recolourable: false,
     hairMode: "trim",
     source: "metrocity",
+  },
+  {
+    id: "khan-dong",
+    slot: "headwear",
+    name: "Khăn đóng",
+    recolourable: false,
+    hairMode: "full",
+    source: "in-house",
+    price: 200,
+  },
+  {
+    id: "khan-man",
+    slot: "headwear",
+    name: "Mấn",
+    recolourable: false,
+    hairMode: "full",
+    source: "in-house",
+    price: 200,
   },
   { id: "glasses", slot: "face", name: "Glasses", recolourable: false, source: "in-house" },
   { id: "sunglasses", slot: "face", name: "Sunglasses", recolourable: false, source: "in-house" },

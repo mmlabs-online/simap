@@ -18,8 +18,21 @@ describe("SEED_WARDROBE_ITEMS", () => {
         recolourable: b.recolourable,
         hairMode: b.hairMode ?? null,
         sort,
+        price: b.price ?? null,
       });
     });
+  });
+
+  it("GAME-058: the five Tết items follow the free starter items of their slot at 200 cookies", () => {
+    const paid = SEED_WARDROBE_ITEMS.filter((s) => s.price !== null);
+    expect(paid.map((s) => [s.slot, s.builtinKey, s.name, s.sort, s.price])).toEqual([
+      ["outfit", "ao-dai-red", "Red áo dài", 3, 200],
+      ["outfit", "ao-dai-men", "Men's áo dài", 4, 200],
+      ["outfit", "ao-dai-colour", "My colour áo dài", 5, 200],
+      ["headwear", "khan-dong", "Khăn đóng", 2, 200],
+      ["headwear", "khan-man", "Mấn", 3, 200],
+    ]);
+    expect(SEED_WARDROBE_ITEMS).toHaveLength(12);
   });
 
   it("satisfies every DB check", () => {
