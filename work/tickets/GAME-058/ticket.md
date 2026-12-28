@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-28 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | claude@2026-12-28 |
+| PR | https://github.com/mmlabs-online/simap/pull/597 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144). Target: on `main` by about 2027-01-22, like the Tết season (OQ-340).
 
@@ -31,12 +31,12 @@ Spec VIS-06 *Tết clothing*, PTS-09; D251, D160; R2, R6. Same pattern as GAME-0
 - The art (GAME-057); prices of other items; showing or hiding items with the season switch.
 
 ## Acceptance criteria
-- [ ] Runs only after GAME-057 is merged.
-- [ ] Every existing and new org has exactly one of each item, visible, at 200 cookies, with the slot, hair mode and recolour flag of the plan.
-- [ ] Re-running, or an org that already has a key, adds nothing and changes no Admin edit.
-- [ ] The 7 earlier clothing items stay free, and pets are unchanged.
-- [ ] R6: no other org's rows are visible or editable.
-- [ ] Forward-only, and the previous image keeps working with the new rows (R2).
+- [x] Runs only after GAME-057 is merged.
+- [x] Every existing and new org has exactly one of each item, visible, at 200 cookies, with the slot, hair mode and recolour flag of the plan.
+- [x] Re-running, or an org that already has a key, adds nothing and changes no Admin edit.
+- [x] The 7 earlier clothing items stay free, and pets are unchanged.
+- [x] R6: no other org's rows are visible or editable.
+- [x] Forward-only, and the previous image keeps working with the new rows (R2).
 
 ## Test plan
 - `pnpm test`, `pnpm test:db`, `pnpm schema:check`, `pnpm migrate:smoke`.
@@ -50,3 +50,11 @@ Spec VIS-06 *Tết clothing*, PTS-09; D251, D160; R2, R6. Same pattern as GAME-0
 Plan approved by Ming (2026-12-28); waits for GAME-057 to be merged.
 - Done: plan READY, SQL tried on a scratch Postgres 16. Next: GAME-057, then implement `plan.md`.
 - Gotchas: the board row still has to be added on `main`.
+
+### 2026-12-28 — claude — IMPLEMENT
+- GAME-057 merged (https://github.com/mmlabs-online/simap/pull/596). Implemented as planned; the migration SQL equals the plan.
+- Next: reviewer and security auditor, then the PR; Ming merges (High).
+
+### 2026-12-28 — claude — REVIEW
+- Agent calls: 2 (reviewer, security auditor). Both PASS, no blockers. GAME-057 is set to MERGED in the same branch.
+- Next: open the PR when Ming says so; Ming merges (High).

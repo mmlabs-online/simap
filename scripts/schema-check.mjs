@@ -750,6 +750,46 @@ try {
     await petRows(critterEditOrg, "and builtin_key <> 'bell_cat'"),
   );
 
+  // Stage 18 (GAME-058): before the Tết clothing. tetOrg (7 clothing items, a hidden renamed casual), tetEditOrg (the
+  // same plus a hand-inserted, edited `ao-dai-red`) and unmarkedOrg6 (no clothing, marker null).
+  const TET_CLOTHING_VERSION = "20261228100000";
+  const stage18Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < TET_CLOTHING_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage18Lines.push(...(await run(stageDir)));
+  const [tetOrg, tetEditOrg, unmarkedOrg6] = [randomUUID(), randomUUID(), randomUUID()];
+  for (const org of [tetOrg, tetEditOrg, unmarkedOrg6]) {
+    await c.query(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'tet@simap.example', 'Tet')`,
+      [org, randomUUID()],
+    );
+  }
+  for (const org of [tetOrg, tetEditOrg]) {
+    await c.query(
+      `update wardrobe_items set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'casual'`,
+      [org],
+    );
+  }
+  await c.query(
+    `insert into wardrobe_items (org_id, slot, builtin_key, name, recolourable, price, sort, hidden)
+     values ($1, 'outfit', 'ao-dai-red', 'Lucky', false, 50, 9, true)`,
+    [tetEditOrg],
+  );
+  await c.query(`delete from wardrobe_items where org_id = $1 and slot <> 'pet'`, [unmarkedOrg6]);
+  await c.query(
+    `update character_option_catalogs set wardrobe_seeded_at = null where org_id = $1`,
+    [unmarkedOrg6],
+  );
+  const tetSnapshots = new Map();
+  for (const org of [tetOrg, tetEditOrg])
+    tetSnapshots.set(
+      org,
+      await rows(`select * from wardrobe_items where org_id = $1 order by id`, [org]),
+    );
+
   const laterOnly = [
     ...stage4Lines,
     ...stage5Lines,
@@ -765,6 +805,7 @@ try {
     ...stage15Lines,
     ...stage16Lines,
     ...stage17Lines,
+    ...stage18Lines,
     ...(await run()),
   ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
@@ -824,6 +865,10 @@ try {
   check(
     "1 later run applies wardrobe_pets_six",
     laterOnly.some((l) => l.includes("wardrobe_pets_six")),
+  );
+  check(
+    "1 later run applies wardrobe_tet_clothing",
+    laterOnly.some((l) => l.includes("wardrobe_tet_clothing")),
   );
   check(
     "1 later run applies lottery_interval_contract",
@@ -3235,8 +3280,13 @@ try {
     ["outfit", "uniform-red", "Red uniform", null, false, 0],
     ["outfit", "uniform-orange", "Orange uniform", null, false, 1],
     ["outfit", "casual", "Casual", null, true, 2],
+    ["outfit", "ao-dai-red", "Red áo dài", null, false, 3, 200],
+    ["outfit", "ao-dai-men", "Men's áo dài", null, false, 4, 200],
+    ["outfit", "ao-dai-colour", "My colour áo dài", null, true, 5, 200],
     ["headwear", "peaked-cap", "Peaked cap", "trim", false, 0],
     ["headwear", "baseball-cap", "Baseball cap", "trim", false, 1],
+    ["headwear", "khan-dong", "Khăn đóng", "full", false, 2, 200],
+    ["headwear", "khan-man", "Mấn", "full", false, 3, 200],
     ["face", "glasses", "Glasses", null, false, 0],
     ["face", "sunglasses", "Sunglasses", null, false, 1],
   ];
@@ -3246,7 +3296,7 @@ try {
       [org],
     );
     const it = await rows(
-      `select slot, builtin_key, name, hair_mode, recolourable, sort, hidden from wardrobe_items
+      `select slot, builtin_key, name, hair_mode, recolourable, sort, hidden, price from wardrobe_items
        where org_id = $1 and slot <> 'pet' order by builtin_key`,
       [org],
     );
@@ -3254,7 +3304,7 @@ try {
     return (
       m.length === 1 &&
       m[0].wardrobe_seeded_at !== null &&
-      it.length === 7 &&
+      it.length === seed26.length &&
       it.every(
         (r, i) =>
           r.slot === want[i][0] &&
@@ -3263,6 +3313,7 @@ try {
           r.hair_mode === want[i][3] &&
           r.recolourable === want[i][4] &&
           r.sort === want[i][5] &&
+          r.price === (want[i][6] ?? null) &&
           r.hidden === false,
       )
     );
@@ -3276,10 +3327,11 @@ try {
     )
   ).map((r) => r.org_id);
   let all26 = orgs26.length > 0;
-  // petOldOrg (stage 7) carries deliberate edits; section 46 checks it.
-  for (const o of orgs26) all26 = all26 && (o === petOldOrg || (await itemsOk(o)));
+  // petOldOrg (stage 7), tetOrg and tetEditOrg (stage 18) carry deliberate edits; sections 46 and 26b check them.
+  for (const o of orgs26)
+    all26 = all26 && ([petOldOrg, tetOrg, tetEditOrg].includes(o) || (await itemsOk(o)));
   check(
-    "26 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
+    "26 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 12 items",
     all26 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
   );
   const newOrg26 = randomUUID();
@@ -3290,7 +3342,7 @@ try {
     ),
   );
   check(
-    "26 previous-image member insert seeds 23 colours and 7 items",
+    "26 previous-image member insert seeds 23 colours and 12 items",
     oldInsert26 === null && (await seedOk(newOrg26)) && (await itemsOk(newOrg26)),
   );
   const bareOrg26 = randomUUID();
@@ -3299,6 +3351,23 @@ try {
     "26 wardrobe_items_seed on an org with no marker seeds colours and items",
     (await seedOk(bareOrg26)) && (await itemsOk(bareOrg26)),
   );
+  // 26b Tết clothing (GAME-058): the backfill adds missing keys only and never changes a row.
+  for (const [org, want] of [
+    [tetOrg, 5],
+    [tetEditOrg, 4],
+  ]) {
+    const now = await rows(`select * from wardrobe_items where org_id = $1 order by id`, [org]);
+    const old = tetSnapshots.get(org);
+    const ids = new Set(old.map((/** @type {{ id: string }} */ r) => r.id));
+    const added = now.filter((r) => !ids.has(r.id));
+    check(
+      `26b ${want === 5 ? "a seeded org gets the five" : "an org with an edited ao-dai-red gets the other four"} Tết items at 200, visible; its earlier rows are unchanged`,
+      added.length === want &&
+        added.every((r) => /^(ao-dai|khan)-/.test(r.builtin_key) && r.price === 200 && !r.hidden) &&
+        JSON.stringify(now.filter((r) => ids.has(r.id))) === JSON.stringify(old),
+    );
+  }
+  check("26b an unmarked org gets all 12 clothing items", await itemsOk(unmarkedOrg6));
   await c.query(
     `update wardrobe_items set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'casual'`,
     [A.org],
@@ -3312,7 +3381,7 @@ try {
         `select count(*)::int as n from wardrobe_items where org_id = $1 and slot <> 'pet'`,
         [A.org],
       )
-    )[0].n === 7 &&
+    )[0].n === seed26.length &&
       (
         await rows(
           `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'casual' and hidden and name = 'Kept'`,
@@ -7331,7 +7400,7 @@ try {
       "46 petOldOrg: clothing rows written by the previous image are unchanged by the migration",
       JSON.stringify(
         await rows(
-          `select * from wardrobe_items where org_id = $1 and slot <> 'pet' order by builtin_key`,
+          `select * from wardrobe_items where org_id = $1 and slot <> 'pet' and builtin_key !~ '^(ao-dai|khan)-' order by builtin_key`,
           [petOldOrg],
         ),
       ) === petOldSnapshot,
@@ -7344,14 +7413,14 @@ try {
       ),
     );
     check(
-      "46 previous-image member insert seeds 7 clothing items and 19 pets",
-      oldInsert46 === null && (await clothingN(newOrg46)) === 7 && (await petsOk(newOrg46)),
+      "46 previous-image member insert seeds 12 clothing items and 19 pets",
+      oldInsert46 === null && (await clothingN(newOrg46)) === 12 && (await petsOk(newOrg46)),
     );
     const bareOrg46 = randomUUID();
     await c.query(`select wardrobe_items_seed($1)`, [bareOrg46]);
     check(
-      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 19 pets",
-      (await clothingN(bareOrg46)) === 7 && (await petsOk(bareOrg46)),
+      "46 wardrobe_items_seed on a bare org seeds 12 clothing items and 19 pets",
+      (await clothingN(bareOrg46)) === 12 && (await petsOk(bareOrg46)),
     );
     await c.query(
       `update wardrobe_items set name = 'Rex', hidden = true, price = null where org_id = $1 and builtin_key = 'shiba'`,

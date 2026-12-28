@@ -620,3 +620,11 @@ The app never migrates.
   finished match). No table or data change. Expand-only: the previous image ignores them. `create index` blocks writes to
   `pet_battles` while it builds (`lock_timeout 5s`; a failed run rolls back whole and can be run again). Rollback note:
   rolling the app back needs nothing; forward-only, a later migration may drop both.
+- `20261228100000_wardrobe_tet_clothing.sql` (GAME-058, VIS-06 *Tết clothing*, D251): no table, column or constraint
+  change. `wardrobe_items_seed` is replaced (the GAME-037 body, now with `price`, plus `ao-dai-red`, `ao-dai-men`,
+  `ao-dai-colour`, `khan-dong` and `khan-man` at 200 cookies, visible). Orgs already marked get the missing rows from a
+  per-key `insert ... select ... on conflict do nothing`: it never updates a row, so Admin edits stay (a new row may tie
+  on `sort`). Unmarked orgs are seeded by the org union. Previous image (R2): calls the same function and lists items
+  without a key filter; an image without the GAME-057 frames lists and sells the items but draws the base clothes.
+  Rollback note: forward-only; a later migration may hide the five items or restore the GAME-037 body; rows are never
+  deleted (`wardrobe_unlocks` may reference them).

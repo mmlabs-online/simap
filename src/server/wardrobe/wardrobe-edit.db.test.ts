@@ -57,7 +57,7 @@ afterAll(async () => {
 });
 
 describe("wardrobe items edit (db)", () => {
-  it("list: four slot keys, top empty, outfit 3 / headwear 2 / face 2 in sort order; hidden flagged", async () => {
+  it("list: four slot keys, top empty, outfit 6 / headwear 4 / face 2 in sort order; hidden flagged", async () => {
     const o = await seeded();
     const first = (await ids(o, "face"))[0]!;
     await run("update wardrobe_items set hidden = true where id = $1 and org_id = $2", [
@@ -71,8 +71,16 @@ describe("wardrobe items edit (db)", () => {
       "uniform-red",
       "uniform-orange",
       "casual",
+      "ao-dai-red",
+      "ao-dai-men",
+      "ao-dai-colour",
     ]);
-    expect(l.items.headwear.map((i) => i.builtinKey)).toEqual(["peaked-cap", "baseball-cap"]);
+    expect(l.items.headwear.map((i) => i.builtinKey)).toEqual([
+      "peaked-cap",
+      "baseball-cap",
+      "khan-dong",
+      "khan-man",
+    ]);
     expect(l.items.face.map((i) => i.builtinKey)).toEqual(["glasses", "sunglasses"]);
     expect(l.items.face[0]).toEqual({
       id: first,
@@ -132,7 +140,7 @@ describe("wardrobe items edit (db)", () => {
     ).toEqual(rev);
     const au = await audits(o.orgId, "wardrobe_item.reorder");
     expect(au).toHaveLength(1);
-    expect(au[0].meta).toEqual({ slot: "outfit", count: 3, order: rev });
+    expect(au[0].meta).toEqual({ slot: "outfit", count: 6, order: rev });
     ok(await reorderWardrobeItems(pool, o.scope, SUB, "outfit", rev));
     expect(await audits(o.orgId, "wardrobe_item.reorder")).toHaveLength(1);
     const face = await ids(o, "face");

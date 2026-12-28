@@ -107,7 +107,7 @@ describe("starter pets (db)", () => {
     );
   });
 
-  it("a previous-image member insert (old columns only) seeds 7 clothing items and 19 pets", async () => {
+  it("a previous-image member insert (old columns only) seeds 12 clothing items and 19 pets", async () => {
     const o = newOrg();
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, gen_random_uuid(), 'old@simap.example', 'Old')",
@@ -167,13 +167,13 @@ describe("starter pets (db)", () => {
     expect(await petsAt(o.orgId)).toBeInstanceOf(Date);
   });
 
-  it("wardrobe_pets_seed alone on a bare org, then wardrobe_items_seed gives 7 + 19, colours 23", async () => {
+  it("wardrobe_pets_seed alone on a bare org, then wardrobe_items_seed gives 12 + 19, colours 23", async () => {
     const o = newOrg();
     await pool.query("select wardrobe_pets_seed($1)", [o.orgId]);
     expect(await pets(o.orgId)).toHaveLength(N);
     expect(await clothing(o.orgId)).toHaveLength(0);
     await pool.query("select wardrobe_items_seed($1)", [o.orgId]);
-    expect(await clothing(o.orgId)).toHaveLength(7);
+    expect(await clothing(o.orgId)).toHaveLength(12);
     expect(await pets(o.orgId)).toHaveLength(N);
     expect(await nColours(o.orgId)).toBe(23);
   });
