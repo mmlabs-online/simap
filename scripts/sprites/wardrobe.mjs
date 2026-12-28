@@ -28,6 +28,7 @@ import {
   deriveSpecs as metrocitySpecs,
   mirrorPaint,
 } from "./metrocity.mjs";
+import { AO_DAI, AO_DAI_FRAMES, AO_DAI_PANTS, HEADPIECES } from "./ao-dai.mjs";
 import { ROOT } from "./pack.mjs";
 
 const CELL = 32;
@@ -229,17 +230,23 @@ const SIT_PAINT = (/** @type {string} */ id) => ({
   ...OUTFITS[/** @type {keyof typeof OUTFITS} */ (id)].paint,
 });
 
+/** Key prefixes of the outfit sheet, four rows (DIRS) each: the MetroCity outfits, the áo dài, then the áo dài trousers. */
+const OUTFIT_PREFIXES = [
+  ...[...Object.keys(OUTFITS), ...Object.keys(AO_DAI)].map((id) => `avatar.top.${id}`),
+  ...AO_DAI_PANTS.map((id) => `avatar.pants.${id}`),
+];
+
 /** Every wardrobe key of the atlas, sorted (mirrors itemKeys of src/lib/sprites/wardrobe.ts plus the trim keys). */
 export const WARDROBE_KEYS = (() => {
   /** @type {string[]} */
   const keys = [];
-  for (const id of Object.keys(OUTFITS))
+  for (const p of OUTFIT_PREFIXES)
     for (const d of DIRS) {
-      keys.push(`avatar.top.${id}.stand.${d}`, `avatar.top.${id}.sit.${d}`);
-      for (let i = 0; i < 4; i++) keys.push(`avatar.top.${id}.walk.${d}.${i}`);
-      keys.push(`avatar.top.${id}.type.${d}.1`, `avatar.top.${id}.trans.${d}`);
+      keys.push(`${p}.stand.${d}`, `${p}.sit.${d}`);
+      for (let i = 0; i < 4; i++) keys.push(`${p}.walk.${d}.${i}`);
+      keys.push(`${p}.type.${d}.1`, `${p}.trans.${d}`);
     }
-  for (const id of Object.keys(HATS))
+  for (const id of [...Object.keys(HATS), ...Object.keys(HEADPIECES)])
     for (const d of HAT_DIRS) keys.push(`avatar.headwear.${id}.${d}`);
   for (const id of Object.keys(GLASSES)) for (const d of DIRS) keys.push(`avatar.face.${id}.${d}`);
   for (const s of HAIR_STYLE_IDS) for (const d of DIRS) keys.push(`avatar.hair.${s}.trim.${d}`);
@@ -256,6 +263,13 @@ export const ITEM_COLOURS = Object.fromEntries([
   ]),
   ...Object.entries(HATS).map(([id, h]) => [id, [...new Set(Object.values(h.map))].sort()]),
   ...Object.keys(GLASSES).map((id) => [id, Object.values(FACE_PALETTE).sort()]),
+  ...[
+    ...Object.entries(AO_DAI),
+    ...Object.entries(HEADPIECES).map(([id, h]) => /** @type {const} */ ([id, h.palette])),
+  ].map(([id, palette]) => [
+    id,
+    [...new Set(Object.values(palette))].filter((c) => c.startsWith("#") && c !== OUTLINE).sort(),
+  ]),
 ]);
 
 /** @param {string} sheet @param {[number, number]} size @param {any[]} cells */
@@ -316,6 +330,31 @@ export function deriveSpecs() {
       });
     });
   });
+  /** A cell drawn from nothing. @param {number} x @param {number} y @param {Grid} g @param {Record<string, string>} palette */
+  const drawn = (x, y, g, palette) => ({
+    at: [x, y],
+    src: V2_SOURCES.suit,
+    rect: [0, 0, CELL, CELL],
+    steps: [{ clear: [0, 0, CELL, CELL] }, paintStep(g, palette)],
+  });
+  /** @param {string} prefix @param {(rows: string[]) => string[]} pick @param {Record<string, string>} palette */
+  const aoDai = (prefix, pick, palette) =>
+    DIRS.forEach((d, r) =>
+      AO_DAI_FRAMES[d].forEach((g, i) => {
+        const y = (OUTFIT_PREFIXES.indexOf(prefix) * 4 + r) * CELL;
+        outfits.push(drawn(i * CELL, y, { at: g.at, rows: pick(g.rows) }, palette));
+      }),
+    );
+  for (const [id, palette] of Object.entries(AO_DAI)) {
+    const split = AO_DAI_PANTS.includes(id);
+    aoDai(
+      `avatar.top.${id}`,
+      (rows) => (split ? rows.map((r) => r.replace(/w/g, ".")) : rows),
+      palette,
+    );
+    if (split)
+      aoDai(`avatar.pants.${id}`, (rows) => rows.map((r) => r.replace(/[^w]/g, ".")), palette);
+  }
   Object.entries(HATS).forEach(([, h], n) => {
     HAT_DIRS.forEach((d, r) => {
       hats.push({
@@ -325,6 +364,10 @@ export function deriveSpecs() {
         steps: [{ clear: BODY_PART }, { keepRects: [h.box[d]] }, { map: h.map, strict: true }],
       });
     });
+  });
+  Object.values(HEADPIECES).forEach((h, n) => {
+    const y = (Object.keys(HATS).length + n) * CELL;
+    HAT_DIRS.forEach((d, r) => hats.push(drawn(r * CELL, y, h[d], h.palette)));
   });
   Object.values(GLASSES).forEach((g, n) => {
     /** @type {Record<string, Grid>} */
@@ -356,12 +399,12 @@ export function deriveSpecs() {
   return {
     "wardrobe-outfits.json": spec(
       "wardrobe-outfits",
-      [OUTFIT_COLUMNS.length * CELL, Object.keys(OUTFITS).length * 4 * CELL],
+      [OUTFIT_COLUMNS.length * CELL, OUTFIT_PREFIXES.length * 4 * CELL],
       outfits,
     ),
     "wardrobe-headwear.json": spec(
       "wardrobe-headwear",
-      [HAT_DIRS.length * CELL, Object.keys(HATS).length * CELL],
+      [HAT_DIRS.length * CELL, (Object.keys(HATS).length + Object.keys(HEADPIECES).length) * CELL],
       hats,
     ),
     "wardrobe-face.json": spec(
@@ -387,7 +430,7 @@ export function spriteMapEntries() {
       ]),
     ),
     tile: 32,
-    pack: "MetroCity 2.0 outfits and caps (CC0) and in-house glasses and hair trim",
+    pack: "MetroCity 2.0 outfits and caps (CC0) and in-house áo dài, headpieces, glasses and hair trim",
   };
   /** @type {Record<string, any>} */
   const sprites = {};
@@ -395,14 +438,14 @@ export function spriteMapEntries() {
   const put = (key, sheet, rect, extra = {}) => {
     sprites[key] = { source: "wardrobe", sheet, rect, scale: 1, tiles: [1, 1], ...extra };
   };
-  Object.keys(OUTFITS).forEach((id, n) => {
+  OUTFIT_PREFIXES.forEach((prefix, n) => {
     DIRS.forEach((d, r) => {
       const y = (n * 4 + r) * CELL;
       const name = (/** @type {number} */ i) =>
         i === 0 ? `stand.${d}` : i <= 4 ? `walk.${d}.${i - 1}` : ["sit", "type", "trans"][i - 5];
       for (let i = 0; i < OUTFIT_COLUMNS.length; i++) {
         const rect = [i * CELL, y, CELL, CELL];
-        const key = `avatar.top.${id}.`;
+        const key = `${prefix}.`;
         if (i <= 4) put(`${key}${name(i)}`, "wardrobe-outfits", rect);
         else if (i === 5)
           put(`${key}sit.${d}`, "wardrobe-outfits", rect, { anchor: [0, SIT_LIFT[d]] });
@@ -412,9 +455,14 @@ export function spriteMapEntries() {
       }
     });
   });
-  Object.entries(HATS).forEach(([id, h], n) => {
+  const drawnBox = { s: HEAD_BOX, e: HEAD_BOX, n: HEAD_BOX };
+  /** @type {Record<string, Record<"s" | "e" | "n", number[]>>} */
+  const headwear = {};
+  for (const [id, h] of Object.entries(HATS)) headwear[id] = h.box;
+  for (const id of Object.keys(HEADPIECES)) headwear[id] = drawnBox;
+  Object.entries(headwear).forEach(([id, box], n) => {
     HAT_DIRS.forEach((d, r) => {
-      const [, , w, hh] = h.box[d];
+      const [, , w, hh] = box[d];
       put(
         `avatar.headwear.${id}.${d}`,
         "wardrobe-headwear",

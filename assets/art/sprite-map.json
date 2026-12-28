@@ -52,7 +52,7 @@
         "wardrobe-hair-trim": "assets/art/derived/wardrobe-hair-trim.png"
       },
       "tile": 32,
-      "pack": "MetroCity 2.0 outfits and caps (CC0) and in-house glasses and hair trim"
+      "pack": "MetroCity 2.0 outfits and caps (CC0) and in-house áo dài, headpieces, glasses and hair trim"
     }
   },
   "sprites": {
@@ -2661,6 +2661,998 @@
       "scale": 1,
       "tiles": [1, 1],
       "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-red.stand.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.s.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.s.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.s.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.sit.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-red.type.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-red.trans.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 384, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-red.stand.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.e.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.e.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.e.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.sit.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-red.type.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-red.trans.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 416, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.top.ao-dai-red.stand.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.n.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.n.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.n.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.sit.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-red.type.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-red.trans.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 448, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-red.stand.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.w.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.w.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.walk.w.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-red.sit.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-red.type.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-red.trans.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 480, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.top.ao-dai-men.stand.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.s.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.s.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.s.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.sit.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-men.type.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-men.trans.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 512, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-men.stand.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.e.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.e.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.e.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.sit.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-men.type.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-men.trans.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 544, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.top.ao-dai-men.stand.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.n.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.n.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.n.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.sit.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-men.type.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-men.trans.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 576, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-men.stand.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.w.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.w.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.walk.w.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-men.sit.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-men.type.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-men.trans.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 608, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.top.ao-dai-colour.stand.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.s.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.s.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.s.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.sit.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-colour.type.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.top.ao-dai-colour.trans.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 640, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-colour.stand.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.e.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.e.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.e.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.sit.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-colour.type.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-colour.trans.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 672, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.top.ao-dai-colour.stand.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.n.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.n.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.n.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.sit.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-colour.type.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.top.ao-dai-colour.trans.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 704, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.top.ao-dai-colour.stand.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.w.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.w.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.walk.w.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.top.ao-dai-colour.sit.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-colour.type.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.top.ao-dai-colour.trans.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 736, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.pants.ao-dai-colour.stand.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.s.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.s.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.s.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.sit.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.pants.ao-dai-colour.type.s.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.pants.ao-dai-colour.trans.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 768, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.pants.ao-dai-colour.stand.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.e.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.e.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.e.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.sit.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.pants.ao-dai-colour.type.e.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.pants.ao-dai-colour.trans.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 800, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.pants.ao-dai-colour.stand.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.n.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.n.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.n.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.sit.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.pants.ao-dai-colour.type.n.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.pants.ao-dai-colour.trans.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 832, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.pants.ao-dai-colour.stand.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [0, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.w.0": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [32, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [64, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.w.2": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [96, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.walk.w.3": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [128, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1]
+    },
+    "avatar.pants.ao-dai-colour.sit.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [160, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.pants.ao-dai-colour.type.w.1": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [192, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.pants.ao-dai-colour.trans.w": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-outfits",
+      "rect": [224, 864, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.headwear.khan-dong.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [8, 65, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.headwear.khan-dong.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [40, 65, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.headwear.khan-dong.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [72, 65, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.headwear.khan-man.s": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [8, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.headwear.khan-man.e": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [40, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.headwear.khan-man.n": {
+      "source": "wardrobe",
+      "sheet": "wardrobe-headwear",
+      "rect": [72, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
     }
   },
   "extras": {

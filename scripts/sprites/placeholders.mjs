@@ -52,6 +52,7 @@ const SUB = {
   "avatar.head": [32, 32, 32],
   "avatar.shadow": [32, 32, 32],
   "avatar.top": [32, 32, 32],
+  "avatar.pants": [32, 32, 32],
   "avatar.headwear": [32, 32, 32],
   "avatar.face": [32, 32, 32],
   pet: [16, 16, 16],
