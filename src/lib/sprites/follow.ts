@@ -85,11 +85,14 @@ const centreInside = (centre: number, areaW: number) =>
  * above it. A lifted tag also clears `over` (the cards), which alone never lifts one.
  * `screens` (GAM-21): the busy tug-of-war machines. A tag is lifted off them too and, with no room to lift it, goes
  * below the character's feet.
+ * `cards` (the 7 x 5 xì dách set): a tag that would lie on one goes below the character's feet, so it stays by its
+ * character; only with no room there is it lifted.
  */
 export type FollowAvoid = {
   boxes: readonly Rect[];
   over?: readonly Rect[];
   screens?: readonly Rect[];
+  cards?: readonly Rect[];
 };
 
 const meets = (x: number, w: number, h: number, bottom: number) => (b: Rect) =>
@@ -113,10 +116,11 @@ function tagBottom(y: number, x: number, w: number, h: number, avoid: FollowAvoi
 }
 
 /**
- * The bottom of a tag at a busy machine's screen, or null for any other tag. It is judged without the step bob, so it
- * does not jump back and forth while the character walks; `w` is the wider of the tag and its pill.
+ * The bottom of a tag at a busy machine's screen or at the cards of the set, or null for any other tag. It is judged
+ * without the step bob, so it does not jump back and forth while the character walks; `w` is the wider of the tag and
+ * its pill.
  */
-function screenTagBottom(
+function keptOffTagBottom(
   p: FollowPoint,
   w: number,
   h: number,
@@ -124,18 +128,23 @@ function screenTagBottom(
   avoid: FollowAvoid,
 ): number | null {
   const screens = avoid.screens ?? [];
+  const cards = avoid.cards ?? [];
   const x = leftInside(p.x, w, area.w);
   const rest = (p.still ?? p.y) - FOLLOW_GAP;
-  if (!screens.some(meets(x, w, h, rest))) return null;
-  const all = [...avoid.boxes, ...screens, ...(avoid.over ?? [])];
-  const up = liftedBottom(rest, x, w, h, all);
-  if (up - h >= 0) return up;
-  if (p.feet === undefined) return null;
-  let bottom = p.feet + FOLLOW_GAP + h;
-  for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
-    bottom = hit.y + hit.h + FOLLOW_GAP + h;
+  const onCards = cards.some(meets(x, w, h, rest));
+  if (!onCards && !screens.some(meets(x, w, h, rest))) return null;
+  const all = [...avoid.boxes, ...screens, ...cards, ...(avoid.over ?? [])];
+  const lifted = liftedBottom(rest, x, w, h, all);
+  const up = lifted - h >= 0 ? lifted : null;
+  let below: number | null = null;
+  if (p.feet !== undefined) {
+    let bottom = p.feet + FOLLOW_GAP + h;
+    for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
+      bottom = hit.y + hit.h + FOLLOW_GAP + h;
+    }
+    if (bottom <= area.h) below = bottom;
   }
-  return bottom <= area.h ? bottom : null;
+  return onCards ? (below ?? up) : (up ?? below);
 }
 
 /**
@@ -167,7 +176,7 @@ export function applyFollow(
     const blockH = TAG_H + (e.pill ? FOLLOW_GAP + PILL_H : 0);
     const wide = Math.max(e.tagW, e.pill ? (e.pillW ?? 0) : 0);
     const tagY = avoid
-      ? (screenTagBottom(p, wide, blockH, area, avoid) ??
+      ? (keptOffTagBottom(p, wide, blockH, area, avoid) ??
         tagBottom(headTop, tagX, e.tagW, blockH, avoid))
       : headTop;
     put(e.tag, centreInside(p.x, area.w), tagY);

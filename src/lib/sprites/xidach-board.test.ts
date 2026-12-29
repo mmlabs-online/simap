@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cardBoxes } from "@/lib/xidach/table-art";
 import { ARENA_HEADROOM } from "./arena";
 import { arenaBoardRect } from "./arena-board";
 import { kioskBuyAnchor } from "./kiosk";
@@ -106,5 +107,51 @@ describe("xidachPlaces", () => {
     const avoid = Array.from({ length: 10 }, (_, i) => ({ x: i * 120, y: 380, w: 60, h: 80 }));
     const { label, button } = xidachPlaces(table, bounds, 2, { ...both, avoid });
     for (const a of avoid) expect(area(label!, a) + area(button!, a)).toBe(0);
+  });
+});
+
+describe("xidachPlaces round the 7 x 5 set (SIM-302.1)", () => {
+  const set = { w: 224, h: 160 };
+  /** The set at a tile of a 14 x 12 room, or alone in a room of its own size. */
+  const run = (
+    tile: { x: number; y: number },
+    zoom: number,
+    b: typeof bounds = { x: 0, y: -16, w: 448, h: 400 },
+  ) => {
+    const at = { x: tile.x * 32, y: tile.y * 32, ...set };
+    const screen = art(at, b, zoom);
+    const cards = cardBoxes(at).map((c) => boxOf(screenRect(c, b, zoom)));
+    const places = xidachPlaces(at, b, zoom, { ...both, art: screen, cards });
+    return { places, screen, cards };
+  };
+  const covered = (p: { label: Box | null; button: Box | null }, boxes: Box[]) =>
+    boxes.reduce((n, c) => n + area(p.label!, c) + area(p.button!, c), 0);
+
+  it.each([
+    [3, 3],
+    [0, 3],
+    [7, 3],
+    [3, 0],
+    [3, 7],
+    [0, 0],
+    [7, 0],
+    [0, 7],
+    [7, 7],
+  ])("covers no card with the set at %s, %s", (x, y) => {
+    for (const zoom of [1, 2]) {
+      const { places, cards } = run({ x, y }, zoom);
+      expect(covered(places, cards), `${zoom}`).toBe(0);
+      expect(area(places.label!, places.button!)).toBe(0);
+    }
+  });
+
+  it("covers no card in a room of the set's own size at zoom 1", () => {
+    const { places, cards } = run({ x: 0, y: 0 }, 1, { x: 0, y: -16, w: 224, h: 176 });
+    expect(covered(places, cards)).toBe(0);
+  });
+
+  it("covers no card on a 390 px map", () => {
+    const { places, cards } = run({ x: 2, y: 3 }, 1, { x: 0, y: -16, w: 390, h: 400 });
+    expect(covered(places, cards)).toBe(0);
   });
 });

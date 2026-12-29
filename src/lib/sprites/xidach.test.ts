@@ -4,6 +4,7 @@ import {
   OFFERED_XIDACH_TABLE,
   XIDACH_CHAIRS,
   XIDACH_LARGE_KEY,
+  XIDACH_LARGE_PARTS,
   XIDACH_TABLE_KEY,
   coversXidachSet,
   footprintBlocks,
@@ -91,5 +92,26 @@ describe("the large set (GAM-13 Chairs)", () => {
     expect([one(3, 3), one(11, 3), one(4, 2), one(4, 8)]).toEqual([false, false, false, false]);
     expect(coversXidachSet(set, { x: 2, y: 3, w: 3, d: 1 })).toBe(true);
     expect(coversXidachSet([at(XIDACH_TABLE_KEY)], { x: 4, y: 3, w: 1, d: 1 })).toBe(false);
+  });
+});
+
+describe("XIDACH_LARGE_PARTS (SIM-302.1)", () => {
+  it("is the top, a chair facing its way on every chair tile and a backrest on the lower two", () => {
+    const at = (name: string) =>
+      XIDACH_LARGE_PARTS.filter((p) => p.frame === `${XIDACH_LARGE_KEY}.${name}`).map((p) => [
+        p.x,
+        p.y,
+      ]);
+    expect(at("top")).toEqual([[1, 1]]);
+    for (const dir of ["s", "e", "w", "n"] as const) {
+      expect(at(`chair-${dir}`)).toEqual(
+        XIDACH_CHAIRS.filter((c) => c.dir === dir).map((c) => [c.x, c.y]),
+      );
+    }
+    expect(at("chair-n-back")).toEqual(at("chair-n"));
+    expect(XIDACH_LARGE_PARTS.filter((p) => p.front).map((p) => p.frame)).toEqual(
+      at("chair-n").map(() => `${XIDACH_LARGE_KEY}.chair-n-back`),
+    );
+    expect(new Set(XIDACH_LARGE_PARTS.map((p) => p.id)).size).toBe(XIDACH_LARGE_PARTS.length);
   });
 });

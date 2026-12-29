@@ -20,6 +20,16 @@ import { busyBattle } from "../../roommap-busy/busy-fixture";
 const ROOM = "demo";
 /** The map reads uploaded wardrobe art through `apiFetch`; the demo has no API and no uploaded art. */
 const noApi = () => Promise.resolve(new Response(null, { status: 404 }));
+/** `?names=long`: the longest kind of Vietnamese names, to see them shortened. */
+const LONG_NAMES = [
+  "Nguyễn Hoàng Phương Thảo",
+  "Trần Nguyễn Minh Khôi",
+  "Lê Thị Ngọc Quỳnh",
+  "Phạm Đặng Gia Huy",
+  "Huỳnh Thị Bích Phượng",
+  "Võ Trường Giang",
+  "Đỗ Ngọc Khánh Linh",
+];
 const W = 11;
 const H = 9;
 
@@ -57,6 +67,10 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
   if (q.cards === "5") {
     base.hands = base.hands.map((h, i) => ({ ...h, cards: FIVE[i + 1]!, cardCount: 5 }));
   }
+  if (q.names === "long") {
+    base.banker = { ...base.banker, name: LONG_NAMES[0]! };
+    base.hands = base.hands.map((h, i) => ({ ...h, name: LONG_NAMES[i + 1]! }));
+  }
   // The reveal stays on screen (`?hold=0`: its real 10 s).
   return state === "reveal" && q.hold !== "0"
     ? { ...base, endedAt: Date.parse(fx.FIXTURE_NOW) + 600_000 }
@@ -66,13 +80,17 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
 /**
  * Dev-only: the xì dách table on the real `RoomMap`. Query: `state` (empty, betting, players, banker, reveal),
  * `players` (0-6), `you` (spectator, player, banker), `cards=5`, `zoom`, `near=0`, `edge=top`, `arena` (left, right),
- * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set).
+ * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set),
+ * `names=long`, `edge=left` or `edge=corner`.
  */
 export function XidachMapDemo({ query: q }: { query: Record<string, string | undefined> }) {
   const [zoom, setZoom] = useState(Number(q.zoom ?? 2));
   const [pressed, setPressed] = useState(0);
   const large = q.table === "large";
-  const table = { x: large ? 2 : 4, y: q.edge === "top" ? 0 : large ? 2 : 3 };
+  // `edge=left`: the set against the left wall; `corner`: top left.
+  const atLeft = q.edge === "left" || q.edge === "corner";
+  const atTop = q.edge === "top" || q.edge === "corner";
+  const table = { x: atLeft ? 0 : large ? 2 : 4, y: atTop ? 0 : large ? 2 : 3 };
   const viewer =
     q.you === "player" ? fx.MINH.memberId : q.you === "banker" ? fx.LAN.memberId : "viewer";
 

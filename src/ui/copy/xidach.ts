@@ -249,6 +249,8 @@ const listNames = (names: readonly string[]): string =>
 
 /** The table on the room map (GAM-16 *On the map*). No bet, bank or amount is ever said here. */
 export const xidachMapCopy = {
+  /** The group of names at the places of the large set. */
+  names: `Players at the ${xidachSettingsCopy.title} table`,
   /** On the disc of the banker's hand. */
   bankerMark: "B",
   button: {
