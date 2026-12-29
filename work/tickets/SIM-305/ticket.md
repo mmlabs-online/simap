@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-305 |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29 |
 | PR | — |
 
 ## Goal
@@ -68,9 +68,9 @@ asked for it on 2026-12-29, so this ticket adds the rule to PRE-08 and a decisio
 ## Notes / answers from Ming
 - 2026-12-29 — Ming: "tôi muốn tìm cách chặn hẳn BOT chứ k phải mute", then "làm lớp 1" (Turnstile on every chat post),
   after being told that it stops most outside scripts but cannot promise to stop the current bot.
+- 2026-12-29 — Ming: "Duyệt plan SIM-305". Plan approved (2026-12-29) with the defaults of G1-G4.
 
 ## Handoff
-Waiting for Ming: plan approval (High tier)
 
 ### 2026-12-29 — claude — BLOCKED
 - Agent calls: 1 (planner, 187k tokens). No consultants: the planner covered api, ui and security.
