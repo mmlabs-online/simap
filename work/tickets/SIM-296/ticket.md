@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -27,10 +27,10 @@ Members can read what a play cost and paid, and an Admin can turn the game on.
 - Notifications, pop-ups, play lists, win boards.
 
 ## Acceptance criteria
-- [ ] History shows "Tug-of-war play · Buffalo" and "Tug-of-war won · Buffalo" with the right opponent.
-- [ ] While the game is on, Cookie rules shows the fee, the five rewards and "each opponent pays once a week"; while it is off, nothing.
-- [ ] The Tug-of-war section on Configurations → Gaming is visible, and the game is still off in every org.
-- [ ] No notification and no pop-up is sent for a play or a win.
+- [x] History shows "Tug-of-war play · Buffalo" and "Tug-of-war won · Buffalo" with the right opponent.
+- [x] While the game is on, Cookie rules shows the fee, the five rewards and "each opponent pays once a week"; while it is off, nothing.
+- [x] The Tug-of-war section on Configurations → Gaming is visible, and the game is still off in every org.
+- [x] No notification and no pop-up is sent for a play or a win.
 
 ## Technical notes
 - Set `TUG_AVAILABLE` to true (SIM-292). SIM-290 and SIM-293 must already be live in production, one release earlier (D258).
