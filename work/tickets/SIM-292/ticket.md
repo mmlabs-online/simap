@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, ui, ux, security |
@@ -28,13 +28,13 @@ An Admin can place several machines in a room, and the on/off switch exists but 
 - Starting plays, the map button, showing the switch (SIM-296).
 
 ## Acceptance criteria
-- [ ] A room accepts up to 10 machines; the 11th is refused with 422 `tug_machine_limit`, in the editor and by the server.
-- [ ] Only an Admin changes the switch, any member may read it, and every change writes one audit row with old and new value.
-- [ ] The section names the rooms and how many machines each has, or says that none is placed.
-- [ ] While points are off the switch is disabled with "Turn cookies on first"; while the event ranking is on the section says that nobody can play.
-- [ ] The fee and the five rewards are shown and cannot be edited.
-- [ ] The section stays hidden until SIM-296; it works by keyboard and at 390 px.
-- [ ] Until SIM-296 the server refuses to switch the game on: 409 `not_allowed` while `TUG_AVAILABLE` is false. Switching off always works (D258).
+- [x] A room accepts up to 10 machines; the 11th is refused with 422 `tug_machine_limit`, in the editor and by the server.
+- [x] Only an Admin changes the switch, any member may read it, and every change writes one audit row with old and new value.
+- [x] The section names the rooms and how many machines each has, or says that none is placed.
+- [x] While points are off the switch is disabled with "Turn cookies on first"; while the event ranking is on the section says that nobody can play.
+- [x] The fee and the five rewards are shown and cannot be edited.
+- [x] The section stays hidden until SIM-296; it works by keyboard and at 390 px.
+- [x] Until SIM-296 the server refuses to switch the game on: 409 `not_allowed` while `TUG_AVAILABLE` is false. Switching off always works (D258).
 
 ## Technical notes
 - Other game fixtures are limited to one per room; do not copy that limit. See `src/lib/validate/layout.ts`.
