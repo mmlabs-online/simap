@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T10:40:01Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -61,3 +61,9 @@ Split at the plan stage (2026-12-29): art, cards and names are SIM-302.1.
 2026-12-29, Ming, after reading the plans: "Duyệt 2 plan, mặc định". Plan approved (2026-12-29, batch 2026-12-29-3). Choices 1 to 5 at their defaults. High: Ming merges the PR.
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6 (database-optimizer 141k, frontend-developer 155k, planner 190k shared with SIM-302.1, implementer 319k, reviewer 218k, security 138k tokens).
+- Done: built, PASS at the first attempt, security review without 🔴 or 🟡.
+- Next: Ming runs query 1 of M-302 before the deploy and merges the PR. Then SIM-302.1.
+- Gotchas: flipping `OFFERED_XIDACH_TABLE` in SIM-304 breaks five tests that pin today's state, one of them "SIM-282: two xì dách tables in one room" in `layout.db.test.ts`.
