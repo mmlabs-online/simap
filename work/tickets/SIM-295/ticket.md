@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T10:39:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/627 |
 
 ## Goal
 Colleagues see on the map who is playing and who won.
@@ -48,3 +48,9 @@ defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 Narrowed to what everyone sees (2026-12-29); the Play button is SIM-295.1 (plan, *Split proposal*).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 5, tokens as reported (highest total of a resumed agent): planner×1 sonnet 235k, implementer×2 321k, reviewer×2 200k
+- Done: read, signal, opponent on the screen, facing, name, win, tags off the screen, demo page; review REWORK on attempt 1 (tags hid the opponent at small zoom), PASS on attempt 2.
+- In progress / next: Ming merges and decides on the double name; then SIM-295.1.
+- Gotchas: conflicts with SIM-298 in `RoomMap.tsx`; SIM-296 only has to flip `TUG_AVAILABLE`.
