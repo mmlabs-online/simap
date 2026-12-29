@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-29T15:10:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/640 |
 
 ## Report
 SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open lobby; one failed read turns the whole search into an error and hides the seat rows that were found.
@@ -55,3 +55,9 @@ SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open 
 - Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge". Question 1: default ("Check-in unknown" and the notice).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 68k, implementer×1 83k, reviewer×1 (see the batch file)
+- Done: partial results with a notice; review PASS on attempt 1.
+- In progress / next: merge under the batch rule once CI is green.
+- Gotchas: three follow-ups on existing behaviour are listed in the PR.
