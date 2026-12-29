@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/632 |
 
 ## Goal
 The bigger table looks finished, and a round played at it shows each person's cards and name at their place.
