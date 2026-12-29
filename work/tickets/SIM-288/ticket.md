@@ -1,0 +1,48 @@
+# SIM-288: Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | S |
+| Areas | ui |
+| Gate | none |
+| Depends on | SIM-282, SIM-284, SIM-286, SIM-287 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Members and Admins can read what each round did to their cookies, and Admins can turn the finished game on.
+
+## Scope reference
+`docs/spec-v1.md` §6 GAM-17 *History*, *Cookie rules*, *Notifications*; PTS-05, PTS-13, PTS-14. OQ-371. D254, D255.
+
+## Scope
+- History labels, one Cookie rules row, and showing the switch hidden by SIM-282.
+
+## Out of scope
+- Notifications, reports of large results between two members, loss limits: Ming chose the default of OQ-371.
+
+## Acceptance criteria
+- [ ] A player's rows name the banker and the result; the banker's rows name the players and each result.
+- [ ] An Admin who opens a member's history sees the same names (PTS-05).
+- [ ] While the game is on, Cookie rules says who the banker is, what each hand pays, that 2 × the bet is held and that a tie moves nothing.
+- [ ] Xì dách rows raise no notification and no cookie celebration.
+- [ ] The switch is visible in Configurations → Gaming.
+
+## Technical notes
+- Last ticket: before merging, check that every other xì dách ticket is on `main`.
+- The plan checks how the history reads the other member's name without exposing hidden data of a running round.
+
+## Test plan
+- Unit: labels, rules row, no celebration. DB: history rows for banker and player, two orgs. Manual: screenshots.
+
+## Notes / answers from Ming
+Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
+ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
+cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+## Handoff

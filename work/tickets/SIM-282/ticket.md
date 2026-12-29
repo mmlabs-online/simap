@@ -1,0 +1,48 @@
+# SIM-282: Xì dách settings and table placement (GAM-13)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, ui, ux, security |
+| Gate | none |
+| Depends on | SIM-280, SIM-281 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+An Admin can place a table and switch the game on or off.
+
+## Scope reference
+`docs/spec-v1.md` §6 GAM-13, PTS-02; SHL-05. OQ-358, OQ-371. D254, D255.
+
+## Scope
+- Settings read and write, the Xì dách section in Configurations → Gaming, one table per room.
+
+## Out of scope
+- Opening rounds (SIM-283); bet limits: there are none (D254); refusing an event hold during a round (SIM-284).
+
+## Acceptance criteria
+- [ ] The switch is off by default, only an Admin changes it, each change writes one audit row, and any member may read it (R6).
+- [ ] A second table in a room is refused with 422 `xidach_table_limit`; rooms may each have one.
+- [ ] The section names the rooms with a table or says none is placed, is disabled while points are off, and says so while the event ranking is on.
+- [ ] The switch stays hidden until SIM-286, SIM-287 and SIM-288 are on `main`, so no Admin turns on an unfinished game.
+- [ ] The section works by keyboard, with a screen reader and at 390 px.
+
+## Technical notes
+- Patterns: SIM-263 (pet battle settings, arena limit).
+- SIM-288 removes the hiding as the last ticket.
+
+## Test plan
+- Unit: validation, view states. DB: settings, audit, table limit, two orgs.
+
+## Notes / answers from Ming
+Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
+ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
+cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+## Handoff

@@ -1,0 +1,53 @@
+# SIM-283: Open a xì dách round and bet: service and API (GAM-15)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, db, security, architecture |
+| Gate | plan-approval |
+| Depends on | SIM-279, SIM-280, SIM-282 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Through the API a member can open a round as its banker and up to six others can bet, with every possible payout already covered.
+
+## Scope reference
+`docs/spec-v1.md` §6 GAM-15 *Where* to *Start*, *Refusals*, *Who*; GAM-17 *Ledger*. OQ-359, OQ-368, OQ-373, OQ-375; D168, R6, R7. D254, D255.
+
+## Scope
+- Read a table's state, open with range and bank, bet, cancel, lapse of a round without bets.
+- Holds and returns in the ledger; the data-free `xidach` room signal.
+
+## Out of scope
+- Dealing and drawing (SIM-284), any UI.
+
+## Acceptance criteria
+- [ ] Opening holds the bank (at least 2 × the highest bet) and betting holds 2 × the bet, each in one transaction with its row; no balance goes below 0, also under parallel requests.
+- [ ] A bet outside the range, or one that the bank cannot cover, is refused; 422 `bank_limit` gives the highest bet that still fits.
+- [ ] A round has at most six players; parallel bets for the last place or the last of the bank accept only what fits.
+- [ ] The banker can cancel only before the first bet; a round without a bet is cancelled after 60 s. Both return the bank once.
+- [ ] All GAM-15 refusals of these steps come before any write (R7), including `event_running`, `already_playing` and the limits on requests and opened rounds.
+- [ ] A re-sent request writes nothing new and returns the first result (D168); another org's table or round is 404 (R6).
+- [ ] A player's bet is visible only to that player and the banker, the bank only to the banker.
+
+## Technical notes
+- Do not release before SIM-280 is live in production. Nobody can open a round until the switch is shown (SIM-282, SIM-288).
+- A round with a bet needs SIM-284 to finish: do not release this ticket without it.
+- Plan approval although no High path is expected: this moves cookies between members without a cap (SIM-264 precedent).
+- Reuse: `src/server/lottery/near.ts`, `src/server/pet-battle/{tx,in-flight,store}.ts`, `src/server/points/`. Lock order: see the SIM-264 notes on `src/server/identity/sync.ts`.
+
+## Test plan
+- Unit: validators, refusal order, viewer filter. DB: two openers at one table, last place, last of the bank, two tables, over the balance, re-sends, cancel and lapse, org scope.
+
+## Notes / answers from Ming
+Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
+ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
+cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+## Handoff

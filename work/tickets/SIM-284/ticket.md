@@ -1,0 +1,55 @@
+# SIM-284: Deal, draw and settle a xì dách round: service and API (GAM-15, GAM-17)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, db, security, architecture |
+| Gate | plan-approval |
+| Depends on | SIM-283 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+A round with bets is dealt fairly, always finishes and pays everyone exactly once.
+
+## Scope reference
+`docs/spec-v1.md` §6 GAM-15 *Deal* to *Maintenance*, GAM-17 *Server deals*, *Hidden cards*, *Ledger*. OQ-359, OQ-363, OQ-365, OQ-370, OQ-374, OQ-376; GAM-17 *Event hold*, PTS-02. D254, D255.
+
+## Scope
+- Shuffle and deal, both drawing phases, reveal, settlement, timeouts resolved on the next request.
+- The rule that no event hold starts while a round is open or running.
+
+## Out of scope
+- Any UI, notifications, one-by-one checking of hands.
+
+## Acceptance criteria
+- [ ] The server shuffles with a cryptographic generator after betting closes, stores the order and never reshuffles.
+- [ ] Before the reveal an answer holds the caller's own cards and only card counts for everyone else, the banker included; it never tells whether a hand is over 21, special, ended or played by the server. Tests cover banker, player, spectator, Manager and Admin.
+- [ ] No deck, undealt or hidden card is in a signal, log, error or audit row.
+- [ ] Players draw together for 40 s, then the banker for 30 s; a banker with xì bàng or xì dách goes straight to the reveal.
+- [ ] A re-sent draw never gives a second card.
+- [ ] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
+- [ ] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
+- [ ] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
+
+## Technical notes
+- The hold check and opening a round can race: the plan names the lock they share (SIM-269, `src/app/api/admin/points/event-hold/`).
+- Plan approval for the same reason as SIM-283; release together with it.
+- Settle in one transaction: lock the round, check its status, write the rows, set it finished. Up to seven member rows: lock in a fixed order and plan the retry.
+- A Postgres check error can print the row: log only the SQLSTATE and the id.
+- A deadline can also be seen in timing: check that the change signal does not tell the banker which hand ended.
+
+## Test plan
+- Unit: viewer filter, phases. DB: parallel settlement, overdue rounds, re-sent draws, sums to 0, deactivated member, event hold during a round and at the same moment as an opening, org scope.
+
+## Notes / answers from Ming
+Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
+ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
+cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+## Handoff
