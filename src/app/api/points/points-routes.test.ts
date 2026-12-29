@@ -5,6 +5,7 @@ import { grantPoints, readGrantLimits } from "@/server/points/grants";
 import { listGrantedBy, listOwnHistory, readOwnBalance } from "@/server/points/history";
 import { settleDueQuietly } from "@/server/lottery/settle";
 import { settleOwnBattleQuietly } from "@/server/pet-battle/settle";
+import { settleOwnXidachQuietly } from "@/server/xidach/settle";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { GET as SETTINGS } from "./settings/route";
 import { GET as LIMITS } from "./limits/route";
@@ -18,6 +19,7 @@ vi.mock("@/server/points/settings", () => ({ readPointsSettings: vi.fn() }));
 vi.mock("@/server/points/grants", () => ({ grantPoints: vi.fn(), readGrantLimits: vi.fn() }));
 vi.mock("@/server/lottery/settle", () => ({ settleDueQuietly: vi.fn() }));
 vi.mock("@/server/pet-battle/settle", () => ({ settleOwnBattleQuietly: vi.fn() }));
+vi.mock("@/server/xidach/settle", () => ({ settleOwnXidachQuietly: vi.fn() }));
 vi.mock("@/server/points/history", () => ({
   readOwnBalance: vi.fn(),
   listOwnHistory: vi.fn(),
@@ -207,6 +209,64 @@ describe("points routes", () => {
     };
     expect((await ME(req("/api/points/me"), ctx)).status).toBe(200);
     expect(settleOwnBattleQuietly).not.toHaveBeenCalled();
+  });
+
+  it("/api/points/me settles the own xì dách round before the balance", async () => {
+    fakeAuth([USER]);
+    const pool = {};
+    vi.mocked(getPool).mockReturnValue(pool as never);
+    const order: string[] = [];
+    vi.mocked(settleOwnXidachQuietly).mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      order.push("xidach");
+    });
+    vi.mocked(readOwnBalance).mockImplementation(async () => {
+      order.push("balance");
+      return { ok: true, value: { balance: 7 } } as never;
+    });
+    expect((await ME(req("/api/points/me"), ctx)).status).toBe(200);
+    expect(order).toEqual(["xidach", "balance"]);
+    expect(vi.mocked(settleOwnXidachQuietly).mock.calls[0]).toEqual([
+      pool,
+      expect.objectContaining({ orgId: "o1" }),
+      "s1",
+    ]);
+  });
+
+  it("/api/points/me: a failed xì dách settlement does not fail the balance; D86 skips it", async () => {
+    const real =
+      await vi.importActual<typeof import("@/server/xidach/settle")>("@/server/xidach/settle");
+    vi.mocked(settleOwnXidachQuietly).mockImplementation(real.settleOwnXidachQuietly);
+    fakeAuth([USER]);
+    vi.mocked(getPool).mockReturnValue({
+      query: vi.fn().mockRejectedValue(new Error("boom")),
+    } as never);
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(readOwnBalance).mockResolvedValue({ ok: true, value: { balance: 7 } } as never);
+    const r = await ME(req("/api/points/me"), ctx);
+    expect(await r.json()).toEqual({ balance: 7 });
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+
+    vi.mocked(settleOwnXidachQuietly).mockClear();
+    const deps = globalThis.__simapAuth!.deps;
+    deps.superAdminRole = "simap:super";
+    deps.verifier = {
+      verify: async () => ({
+        ok: true,
+        identity: {
+          sub: "s9",
+          email: "root@example.com",
+          org: "o1",
+          orgRoles: [],
+          appRoles: ["simap:super"],
+          orgAccess: "super_admin",
+          lifetimeS: 60,
+        },
+      }),
+    };
+    expect((await ME(req("/api/points/me"), ctx)).status).toBe(200);
+    expect(settleOwnXidachQuietly).not.toHaveBeenCalled();
   });
 
   it("points_off maps to 409 on every read and the limits", async () => {

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { readXidachSettingsView, saveXidachSettings } from "@/server/xidach/settings";
+import { settleXidachQuietly } from "@/server/xidach/settle";
 import { GET, PUT } from "./route";
 
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
@@ -9,6 +10,7 @@ vi.mock("@/server/xidach/settings", () => ({
   readXidachSettingsView: vi.fn(),
   saveXidachSettings: vi.fn(),
 }));
+vi.mock("@/server/xidach/settle", () => ({ settleXidachQuietly: vi.fn() }));
 
 const ISSUER = "https://api.mmlabs.online";
 const ctx = { params: Promise.resolve({}) };
@@ -110,6 +112,7 @@ describe("/api/xidach/settings", () => {
       expect(await r.json()).toEqual({ error: { code } });
     }
     expect(readXidachSettingsView).not.toHaveBeenCalled();
+    expect(settleXidachQuietly).not.toHaveBeenCalled();
   });
 
   it("PUT success saves with four arguments (never `available`) and returns the view", async () => {
@@ -128,6 +131,26 @@ describe("/api/xidach/settings", () => {
     expect(args[1]).toMatchObject({ orgId: "o1" });
     expect(args.slice(2)).toEqual(["s1", true]);
     expect(vi.mocked(readXidachSettingsView).mock.calls[0]![2]).toBe("admin");
+  });
+
+  it("the resolver runs before a read, and after a save but before its view", async () => {
+    fakeAuth(["simap:admin"]);
+    withPool();
+    const order: string[] = [];
+    vi.mocked(settleXidachQuietly).mockImplementation(async () => void order.push("settle"));
+    vi.mocked(saveXidachSettings).mockImplementation(async () => {
+      order.push("save");
+      return { ok: true };
+    });
+    vi.mocked(readXidachSettingsView).mockImplementation(async () => {
+      order.push("view");
+      return {} as never;
+    });
+    await GET(req(), ctx);
+    expect(order).toEqual(["settle", "view"]);
+    order.length = 0;
+    await PUT(req("PUT", BODY), ctx);
+    expect(order).toEqual(["save", "settle", "view"]);
   });
 
   it("503 unavailable without a pool (GET, and PUT after validation)", async () => {

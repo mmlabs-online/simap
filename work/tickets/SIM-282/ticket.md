@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/608 |
 
 ## Goal
 An Admin can place a table and switch the game on or off.

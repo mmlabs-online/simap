@@ -1,0 +1,70 @@
+import "server-only";
+import type { TxClient, TxPool } from "@/server/db/tx";
+import { withBattleTx } from "@/server/pet-battle/tx";
+
+/*
+ * A pg error's `detail` can hold the failing round row: the bank, the bet total and, from SIM-284, the deck (GAM-17).
+ * Nothing here passes it on or logs it.
+ */
+
+type PgError = { code?: unknown; constraint?: unknown } | null;
+
+/** The SQLSTATE and constraint name only; an error without a code is not from the database and is kept. */
+function withoutDetail(err: unknown): unknown {
+  const e = err as PgError;
+  if (typeof e?.code !== "string") return err;
+  return Object.assign(new Error("xidach: database error"), {
+    code: e.code,
+    constraint: typeof e.constraint === "string" ? e.constraint : undefined,
+  });
+}
+
+/** `withBattleTx` (deadlock retry) whose errors carry no detail. */
+export async function withXidachTx<T>(pool: TxPool, fn: (c: TxClient) => Promise<T>): Promise<T> {
+  try {
+    return await withBattleTx(pool, fn);
+  } catch (err) {
+    throw withoutDetail(err);
+  }
+}
+
+export type XidachConflict =
+  | "table_busy"
+  | "already_playing"
+  | "seat_taken"
+  | "replay"
+  | "bank_limit"
+  | "invalid_range"
+  | "bank_too_small"
+  | "round_closed";
+
+const CONFLICTS: Record<string, XidachConflict> = {
+  "23505 xidach_rounds_org_room_live_key": "table_busy",
+  "23505 xidach_participants_pkey": "already_playing",
+  "23505 xidach_hands_round_member_key": "already_playing",
+  "23505 xidach_hands_round_seat_key": "seat_taken",
+  "23505 xidach_rounds_request_key": "replay",
+  "23505 xidach_hands_request_key": "replay",
+  "23514 xidach_rounds_bet_total_check": "bank_limit",
+  "23514 xidach_rounds_range_check": "invalid_range",
+  "23514 xidach_rounds_bank_check": "bank_too_small",
+  "55000 xidach_hands_round_open": "round_closed",
+};
+
+/** What a refusal of the schema backstops means; null for any other error. */
+export function xidachConflict(err: unknown): XidachConflict | null {
+  const e = err as PgError;
+  return CONFLICTS[`${String(e?.code)} ${String(e?.constraint)}`] ?? null;
+}
+
+/** Logs the SQLSTATE and the round id only. */
+export function logXidachFailure(err: unknown, roundId?: string): void {
+  const code = (err as PgError)?.code;
+  console.error(
+    JSON.stringify({
+      event: "xidach_settle_failed",
+      code: typeof code === "string" ? code : "error",
+      roundId,
+    }),
+  );
+}

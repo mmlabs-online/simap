@@ -34,9 +34,16 @@ const norm = (p: string) => p.replace(/\\/g, "/");
 const D226_TITLES = ["Top đại gia", "Top Hoa Hậu", "Kẻ hủy diệt cookie"];
 // The game's Vietnamese name, as GAM-17 *History* spells these labels (exception to D36), only in points.ts.
 const XIDACH_LABELS = ["Xì dách held", "Xì dách returned"];
-// D255: the same exception for the table limit message and the settings section (GAM-13), per file.
+// D255: the same exception for the API messages and the settings section (GAM-13, GAM-15), per file.
 const XIDACH_STRINGS: Record<string, string[]> = {
-  "api.ts": ["A room can have only one xì dách table."],
+  "api.ts": [
+    "A room can have only one xì dách table.",
+    "Xì dách is not turned on for this organization.",
+    "Xì dách is paused while the event ranking is on.",
+    "There is no xì dách table in this room.",
+    "You are already in a xì dách round.",
+    "Too many xì dách requests at once. Try again in a moment.",
+  ],
   "roomlayout.ts": ["A room can have only one xì dách table."],
   "xidach.ts": [
     "Xì dách",

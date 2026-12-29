@@ -8,8 +8,13 @@ type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 /** An arena's footprint; the same shape as the kiosk, so `checkKioskReach` measures it. */
 export type Arena = Kiosk;
 
-/** The pet arena placed in this room of the org, or null. */
-export async function findArena(db: Db, scope: OrgScope, roomId: string): Promise<Arena | null> {
+/** The item with `spriteKey` placed in this room of the org, with the room's code, name and state; null if none. */
+export async function findRoomFixture(
+  db: Db,
+  scope: OrgScope,
+  roomId: string,
+  spriteKey: string,
+): Promise<Kiosk | null> {
   const { rows } = await orgQuery<{
     room_id: string;
     code: string;
@@ -29,7 +34,7 @@ export async function findArena(db: Db, scope: OrgScope, roomId: string): Promis
      join map_items m on m.org_id = f.org_id and m.builtin_key = f.sprite_key
      where f.org_id = $1 and f.sprite_key = $2 and f.room_id = $3
      limit 1`,
-    [ARENA_KEY, roomId],
+    [spriteKey, roomId],
   );
   const r = rows[0];
   return r
@@ -44,4 +49,9 @@ export async function findArena(db: Db, scope: OrgScope, roomId: string): Promis
         roomDisabled: r.disabled,
       }
     : null;
+}
+
+/** The pet arena placed in this room of the org, or null. */
+export async function findArena(db: Db, scope: OrgScope, roomId: string): Promise<Arena | null> {
+  return findRoomFixture(db, scope, roomId, ARENA_KEY);
 }

@@ -46,14 +46,22 @@ export async function readEventHold(db: Db, scope: OrgScope): Promise<EventHold 
   return r ? { id: r.id, heldAt: r.held_at.toISOString(), members: r.members } : null;
 }
 
-async function lockOrg(c: TxClient, scope: OrgScope): Promise<void> {
+const HOLD_KEY_SQL = "hashtextextended('simap.points_event_hold:' || o.org_id::text, 0)";
+
+async function lockKey(c: TxClient, scope: OrgScope, fn: string): Promise<void> {
   await orgQuery(
     c,
     scope,
-    `select pg_advisory_xact_lock(hashtextextended('simap.points_event_hold:' || o.org_id::text, 0))
+    `select ${fn}(${HOLD_KEY_SQL})
      from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
   );
 }
+
+const lockOrg = (c: TxClient, scope: OrgScope) => lockKey(c, scope, "pg_advisory_xact_lock");
+
+/** Shared side of the hold key: its holders run beside each other, never beside a hold or a return. */
+export const lockEventHoldShared = (c: TxClient, scope: OrgScope) =>
+  lockKey(c, scope, "pg_advisory_xact_lock_shared");
 
 async function holdExists(c: TxClient, scope: OrgScope, holdId: string): Promise<boolean> {
   const { rows } = await orgQuery(
