@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -22,16 +22,16 @@ A member can pick an opponent, pay and play the match with the keyboard, a finge
 
 ## Scope
 - The sheet: opponents, fee, balance, 3-2-1, match, result.
-- Sending the result again after a network loss; Hold to play; a dev demo page.
+- Hold to play; a dev demo page and a single-file demo for Ming.
 
 ## Out of scope
 - The map button and what others see (SIM-295), sounds.
+- The real API client, re-sending, the leave question and the refusal words: split into SIM-294.1 (plan, *Split proposal*).
 
 ## Acceptance criteria
 - [ ] The sheet shows each opponent as open, locked or beaten this week, and says before paying that a beaten one pays nothing.
 - [ ] Space and the big button both work: tap to pull, hold to brace; key repeat is not a tap.
-- [ ] The result shown is the one from the server; after a network loss the same input is sent again for up to 2 minutes.
-- [ ] Leaving during a match asks first and says that the fee is lost.
+- [ ] The result shown is the one from the server.
 - [ ] Hold to play pulls at 6 taps a second and braces on release, and the browser remembers it.
 - [ ] With reduced motion nothing shakes, warnings show as word and icon, and time and result are announced once.
 - [ ] At 390 px one thumb is enough, and tapping never zooms, scrolls or selects text.
