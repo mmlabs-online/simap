@@ -517,7 +517,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-275 | Varied pet battle attacks that touch the other pet (GAM-11) | MERGED | P2 | M | ui, ux | SIM-273 | none | 0 | 2026-12-23 |
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | MERGED | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
-| BUG-046 | A seated character behind a tall item is painted over it | DONE | P2 | S | ui | — | none | 3 | 2026-12-29 |
+| BUG-046 | A seated character behind a tall item is painted over it | MERGED | P2 | S | ui | — | none | 3 | 2026-12-29 |
 | BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | BACKLOG | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
@@ -529,14 +529,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-284 | Deal, draw and settle a xì dách round: service and API (GAM-15, GAM-17) | MERGED | P2 | M | api, db, security, architecture | SIM-283 | plan-approval | 0 | 2026-12-29 |
 | SIM-285 | Open and bet sheets for xì dách (GAM-16) | MERGED | P2 | M | ui, ux | SIM-283, SIM-284 | none | 2 | 2026-12-29 |
 | SIM-286 | Play sheet and reveal for xì dách (GAM-16) | MERGED | P2 | M | ui, ux | SIM-281, SIM-284, SIM-285 | none | 1 | 2026-12-29 |
-| SIM-287 | Xì dách on the room map (GAM-16) | DONE | P2 | M | ui, ux | SIM-281, SIM-282, SIM-284, SIM-286 | none | 2 | 2026-12-29 |
+| SIM-287 | Xì dách on the room map (GAM-16) | MERGED | P2 | M | ui, ux | SIM-281, SIM-282, SIM-284, SIM-286 | none | 2 | 2026-12-29 |
 | SIM-288 | Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13) | PLANNING | P2 | S | ui, api, security | SIM-282, SIM-284, SIM-286, SIM-287 | none | 0 | 2026-12-29 |
 | SIM-289 | Tug-of-war match rules and simulation (GAM-19) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-29 |
 | SIM-290 | Tug-of-war schema, ledger sources and machine item (GAM-18, GAM-20, GAM-22) | MERGED | P2 | M | db, security, architecture | SIM-280 | plan-approval | 0 | 2026-12-29 |
 | SIM-291 | Draw the tug-of-war machine and five opponents (GAM-19, GAM-21) | MERGED | P2 | M | ui | SIM-290 | none | 0 | 2026-12-29 |
 | SIM-292 | Tug-of-war settings and placing several machines (GAM-18) | MERGED | P2 | S | api, ui, ux, security | SIM-290, SIM-291 | none | 0 | 2026-12-29 |
 | SIM-293 | Start a tug-of-war play and settle it: service and API (GAM-20) | MERGED | P2 | M | api, db, security, architecture | SIM-289, SIM-290, SIM-292 | plan-approval | 0 | 2026-12-29 |
-| SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | DONE | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 1 | 2026-12-29 |
+| SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | MERGED | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 1 | 2026-12-29 |
 | SIM-294.1 | Tug-of-war sheet on the real server: re-send, leaving and refusals (GAM-20, GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-294 | none | 0 | 2026-12-29 |
 | SIM-295 | The tug-of-war machine on the room map (GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294.1 | none | 0 | 2026-12-29 |
 | SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | BACKLOG | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
@@ -544,7 +544,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BACKLOG | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
-| SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | BACKLOG | P1 | M | db, ui, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
+| SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | PLANNING | P1 | M | db, ui, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
