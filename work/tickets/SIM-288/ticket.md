@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T04:29:21Z |
 | PR | — |
 
 ## Goal
@@ -34,7 +34,7 @@ Members and Admins can read what each round did to their cookies, and Admins can
 - [ ] The switch is visible in Configurations → Gaming.
 
 ## Technical notes
-- Do not switch the game on before both questions for Ming in SIM-284 (bet cap, empty rounds) are answered and built, and the event hold check is in.
+- Do not switch the game on before the D259 changes and the event hold check of SIM-284 are in.
 - From SIM-282: pass `false` explicitly in the "not available" DB test, and change the `GamingSettingsPage` test to expect the section.
 - Showing the switch means setting `XIDACH_AVAILABLE` to true (`src/lib/xidach/settings.ts`, SIM-282), which also lifts the server's refusal; the tests that expect the refusal change with it.
 - `pnpm dev:prod` writes to production: with this checkout it could switch the game on there before the release.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T04:29:21Z |
 | PR | — |
 
 ## Goal
@@ -23,6 +23,7 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 ## Scope
 - Shuffle and deal, both drawing phases, reveal, settlement, timeouts resolved on the next request.
 - The rule that no event hold starts while a round is open or running.
+- The two changes of D259 to the read and the opening limit (SIM-283 code).
 
 ## Out of scope
 - Any UI, notifications, one-by-one checking of hands.
@@ -36,11 +37,12 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 - [ ] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
 - [ ] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
 - [ ] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
+- [ ] Only a near member who is in no round receives the highest bet still covered; the sixth opened round without a bet in 10 minutes is refused with `too_many_rounds` (D259).
 
 ## Technical notes
 - From the SIM-283 reviews, to close here or before SIM-288:
-  - Needs Ming's answer: `betCap` reveals exact bets and nearly the exact bank to anyone who can see the room, more than the "roughly" Ming accepted on 2026-12-29. Default: send it only to a member near the table who is in no round, and accept the rest.
-  - Needs Ming's answer: ten empty rounds of 60 s never reach the limit of 10 in 10 minutes, so one member can hold a table. Default: 5 empty rounds in 10 minutes.
+  - D259: send `betCap` only to a member near the table (the *Where* rule) who is in no round; the rest is accepted. 422 `bank_limit` keeps its number.
+  - D259: at most 5 opened rounds without a bet in 10 minutes (`EMPTY_ROUNDS.max`); test rounds opened 60 s apart.
   - The event hold check also changes the SIM-283 test that pins today's behaviour (`rounds.db.test.ts`, "event hold").
   - `src/server/identity/sync.ts` still has no deadlock retry (SIM-264 follow-up).
 - From the SIM-280 reviews (the database does not enforce these): write all hand results and ledger rows before setting `finished`, and throw if a hand has no result; check the round status before writing a hand; validate cards before each write, because a failed check prints the row with the deck in the Postgres log; take the ledger ref from the locked row; test that all dealt cards are distinct across hands and equal the start of the deck.
