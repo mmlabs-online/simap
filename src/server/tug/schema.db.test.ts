@@ -354,6 +354,31 @@ describe("tug_plays guard and keys (db)", () => {
     await expectRefused(play(s.orgId, r1, a, gaveUp()), "55000", FIXED);
   });
 
+  it("delete and truncate (in a rolled-back transaction) are refused", async () => {
+    const s = await setup();
+    const [a, b] = s.members;
+    const [r1] = s.rooms;
+    const won = await play(s.orgId, r1, a);
+    await update(won, paidWin());
+    const running = await play(s.orgId, r1, b);
+    for (const id of [won, running]) {
+      await expectRefused(pool.query("delete from tug_plays where id = $1", [id]), "55000", FIXED);
+    }
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await expectRefused(c.query("truncate tug_plays"), "55000", FIXED);
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+    const { rows } = await pool.query(
+      "select count(*)::int as n from tug_plays where org_id = $1",
+      [s.orgId],
+    );
+    expect(rows[0].n).toBe(2);
+  });
+
   it("request id, org scope, room", async () => {
     const s = await setup();
     const [a, b] = s.members;

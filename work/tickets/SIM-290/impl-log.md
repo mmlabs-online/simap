@@ -87,3 +87,41 @@ None.
 - Could the diff be smaller? No.
 - Diff size: 34 files, +2157 / -928 with snapshots and atlas; without them 29 files, +1136 / -40 (of which tests and
   `schema-check.mjs` +811 / -29).
+
+## Attempt 1b — 2026-12-29
+
+Closes finding 1 of `security-review.md` (the review verdict was PASS, so this is not a rework). The migration is not
+applied anywhere yet.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `db/migrations/20261229110000_tug.sql` | `tug_plays_guard()` refuses `DELETE` and `TRUNCATE` (55000 `tug_plays_fixed`) before reading `old`/`new`; row trigger adds `delete`; new `tug_plays_no_truncate_trg`; header, guard comment and rollback wording |
+| `db/migrations/README.md` | Entry names the guard and the org purge note |
+| `src/server/tug/schema.db.test.ts` | Delete of a paid won play and of a running play refused; truncate refused in a rolled-back transaction |
+
+`scripts/schema-check.mjs` is unchanged: section 53 lists constraints and indexes, not triggers.
+
+### Delete paths checked first
+No code, seed script, test cleanup or member/org deletion path deletes from or truncates `tug_plays`. It has no
+`on delete cascade` and nothing references it; `room_id` has no FK, so deleting a room does not touch it. The only
+`delete from members` is in `music/library.db.test.ts`, for its own org, which has no plays.
+
+### Checks (actual output summary)
+Local PostgreSQL 16 on port 5433, now UTF8 (production and CI use 17).
+
+- typecheck: `pnpm typecheck && pnpm check:layers` exit 0; `check-layers: 2773 files, no violations`
+- format:check: first run exit 1 (`schema.db.test.ts`); after `oxfmt` on that file, `All matched files use the correct format.`
+- test: `Test Files 1088 passed | 1 skipped (1089)`, `Tests 11944 passed | 7 skipped (11951)`
+- schema:check: exit 0; 785 `pass`, 0 `FAIL`, `schema check ok`
+- migrate:smoke: exit 0; `migrate smoke ok`
+- test:db: `Test Files 108 passed (108)`, `Tests 1871 passed (1871)`; after formatting, `src/server/tug` re-run: 12 passed
+- build: not run (no app source changed)
+
+The upgrade and previous-build checks of attempt 1 were not re-run: the change only adds refusals on the new table.
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+- Could the diff be smaller? No. +39 / -6 lines before this log.

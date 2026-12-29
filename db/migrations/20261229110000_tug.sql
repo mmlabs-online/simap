@@ -1,6 +1,6 @@
 -- SIM-290 (GAM-18, GAM-20, GAM-22, LAY-07): the tug-of-war schema: settings and plays, the ledger sources `tug_play` (-)
 -- and `tug_reward` (+), and the `machine.tug` catalog item (2 x 1).
--- Expand-only (R2): new tables, a function, a trigger and indexes, one replaced seed body and one replaced ledger
+-- Expand-only (R2): new tables, a function, two triggers and indexes, one replaced seed body and one replaced ledger
 -- trigger body (same signatures), one inserted catalog row per seeded org, two wider ledger checks. No existing row is
 -- updated or deleted.
 -- Previous image: ignores the new tables and the unknown catalog key (libraryItem returns null) and never writes the new
@@ -17,7 +17,7 @@
 --   select org_id, count(*) from map_items
 --    where device_type_key(name) in ('machine tug', 'machine tug (built-in)')
 --    group by org_id having count(*) > 1;
--- Rollback: forward-only (R2). A later migration drops the trigger, function and two tables, restores the then-current
+-- Rollback: forward-only (R2). A later migration drops the triggers, function and two tables, restores the then-current
 -- seed body without `machine.tug` and deletes the `machine.tug` rows (placed fixtures first: layout_fixtures references
 -- map_items on delete restrict). The ledger checks stay wide while tug rows exist.
 -- Later seed and ledger changes keep these entries.
@@ -91,9 +91,14 @@ create index tug_plays_org_room_running_idx on tug_plays (org_id, room_id, tile_
 create index tug_plays_org_room_won_idx on tug_plays (org_id, room_id, ended_at) where status = 'won';
 
 -- A play starts running and ends once; what it was started with never changes. This table creates cookies.
+-- Plays are never deleted or truncated, or a paid win could be paid again. `old` and `new` are unset for TRUNCATE, so
+-- that branch comes first. A future org purge must drop or disable the guard in its own migration.
 create function tug_plays_guard() returns trigger language plpgsql as $$
 begin
-  if tg_op = 'INSERT' then
+  if tg_op in ('DELETE', 'TRUNCATE') then
+    raise exception 'tug_plays: plays are never deleted'
+      using errcode = '55000', constraint = 'tug_plays_fixed';
+  elsif tg_op = 'INSERT' then
     if new.status <> 'running' then
       raise exception 'tug_plays: a play starts running'
         using errcode = '55000', constraint = 'tug_plays_fixed';
@@ -109,8 +114,10 @@ begin
   end if;
   return null;
 end $$;
-create trigger tug_plays_guard_trg after insert or update on tug_plays
+create trigger tug_plays_guard_trg after insert or update or delete on tug_plays
   for each row execute function tug_plays_guard();
+create trigger tug_plays_no_truncate_trg before truncate on tug_plays
+  for each statement execute function tug_plays_guard();
 
 -- 3. New orgs: the seed function now lists all 103 library rows, in LIBRARY_ITEMS order (the SIM-280 body plus
 --    `machine.tug`). The members insert trigger and the layout save call it by name, so they pick up this body.
