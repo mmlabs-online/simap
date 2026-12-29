@@ -90,3 +90,57 @@ None.
 
 ### Follow-ups (out of scope)
 - As listed in impl-log.md.
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+### Checks (run by reviewer)
+Started while the merge of main was staged; the xì dách sources are the same in rework 1 (98617df4) and in the merge commit (511974b5).
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, 2894 files, no violations
+- `pnpm format:check` — exit 0
+- `pnpm test` — exit 0; 1128 files passed, 1 skipped; 12359 tests passed, 7 skipped (more than impl-log because of the merge)
+- `pnpm build` (after typecheck) — exit 0
+- `pnpm test:db` — not run: no server or schema change in this ticket
+- Throwaway harness as in attempt 1, this time on a production build, in a copy outside the repository.
+
+### Attempt 1 issues
+- [x] 1 unwanted card — one draw for a double click (answers in 5, 60, 120 and 400 ms) and for Enter or Space held 1.6 s; none for Enter then Enter or Space by the sixth bettor, or for Enter as the banker's turn starts. `round-play.ts` `offer`, `PlayView.tsx` `dropHeldKey`
+- [x] 2 "Time was up" after an own stand — now only "You stood. Waiting for the others."
+- [x] 3 numbers after a refusal or 503 — bank 200 and bet 15 stay, the text names 200 and 30, the fields can be edited, and a closed sheet starts fresh. `form-draft.ts`
+- [x] 4 old bet — the next round starts at the lowest bet
+- [x] 5 Close — same place before and after at 390x844, 360x640 and 667x375; the old press closes the sheet
+- [x] 6 "simap drew" — said and shown when the time ends on a low hand; nothing said when the hand could stand already
+- [x] 7 last round — hidden while the open is locked, back after a refusal and after closing and reopening
+- [x] All four nits
+
+### Departure on Issue 6
+Accepted, and better than the instruction: "new cards while the hand is over" alone would blame simap for an own draw first seen in the answer to Stand. The server time is a sound extra condition. It still misses one case, see below.
+
+### Acceptance criteria
+- [x] All eight met; evidence as in attempt 1 and above.
+
+### New faults looked for
+- The pause does not restart on reads (every 60 ms) or when another player draws; it restarts only for a new own card, a new turn or a reopened sheet.
+- A press 300 or 450 ms after the previous one is dropped, one after 520 ms draws. Dropping a very quick deliberate press is the price of the guard and is right here: it can be repeated, a card cannot be returned.
+- Tab to Stand and Space, focus after Stand: unchanged. Lost, late, busy and unanswered draws, and an organization switch in flight: as in attempt 1.
+- A round dealt behind a form for another room is now said when that form closes.
+
+### Issues (not blocking)
+#### Issue 1 — 🟡 should-fix, may follow — simap is still named for the member's own cards in a rare case
+- **Where**: `src/lib/xidach/sheet.ts` `playedByServer`
+- **Actual**: this page gets no read until the deadline has passed, while the member draws and stands on another device in time. It then says "Time was up. simap drew four of diamonds." and shows "Time was up for this hand.", also in the result. A draw of this page whose answer and reads were all lost is named as simap's too. Cards, result and amounts are right.
+- **Fix instruction**: when the later read is in the banker's phase, also require that its `deadlineAt` is the earlier deadline plus `BANKER_MS` (the players' phase really ran out). When it is already finished, a player's page cannot know: say neither.
+
+### Rules (CLAUDE.md)
+No violations found. R4: `form-draft.ts` is new but serves Issues 3 and 4 and is logged.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- At 320 px the two result buttons wrap, so Close moves down by 26 px when the new one comes. A press at the middle of its old place hits neither.
+
+### Follow-ups (out of scope)
+- Issue 1, if it is not fixed before the merge.
+- Still untested: real server, screen reader, real phone, Firefox (SIM-287, SIM-288).
