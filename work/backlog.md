@@ -485,7 +485,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-242 | Verified email domains and auto-join as User | BACKLOG | P2 | M | ui, api, security | SIM-240, M-223 | none | 0 | 2026-12-17 |
 | BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
-| BUG-042 | Chat retention DB tests fail now and then | DONE | P2 | XS | db | — | none | 0 | 2026-12-29 |
+| BUG-042 | Chat retention DB tests fail now and then | MERGED | P2 | XS | db | — | none | 0 | 2026-12-29 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
 | BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | MERGED | P1 | S | ui | — | plan-approval | 0 | 2026-12-23 |
@@ -518,7 +518,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | MERGED | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | MERGED | P2 | S | ui | — | none | 3 | 2026-12-29 |
-| BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | PLANNING | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
+| BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | IN_PROGRESS | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
 | BUG-050 | Tug-of-war fuzz test runs past its 5 s limit and turns CI red | MERGED | P2 | XS | — | — | none | 0 | 2026-12-29 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
