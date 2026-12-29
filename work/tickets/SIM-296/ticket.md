@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T13:39:55Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/634 |
 
 ## Goal
 Members can read what a play cost and paid, and an Admin can turn the game on.
@@ -47,3 +47,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: planner×1 sonnet 253k, implementer×1 177k, reviewer×1 275k, security×1 154k
+- Done: opponent in history, Cookie rules row, `TUG_AVAILABLE` true; review and security review PASS on attempt 1.
+- In progress / next: Ming merges; before the deploy the read-only query in the PR; first use in one test organization.
+- Gotchas: after the first play never roll back below the SIM-290 release.
