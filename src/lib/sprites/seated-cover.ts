@@ -1,0 +1,126 @@
+/**
+ * What hides a seated character (BUG-046, PRE-09): every furniture, wall or static pet op in front of its chair row
+ * covers it, except its own seat's things. Type-only imports: `depth.ts` imports `placement`, which imports this.
+ */
+import type { DrawOp, Rect } from "./placement";
+
+/** A furniture, wall or static pet op: its index in emission order, its depth line and the item that drew it. */
+export type StandingOp = {
+  i: number;
+  baseY: number;
+  op: DrawOp;
+  item?: { id: string; sub: boolean; x: number; y: number };
+};
+
+export type CoverSeat = {
+  id: string;
+  x: number;
+  y: number;
+  footprint: [number, number];
+  chairY: number;
+};
+
+/** The seat's desk, chair and devices, and the small things standing on its desk. */
+function isOwn(item: StandingOp["item"], s: CoverSeat): boolean {
+  if (!item) return false;
+  if (item.id === s.id || item.id.startsWith(`${s.id}:`)) return true;
+  return (
+    item.sub &&
+    item.x >= s.x &&
+    item.x < s.x + s.footprint[0] &&
+    item.y >= s.y &&
+    item.y < s.y + s.footprint[1]
+  );
+}
+
+/**
+ * The things of the seats never cover a seated character: with rows two tiles apart (the default layout) the next desk
+ * would hide nearly all of the person. Everything else (`others`) covers by its depth line.
+ */
+export function splitStanding(standing: readonly StandingOp[], seats: readonly CoverSeat[]) {
+  const seatThings: StandingOp[] = [];
+  const others: StandingOp[] = [];
+  for (const o of standing) {
+    (seats.some((s) => isOwn(o.item, s)) ? seatThings : others).push(o);
+  }
+  return { seatThings, others };
+}
+
+/** The ops whose line is under the chair row (the walkers' rule, `masksFor`). */
+function inFront(others: readonly StandingOp[], s: CoverSeat, tile: number): StandingOp[] {
+  return others.filter((o) => o.baseY > (s.chairY + 1) * tile);
+}
+
+/** The ops that meet the box of the character's ops, grown by `grow` px on each side. */
+function meeting(
+  ops: readonly StandingOp[],
+  character: readonly Rect[],
+  grow: number,
+): StandingOp[] {
+  if (character.length === 0) return [];
+  const left = Math.min(...character.map((o) => o.x)) - grow;
+  const top = Math.min(...character.map((o) => o.y)) - grow;
+  const right = Math.max(...character.map((o) => o.x + o.w)) + grow;
+  const bottom = Math.max(...character.map((o) => o.y + o.h)) + grow;
+  return ops.filter(
+    ({ op }) => op.x < right && left < op.x + op.w && op.y < bottom && top < op.y + op.h,
+  );
+}
+
+/** The ops of `others` in front of the seat that meet the character, its box grown by `grow` px. */
+export function coveringOps(
+  others: readonly StandingOp[],
+  s: CoverSeat,
+  tile: number,
+  character: readonly Rect[],
+  grow = 0,
+): StandingOp[] {
+  return meeting(inFront(others, s, tile), character, grow);
+}
+
+/** A character drawn by the static layer. `at` = the index of its last op when it is already placed behind its desk. */
+export type StaticSitter = { seat: CoverSeat; ops: readonly DrawOp[]; at: number | null };
+
+/** Where an op sorts inside the furniture tier: `key` is on the emission index scale, `row` breaks ties of sitters. */
+export type Placed = { key: number; row: number };
+
+/**
+ * The ops that must sort in the furniture tier so that what is in front of a static sitter is painted over it. Empty
+ * when nothing needs to move. `end` = the number of ops emitted before the first seat's character, screen or overlay.
+ */
+export function placeSitters(
+  sitters: readonly StaticSitter[],
+  { seatThings, others }: ReturnType<typeof splitStanding>,
+  tile: number,
+  end: number,
+): Map<DrawOp, Placed> {
+  const covered = sitters.map((s) => ({
+    ...s,
+    covering: coveringOps(others, s.seat, tile, s.ops),
+  }));
+  // A sitter that is not behind its own desk is painted after all furniture: if one is covered, all of those take their
+  // place by row, so a sitter in front of another stays in front.
+  const reorder = covered.some((s) => s.at === null && s.covering.length > 0);
+  const placed = new Map<DrawOp, Placed>();
+  for (const { seat, ops, at, covering } of covered) {
+    let key = at;
+    if (key === null) {
+      if (!reorder) continue;
+      // Just before the first thing in front, but never before its own things or a seat's thing it overlaps.
+      const first = Math.min(end, ...inFront(others, seat, tile).map((o) => o.i));
+      const under = [
+        ...seatThings.filter((o) => isOwn(o.item, seat)),
+        ...meeting(seatThings, ops, 0),
+      ];
+      key = Math.max(first, ...under.map((o) => o.i + 1)) - 0.5;
+      for (const op of ops) placed.set(op, { key, row: seat.chairY });
+    }
+    for (const o of covering) {
+      // A wall leaves its own tier; a thing emitted before the sitter (a tie on its desk's row) moves just after it.
+      if (o.i > key && o.op.layer !== "wall") continue;
+      const next = Math.max(o.i, key + 0.25, placed.get(o.op)?.key ?? 0);
+      placed.set(o.op, { key: next, row: seat.chairY });
+    }
+  }
+  return placed;
+}

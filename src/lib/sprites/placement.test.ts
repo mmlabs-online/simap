@@ -26,6 +26,7 @@ import { withArtFallbacks } from "./art-fallback";
 import { registrySpecs } from "./item-spec";
 import { walkGrid } from "./walk-path";
 import { masksFor } from "./depth";
+import { defaultLayout } from "./default-layout";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -2238,5 +2239,350 @@ describe("BUG-045 sitters on a vertical sofa", () => {
     const desk = withDepth(room({ fixtures: [place("d", "desk.single", 5, 5, 90)] })).occluders!;
     expect(desk.length).toBeGreaterThan(0);
     for (const o of desk) expect(o.baseY).toBe(7 * TILE);
+  });
+});
+
+describe("BUG-046 seated characters behind tall items", () => {
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const present = { presence: { s1: "present" }, idle: true } as const;
+  const isAvatar = (o: DrawOp) => o.type === "frame" && o.layer === "avatar";
+  const keyed = (key: string) => (o: DrawOp) => o.type === "frame" && o.key.startsWith(key);
+
+  it("BUG-046: a tall item in front of a seated character covers it (idle off and on)", () => {
+    const layout = room({
+      seats: [{ ...place("s1", "desk.single", 1, 1), code: "A1" }],
+      fixtures: [place("t", "decor.tet.mai", 1, 3)],
+    });
+    const off = buildDrawList(layout, occupied, manifest);
+    const avatar = off.ops.findIndex(isAvatar);
+    expect(avatar).toBeGreaterThanOrEqual(0);
+    expect(avatar).toBeLessThan(off.ops.findIndex(keyed("decor.tet.mai")));
+    const on = buildDrawList(layout, occupied, manifest, {}, undefined, present);
+    expect(on.idle![0].mask).toContain(on.ops.find(keyed("decor.tet.mai")));
+  });
+
+  const seatAt = (id: string, x: number, y: number, rotation = 0) => ({
+    ...place(id, "desk.single", x, y, rotation),
+    code: id,
+  });
+  const views = (...ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, view({ state: "occupied", avatarSeed: `u-${id}` })]));
+  type Art = Parameters<typeof buildDrawList>[5];
+  /** The draw list with the idle animation off and on, over the same seats. */
+  const both = (layout: RoomLayout, art: Art = {}, devices: Record<string, SeatDevice[]> = {}) => {
+    const ids = layout.seats.map((s) => s.id);
+    const presence = Object.fromEntries(ids.map((id) => [id, "present" as const]));
+    const draw = (extra: Art) =>
+      buildDrawList(layout, views(...ids), manifest, devices, undefined, { ...art, ...extra });
+    return { off: draw({}), on: draw({ presence, idle: true }) };
+  };
+  /** The avatar ops of each seated character, by the seat's views; idle off. */
+  const avatarsOf = (
+    layout: RoomLayout,
+    list: ReturnType<typeof both>["off"],
+    seatId: string,
+    shapes?: Record<string, SeatShape>,
+  ) => {
+    const alone = buildDrawList(
+      { ...layout, fixtures: [], seats: layout.seats.filter((s) => s.id === seatId) },
+      views(seatId),
+      manifest,
+      {},
+      undefined,
+      { shapes },
+    ).ops.filter(isAvatar);
+    const found = alone.map((a) =>
+      list.ops.findIndex((o) => JSON.stringify(o) === JSON.stringify(a)),
+    );
+    expect(found.length).toBeGreaterThan(0);
+    expect(found).not.toContain(-1);
+    return { first: Math.min(...found), last: Math.max(...found) };
+  };
+  const indexOfKey = (list: ReturnType<typeof both>["off"], key: string) => {
+    const i = list.ops.findIndex(keyed(key));
+    expect(i, key).toBeGreaterThanOrEqual(0);
+    return i;
+  };
+  /** The item is painted over the seat's character: after it in the static list and in its idle mask. */
+  const expectCovered = (layout: RoomLayout, key: string, shapes?: Record<string, SeatShape>) => {
+    const { off, on } = both(layout, { shapes });
+    expect(indexOfKey(off, key), "static").toBeGreaterThan(
+      avatarsOf(layout, off, "s1", shapes).last,
+    );
+    const idle = on.idle!.find((i) => i.seatId === "s1")!;
+    expect(idle.mask, "idle").toContain(on.ops[indexOfKey(on, key)]);
+  };
+
+  // Rotation -> the sitter faces n, s, w (desk on its left), e (desk on its right); the item stands below the sitter.
+  const FACINGS = [
+    { rotation: 0, desk: [3, 2], item: [3, 4] },
+    { rotation: 180, desk: [3, 3], item: [3, 4] },
+    { rotation: 90, desk: [2, 2], item: [3, 3] },
+    { rotation: 270, desk: [4, 2], item: [3, 3] },
+  ] as const;
+
+  it.each(["decor.tet.mai", "decor.tet.dao", "decor.xmas.tree", "plant.tall"])(
+    "all four facings: %s below the sitter covers it",
+    (key) => {
+      for (const { rotation, desk, item } of FACINGS) {
+        // A 48 px item two rows down cannot reach a south sitter over its desk: a chair-only seat facing south.
+        if (key === "plant.tall" && rotation === 180) {
+          expectCovered(
+            room({
+              seats: [{ ...place("s1", "chair.office", 3, 3), code: "A1" }],
+              fixtures: [place("t", key, 3, 4)],
+            }),
+            key,
+            { s1: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+          );
+          continue;
+        }
+        expectCovered(
+          room({
+            seats: [seatAt("s1", desk[0], desk[1], rotation)],
+            fixtures: [place("t", key, item[0], item[1])],
+          }),
+          key,
+        );
+      }
+    },
+  );
+
+  it("scene.tet one row in front hides the seated member", () => {
+    expectCovered(
+      room({ seats: [seatAt("s1", 5, 3)], fixtures: [place("t", "scene.tet", 5, 5)] }),
+      "scene.tet",
+    );
+  });
+
+  it("two rows behind a tall tree is still covered", () => {
+    expectCovered(
+      room({ seats: [seatAt("s1", 1, 1)], fixtures: [place("t", "decor.tet.mai", 1, 4)] }),
+      "decor.tet.mai",
+    );
+  });
+
+  it("an item behind the sitter does not cover it", () => {
+    for (const rotation of [0, 180, 90, 270]) {
+      const layout = room({
+        seats: [seatAt("s1", 3, 4, rotation)],
+        // Bottom row 2, above every chair row of the four facings.
+        fixtures: [place("t", "decor.tet.mai", 3, 1)],
+      });
+      const { off, on } = both(layout);
+      expect(indexOfKey(off, "decor.tet.mai")).toBeLessThan(avatarsOf(layout, off, "s1").first);
+      expect(on.idle![0].mask.filter(keyed("decor.tet.mai"))).toEqual([]);
+    }
+  });
+
+  it("own chair, desk, devices and desk goods never cover the owner", () => {
+    const owns = (s: RoomLayout["seats"][number], shapes?: Record<string, SeatShape>) => {
+      // A second, covered seat far away switches the reorder on.
+      const layout = room({
+        w: 16,
+        seats: [s, seatAt("s2", 12, 2)],
+        fixtures: [place("m", "prop.mug", s.x, s.y), place("t", "decor.tet.mai", 12, 4)],
+      });
+      const devices = {
+        [s.id]: [{ type: "Monitor" }, { type: "PC" }, { type: "Laptop" }] as SeatDevice[],
+      };
+      const { off, on } = both(layout, { shapes }, devices);
+      const me = avatarsOf(layout, off, s.id, shapes);
+      const own = off.ops.flatMap((o, i) =>
+        o.layer === "furniture" && o.x < 8 * TILE ? [{ o, i }] : [],
+      );
+      expect(own.length).toBeGreaterThan(0);
+      const idle = on.idle!.find((i) => i.seatId === s.id)!;
+      // South keeps its own desk in the mask and before the desk; no other facing masks anything of its own.
+      if (idle.dir !== "s") {
+        for (const { i } of own) expect(i).toBeLessThan(me.first);
+        expect(idle.mask.filter((o) => o.x < 8 * TILE)).toEqual([]);
+      } else {
+        expect(idle.mask.some(keyed("prop.mug"))).toBe(false);
+        expect(idle.mask.some(keyed("chair."))).toBe(false);
+      }
+    };
+    for (const { rotation, desk } of FACINGS) owns(seatAt("s1", desk[0], desk[1], rotation));
+    owns(
+      { ...place("s1", "chair.office", 3, 3), code: "A1" },
+      { s1: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+    );
+  });
+
+  it("an east-facing sitter is over its desk and under a tall item below its chair", () => {
+    // Sitter at (3,2) faces e; the desk (4,2)-(4,3) ends on row 3, the plant left of it on the same row.
+    const layout = room({
+      seats: [seatAt("s1", 4, 2, 270)],
+      fixtures: [place("t", "plant.tall", 3, 3)],
+    });
+    const { off } = both(layout);
+    const me = avatarsOf(layout, off, "s1");
+    expect(indexOfKey(off, "desk.single.")).toBeLessThan(me.first);
+    expect(indexOfKey(off, "plant.tall")).toBeGreaterThan(me.last);
+  });
+
+  it("vertical sofa beside a seat does not cover it; side-by-side seats keep their order", () => {
+    const layout = room({
+      seats: [seatAt("s1", 3, 2), seatAt("s2", 5, 2)],
+      fixtures: [place("f", "sofa", 2, 2, 90)],
+    });
+    const { off, on } = both(layout);
+    const a = avatarsOf(layout, off, "s1");
+    const b = avatarsOf(layout, off, "s2");
+    expect(indexOfKey(off, "sofa.e")).toBeLessThan(a.first);
+    expect(a.last).toBeLessThan(b.first);
+    for (const i of on.idle!) expect(i.mask).toEqual([]);
+  });
+
+  it("a sitter behind another sitter stays behind when one of them is covered", () => {
+    // s2 is first in the layout and reading order puts it in front: s1 sits one row higher.
+    const layout = room({
+      seats: [seatAt("s2", 6, 3), seatAt("s1", 3, 2)],
+      fixtures: [place("t", "decor.tet.mai", 3, 4)],
+    });
+    const { off } = both(layout);
+    const back = avatarsOf(layout, off, "s1");
+    const front = avatarsOf(layout, off, "s2");
+    expect(back.last).toBeLessThan(front.first);
+    expect(indexOfKey(off, "decor.tet.mai")).toBeGreaterThan(back.last);
+  });
+
+  it("a resting pet: behind its owner on the same row, over it on the row in front", () => {
+    // Plants leave the pet of the chair at (3,3) only one kind of rest tile.
+    const draw = (blocked: [number, number][]) => {
+      const layout = room({
+        seats: [{ ...place("s1", "chair.office", 3, 3, 180), code: "A1" }],
+        fixtures: blocked.map(([x, y]) => place(`p${x}-${y}`, "plant.large", x, y)),
+      });
+      const list = buildDrawList(
+        layout,
+        { s1: view({ state: "occupied", avatarSeed: "u-s1", pet: "pet.chibi_boy" }) },
+        manifest,
+        {},
+        undefined,
+        {
+          presence: { s1: "present" },
+          pets: true,
+          shapes: { s1: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+        },
+      );
+      const pet = list.ops.findIndex((o) => o.type === "frame" && o.key.startsWith("pet."));
+      const person = list.ops.findIndex((o) => o.type === "frame" && o.key.startsWith("avatar."));
+      expect(pet).toBeGreaterThanOrEqual(0);
+      return { row: list.petRests!.s1.tileY, pet, person };
+    };
+    const beside = draw([]);
+    expect(beside.row).toBe(3);
+    expect(beside.pet).toBeLessThan(beside.person);
+    // A chair facing n tries left, right, then the row below.
+    const below = draw([
+      [2, 3],
+      [4, 3],
+    ]);
+    expect(below.row).toBe(4);
+    expect(below.pet).toBeGreaterThan(below.person);
+  });
+
+  /** An Admin-made catalog row drawn from its own image, on the wall or furniture layer. */
+  const customRow = (kind: "wall" | "furniture", h = 1): LayoutItem => {
+    const image = { sprite: null, hasImage: true, imageVersion: 1 };
+    return {
+      builtinKey: "custom.1",
+      name: "Custom",
+      group: "custom",
+      w: 1,
+      h,
+      kind: "fixture",
+      directional: false,
+      fixedSize: false,
+      custom: { kind, blocks: true, directional: false },
+      art: { n: image, e: image, s: image, w: image },
+    };
+  };
+
+  it("walls and a door below a seat", () => {
+    // Library wall art stays inside its tile; a wall item with a tall image reaches the sitter.
+    const art: Art = { items: [customRow("wall")], image: () => ({ w: 32, h: 64 }) };
+    // The chair is at (3,4) facing n, then at (3,3) facing w; the screen stands on the row below it.
+    for (const [rotation, x, row] of [
+      [0, 3, 5],
+      [90, 2, 4],
+    ]) {
+      const layout = room({
+        seats: [seatAt("s1", x, 3, rotation)],
+        fixtures: [place("t", "custom.1", 3, row)],
+      });
+      const { off, on } = both(layout, art);
+      const isScreen = (o: DrawOp) => o.type === "image" && o.layer === "wall";
+      const at = off.ops.findIndex(isScreen);
+      expect(at).toBeGreaterThan(
+        off.ops.findLastIndex((o) => o.type === "frame" && o.layer === "avatar"),
+      );
+      expect(on.idle![0].mask.some(isScreen)).toBe(true);
+    }
+    for (const sprite of ["wall.face", "door"]) {
+      const layout = room({
+        seats: [seatAt("s1", 3, 3)],
+        fixtures: [place("w", sprite, 3, 5)],
+      });
+      const { off } = both(layout);
+      expect(indexOfKey(off, sprite)).toBeLessThan(avatarsOf(layout, off, "s1").first);
+    }
+  });
+
+  it("a custom image item in front is in the mask and after the sitter", () => {
+    const layout = room({ seats: [seatAt("s1", 3, 2)] });
+    // Decoded: an `image` op. Not decoded: a placeholder, which starts at its top tile, so here a 1x2 item that
+    // starts on the chair tile (3,3) and ends on the row below.
+    for (const [type, item, y, image] of [
+      ["image", customRow("furniture"), 4, () => ({ w: 32, h: 64 })],
+      ["placeholder", customRow("furniture", 2), 3, () => null],
+    ] as const) {
+      const at = { ...layout, fixtures: [place("t", "custom.1", 3, y)] };
+      const { off, on } = both(at, { items: [item], image });
+      const i = off.ops.findIndex((o) => o.type === type);
+      expect(i, type).toBeGreaterThan(
+        off.ops.findLastIndex((o) => o.type === "frame" && o.layer === "avatar"),
+      );
+      expect(on.idle![0].mask.some((o) => o.type === type)).toBe(true);
+    }
+  });
+
+  it("the next desk row of the default layout does not cover the seats behind it", () => {
+    const base = defaultLayout(
+      Array.from({ length: 12 }, (_, n) => ({ id: `s${n}`, code: `A${n}` })),
+    );
+    const devices = Object.fromEntries(
+      base.seats.map((s) => [s.id, [{ type: "Monitor" }] as SeatDevice[]]),
+    );
+    const isSeatOp = (o: DrawOp) => o.type === "frame" && /^(desk|device|chair)\./.test(o.key);
+    // The tree below s8 switches the reorder on: the next desk row still must not paint over anyone.
+    for (const fixtures of [[], [place("t", "decor.tet.mai", 0, 6)]]) {
+      const layout = { ...base, fixtures };
+      const { off, on } = both(layout, {}, devices);
+      for (const id of ["s0", "s1", "s4"]) {
+        const me = avatarsOf(layout, off, id);
+        const { x, y, w, h } = off.ops[me.first] as Extract<DrawOp, { type: "frame" }>;
+        const over = off.ops
+          .slice(me.last + 1)
+          .filter(
+            (o) => isSeatOp(o) && o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h,
+          );
+        expect(over, id).toEqual([]);
+        expect(on.idle!.find((i) => i.seatId === id)!.mask.filter(isSeatOp), id).toEqual([]);
+      }
+    }
+  });
+
+  it("a room with nothing in front keeps the old order and empty masks", () => {
+    const layout = room({
+      seats: [seatAt("s1", 2, 2), seatAt("s2", 6, 2)],
+      fixtures: [place("t", "decor.tet.mai", 10, 2)],
+    });
+    const { off, on } = both(layout);
+    // Seat order, after all furniture: nothing was moved.
+    const lastFurniture = off.ops.findLastIndex((o) => o.layer === "furniture");
+    expect(off.ops.findIndex(isAvatar)).toBeGreaterThan(lastFurniture);
+    for (const i of on.idle!) expect(i.mask).toEqual([]);
   });
 });
