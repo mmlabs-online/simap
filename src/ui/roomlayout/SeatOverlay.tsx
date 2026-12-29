@@ -238,6 +238,7 @@ export function SeatOverlay({
   emotes,
   confetti,
   obstacles = NO_OBSTACLES,
+  tableObstacles = NO_OBSTACLES,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -261,6 +262,8 @@ export function SeatOverlay({
   confetti?: Readonly<Record<string, { drawId: string }>>;
   /** Screen rects the name tags and emotes keep clear of (the pet battle board, GAM-11). */
   obstacles?: readonly Rect[];
+  /** The boxes of a xì dách round (GAM-16): obstacles as well, see `layoutTags`. */
+  tableObstacles?: readonly Rect[];
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -298,6 +301,7 @@ export function SeatOverlay({
       })),
       area,
       obstacles: [...open.map((o) => o.rect), ...obstacles],
+      table: tableObstacles,
     });
     for (const p of result) placed.set(p.id, p);
   }
@@ -455,6 +459,7 @@ export function SeatOverlay({
             obstacles: [
               ...open.map((o) => o.rect),
               ...obstacles,
+              ...tableObstacles,
               ...[...placed]
                 .filter(([id]) => id !== seat.id)
                 .flatMap(([, p]) => [

@@ -120,3 +120,40 @@ fill all rows above a head), `src/ui/roomlayout/KioskOverlay.tsx` (nit).
 
 ### Scope self-check
 Only the four findings and the listed nits; no commit, no push.
+
+## Rework 2 (review attempt 2)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/tag-layout.ts` | new optional `table` list; without it the result is the old code's. A tag goes below only when a place above would be free without that list, the best one above is more than a tenth covered and a place below is free (unreserved first) |
+| `src/ui/roomlayout/RoomMap.tsx` | label, button and art go in that list only while a round is on the table; otherwise label and button stay ordinary obstacles |
+| `src/ui/roomlayout/SeatOverlay.tsx` | passes the list to `layoutTags`; emotes still avoid its boxes |
+
+### Tests
+`tag-layout.test.ts`: below under the table; above kept with an arena board or a "Move here" button 1 px short, and with the
+table 1 px short; a later seat's slot stays free. `RoomMap.test.tsx` reads the new list.
+
+### Same as origin/main without the list (throwaway script, removed)
+500 random 16 x 14 rooms from the real `buildDrawList`, all 40 check-in zooms, each with none / arena board and hearts /
+"Move here" buttons / both, a third of the tags with a pill: 80 000 layouts, 616 552 tags, 0 differences (with the list
+omitted and with an empty list). Sensitivity check: passing those obstacles as `table` instead gave 4 018 differences.
+
+### Browser
+- `/dev/xidach/map`, 96 cases (390 and 900 px, four states, arena none/left/right, four zooms) against the Rework 1 code:
+  only "Phúc" differs, back above the board (the reviewer's case: y 121 -> 1).
+- Finding 3 at 390 px, zoom 0.6 (temporary page, removed): the seat tag under the table is off the cards, below the label.
+  A quarter-covered limit left it 17 px over the cards, hence a tenth.
+
+### Checks
+typecheck exit 0; check:layers 2920 files, no violations; format:check 3079 files correct; test 1142 files passed,
+1 skipped, 12460 tests passed, 7 skipped; build exit 0. `test:db` not run.
+
+### Out-of-plan files
+`src/ui/roomlayout/SeatOverlay.tsx` is in this rework for the new list; `tag-layout.ts` as in Rework 1.
+
+### Follow-ups
+As in Rework 1 and the review; the nits are left.
+
+### Scope self-check
+Only the one finding; no commit, no push.

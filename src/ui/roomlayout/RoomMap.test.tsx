@@ -891,7 +891,7 @@ describe("RoomMap xì dách (GAM-16)", () => {
           presenceView={{ ...view(table), presence: { s: "present" } }}
         />,
       );
-      return vi.mocked(layoutTags).mock.calls.at(-1)![0].obstacles!;
+      return vi.mocked(layoutTags).mock.calls.at(-1)![0].table ?? [];
     };
     const art = { w: 3 * 32 * 2, h: (2 * 32 + 16) * 2 };
     const without = obstacles();

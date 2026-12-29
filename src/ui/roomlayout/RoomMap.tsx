@@ -884,7 +884,9 @@ export function RoomMap({
     );
     cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
   }
-  const obstacles = [...(boardRects ?? []), ...tableBoxes, ...(cardsBox ? [cardsBox] : [])];
+  // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
+  const tableObstacles = cardsBox ? [...tableBoxes, cardsBox] : [];
+  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
   followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -1115,6 +1117,7 @@ export function RoomMap({
           )}
           <SeatOverlay
             obstacles={obstacles.length > 0 ? obstacles : undefined}
+            tableObstacles={tableObstacles.length > 0 ? tableObstacles : undefined}
             list={list}
             views={seatViews}
             zoom={effective}
