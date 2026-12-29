@@ -75,3 +75,52 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: modified files +361 / -22 (of which tests +226 / -3), plus 915 lines in 13 new files.
+
+## Attempt 2 — 2026-12-29 (rework)
+
+Fixes only: review Issues 1 and 2, security review items 1, 2 and 4. `main` was already merged into the branch.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/server/chat/post-check.ts` | Issue 1 / security 1: claim `sha256(token)` for 330 s in one process-wide map, after the limiter and before siteverify; never released; pruned by the existing timer |
+| `src/server/turnstile/verify.ts` | Security 2: log `secret_refused` from a fixed list. Security 4: test-secret bypass only outside production |
+| `docs/spec-v1.md` | Issue 1: the bullet states the server's own refusal; what remains is reuse across a server restart |
+| `post-check.test.ts`, `verify.test.ts`, both `route.test.ts` | Tests below |
+
+### Tests added / changed
+- `post-check.test.ts`: concurrent posts with one token across members and orgs; no release after failed or unavailable;
+  330 s claim and prune; the test-secret dummy token passes repeatedly. Repeated `"tok"` values made distinct.
+- `images/route.test.ts`: one token sent to the text and image routes at once posts once.
+- `chat/route.test.ts`: distinct tokens per call.
+- `verify.test.ts`: non-200 refusals (Issue 2), `secret_refused`, test secret in production.
+- Concurrency check without the claim (condition replaced by `false`, then restored): 3 tests failed, the cross-route
+  one with `[201, 201]` instead of `[201, 422]`.
+
+### Checks (actual output summary)
+- format:check: "All matched files use the correct format" (3177 files)
+- typecheck: exit 0
+- check:layers: "3010 files, no violations"
+- test: 1183 files passed, 1 skipped; 13061 tests passed, 7 skipped
+- build: exit 0
+- `.next/static` grep for `TURNSTILE_CHAT_S`: 0 files
+- test:db: not run (CI only; no `db/` or SQL change)
+
+### Deviation from the fix instruction
+- No claim when the configured secret is a Cloudflare test secret (refused in production by the config). Test site keys
+  give every post the same dummy token (`XXXX.DUMMY.TOKEN.XXXX`), so a claim would refuse every second local post,
+  including Ming's local challenge test.
+- TTL is 330 s (orchestrator), not the 300 s in the review.
+
+### Out-of-plan files
+None.
+
+### Follow-ups (noticed, not done)
+- Review nits: widget callbacks do not test `disposed` (`chat-check.ts`); a hung `warm` run has no timer of its own
+  (`post-token.ts`); the `role="status"` line is `display: none` while empty (`ChatComposer.tsx`); `loadTurnstile` has no
+  timeout.
+- Security item 3: an image post holds up to 1 MB for up to 5 s longer; optionally cap checks in flight per member.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: +150 / -12 lines (of which tests +114 / -4).

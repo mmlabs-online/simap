@@ -308,7 +308,9 @@ describe("security check (D270)", () => {
       }),
       { params: Promise.resolve({ id: ID }) },
     );
-  const tokened = (body: unknown) => postWith(body, { ...authz, "x-turnstile-token": "tok" });
+  let sent = 0;
+  const tokened = (body: unknown) =>
+    postWith(body, { ...authz, "x-turnstile-token": `tok${++sent}` });
   const list = {
     roomId: ID,
     messages: [],
@@ -346,7 +348,9 @@ describe("security check (D270)", () => {
     postMessage.mockResolvedValue({ ok: true, value: DTO });
     expect((await tokened({ body: "hi" })).status).toBe(201);
     expect(postMessage).toHaveBeenCalledTimes(1);
-    expect(verifyChatToken).toHaveBeenCalledWith(expect.objectContaining({ token: "tok" }));
+    expect(verifyChatToken).toHaveBeenCalledWith(
+      expect.objectContaining({ token: expect.stringMatching(/^tok\d+$/) }),
+    );
   });
   it("no 401/403 from the check, and Retry-After on its 429", async () => {
     configure(SITE, SECRET);

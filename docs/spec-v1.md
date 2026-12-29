@@ -2119,8 +2119,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   Cloudflare asks for one, shows under the message field. Without a secret, posts are not checked. This stops scripts
   that call the API directly. It does not stop a script that drives the page or gets a token inside the simap tab, a
   token copied from the page and used elsewhere within 5 minutes, a person or paid service that solves challenges, or a
-  member posting by hand. Cloudflare notices a re-used token with a short delay, so requests sent within seconds of each
-  other with one token can both pass; the message rate limits still apply.
+  member posting by hand. Cloudflare can accept a token twice when the requests are close together, so the server also
+  refuses (422 `chat_check_failed`) a token it has already sent for a check, from any member or organization, for
+  330 s. That record is in memory: what remains is reuse across a server restart.
 
 *Mentions and push* (D105, D106)
 - [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.

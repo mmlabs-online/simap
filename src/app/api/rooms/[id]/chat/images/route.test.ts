@@ -10,11 +10,18 @@ vi.mock("@/server/turnstile/verify", () => ({
 }));
 vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
+const postMessage = vi.fn();
+vi.mock("@/server/chat/chat", () => ({
+  listMessages: vi.fn(),
+  postMessage: (...a: unknown[]) => postMessage(...a),
+}));
+vi.mock("@/server/push/send", () => ({ sendMentionPushes: vi.fn() }));
 vi.mock("@/server/chat/images", () => ({
   postImageMessage: (...a: unknown[]) => postImageMessage(...a),
 }));
 
 const { POST } = await import("./route");
+const { POST: postText } = await import("../route");
 
 const ISSUER = "https://api.mmlabs.online";
 const ID = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
@@ -259,5 +266,28 @@ describe("security check (D270)", () => {
     expect(r.status).toBe(422);
     expect(await code(r)).toBe("chat_check_failed");
     expect(postImageMessage).not.toHaveBeenCalled();
+  });
+  it("one token sent to the text and image routes at once posts once", async () => {
+    enforce();
+    verifyChatToken.mockResolvedValue("ok");
+    postImageMessage.mockResolvedValue({ ok: true, value: { message: {}, replay: false } });
+    postMessage.mockReset();
+    postMessage.mockResolvedValue({ ok: true, value: { id: "8", mentions: [] } });
+    const text = new Request(`http://x/api/rooms/${ID}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ body: "hi" }),
+      headers: {
+        authorization: "Bearer t",
+        "content-type": "application/json",
+        "x-turnstile-token": "t1",
+      },
+    });
+    const both = await Promise.all([
+      tokened("t1"),
+      postText(text, { params: Promise.resolve({ id: ID }) }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 422]);
+    expect(postImageMessage.mock.calls.length + postMessage.mock.calls.length).toBe(1);
+    expect(verifyChatToken).toHaveBeenCalledTimes(1);
   });
 });

@@ -52,6 +52,38 @@ describe("verifyChatToken", () => {
     answer({ success: true, hostname: "example.com" });
     expect(await verify({ testSecret: true, production: false })).toBe("ok");
   });
+  it("a test secret does not skip them in production", async () => {
+    answer({ success: true, hostname: "example.com" });
+    expect(await verify({ testSecret: true })).toBe("failed");
+  });
+  it("below 500 the error codes decide, not the status", async () => {
+    for (const [body, status, result] of [
+      [{ success: false, "error-codes": ["invalid-input-response"] }, 400, "failed"],
+      [{ success: false, "error-codes": ["invalid-input-secret"] }, 400, "unavailable"],
+      [{ success: false }, 400, "unavailable"],
+      [good, 400, "unavailable"],
+      [
+        { success: false, "error-codes": ["invalid-input-response", "internal-error"] },
+        200,
+        "unavailable",
+      ],
+    ] as const) {
+      answer(body, status);
+      expect(await verify()).toBe(result);
+    }
+  });
+  it("logs secret_refused for a refused secret only", async () => {
+    for (const [codes, logged] of [
+      [["invalid-input-secret"], "secret_refused"],
+      [["missing-input-secret"], "secret_refused"],
+      [["internal-error"], "refused"],
+    ] as const) {
+      log.mockReset();
+      answer({ success: false, "error-codes": codes });
+      await verify();
+      expect(JSON.parse(log.mock.calls[0]![0])).toEqual({ event: "chat_check", code: logged });
+    }
+  });
   it("invalid-input-response and timeout-or-duplicate are failed", async () => {
     for (const c of ["invalid-input-response", "timeout-or-duplicate"]) {
       answer({ success: false, "error-codes": [c] });

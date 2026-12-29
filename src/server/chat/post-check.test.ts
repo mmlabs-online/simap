@@ -57,7 +57,7 @@ describe("checkChatPost", () => {
   it("the 31st check in a minute is 429 with Retry-After and no call", async () => {
     enforce();
     vi.useFakeTimers({ now: 0 });
-    for (let i = 0; i < 30; i++) expect(await checkChatPost(req("tok"), "o1", "s1")).toBeNull();
+    for (let i = 0; i < 30; i++) expect(await checkChatPost(req(`tok${i}`), "o1", "s1")).toBeNull();
     vi.setSystemTime(10_000);
     expect(await checkChatPost(req("tok"), "o1", "s1")).toEqual({
       status: 429,
@@ -84,9 +84,53 @@ describe("checkChatPost", () => {
       status: 422,
       code: "chat_check_failed",
     });
-    expect(await checkChatPost(req("tok"), "o1", "s1")).toEqual({
+    expect(await checkChatPost(req("tok2"), "o1", "s1")).toEqual({
       status: 503,
       code: "chat_check_unavailable",
     });
+  });
+  it("one token passes once, also for concurrent posts of another member or org", async () => {
+    enforce();
+    const results = await Promise.all([
+      checkChatPost(req("tok"), "o1", "s1"),
+      checkChatPost(req("tok"), "o1", "s2"),
+      checkChatPost(req("tok"), "o2", "s3"),
+    ]);
+    const refused = { status: 422, code: "chat_check_failed" };
+    expect(results).toEqual([null, refused, refused]);
+    expect(verifyChatToken).toHaveBeenCalledTimes(1);
+  });
+  it("a claim is not released when the check fails or is unavailable", async () => {
+    enforce();
+    for (const [token, result] of [
+      ["a", "failed"],
+      ["b", "unavailable"],
+    ]) {
+      verifyChatToken.mockResolvedValueOnce(result);
+      await checkChatPost(req(token), "o1", "s1");
+      expect(await checkChatPost(req(token), "o1", "s1")).toEqual({
+        status: 422,
+        code: "chat_check_failed",
+      });
+    }
+    expect(verifyChatToken).toHaveBeenCalledTimes(2);
+  });
+  it("a claim lasts 330 s and is then pruned", () => {
+    let t = 0;
+    const l = createCheckLimiter(() => t);
+    expect(l.claim("tok")).toBe(true);
+    t = 329_999;
+    l.prune();
+    expect(l.claim("tok")).toBe(false);
+    t = 330_000;
+    l.prune();
+    expect(l.claimCount()).toBe(0);
+    expect(l.claim("tok")).toBe(true);
+  });
+  it("with a test secret the dummy token passes every time", async () => {
+    configure("3x00000000000000000000FF", "1x0000000000000000000000000000000AA");
+    for (let i = 0; i < 2; i++) {
+      expect(await checkChatPost(req("XXXX.DUMMY.TOKEN.XXXX"), "o1", "s1")).toBeNull();
+    }
   });
 });

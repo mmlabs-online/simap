@@ -10,11 +10,13 @@ const TOKEN_ERRORS = new Set([
   "timeout-or-duplicate",
 ]);
 
+const SECRET_ERRORS = new Set(["missing-input-secret", "invalid-input-secret"]);
+
 export type VerifyResult = "ok" | "failed" | "unavailable";
 
 /**
  * One siteverify call, never retried. Test-secret answers carry no action and a placeholder hostname, so both checks
- * are skipped then (the config refuses test secrets in production). Logs no secret and no token.
+ * are skipped then, outside production only. Logs no secret and no token.
  */
 export async function verifyChatToken({
   secret,
@@ -49,12 +51,14 @@ export async function verifyChatToken({
   if (status >= 500) return unavailable("server_error");
   if (body.success !== true) {
     const codes = body["error-codes"];
-    return Array.isArray(codes) && codes.length > 0 && codes.every((c) => TOKEN_ERRORS.has(c))
-      ? "failed"
-      : unavailable("refused");
+    const list: unknown[] = Array.isArray(codes) ? codes : [];
+    if (list.length > 0 && list.every((c) => TOKEN_ERRORS.has(c as string))) return "failed";
+    return unavailable(
+      list.some((c) => SECRET_ERRORS.has(c as string)) ? "secret_refused" : "refused",
+    );
   }
   if (status !== 200) return unavailable("server_error");
-  if (testSecret) return "ok";
+  if (testSecret && !production) return "ok";
   const hosts = ["simap.mmlabs.online", ...(production ? [] : ["localhost", "127.0.0.1"])];
   return body.action === CHAT_CHECK_ACTION && hosts.includes(body.hostname as string)
     ? "ok"
