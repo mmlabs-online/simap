@@ -2339,7 +2339,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Walks use the PRE-07 speed and VIS-02 frames (`stand`, `walk`, `sit`; `sit↔stand` when VIS phase 3 ships).
   With `prefers-reduced-motion` the character jumps to the destination (own and others'), with no walk frames.
 - [ ] A chat bubble (PRE-08) and the always-visible name tag (PRE-06, D80) follow the character's current position. On the two
-  lower chairs of a xì dách table the tag sits below the character, so it covers no card (GAM-16).
+  lower chairs of a xì dách table the tag sits below the character, so it covers no card; on all seven chairs the tag
+  has a fixed place (GAM-16 *Cards and names*).
 
 *Shared positions* (ephemeral, org-scoped)
 - [ ] When the member starts a walk, the client sends the destination (tile and, when sitting, the sit spot) to the
@@ -4250,8 +4251,8 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 - [ ] **Old 3 × 2 tables** (OQ-394, default). A placed `table.xidach` stays where it is and is played as before this change: same
   size, reach, card places and buttons, no chairs and no automatic walk. It leaves the palette when the new item appears and
   cannot be placed again; saving a room that already has one still works. The **Xì dách** section marks each room that
-  has one: "Small table without chairs. Replace it with the new one to sit around it." Replacing it in one layout
-  save counts as moving the table (*Stopping*).
+  has one: "Small table without chairs. Replace it with the new one to sit around it. It cannot be placed again once
+  removed." Replacing it in one layout save counts as moving the table (*Stopping*).
 - [ ] **Settings.** Configurations → Gaming gets a section **Xì dách**: an on/off switch only (default **off**, no row = off).
   There is no bet limit to set (decision 4). Only an Admin changes the switch, any member may read it, and every change
   writes one audit row (SYS-03).
@@ -4391,11 +4392,17 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   place and participants can go back to their chairs. After a removal: GAM-13 *Stopping*. A server restart empties the
   chairs and changes nothing in the round.
 - [ ] **Cards and names.** Each place's cards lie on the table top in front of its chair, before and at the reveal, with
-  up to five cards. While the participant is not on the chair, their name shows at the place. At rest, no character,
-  pet, name tag, status pill, state label or button covers a card, with 7 people, long Vietnamese names and at every
-  zoom; long names are shortened, in full on hover or focus. For the two lower chairs the name tag and status pill
-  therefore sit below the character. Chat bubbles, emotes, people walking past and a Butterfly may cover a card for a moment.
-  Below zoom 0.5 the names are hidden on the map; the list beside it shows them.
+  up to five cards. At the table each person has one name: while the participant is not on the chair, their name shows
+  at the place; once a person rests on a chair, their own tag shows round it instead (above the two upper side chairs
+  and the banker, outwards from the two side chairs, below the two lower ones). Someone who walks elsewhere keeps the
+  name tag on the character (PRE-09). At rest, no character, pet, name tag, status pill, state label or button covers
+  a card, with 7 people, long Vietnamese names and at every zoom; long names are shortened, in full on hover or focus.
+  For the two lower chairs the name tag and status pill therefore sit below the character. A chair's tag is as tall as
+  a place name and has no presence dot. The status pill becomes its icon, then hides, where it would cover another
+  label or leave the map. Against a wall with no room above an upper chair the tag lies over the body, under a lower
+  chair over the legs, and that person has no status pill. In a room hardly larger than the set, below zoom 0.9, the
+  state label and button may cover a card. Chat bubbles, emotes, people walking past and a Butterfly may cover a card
+  for a moment. Below zoom 0.5 the names, tags and pills are hidden on the map; the list beside it shows the names.
 - [ ] **Pets** rest by the VIS-08 rule, but never on the table top.
 - [ ] Reduced motion: the character appears on its chair without a walk.
 - [ ] **Keyboard, screen reader, phone.** The chairs are not seven extra tab stops: **Back to my chair** is the one
@@ -6363,6 +6370,7 @@ New questions get the next free number (OQ-398).
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
 | 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
+| 2026-12-29 | SIM-304.1 (plan and defaults approved by Ming: "Duyệt plan SIM-304.1, mặc định, cho merge"): GAM-16 *Cards and names* gives each person at the table one name (place name, then their own tag), says where the tags of the seven chairs go, when the status pill shrinks or hides, what a wall changes and that tags and pills hide below zoom 0.5; PRE-09 points to it. GAM-13: the old-table hint adds "It cannot be placed again once removed."; the large set is now the one the palette offers. |
 | 2026-12-29 | SIM-304 (plan defaults approved by Ming): GAM-16 *Sitting at the table* adds two texts, "That chair is another player's." for a participant who clicks another chair, and "A player in the new round has this chair, so you stood up." for a displaced sitter. *The walk never decides the game* now separates a lost write (the character stays; a click or **Back to my chair** sends again) from a `not_your_chair` refusal (beside the chair, or home without a free tile). |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |

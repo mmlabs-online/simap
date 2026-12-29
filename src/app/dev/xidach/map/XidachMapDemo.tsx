@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { characterOfView } from "@/lib/character-look/resolve";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
-import { XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_CHAIRS, XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import { CHECKIN_ZOOM_MIN } from "@/lib/sprites/zoom";
 import { tableButton } from "@/lib/xidach/sheet";
 import type { Card } from "@/lib/xidach/rules";
@@ -32,6 +33,34 @@ const LONG_NAMES = [
 ];
 const W = 11;
 const H = 9;
+
+/** `?seated=1`: the looks of the seven on the chairs, banker first: hats, tall pets and every status. */
+const HATS = ["khan-dong", "khan-man", "baseball-cap", "peaked-cap"] as const;
+const SITTER_PETS = [
+  "chibi_girl",
+  "detective_kid",
+  "suit_boy",
+  "magician",
+  "kungfu_kid",
+  "dress_girl",
+  "coat_boy",
+] as const;
+const STATUSES = ["busy", "in_call", "chill", "need_help", "busy", null, "in_call"] as const;
+const sitterWho = (memberId: string, i: number) => ({
+  seed: memberId,
+  look: null,
+  pet: `pet.${SITTER_PETS[i]}`,
+  character: {
+    // Skin, hair and clothes from the member id, as for anyone who chose no look.
+    ...characterOfView({ look: null }, memberId),
+    face: i % 2 === 0 ? "glasses" : null,
+    headwear: {
+      item: HATS[i % HATS.length]!,
+      hairMode: i % HATS.length < 2 ? ("full" as const) : ("trim" as const),
+    },
+    hand: null,
+  },
+});
 
 const at = (sprite: string, x: number, y: number) => ({
   id: `${sprite}-${x}-${y}`,
@@ -81,7 +110,8 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
  * Dev-only: the xì dách table on the real `RoomMap`. Query: `state` (empty, betting, players, banker, reveal),
  * `players` (0-6), `you` (spectator, player, banker), `cards=5`, `zoom`, `near=0`, `edge=top`, `arena` (left, right),
  * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set),
- * `names=long`, `edge=left` or `edge=corner`.
+ * `names=long`, `edge=left`, `right`, `top`, `bottom` or `corner`, `seated=1` (seven people on the chairs of the large
+ * set), `away=1` (seat 3 stands elsewhere).
  */
 export function XidachMapDemo({ query: q }: { query: Record<string, string | undefined> }) {
   const [zoom, setZoom] = useState(Number(q.zoom ?? 2));
@@ -90,7 +120,11 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
   // `edge=left`: the set against the left wall; `corner`: top left.
   const atLeft = q.edge === "left" || q.edge === "corner";
   const atTop = q.edge === "top" || q.edge === "corner";
-  const table = { x: atLeft ? 0 : large ? 2 : 4, y: atTop ? 0 : large ? 2 : 3 };
+  const rows = large ? H + 1 : H;
+  const table = {
+    x: atLeft ? 0 : q.edge === "right" ? W - (large ? 7 : 3) : large ? 2 : 4,
+    y: atTop ? 0 : q.edge === "bottom" ? rows - (large ? 5 : 2) : large ? 2 : 3,
+  };
   const viewer =
     q.you === "player" ? fx.MINH.memberId : q.you === "banker" ? fx.LAN.memberId : "viewer";
 
@@ -119,19 +153,28 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
   const layout = useMemo<RoomLayout>(
     () => ({
       w: W,
-      h: large ? H + 1 : H,
-      floors: [{ sprite: "floor.wood", x: 0, y: 0, w: W, h: large ? H + 1 : H }],
+      h: rows,
+      floors: [{ sprite: "floor.wood", x: 0, y: 0, w: W, h: rows }],
       seats: [
-        { ...at("desk.single", 0, 1), id: "far", code: "A1" },
-        { ...at("desk.single", table.x + 1, table.y + (large ? 6 : 3)), id: "below", code: "A2" },
+        { ...at("desk.single", 0, q.seated === "1" ? rows - 2 : 1), id: "far", code: "A1" },
+        // The desk below the set, where there is room for it.
+        ...(table.y + (large ? 7 : 4) <= rows
+          ? [
+              {
+                ...at("desk.single", table.x + 1, table.y + (large ? 6 : 3)),
+                id: "below",
+                code: "A2",
+              },
+            ]
+          : []),
       ],
       fixtures: [
-        at("plant.tall", W - 1, 0),
+        at("plant.tall", W - 1, q.edge === "right" || q.seated === "1" ? rows - 2 : 0),
         at(large ? XIDACH_LARGE_KEY : XIDACH_TABLE_KEY, table.x, table.y),
         ...(q.arena ? [at(ARENA_KEY, q.arena === "left" ? 1 : 7, table.y)] : []),
       ],
     }),
-    [large, table.x, table.y, q.arena],
+    [large, rows, table.x, table.y, q.arena, q.edge, q.seated],
   );
   const views = useMemo<Record<string, SeatView>>(
     () => ({
@@ -144,6 +187,29 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
   );
   const items = useMemo(() => [], []);
   const people = useMemo(() => {
+    if (q.seated === "1") {
+      const names = [fx.LAN, ...fx.PLAYED.slice(0, 6)];
+      const members = names.map((p, i) => ({
+        memberId: p.memberId,
+        name: q.names === "long" ? LONG_NAMES[i]! : p.name,
+        status: STATUSES[i]!,
+        who: sitterWho(p.memberId, i),
+      }));
+      return {
+        lobby: members,
+        positions: Object.fromEntries(
+          members.map((m, i) => {
+            const c = XIDACH_CHAIRS[i]!;
+            return [
+              m.memberId,
+              q.away === "1" && i === 3
+                ? { x: W - 1, y: table.y + 1, sit: false }
+                : { x: table.x + c.x, y: table.y + c.y, sit: true },
+            ];
+          }),
+        ),
+      };
+    }
     if (q.people !== "1") return undefined;
     const who = (memberId: string, name: string) => ({
       memberId,
@@ -160,7 +226,7 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
         beside: { x: table.x + (large ? 6 : 3), y: table.y + 1, sit: false },
       },
     };
-  }, [q.people, large, table.x, table.y]);
+  }, [q.people, q.seated, q.away, q.names, large, table.x, table.y]);
   const arena = useMemo(() => {
     if (!q.arena) return undefined;
     const now = Date.parse(fx.FIXTURE_NOW);

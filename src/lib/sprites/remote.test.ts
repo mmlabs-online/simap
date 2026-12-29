@@ -452,3 +452,29 @@ describe("reconcile on a standing spot (SIM-298)", () => {
     expect(run({}, there, ctx({ grid: tet })).has("ma")).toBe(false);
   });
 });
+
+describe("reconcile on a xì dách chair no walk reaches (SIM-304.1)", () => {
+  // Against the top wall the banker's chair has no free tile beside it that the room reaches.
+  const walled = walkGrid(
+    {
+      w: 11,
+      h: 8,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "s", sprite: "table.xidach.large", x: 2, y: 0, rotation: 0 }],
+    },
+    registrySpecs,
+  );
+
+  it("keeps the chair's number, so the sitter has the tag of that chair", () => {
+    const out = reconcile(
+      new Map(),
+      {
+        targets: { m: { x: 5, y: 0, sit: true } },
+        roster: new Map([["m", { seatId: null, who: { seed: "m", look: null } }]]),
+      },
+      { grid: walled, now: 0, reduced: false, transition: false, busy: 0 },
+    );
+    expect(out.get("m")).toMatchObject({ walk: null, rest: { kind: "sit", chair: 0 } });
+  });
+});

@@ -35,9 +35,9 @@ describe("xidachTableRect", () => {
 });
 
 describe("offered table (GAM-13)", () => {
-  it("until SIM-304 the old table is offered and the large one is retired", () => {
-    expect(OFFERED_XIDACH_TABLE).toBe(XIDACH_TABLE_KEY);
-    expect(retiredXidachTable()).toBe(XIDACH_LARGE_KEY);
+  it("the large set is offered and the old table is retired", () => {
+    expect(OFFERED_XIDACH_TABLE).toBe(XIDACH_LARGE_KEY);
+    expect(retiredXidachTable()).toBe(XIDACH_TABLE_KEY);
   });
 
   it("the other key is retired, for both values", () => {

@@ -15,11 +15,23 @@ const ALIGN = {
   right: "items-center justify-start",
 } as const;
 
-const PILL =
-  "rounded-full bg-surface px-1 text-caption leading-4 font-semibold whitespace-nowrap text-text-primary shadow-pixel";
+const PILL = "rounded-full px-1 text-caption leading-4 font-semibold whitespace-nowrap";
+const PLACE = `${PILL} bg-surface text-text-primary shadow-pixel`;
+/** A seated person's own tag, in the colours of the other name tags. */
+const TAG = `${PILL} bg-text-primary text-surface`;
+
+/** A name at a chair: the place name of a participant who is away, or the tag of the person resting on it. */
+export type ChairName = Pick<NamePlace, "name" | "box" | "grow"> & {
+  /** Its chair (0 = banker). */
+  chair: number;
+  /** A second name at a chair: someone else's tag beside the participant's place name. */
+  guest?: boolean;
+  /** Set on a tag: the key of the person's character (finding a colleague flashes it). */
+  followKey?: string;
+};
 
 /**
- * The names at the places of the 7 x 5 set (GAM-16). One tab stop for all of them, arrow keys move between them; a
+ * The names round the chairs of the 7 x 5 set (GAM-16): place names and the tags of the seated. One tab stop for all of them, arrow keys move between them; a
  * shortened name shows in full on hover, focus or a tap. They are buttons, so a click on a name never starts a walk.
  * Only the name takes the pointer: the rest of its box lets a click through to the map.
  */
@@ -28,9 +40,9 @@ export function XidachNames({
   mapWidth,
   own,
 }: {
-  places: readonly NamePlace[];
+  places: readonly ChairName[];
   mapWidth: number;
-  /** The viewer's own chair (0 = banker): its name lets a click through to the chair (GAM-16). */
+  /** The viewer's own chair (0 = banker): its place name lets a click through to the chair (GAM-16). */
   own?: number;
 }) {
   const [current, setCurrent] = useState(0);
@@ -40,9 +52,10 @@ export function XidachNames({
     <div role="group" aria-label={xidachMapCopy.names}>
       {places.map((p, i) => (
         <button
-          key={p.seat ?? "banker"}
+          key={p.guest ? `guest-${p.chair}` : p.chair}
           type="button"
-          data-map-xidach-name={p.seat ?? "banker"}
+          data-map-xidach-name={p.chair || "banker"}
+          data-follow-tag={p.followKey}
           tabIndex={i === stop ? 0 : -1}
           onFocus={() => setCurrent(i)}
           // Not every phone focuses a tapped button.
@@ -63,7 +76,7 @@ export function XidachNames({
           style={{ left: p.box.x, top: p.box.y, width: p.box.w, height: p.box.h }}
         >
           <span
-            className={`max-w-full truncate ${(p.seat ?? 0) === own ? "" : "pointer-events-auto"} ${PILL}`}
+            className={`max-w-full truncate ${p.chair === own && !p.followKey ? "" : "pointer-events-auto"} ${p.followKey ? TAG : PLACE}`}
           >
             {p.name}
           </span>
@@ -71,7 +84,7 @@ export function XidachNames({
           <span
             aria-hidden="true"
             data-map-xidach-full-name=""
-            className={`pointer-events-none absolute top-0 hidden group-hover:block group-focus:block ${p.box.x + p.box.w / 2 < mapWidth / 2 ? "left-0" : "right-0"} ${PILL}`}
+            className={`pointer-events-none absolute top-0 hidden group-hover:block group-focus:block ${p.box.x + p.box.w / 2 < mapWidth / 2 ? "left-0" : "right-0"} ${p.followKey ? TAG : PLACE}`}
           >
             {p.name}
           </span>

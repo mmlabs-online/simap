@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { chairTagSlots, namePlaces } from "@/lib/xidach/name-places";
+import type { XidachScene } from "@/lib/xidach/scene";
 import { cardBoxes } from "@/lib/xidach/table-art";
 import { ARENA_HEADROOM } from "./arena";
 import { arenaBoardRect } from "./arena-board";
@@ -154,4 +156,66 @@ describe("xidachPlaces round the 7 x 5 set (SIM-302.1)", () => {
     const { places, cards } = run({ x: 2, y: 3 }, 1, { x: 0, y: -16, w: 390, h: 400 });
     expect(covered(places, cards)).toBe(0);
   });
+});
+
+describe("xidachPlaces with the slots of the chair tags (SIM-304.1)", () => {
+  const person = { name: "Nguyễn Hoàng Phương Thảo", cardCount: 5 };
+  const scene: XidachScene = {
+    key: "k",
+    roomId: "r",
+    roundId: "r1",
+    phase: "players",
+    you: "spectator",
+    until: null,
+    banker: person,
+    players: Array.from({ length: 6 }, (_, i) => ({ seat: i + 1, ...person })),
+  };
+  /** The card area the label and button cover, with what the map keeps them off, as `RoomMap` gathers it. */
+  const covered = (
+    at: { x: number; y: number; w: number; h: number },
+    b: typeof bounds,
+    zoom: number,
+    withSlots: boolean,
+  ) => {
+    const names = namePlaces(scene, at, b, zoom);
+    const slots = withSlots ? chairTagSlots(at, b, zoom) : [];
+    const set = art(at, b, zoom);
+    const y = Math.min(set.y, ...names.map((n) => n.box.y), ...slots.slice(0, 3).map((s) => s.y));
+    const cards = cardBoxes(at).map((c) => boxOf(screenRect(c, b, zoom)));
+    const places = xidachPlaces(at, b, zoom, {
+      ...both,
+      art: { ...set, y, h: set.y + set.h - y },
+      cards,
+      avoid: [...names.filter((n) => n.grow !== "up").map((n) => n.box), ...slots.slice(3)],
+    });
+    return cards.reduce((n, c) => n + area(places.label!, c) + area(places.button!, c), 0);
+  };
+
+  /** The rooms SIM-302.1 swept, the set at every place in each. */
+  it.each([
+    [7, 5],
+    [8, 6],
+    [9, 7],
+    [11, 9],
+    [14, 12],
+  ])(
+    "covers no card from zoom 0.9, and no more than without them below, in a %s x %s room",
+    (w, h) => {
+      const b = { x: 0, y: -16, w: w * 32, h: h * 32 + 16 };
+      const worse: string[] = [];
+      for (let x = 0; x <= w - 7; x++) {
+        for (let y = 0; y <= h - 5; y++) {
+          const at = { x: x * 32, y: y * 32, w: 224, h: 160 };
+          for (let tenths = 1; tenths <= 40; tenths++) {
+            const zoom = tenths / 10;
+            const got = covered(at, b, zoom, true);
+            const before = covered(at, b, zoom, false);
+            if (tenths >= 9 ? got > 0 : got > before)
+              worse.push(`${x},${y} ${zoom}: ${got}/${before}`);
+          }
+        }
+      }
+      expect(worse).toEqual([]);
+    },
+  );
 });

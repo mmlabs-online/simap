@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
+import { atLobby, atSeat, type Motion, type Rest } from "@/lib/sprites/move";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import { XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
-import { chairClick, chairTile, lostChair, ownChairIndex } from "./chairs";
+import { chairClick, chairPeople, chairTile, lostChair, ownChairIndex } from "./chairs";
 import { roundViewFor, type RoundRecord } from "./view";
 
 const now = Date.parse("2026-12-29T03:00:00.000Z");
@@ -119,5 +120,63 @@ describe("lostChair (a displaced sitter)", () => {
   it("this tab was not on a chair: false", () => {
     expect(run({ ack: null })).toBe(false);
     expect(run({ ack: { ...ack, x: 0 }, positions: [{ ...holder, x: 0 }] })).toBe(false);
+  });
+});
+
+describe("chairPeople (GAM-16)", () => {
+  const who = (seed: string) => ({ seed, look: null });
+  const sit = (chair?: number): Rest => ({
+    kind: "sit",
+    tile: { x: 0, y: 0 },
+    dir: "s",
+    ...(chair !== undefined ? { chair } : {}),
+  });
+  const lobby = (id: string, rest: Rest): Motion => ({
+    ...atLobby(who(id), { x: 0, y: 0 }),
+    rest,
+  });
+  const round = view("someone");
+
+  it("a participant on their chair: their name leaves the place", () => {
+    expect(chairPeople([lobby("p1", sit(2)), lobby("bank", sit(0))], round)).toEqual([
+      { chair: 0, key: "bank", participant: true },
+      { chair: 2, key: "p1", participant: true },
+    ]);
+  });
+
+  it("is keyed by the seat for a member with a seat", () => {
+    const m: Motion = { ...atSeat("desk", who("p1")), rest: sit(2) };
+    expect(chairPeople([m], round)).toEqual([{ chair: 2, key: "desk", participant: true }]);
+  });
+
+  it("nobody while they walk to the chair, or away from it", () => {
+    const walking = { ...lobby("p1", sit(2)), walk: {} as Motion["walk"] };
+    const away = lobby("p2", { kind: "stand", tile: { x: 1, y: 1 }, dir: "s" });
+    expect(chairPeople([walking, away], round)).toEqual([]);
+  });
+
+  it("someone on another's chair has a tag there, and the participant keeps their place name", () => {
+    expect(chairPeople([lobby("p1", sit(5))], round)).toEqual([
+      { chair: 5, key: "p1", participant: false },
+    ]);
+  });
+
+  it("one person a chair, the participant first", () => {
+    for (const motions of [
+      [lobby("old", sit(2)), lobby("p1", sit(2))],
+      [lobby("p1", sit(2)), lobby("old", sit(2))],
+    ]) {
+      expect(chairPeople(motions, round)).toEqual([{ chair: 2, key: "p1", participant: true }]);
+    }
+  });
+
+  it("tags those still seated with no round", () => {
+    expect(chairPeople([lobby("p1", sit(2))], null)).toEqual([
+      { chair: 2, key: "p1", participant: false },
+    ]);
+  });
+
+  it("ignores a sofa sitter and a character at its seat", () => {
+    expect(chairPeople([lobby("p1", sit()), atSeat("desk", who("p2"))], round)).toEqual([]);
   });
 });

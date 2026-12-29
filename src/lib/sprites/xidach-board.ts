@@ -17,8 +17,8 @@ const area = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** Covering a card costs this many times covering a chair or a name. */
-const CARD_COST = 8;
+/** Covering a card costs this many times covering a chair or a name: in effect a card goes last (SIM-304.1 sweep). */
+const CARD_COST = 1000;
 
 /**
  * An arrangement that stays in the map and covers neither the table, anything in `avoid`, nor each other, else the one
