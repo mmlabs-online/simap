@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -27,11 +27,11 @@ A member near a free tug-of-war machine opens the game from the map.
 - What others see (SIM-295); history and showing the switch (SIM-296).
 
 ## Acceptance criteria
-- [ ] Play shows only on the near member's own screen, on the nearest free machine, also with several machines side by side.
-- [ ] A busy machine offers no Play button; when its machine becomes busy the button moves to the next free one in reach, or goes.
-- [ ] Nothing the member does on the map or in another room ends a running match or loses a result being sent.
-- [ ] After the sheet closes, focus returns to the button, or to the map so that the arrow keys walk.
-- [ ] Nothing shows while the game is off.
+- [x] Play shows only on the near member's own screen, on the nearest free machine, also with several machines side by side.
+- [x] A busy machine offers no Play button; when its machine becomes busy the button moves to the next free one in reach, or goes.
+- [x] Nothing the member does on the map or in another room ends a running match or loses a result being sent.
+- [x] After the sheet closes, focus returns to the button, or to the map so that the arrow keys walk.
+- [x] Nothing shows while the game is off.
 
 ## Technical notes
 - The decisions are settled in `work/tickets/SIM-295/plan.md`, *Split proposal*.
