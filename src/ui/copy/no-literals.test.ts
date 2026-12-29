@@ -52,6 +52,10 @@ const XIDACH_STRINGS: Record<string, string[]> = {
     "No xì dách table is placed. Nobody can play until you place one in a room's layout.",
     "Loading Xì dách settings…",
     "Xì dách settings saved.",
+    "Xì bàng",
+    "Ngũ linh",
+    "Quắc",
+    "Back to xì dách",
   ],
 };
 
