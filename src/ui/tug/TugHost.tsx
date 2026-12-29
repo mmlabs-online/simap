@@ -85,6 +85,8 @@ export function TugHost({ tug, art }: { tug: Tug; art: TugArt }) {
       footer={footer}
       scrimCloses={phase !== "paying" && phase !== "playing"}
       onForcedClose={guarded ? forced : undefined}
+      // Back to **Play** on the map, or to the map so that the arrow keys walk.
+      fallbackFocus={["[data-map-tug]", "[data-map-frame]"]}
     >
       <p ref={live} aria-live="assertive" aria-atomic="true" className="sr-only">
         {announceTug(state)}
