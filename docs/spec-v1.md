@@ -4369,9 +4369,11 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   write refused or lost, or the page closed before it was sent: the character stays. A page closed later leaves it
   seated (D170). In each case the member may go to their chair later (*Walking away and back*).
 - [ ] **One owner per chair.** During a round, until the reveal is over, the server lets only the participant a chair belongs
-  to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). Two bets at once get
-  two seat numbers, so two chairs. If someone from an earlier round still sits on the chair, the owner gets it and the
-  other character stands on the nearest free tile beside it, or returns to its own seat when there is none.
+  to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). A repeated position of
+  someone who already sits on the chair is accepted and changes nothing. Two bets at once get two seat numbers, so two
+  chairs. If someone from an earlier round still sits on the chair, the owner gets it and the other character stands on the
+  nearest free tile beside it (one of its four neighbours that can be reached from their own seat), or returns to its own
+  seat when there is none.
 - [ ] **Not playing.** A member of the room who clicks a chair that is not theirs does not move and reads "Chairs are for
   players. Open or join a round to sit here."; arrow keys treat it as blocked. Everyone may stand on the set's open floor.
 - [ ] **Walking away and back.** A participant may walk anywhere during the round. Their cards and name stay at their
@@ -6354,6 +6356,7 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
 | 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |

@@ -7,6 +7,19 @@ import type { OrgScope } from "@/server/http/org-scope";
 import { getRoomLayout } from "@/server/layout/layout";
 import { saveRoomLayout } from "@/server/layout/save";
 import { addSeats, deleteSeat } from "@/server/seats/seats";
+import { checkOut, type Fighter } from "@/test/db/pet-battle";
+import {
+  addFinishedRound,
+  addPlayer,
+  addTable,
+  bet,
+  cancel,
+  opened,
+  roundOf,
+  xidachCounts,
+  xidachLedger,
+  xidachWorld,
+} from "@/test/db/xidach";
 import {
   createGridCache,
   createMoveLimiter,
@@ -702,5 +715,229 @@ describe("positions (db)", () => {
       expect(stored(a, d)).toHaveLength(3);
       clock = NOW.getTime();
     });
+  });
+});
+
+describe("xì dách chairs (db, SIM-303)", () => {
+  // The set's top left tile is (4, 4): banker, then player seats 1 to 6.
+  const CHAIRS = [
+    [7, 4],
+    [5, 4],
+    [9, 4],
+    [4, 6],
+    [10, 6],
+    [6, 8],
+    [8, 8],
+  ] as const;
+  const REFUSED = { ok: false, status: 409, code: "not_your_chair" };
+
+  /** A layout save through the service: every seat of the room along the top and bottom rows, plus `fixtures`. */
+  async function saveRoom(f: Fighter, fixtures: unknown[]) {
+    const { rows: room } = await pool.query("select layout_version from rooms where id = $1", [
+      f.w.room,
+    ]);
+    const { rows: seats } = await pool.query(
+      "select id from seats where room_id = $1 order by seq",
+      [f.w.room],
+    );
+    const parsed = parseLayoutSave(
+      {
+        baseVersion: room[0].layout_version,
+        w: 20,
+        h: 14,
+        floors: [],
+        seats: seats.map((s, i) => ({
+          id: s.id,
+          sprite: "desk.single",
+          x: (i % 6) * 3,
+          y: i < 6 ? 0 : 12,
+          rotation: 0,
+        })),
+        fixtures,
+      },
+      registrySpecs,
+      { defer: isCustomKey },
+    );
+    if (!parsed.ok) throw new Error(`invalid save: ${parsed.code}`);
+    const r = await saveRoomLayout(
+      pool,
+      f.w.scope,
+      f.sub,
+      f.w.room,
+      parsed.value,
+      "table.xidach.large",
+    );
+    if (!r.ok) throw new Error(`save refused: ${r.code}`);
+  }
+  const largeSet = (x = 4, y = 4) => ({ sprite: "table.xidach.large", x, y, rotation: 0 });
+
+  /** An org whose room holds the large set, and `n` members checked in there with nobody away from their seat. */
+  async function chairWorld(n: number) {
+    const w = await xidachWorld(pool);
+    const all: Fighter[] = [];
+    for (let i = 0; i < n; i++) all.push(await addPlayer(w, { balance: 500 }));
+    return { w, all };
+  }
+  async function enlarge(f: Fighter) {
+    await saveRoom(f, [largeSet()]);
+    f.w.deps.store.clearRoom(f.w.orgId, f.w.room);
+  }
+
+  const sit = (f: Fighter, chair: number, room = f.w.room) =>
+    setOwnPosition(
+      pool,
+      f.w.scope,
+      f.sub,
+      "member",
+      "user",
+      room,
+      { kind: "move", x: CHAIRS[chair]![0], y: CHAIRS[chair]![1], sit: true },
+      new Date(),
+      f.w.deps,
+    );
+  const entry = (f: Fighter) => f.w.deps.store.get(f.w.orgId, f.w.room, f.id);
+  const listed = async (f: Fighter) => {
+    const r = await listRoomPositions(
+      pool,
+      f.w.scope,
+      f.sub,
+      "user",
+      f.w.room,
+      new Date(),
+      f.w.deps,
+    );
+    if (!r.ok) throw new Error(r.code);
+    return r.value.positions;
+  };
+
+  it("two bets at once give seats 1 and 2 and both sit; the banker sits, an onlooker does not", async () => {
+    const { all } = await chairWorld(4);
+    const [banker, a, b, other] = all as [Fighter, Fighter, Fighter, Fighter];
+    const id = await opened(banker);
+    const rs = await Promise.all([bet(a, id), bet(b, id)]);
+    rs.forEach(roundOf);
+    await enlarge(banker);
+    const { rows } = await pool.query(
+      "select member_id, seat from xidach_hands where round_id = $1 order by seat",
+      [id],
+    );
+    expect(rows.map((r) => r.seat)).toEqual([1, 2]);
+    const [one_, two] = rows[0].member_id === a.id ? [a, b] : [b, a];
+    expect(await sit(one_!, 2)).toEqual(REFUSED);
+    expect(await sit(other, 0)).toEqual(REFUSED);
+    expect(await sit(other, 6)).toEqual(REFUSED);
+    const both = await Promise.all([sit(one_!, 1), sit(two!, 2)]);
+    expect(both.every((r) => r.ok)).toBe(true);
+    expect((await sit(banker, 0)).ok).toBe(true);
+    expect(await listed(other)).toHaveLength(3);
+  });
+
+  it("a new round over old sitters: the new owners get the chairs, the others stand beside them", async () => {
+    const { all } = await chairWorld(4);
+    const [a, b, c, d] = all as [Fighter, Fighter, Fighter, Fighter];
+    await enlarge(a);
+    await addFinishedRound(a, b, a.w.room, 9_000);
+    expect((await sit(a, 0)).ok).toBe(true);
+    expect((await sit(b, 1)).ok).toBe(true);
+    // A round that ended later is the room's current one, though the first is still in its reveal.
+    await addFinishedRound(c, d, c.w.room, 1_000);
+    const seatOne = entry(b)!;
+    b.w.deps.store.clear(b.w.orgId, b.w.room, b.id);
+    expect(await sit(b, 1)).toEqual(REFUSED);
+    b.w.deps.store.set(b.w.orgId, b.w.room, seatOne);
+    expect((await sit(c, 0)).ok).toBe(true);
+    expect((await sit(d, 1)).ok).toBe(true);
+    for (const [f, chair] of [
+      [a, 0],
+      [b, 1],
+    ] as const) {
+      const e = entry(f)!;
+      expect(e).toMatchObject({ sit: false });
+      expect(e.chair).toBeUndefined();
+      expect(Math.abs(e.x - CHAIRS[chair][0]) + Math.abs(e.y - CHAIRS[chair][1])).toBe(1);
+    }
+    expect(await listed(a)).toHaveLength(4);
+  });
+
+  it("after a cancel the sitter stays and nobody else sits", async () => {
+    const { all } = await chairWorld(2);
+    const [banker, other] = all as [Fighter, Fighter];
+    const id = await opened(banker);
+    await enlarge(banker);
+    expect((await sit(banker, 0)).ok).toBe(true);
+    roundOf(await cancel(banker, id));
+    expect(await sit(other, 0)).toEqual(REFUSED);
+    expect((await sit(banker, 0)).ok).toBe(true);
+    expect(entry(banker)).toMatchObject({ sit: true, chair: { index: 0 } });
+  });
+
+  it.each([
+    [9_000, true],
+    [11_000, false],
+  ])("a round that ended %i ms ago: may sit is %s", async (ago, ok) => {
+    const { all } = await chairWorld(2);
+    const [a, b] = all as [Fighter, Fighter];
+    await enlarge(a);
+    await addFinishedRound(a, b, a.w.room, ago);
+    expect((await sit(a, 0)).ok).toBe(ok);
+    expect((await sit(b, 1)).ok).toBe(ok);
+  });
+
+  it("the round of another room or another org gives no chair; another org cannot reach the room", async () => {
+    const { w, all } = await chairWorld(2);
+    const [a, b] = all as [Fighter, Fighter];
+    await enlarge(a);
+    const other = await addTable(w, "X02");
+    await addFinishedRound(a, b, other, 1_000);
+    expect(await sit(a, 0)).toEqual(REFUSED);
+    expect(await sit(b, 1)).toEqual(REFUSED);
+
+    await addFinishedRound(a, b, w.room, 1_000);
+    // Another org's live round stored for the same room id must not hide this org's round.
+    const x = await chairWorld(1);
+    await pool.query(
+      `insert into xidach_rounds (org_id, room_id, banker_id, min_bet, max_bet, bank, request_id, deadline_at)
+       values ($1, $2, $3, 1, 50, 100, gen_random_uuid(), now() + interval '1 minute')`,
+      [x.w.orgId, w.room, x.all[0]!.id],
+    );
+    expect((await sit(a, 0)).ok).toBe(true);
+    expect((await sit(b, 1)).ok).toBe(true);
+    expect(await sit(x.all[0]!, 0, w.room)).toMatchObject({ status: 404 });
+  });
+
+  it("check-out, a table move and a removal empty the chairs; the round, hands and ledger stay", async () => {
+    const { w, all } = await chairWorld(3);
+    const [banker, a, b] = all as [Fighter, Fighter, Fighter];
+    const id = await opened(banker);
+    roundOf(await bet(a, id));
+    roundOf(await bet(b, id));
+    await enlarge(banker);
+    for (const [f, chair] of [
+      [banker, 0],
+      [a, 1],
+      [b, 2],
+    ] as const)
+      expect((await sit(f, chair)).ok).toBe(true);
+    const stored = async () => ({
+      round: (await pool.query("select * from xidach_rounds where id = $1", [id])).rows,
+      hands: (
+        await pool.query("select * from xidach_hands where round_id = $1 order by seat", [id])
+      ).rows,
+      ledger: await xidachLedger(w),
+      counts: await xidachCounts(w),
+    });
+    const before = await stored();
+
+    await checkOut(b);
+    expect((await listed(a)).map((p) => p.memberId).sort()).toEqual([banker.id, a.id].sort());
+    // Moved two tiles left: the banker's old tile is now seat 2's chair, so nobody keeps a place.
+    await saveRoom(a, [largeSet(2, 4)]);
+    expect(await listed(a)).toEqual([]);
+    await saveRoom(a, [largeSet()]);
+    expect((await sit(banker, 0)).ok).toBe(true);
+    expect((await sit(a, 1)).ok).toBe(true);
+    await saveRoom(a, []);
+    expect(await listed(a)).toEqual([]);
+    expect(await stored()).toEqual(before);
   });
 });

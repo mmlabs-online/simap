@@ -25,6 +25,8 @@ export type PositionEntry = {
   updatedAt: number;
   /** Epoch ms since when this member holds this tile (PRE-17 *Holding a spot*). Never returned or logged. */
   heldSince: number;
+  /** A sitter on a xì dách chair: which chair, and when the round that gave it was opened (epoch ms). GAM-16. */
+  chair?: { index: number; openedAt: number };
 };
 
 export type PositionStoreDeps = {

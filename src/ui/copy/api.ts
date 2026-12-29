@@ -118,6 +118,7 @@ export const apiCopy = {
       "This organisation's chat image space is full; older images free up within 7 days",
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",
+    not_your_chair: "Chairs are for players. Open or join a round to sit here.",
     too_many_moves: "You are moving too fast. Wait a moment and try again.",
     invalid_emote: "That emote is not available.",
     too_many_emotes: "You are sending emotes too fast. Wait a moment and try again.",

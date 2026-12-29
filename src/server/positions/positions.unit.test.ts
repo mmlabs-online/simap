@@ -54,7 +54,11 @@ const gridOf = (l: RoomLayout) => walkGrid(l, catalogSpecs([], registrySpecs));
 type Row = Record<string, unknown>;
 const world = {
   members: new Map<string, string>(), // sub -> id
-  active: new Map<string, { id: string; seat: string; room: string; at: string }>(), // member id -> row
+  active: new Map<string, { id: string; seat: string | null; room: string; at: string }>(), // member id -> row
+  /** The room's current xì dách round: player seats by member id (the banker owns chair 0). */
+  round: null as { banker: string; seats: Record<string, number>; openedAt: number } | null,
+  /** Runs once after the owner query has read the round and before it answers. */
+  duringOwnerQuery: null as null | (() => unknown),
   roomVersion: 1,
   stamp: "a",
   roomExists: true,
@@ -63,6 +67,22 @@ const world = {
 const db = {
   connect: vi.fn(),
   query: vi.fn(async (text: string, values: unknown[]): Promise<{ rows: Row[] }> => {
+    if (/from xidach_rounds/.test(text)) {
+      const r = world.round;
+      const member = values[2] as string;
+      const rows = r
+        ? [
+            {
+              chair: r.banker === member ? 0 : (r.seats[member] ?? null),
+              opened_at: new Date(r.openedAt),
+            },
+          ]
+        : [];
+      const hook = world.duringOwnerQuery;
+      world.duringOwnerQuery = null;
+      if (hook) await hook();
+      return { rows };
+    }
     if (/from rooms r\b/.test(text))
       return {
         rows: world.roomExists ? [{ layout_version: world.roomVersion, stamp: world.stamp }] : [],
@@ -131,6 +151,8 @@ beforeEach(() => {
   world.roomVersion = 1;
   world.stamp = "a";
   world.roomExists = true;
+  world.round = null;
+  world.duringOwnerQuery = null;
   getRoomLayout.mockClear();
   signalRoomLocal.mockClear();
   db.query.mockClear();
@@ -516,6 +538,240 @@ describe("sit spot occupancy (GAME-033)", () => {
     for (const sp of spies) {
       expect(sp).not.toHaveBeenCalled();
       sp.mockRestore();
+    }
+  });
+});
+
+describe("xì dách chairs (SIM-303)", () => {
+  const C = "member-c";
+  const REFUSED = { ok: false, status: 409, code: "not_your_chair" };
+  const SET = { id: "x", sprite: "table.xidach.large", x: 4, y: 2, rotation: 0 } as const;
+  const SOFA2 = { id: "f1", sprite: "sofa", x: 1, y: 9, rotation: 0 } as const;
+  /** A 16 x 12 room with the set and a sofa; the seats are far from both. */
+  const roomWith = (...fixtures: object[]): RoomLayout => ({
+    w: 16,
+    h: 12,
+    floors: [],
+    seats: [
+      { id: "s1", code: "R-01", sprite: "desk.single", x: 12, y: 8, rotation: 0 },
+      { id: "s2", code: "R-02", sprite: "desk.single", x: 14, y: 8, rotation: 0 },
+      { id: "s3", code: "R-03", sprite: "desk.single", x: 14, y: 2, rotation: 0 },
+    ],
+    fixtures: fixtures as RoomLayout["fixtures"],
+  });
+  /** The chairs of a set at (x, y): banker, then player seats 1 to 6. */
+  const chairs = (x = SET.x as number, y = SET.y as number) =>
+    [
+      [3, 0],
+      [1, 0],
+      [5, 0],
+      [0, 2],
+      [6, 2],
+      [2, 4],
+      [4, 4],
+    ].map(([dx, dy]) => ({ x: x + dx!, y: y + dy! }));
+  const CHAIR = chairs();
+  const round = (banker: string, seats: Record<string, number> = {}, openedAt = 1000) => {
+    world.round = { banker, seats, openedAt };
+  };
+  const sit = (sub: string, p: { x: number; y: number }) =>
+    set(sub, { kind: "move", ...p, sit: true });
+  const entry = (id: string) => deps.store.get(scope.orgId, ROOM, id);
+  const all = () => deps.store.list(scope.orgId, ROOM);
+  const ownerQueries = () =>
+    db.query.mock.calls.filter((c) => /from xidach_rounds/.test(c[0])).length;
+  const relayout = (layout: RoomLayout) => {
+    state.layout = layout;
+    state.version += 1;
+    world.roomVersion = state.version;
+    world.stamp += "+";
+  };
+  const beside = (e: { x: number; y: number }, c: { x: number; y: number }) =>
+    Math.abs(e.x - c.x) + Math.abs(e.y - c.y) === 1;
+
+  beforeEach(() => {
+    state.layout = roomWith(SET, SOFA2);
+    world.members.set("sub-c", C);
+    world.active.set(C, { id: "pc", seat: "s3", room: ROOM, at: "2026-12-01T01:00:00Z" });
+  });
+
+  it("the banker sits on chair 0 and a player on the own seat; everyone else is refused", async () => {
+    round(A, { [B]: 3 });
+    for (const [sub, own] of [
+      ["sub-a", 0],
+      ["sub-b", 3],
+    ] as const) {
+      for (let i = 0; i < CHAIR.length; i++) {
+        const r = await sit(sub, CHAIR[i]!);
+        if (i === own) expect(r.ok, `${sub} ${i}`).toBe(true);
+        else expect(r, `${sub} ${i}`).toEqual(REFUSED);
+      }
+    }
+    expect(entry(A)).toMatchObject({
+      ...CHAIR[0]!,
+      sit: true,
+      chair: { index: 0, openedAt: 1000 },
+    });
+    expect(entry(B)!.chair).toEqual({ index: 3, openedAt: 1000 });
+    expect(await sit("sub-c", CHAIR[1]!)).toEqual(REFUSED);
+    world.round = null;
+    expect(await sit("sub-c", CHAIR[1]!)).toEqual(REFUSED);
+    expect(entry(C)).toBeNull();
+  });
+
+  it("a refusal writes and signals nothing, and answers the same for a held and an empty chair", async () => {
+    round(A, { [B]: 1 });
+    expect((await sit("sub-b", CHAIR[1]!)).ok).toBe(true);
+    await set("sub-a", { kind: "move", x: 1, y: 1 });
+    deps.store.set(scope.orgId, ROOM, { ...entry(A)!, gridKey: "old" });
+    const before = all();
+    signalRoomLocal.mockClear();
+    const held = await sit("sub-c", CHAIR[1]!);
+    const empty = await sit("sub-c", CHAIR[2]!);
+    expect(held).toEqual(REFUSED);
+    expect(empty).toEqual(held);
+    expect(all()).toHaveLength(before.length);
+    all().forEach((e, i) => expect(e).toBe(before[i]));
+    expect(signalRoomLocal).not.toHaveBeenCalled();
+  });
+
+  it("only an accepted destination on a chair asks for the owner", async () => {
+    round(A);
+    expect(await set("sub-a", { kind: "move", ...CHAIR[0]!, sit: false })).toMatchObject({
+      code: "position_invalid",
+    });
+    expect(await set("sub-a", { kind: "move", x: 6, y: 4 })).toMatchObject({
+      code: "position_invalid",
+    });
+    expect((await set("sub-a", { kind: "move", x: 1, y: 1 })).ok).toBe(true);
+    expect((await sit("sub-a", { x: 1, y: 9 })).ok).toBe(true);
+    expect(ownerQueries()).toBe(0);
+    await sit("sub-a", CHAIR[0]!);
+    expect(ownerQueries()).toBe(1);
+  });
+
+  it("a failed owner query throws and stores nothing", async () => {
+    world.duringOwnerQuery = () => {
+      throw new Error("db down");
+    };
+    await expect(sit("sub-a", CHAIR[0]!)).rejects.toThrow("db down");
+    expect(all()).toEqual([]);
+    expect(signalRoomLocal).not.toHaveBeenCalled();
+  });
+
+  it("after the round the sitter may repeat the position but not come back", async () => {
+    round(A);
+    await sit("sub-a", CHAIR[0]!);
+    world.round = null;
+    now += 1000;
+    expect((await sit("sub-a", CHAIR[0]!)).ok).toBe(true);
+    expect(entry(A)).toMatchObject({
+      chair: { index: 0, openedAt: 1000 },
+      heldSince: T0.getTime(),
+      updatedAt: now,
+    });
+    // another check-in
+    world.active.set(A, { id: "pa2", seat: "s1", room: ROOM, at: "2026-12-01T04:00:00Z" });
+    expect(await sit("sub-a", CHAIR[0]!)).toEqual(REFUSED);
+    world.active.set(A, { id: "pa", seat: "s1", room: ROOM, at: "2026-12-01T01:00:00Z" });
+    // walked away
+    await set("sub-a", { kind: "move", x: 1, y: 1 });
+    expect(await sit("sub-a", CHAIR[0]!)).toEqual(REFUSED);
+  });
+
+  it("a sitter whose entry goes while the owner query runs does not get back on", async () => {
+    round(A);
+    await sit("sub-a", CHAIR[0]!);
+    world.round = null;
+    world.duringOwnerQuery = () => deps.store.clear(scope.orgId, ROOM, A);
+    expect(await sit("sub-a", CHAIR[0]!)).toEqual(REFUSED);
+    expect(entry(A)).toBeNull();
+  });
+
+  it("a late write with an older claim does not remove the newer owner", async () => {
+    round(A);
+    world.duringOwnerQuery = async () => {
+      round(B, {}, 2000);
+      expect((await sit("sub-b", CHAIR[0]!)).ok).toBe(true);
+    };
+    expect(await sit("sub-a", CHAIR[0]!)).toEqual(REFUSED);
+    expect(entry(B)).toMatchObject({ ...CHAIR[0]!, sit: true });
+    expect(entry(A)).toBeNull();
+  });
+
+  it("the new owner gets the chair and the old sitter stands beside it, with one signal", async () => {
+    round(A);
+    await sit("sub-a", CHAIR[0]!);
+    round(B, {}, 2000);
+    now += 1000;
+    signalRoomLocal.mockClear();
+    expect((await sit("sub-b", CHAIR[0]!)).ok).toBe(true);
+    expect(entry(B)!.chair).toEqual({ index: 0, openedAt: 2000 });
+    const moved = entry(A)!;
+    expect(moved).toMatchObject({
+      sit: false,
+      updatedAt: now,
+      heldSince: now,
+      presence: { id: "pa" },
+    });
+    expect(moved.chair).toBeUndefined();
+    expect(beside(moved, CHAIR[0]!)).toBe(true);
+    expect(gridOf(state.layout).free[moved.y * 16 + moved.x]).toBe(1);
+    expect(signalRoomLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it("a holder who checked out is cleared, not moved", async () => {
+    round(A);
+    await sit("sub-a", CHAIR[0]!);
+    round(B, {}, 2000);
+    now += 1000;
+    world.active.delete(A);
+    expect((await sit("sub-b", CHAIR[0]!)).ok).toBe(true);
+    expect(entry(A)).toBeNull();
+  });
+
+  it("set against the top wall: the closed tiles are never used; without a free tile the holder goes home", async () => {
+    relayout(roomWith({ ...SET, y: 0 }));
+    const top = chairs(4, 0);
+    round(A, { [B]: 1 });
+    expect((await sit("sub-a", top[0]!)).ok).toBe(true);
+    expect((await sit("sub-b", top[1]!)).ok).toBe(true);
+    round(B, { [C]: 1 }, 2000);
+    now += 1000;
+    expect((await sit("sub-c", top[1]!)).ok).toBe(true);
+    // (6, 0) is beside seat 1's chair too, but it is closed off.
+    expect(entry(B)).toMatchObject({ x: 4, y: 0, sit: false });
+    round(C, {}, 3000);
+    expect((await sit("sub-c", top[0]!)).ok).toBe(true);
+    expect(entry(A)).toBeNull();
+  });
+
+  it("a lobby member is moved by the way from the spawn tile", async () => {
+    relayout(roomWith({ ...SET, y: 0 }));
+    const top = chairs(4, 0);
+    world.active.set(A, { id: "pa", seat: null, room: ROOM, at: "2026-12-01T01:00:00Z" });
+    round(B, { [A]: 1 });
+    expect((await sit("sub-a", top[1]!)).ok).toBe(true);
+    round(B, { [C]: 1 }, 2000);
+    now += 1000;
+    expect((await sit("sub-c", top[1]!)).ok).toBe(true);
+    expect(entry(A)).toMatchObject({ x: 4, y: 0, sit: false });
+  });
+
+  it.each([
+    ["moved two tiles left", [{ ...SET, x: 2 }, SOFA2]],
+    ["moved away", [{ ...SET, x: 0, y: 4 }, SOFA2]],
+    ["removed", [SOFA2]],
+    ["replaced by a sofa on the chair's tile", [{ ...SOFA2, id: "f2", x: 7, y: 2 }, SOFA2]],
+  ])("table %s: the chair's sitter is cleared by the read and by another's sit", async (_, fx) => {
+    for (const clearing of [() => list(), () => sit("sub-b", { x: 1, y: 9 })]) {
+      relayout(roomWith(SET, SOFA2));
+      round(A);
+      expect((await sit("sub-a", CHAIR[0]!)).ok).toBe(true);
+      relayout(roomWith(...fx));
+      expect((await clearing()).ok).toBe(true);
+      expect(entry(A)).toBeNull();
+      deps.store.clearRoom(scope.orgId, ROOM);
     }
   });
 });
