@@ -77,6 +77,19 @@ describe("result view", () => {
     expect(html).toContain('data-tug-opponent="buffalo win"');
   });
 
+  it("a decided match lays the rope flat", () => {
+    for (const html of [result({}), result({ status: "lost", reward: 0, rewardPaid: false })]) {
+      expect(html).toContain('d="M4,136 H148"');
+      expect(html).not.toContain(" C");
+    }
+  });
+
+  it("an undecided finished match keeps the rope to the paws", () => {
+    const failed = view({ phase: "failed", failure: "unconfirmed" });
+    expect(failed).toContain("C100,140 96,88 144,88");
+    expect(view({ phase: "sending" })).toContain('d="M4,140 h14 L');
+  });
+
   it("says no winner while checking", () => {
     const html = view({ phase: "sending" });
     expect(html).toContain("Checking the result…");

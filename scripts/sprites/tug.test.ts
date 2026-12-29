@@ -1,8 +1,15 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TUG_POSES, TUG_POSE_SIZE, TUG_ROPE_ROWS } from "../../src/lib/sprites/tug";
+import {
+  TUG_POSES,
+  TUG_POSE_SIZE,
+  TUG_ROPE_FLOOR_ROWS,
+  TUG_ROPE_ROWS,
+} from "../../src/lib/sprites/tug";
 import { decodePng } from "./png.mjs";
 import {
+  FLOOR_ROWS,
   OUTLINE,
   POSES,
   POSE_SIZE,
@@ -38,6 +45,8 @@ const MACHINES = [null, ...OPPONENTS].map((o) => ({
   img: drawMachine(o) as Img,
 }));
 const all = [...frames, ...MACHINES];
+/** The rows of the rope at a frame's left edge: on the floor in a win and a lose frame. */
+const ropeRows = (name: string) => (/ (win|lose)$/.test(name) ? FLOOR_ROWS : ROPE_ROWS);
 
 /** Smallest number of pixels whose alpha differs, over horizontal shifts of -3 to 3. */
 const differing = (a: Img, b: Img) =>
@@ -56,6 +65,9 @@ describe("tug opponents and machine art", () => {
     expect(Object.entries(POSES)).toEqual(Object.entries(TUG_POSES));
     expect(POSE_SIZE).toBe(TUG_POSE_SIZE);
     expect([...ROPE_ROWS]).toEqual([...TUG_ROPE_ROWS]);
+    expect([...FLOOR_ROWS]).toEqual([...TUG_ROPE_FLOOR_ROWS]);
+    // The sheet draws one rope width.
+    expect(FLOOR_ROWS[1] - FLOOR_ROWS[0]).toBe(ROPE_ROWS[1] - ROPE_ROWS[0]);
     expect(frames).toHaveLength(29);
     const sheet = buildSheet() as Img;
     expect([sheet.w, sheet.h]).toEqual([SHEET_COLS * 64, 5 * 64]);
@@ -83,11 +95,11 @@ describe("tug opponents and machine art", () => {
   it("the silhouette edge is the outline colour, except the rope at the left edge", () => {
     for (const { name, img } of all) {
       const bad: string[] = [];
+      const [top, bottom] = ropeRows(name);
       for (let y = 0; y < img.h; y++) {
         for (let x = 0; x < img.w; x++) {
           if (!opaque(img, x, y) || hex(img, x, y) === OUTLINE) continue;
-          const rope =
-            x === 0 && y > ROPE_ROWS[0] && y < ROPE_ROWS[1] && img.w === 64 && img.h === 64;
+          const rope = x === 0 && y > top && y < bottom && img.w === 64 && img.h === 64;
           const edge = [
             [1, 0],
             [-1, 0],
@@ -102,9 +114,9 @@ describe("tug opponents and machine art", () => {
   });
 
   it("every pose stands on row 61, the rope leaves the left edge at the rope rows, column 63 is empty", () => {
-    const [top, bottom] = ROPE_ROWS;
-    const rope = Array.from({ length: bottom - top + 1 }, (_, i) => top + i);
     for (const { name, img } of frames) {
+      const [top, bottom] = ropeRows(name);
+      const rope = Array.from({ length: bottom - top + 1 }, (_, i) => top + i);
       const low = [...Array(img.h).keys()].filter((y) =>
         [...Array(img.w).keys()].some((x) => opaque(img, x, y)),
       );
@@ -112,6 +124,38 @@ describe("tug opponents and machine art", () => {
       expect(columns(img, 0), name).toEqual(rope);
       expect(columns(img, 63), name).toEqual([]);
     }
+  });
+
+  it("the other 19 frames are unchanged", () => {
+    // sha256 of each frame's RGBA as approved in D259; only win and lose were redrawn since (SIM-301).
+    const approved: Record<string, string> = {
+      "cat pull.0": "a8c83478656a",
+      "cat pull.1": "0cdaca3fce07",
+      "cat warn.nap": "e1f607374d23",
+      "cat nap": "7031d3a80c47",
+      "buffalo pull.0": "3ffcd9d96dd1",
+      "buffalo pull.1": "f547c4c1d911",
+      "buffalo warn.yank": "e5ad7b6ad0f4",
+      "monkey pull.0": "5e8f59ebd79c",
+      "monkey pull.1": "6a1773fc8e3e",
+      "monkey warn.burst": "3d1f6d18ff1d",
+      "elephant pull.0": "e16fc55c75e4",
+      "elephant pull.1": "81ca1e931e52",
+      "elephant warn.heavier": "ec15819ef1a5",
+      "dragon pull.0": "23d830fd0bef",
+      "dragon pull.1": "16618962e495",
+      "dragon warn.nap": "ce5e88b23e2f",
+      "dragon nap": "52bfc302a057",
+      "dragon warn.yank": "1593be003c03",
+      "dragon warn.burst": "d5fc1831b349",
+    };
+    const drawn = frames
+      .filter(({ name }) => !/ (win|lose)$/.test(name))
+      .map(({ name, img }) => [
+        name,
+        createHash("sha256").update(img.data).digest("hex").slice(0, 12),
+      ]);
+    expect(Object.fromEntries(drawn)).toEqual(approved);
   });
 
   it("pull.0 heights grow with the ladder", () => {

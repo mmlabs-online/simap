@@ -1,0 +1,52 @@
+# SIM-304: Walk to the chair and sit at the xì dách table (GAM-16)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-302.1, SIM-303 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Opening a round or betting walks the member's character to its own chair, so everyone sees who is playing around the table.
+
+## Scope reference
+`docs/spec-v1.md`: GAM-16 *Sitting at the table* (all but the server rule); PRE-06 tags, PRE-09, VIS-08 *Resting*. D269.
+
+## Scope
+- The automatic walk, sitting poses in three directions, walking away and coming back.
+- Name tags of the lower chairs, pets, reduced motion, keyboard, screen reader and phone.
+- Showing the new item in the palette, if SIM-302 kept it out.
+
+## Out of scope
+- Choosing or swapping chairs; chairs for spectators.
+- The old 3 × 2 table: no chairs and no walk.
+
+## Acceptance criteria
+- [ ] After an accepted open or bet the character walks to its own chair by the shortest path and sits; a refused one does not move it.
+- [ ] Only the tab that sent the request starts the walk, once per round; never a reload or another tab. The round never waits for it, also with no path or a closed page.
+- [ ] A participant who walked away returns by clicking their chair, stepping onto it with an arrow key, or with **Back to my chair**; nobody is pulled back.
+- [ ] Clicking a chair that is not theirs moves nobody and shows the GAM-16 text.
+- [ ] With seven people, long Vietnamese names and five cards, no character, pet, tag or button at rest covers a card, at every zoom; the two lower chairs have their tag below the character.
+- [ ] Reduced motion puts the character on its chair without a walk; the live region says once "You are at the xì dách table".
+- [ ] At 390 px the whole set can be panned into view and both Back buttons fit.
+
+## Technical notes
+- Consult: the browser moves the character through the existing sit intent (`src/ui/roomlayout/ownMove.ts`); chairs that are not the viewer's count as taken (`src/ui/checkin/CheckinPage.tsx`).
+- SIM-295, SIM-298 and SIM-299 edit the same map code: never build them at once.
+
+## Test plan
+- Unit: once per round, re-send, refused bet, no path, second tab, tag and card boxes.
+- Manual: screenshots and a GIF of the walk, a seven-person table, phone and desktop, two browsers at the first release.
+
+## Notes / answers from Ming
+2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+
+## Handoff

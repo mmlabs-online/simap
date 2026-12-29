@@ -59,3 +59,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 
 ## Handoff
 - 2026-12-29 10:00 — built and reviewed in batch 2026-12-29-2: PASS at the first attempt; security points fixed. Before the release that contains it: M-288 in work/ming-todo.md and the checklist in plan.md.
+- 2026-12-29 10:03 — merged by Ming as [#622](https://github.com/mmlabs-online/simap/pull/622) (review PASS).
