@@ -103,6 +103,15 @@ const HISTORY_XIDACH_JOIN = `left join lateral (
     where xh.org_id = l.org_id and xh.id = ${HISTORY_XIDACH_REF} and xh.member_id = l.member_id
   ) x on true`;
 
+/**
+ * GAM-22 *History*: a tug-of-war row names the machine's opponent (`ref` is the play id), and only for the play's own
+ * member. The `uuid` cast is guarded by the source, as for gifts. No seed, input or result is read.
+ */
+const HISTORY_TUG_COLUMNS = `, tp.opponent as tug_opponent`;
+const HISTORY_TUG_JOIN = `left join tug_plays tp on tp.org_id = l.org_id
+    and tp.id = case when l.source in ('tug_play', 'tug_reward') then l.ref::uuid end
+    and tp.member_id = l.member_id`;
+
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
   return !(await readPointsSettings(db, scope)).enabled;
@@ -143,9 +152,9 @@ async function memberPage(
   const { rows } = await orgQuery<PointsHistoryRow>(
     db,
     scope,
-    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${HISTORY_BATTLE_COLUMNS}${HISTORY_XIDACH_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
+    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${HISTORY_BATTLE_COLUMNS}${HISTORY_XIDACH_COLUMNS}${HISTORY_TUG_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
      from points_ledger l ${HISTORY_ACTOR_JOIN} ${HISTORY_GIFT_JOIN} ${HISTORY_BATTLE_JOIN}
-       ${HISTORY_XIDACH_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
+       ${HISTORY_XIDACH_JOIN} ${HISTORY_TUG_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
      where l.org_id = $1 and l.member_id = $2
        and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
             where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))

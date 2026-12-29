@@ -210,4 +210,17 @@ describe("HistoryList pet battle rows (GAM-12)", () => {
       expect(html).not.toContain(">Reverse<");
     }
   });
+
+  it("tug-of-war rows name the opponent for the member and the Admin, without Reverse", () => {
+    const row = { reason: null, actor: null, tug: { opponent: "buffalo" as const } };
+    const items = [
+      item({ ...row, id: "w", source: "tug_reward", amount: 100 }),
+      item({ ...row, id: "p", source: "tug_play", amount: -50 }),
+    ];
+    for (const html of [render({ items, onReverse: noop }), render({ items, variant: "member" })]) {
+      expect(html).toContain("Tug-of-war won · Buffalo");
+      expect(html).toContain("Tug-of-war play · Buffalo");
+      expect(html).not.toContain(">Reverse<");
+    }
+  });
 });

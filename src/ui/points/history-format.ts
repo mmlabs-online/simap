@@ -6,6 +6,7 @@ import {
 import { isNotReversible, type PointsSource } from "@/lib/points/sources";
 import { cookieNumber } from "../copy/cookies";
 import { pointsCopy } from "../copy/points";
+import { tugOpponentNames } from "../copy/tug";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -99,7 +100,7 @@ function xidachLabel(
   );
 }
 
-/** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), "Gift to/from Lan" for gifts (PTS-16), "… · vs Lan" for pet battles (GAM-12), else the source label. */
+/** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), "Gift to/from Lan" for gifts (PTS-16), "… · vs Lan" for pet battles (GAM-12), "… · Buffalo" for tug-of-war (GAM-22), else the source label. */
 export function entryLabel(
   item: Pick<PointsHistoryItem, "source" | "actor"> & {
     amount?: number;
@@ -107,9 +108,11 @@ export function entryLabel(
     gift?: PointsHistoryItem["gift"];
     battle?: PointsHistoryItem["battle"];
     xidach?: PointsHistoryItem["xidach"];
+    tug?: PointsHistoryItem["tug"];
   },
 ): string {
   if (item.xidach) return xidachLabel(item, item.xidach);
+  if (item.tug) return `${sourceLabel(item.source)} · ${tugOpponentNames[item.tug.opponent]}`;
   if (item.lottery && item.source === "lottery_ticket" && item.lottery.number !== null) {
     return pointsCopy.history.lotteryTicket(item.lottery.number, item.lottery.drawNo);
   }

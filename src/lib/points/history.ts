@@ -1,6 +1,8 @@
 import { formatNumber } from "@/lib/lottery/commit";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { PointsSettings } from "@/lib/points/settings";
+import { opponentByNo } from "@/lib/tug/play";
+import type { TugOpponentId } from "@/lib/tug/rules";
 import { isWorkDateSource, type PointsSource } from "@/lib/points/sources";
 
 export const POINTS_PAGE_DEFAULT = 20;
@@ -35,6 +37,8 @@ export type PointsHistoryItem = {
   battle?: { opponent: { id: string; displayName: string | null } };
   /** GAM-17: only on `xidach_hold` and `xidach_return` rows whose round the row's member was in. */
   xidach?: XidachHistory;
+  /** GAM-22: the machine's opponent, only on `tug_play` and `tug_reward` rows. */
+  tug?: { opponent: TugOpponentId };
 };
 
 export type XidachHistory = {
@@ -84,11 +88,14 @@ export type PointsHistoryRow = {
   battle_opponent_id?: string | null;
   battle_opponent_name?: string | null;
   xidach?: XidachHistory | null;
+  /** `TUG_OPPONENTS.no`. */
+  tug_opponent?: number | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
   const checkin = isWorkDateSource(r.source);
   const date = checkin && r.work_date ? r.work_date : workDateUtc7(new Date(r.created_at ?? ""));
+  const tug = r.tug_opponent == null ? null : opponentByNo(r.tug_opponent);
   return {
     id: r.id,
     amount: r.amount,
@@ -124,6 +131,7 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
         }
       : {}),
     ...(r.xidach ? { xidach: r.xidach } : {}),
+    ...(tug ? { tug: { opponent: tug.id } } : {}),
   };
 }
 

@@ -1,7 +1,10 @@
 import type { PetBattleView } from "@/lib/pet-battle/settings";
 import type { PointsPublicSettings } from "@/lib/points/history";
+import { TUG_FEE, TUG_OPPONENTS } from "@/lib/tug/rules";
 import { cookieRulesCopy as copy } from "../copy/cookie-rules";
+import { cookies } from "../copy/cookies";
 import { pointsCopy } from "../copy/points";
+import { tugOpponentNames } from "../copy/tug";
 import { portalTabHref } from "../portal/portal-state";
 import { minutesToTime } from "./points-state";
 
@@ -52,6 +55,11 @@ export function xidachRule({ enabled, pointsOn }: { enabled: boolean; pointsOn: 
   return enabled && pointsOn;
 }
 
+/** The tug-of-war row shows only while the game and cookies are on (PTS-13, GAM-22). */
+export function tugRule({ enabled, pointsOn }: { enabled: boolean; pointsOn: boolean }) {
+  return enabled && pointsOn;
+}
+
 const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
 const priceText = (n: number): string => (n > 0 ? copy.price(n) : copy.free);
 
@@ -94,6 +102,7 @@ export function buildCookieRules(
   lottery: LotteryRule | null = null,
   battle: BattleRule | null = null,
   xidach = false,
+  tug = false,
 ): CookieRules | null {
   if (!s.enabled) return null;
   const e = copy.earn;
@@ -194,6 +203,15 @@ export function buildCookieRules(
       label: c.xidach.label,
       details: [...c.xidach.details],
       amount: null,
+    });
+  }
+  if (tug) {
+    const rewards = TUG_OPPONENTS.map((o) => `${tugOpponentNames[o.id]} ${cookies(o.reward)}`);
+    costs.push({
+      key: "tug",
+      label: c.tug.label,
+      details: [c.tug.rewards(rewards.join(", ")), c.tug.weekly],
+      amount: price(TUG_FEE),
     });
   }
 

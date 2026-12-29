@@ -96,6 +96,11 @@ export const cookieRulesCopy = {
         "A tie moves nothing.",
       ],
     },
+    tug: {
+      label: "Play a match on a tug-of-war machine",
+      rewards: (list: string) => `A win pays: ${list}.`,
+      weekly: "Each opponent pays once a week (Monday to Sunday, UTC+7).",
+    },
     gift: {
       label: "Give cookies to a colleague",
       details: "Any amount up to your balance, with an optional message.",
