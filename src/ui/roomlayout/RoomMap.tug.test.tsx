@@ -1,0 +1,184 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RoomLayout } from "@/lib/sprites/layout";
+import { atSeat, type Motion } from "@/lib/sprites/move";
+import { buildDrawList } from "@/lib/sprites/placement";
+import { layoutTags } from "@/lib/sprites/tag-layout";
+import { xidachPlaces } from "@/lib/sprites/xidach-board";
+import { roundViewFor } from "@/lib/xidach/view";
+import { dealtFixture, FIXTURE_NOW, roomStateFixture } from "../xidach/xidach-fixtures";
+import type { RoomTugSnapshot } from "../tug/useRoomTug";
+import { RoomMap, type PresenceMapProps } from "./RoomMap";
+
+const seen = vi.hoisted(() => ({
+  remote: [] as unknown[],
+  drawn: [] as unknown[],
+}));
+vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
+vi.mock("./useAtlas", () => ({
+  useAtlas: () => ({
+    atlas: {
+      manifest: JSON.parse(
+        readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+      ),
+      image: {},
+    },
+    failed: false,
+    setFailed: () => {},
+  }),
+}));
+// The remote characters are set by effects, which a static render does not run.
+vi.mock("./remoteMove", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./remoteMove")>();
+  return {
+    ...m,
+    useRemoteMoves: () => ({
+      motions: new Map((seen.remote as Motion[]).map((r) => [r.memberId, r])),
+      store: {},
+    }),
+    useRemoteSync: () => {},
+  };
+});
+vi.mock("./WalkLayer", () => ({
+  WalkLayer: ({ remote }: { remote: unknown[] }) => {
+    seen.drawn = remote;
+    return null;
+  },
+}));
+vi.mock("@/lib/sprites/placement", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/placement")>();
+  return { ...m, buildDrawList: vi.fn(m.buildDrawList) };
+});
+vi.mock("@/lib/sprites/tag-layout", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/tag-layout")>();
+  return { ...m, layoutTags: vi.fn(m.layoutTags) };
+});
+vi.mock("@/lib/sprites/xidach-board", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/xidach-board")>();
+  return { ...m, xidachPlaces: vi.fn(m.xidachPlaces) };
+});
+
+const layout: RoomLayout = {
+  w: 12,
+  h: 10,
+  floors: [],
+  seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 1, y: 6, rotation: 0 }],
+  fixtures: [
+    { id: "m", sprite: "machine.tug", x: 1, y: 4, rotation: 0 },
+    { id: "t", sprite: "table.xidach", x: 6, y: 4, rotation: 0 },
+    { id: "k", sprite: "kiosk.lottery", x: 4, y: 4, rotation: 0 },
+  ],
+};
+const NOW = Date.parse(FIXTURE_NOW);
+const later = new Date(NOW + 60_000).toISOString();
+const read = (roomId: string, enabled = true, playing = true): RoomTugSnapshot => ({
+  roomId,
+  clock: { serverMs: NOW, atPerf: performance.now() },
+  state: {
+    serverNow: FIXTURE_NOW,
+    enabled,
+    pointsOn: true,
+    eventRunning: false,
+    machines: [
+      {
+        x: 1,
+        y: 4,
+        player: playing ? { memberId: "p", name: "Lan", opponent: "cat", until: later } : null,
+      },
+    ],
+    wins: [],
+  },
+});
+
+function draw(tug?: PresenceMapProps["tug"]) {
+  vi.mocked(buildDrawList).mockClear();
+  vi.mocked(layoutTags).mockClear();
+  vi.mocked(xidachPlaces).mockClear();
+  seen.drawn = [];
+  const html = renderToStaticMarkup(
+    <RoomMap
+      layout={layout}
+      seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
+      items={[]}
+      zoom={2}
+      presenceView={{
+        roomId: "r",
+        presence: { s: "present" },
+        openTags: [],
+        onOpenTag: () => {},
+        busy: false,
+        focusSeat: null,
+        lobby: [{ memberId: "p", name: "Lan", status: null, who: { seed: "p", look: null } }],
+        kiosk: { onOpen: () => {}, buy: { onBuy: () => {}, lifted: false } },
+        xidach: {
+          button: "join",
+          onPress: () => {},
+          snapshot: {
+            roomId: "r",
+            readNo: 1,
+            clock: { serverMs: NOW, atPerf: performance.now() },
+            state: { ...roomStateFixture, round: roundViewFor("x", dealtFixture({}), NOW) },
+          },
+        },
+        tug,
+      }}
+    />,
+  );
+  return {
+    html: html.replace(/_R_\w+_|:\w+:/g, ""),
+    screens: vi.mocked(buildDrawList).mock.calls.at(-1)![5]!.tugScreens,
+    tags: vi.mocked(layoutTags).mock.calls.at(-1)![0],
+    table: vi.mocked(xidachPlaces).mock.calls.at(-1)![3],
+    remote: seen.drawn as Motion[],
+  };
+}
+
+describe("RoomMap tug-of-war (SIM-295)", () => {
+  const player: Motion = {
+    ...atSeat("x", { seed: "p", look: null }),
+    seatId: null,
+    spawn: { x: 1, y: 5 },
+    rest: { kind: "stand", tile: { x: 1, y: 5 }, dir: "e" },
+  };
+  beforeEach(() => {
+    seen.remote = [player];
+  });
+
+  it("is unchanged without a read, with the game off, another room's read or free machines", () => {
+    const before = draw();
+    expect(before.screens).toBeUndefined();
+    for (const tug of [
+      { snapshot: null },
+      { snapshot: read("r", false) },
+      { snapshot: read("other") },
+      { snapshot: read("r", true, false) },
+    ]) {
+      const after = draw(tug);
+      expect(after.screens).toBeUndefined();
+      expect(after.tags).toEqual(before.tags);
+      expect(after.table).toEqual(before.table);
+      expect(after.remote[0]).toBe(player);
+      expect(after.html).not.toContain("data-map-tug-name");
+      expect(after.html).not.toContain("data-map-tug-state");
+      // Only an enabled game mounts the (empty) live region, so that a later win is announced.
+      const on = tug.snapshot?.roomId === "r" && tug.snapshot.state.enabled;
+      expect(after.html.includes("data-map-tug-said")).toBe(on);
+      if (!on) expect(after.html).toBe(before.html);
+    }
+  });
+
+  it("puts the opponent on the screen, faces the player and keeps tags and the table off the label", () => {
+    const before = draw();
+    const out = draw({ snapshot: read("r") });
+    expect(out.screens).toEqual(new Map([["1,4", "cat"]]));
+    expect(out.html).toContain("data-map-tug-name");
+    expect(out.remote[0]!.rest).toEqual({ kind: "stand", tile: { x: 1, y: 5 }, dir: "n" });
+    expect(player.rest).toMatchObject({ dir: "e" });
+    const added = out.table.avoid!.filter(
+      (b) => !before.table.avoid!.some((a) => a.x === b.x && a.y === b.y),
+    );
+    expect(added).toHaveLength(1);
+    expect(out.tags.obstacles).toContainEqual(added[0]);
+  });
+});

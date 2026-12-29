@@ -126,6 +126,10 @@ import { useRoomXidach } from "../xidach/useRoomXidach";
 import { useXidach } from "../xidach/useXidach";
 import { XidachHost } from "../xidach/XidachHost";
 import { XidachTableList } from "./XidachTableList";
+import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
+import { TUG_AVAILABLE } from "@/lib/tug/settings";
+import { createRoomTugApi } from "../tug/room-api";
+import { useRoomTug } from "../tug/useRoomTug";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -232,6 +236,7 @@ function CheckinPageInner() {
     lottery: () => {},
     battle: () => {},
     xidach: () => {},
+    tug: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
@@ -242,6 +247,7 @@ function CheckinPageInner() {
     onLottery: () => refetch.current.lottery(),
     onBattle: () => refetch.current.battle(),
     onXidach: () => refetch.current.xidach(),
+    onTug: () => refetch.current.tug(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
@@ -251,6 +257,7 @@ function CheckinPageInner() {
       refetch.current.lottery();
       refetch.current.battle();
       refetch.current.xidach();
+      refetch.current.tug();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -305,6 +312,7 @@ function CheckinPageInner() {
         roomXidach.refresh();
         xidach.refresh();
       },
+      tug: () => roomTug.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -653,6 +661,17 @@ function CheckinPageInner() {
     }),
     refreshRoom: roomXidach.refresh,
   });
+  // GAM-21: read only for a room with a machine, and not before the game is available.
+  const tugHere =
+    TUG_AVAILABLE &&
+    map.roomId === roomId &&
+    !!mapView?.layout.fixtures.some((f) => f.sprite === TUG_MACHINE_KEY);
+  const tugApi = useMemo(() => createRoomTugApi(apiFetch), [apiFetch]);
+  const roomTug = useRoomTug(tugApi, roomId, {
+    active: tugHere,
+    live: events.live,
+    layoutVersion: mapView?.version ?? null,
+  });
   // One dialog and its chip, placed in each of the page's three returns.
   const xidachHost = <XidachHost xidach={xidach} />;
   const [away, setAway] = useState(false);
@@ -748,6 +767,7 @@ function CheckinPageInner() {
           xidach: xidachTable
             ? { button: xidach.button, onPress: xidach.press, snapshot: roomXidach.snapshot }
             : undefined,
+          tug: tugHere ? { snapshot: roomTug.snapshot } : undefined,
           move:
             steer && my
               ? {

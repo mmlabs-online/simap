@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vitest";
+import type { TugMapScene } from "@/lib/tug/map-scene";
+import { registrySpecs } from "./item-spec";
+import type { Placement } from "./layout";
+import { atLobby, atSeat, type Motion } from "./move";
+import { TILE } from "./placement";
+import {
+  TUG_LABEL,
+  TUG_SCREEN_TOP,
+  tugBoxes,
+  tugFacing,
+  tugPlaces,
+  tugScreenKey,
+  tugScreensOf,
+  type TugBox,
+} from "./tug-board";
+import type { Box } from "./xidach-board";
+
+const at = (id: string, x: number, y: number, sprite = "machine.tug"): Placement => ({
+  id,
+  sprite,
+  x,
+  y,
+  rotation: 0,
+});
+const entry = (x: number, y: number, name = "Lan", memberId = `m-${x}-${y}`) => ({
+  x,
+  y,
+  memberId,
+  name,
+  opponent: "buffalo" as const,
+});
+const scene = (busy: TugMapScene["busy"], wins: TugMapScene["wins"] = []): TugMapScene => ({
+  busy,
+  wins,
+  nextAt: null,
+  key: "",
+});
+
+const box = (x: number, y: number): TugBox => ({ x, y, w: 2, h: 1 });
+const row = (n: number, y: number, from = 1) =>
+  Array.from({ length: n }, (_, i) => box(from + 2 * i, y));
+const meets = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+const places = (
+  machines: TugBox[],
+  zoom: number,
+  o: { names?: string; wins?: boolean; avoid?: Box[] } = {},
+) => {
+  const w = Math.max(...machines.map((m) => m.x + m.w)) + 1;
+  const entries = machines.map((m) => entry(m.x, m.y, o.names ?? "Lan"));
+  return tugPlaces({
+    machines,
+    scene: scene(entries, o.wins ? entries.map((e) => ({ ...e, at: "" })) : []),
+    bounds: { x: 0, y: 0, w: w * TILE, h: 10 * TILE },
+    zoom,
+    labelText: (e) => e.name,
+    winText: (e) => `${e.name} beat the buffalo!`,
+    avoid: o.avoid,
+  });
+};
+const insideMap = (boxes: Box[], machines: TugBox[], zoom: number) => {
+  const w = Math.round((Math.max(...machines.map((m) => m.x + m.w)) + 1) * TILE * zoom);
+  for (const b of boxes) {
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.w).toBeLessThanOrEqual(w);
+  }
+};
+const noOverlap = (boxes: Box[]) => {
+  for (const [i, a] of boxes.entries()) {
+    for (const b of boxes.slice(i + 1)) expect(meets(a, b)).toBe(false);
+  }
+};
+
+describe("tugBoxes", () => {
+  it("gives 2 x 1 per machine and ignores other fixtures", () => {
+    const fixtures = [
+      ...row(10, 3).map((m, i) => at(`m${i}`, m.x, m.y)),
+      at("p", 0, 0, "wall.top"),
+    ];
+    expect(tugBoxes(fixtures, registrySpecs)).toEqual(row(10, 3));
+  });
+
+  it("drops a read for a tile with no machine", () => {
+    const out = tugPlaces({
+      machines: [box(1, 3)],
+      scene: scene([entry(5, 3)], [{ ...entry(5, 3), at: "" }]),
+      bounds: { x: 0, y: 0, w: 320, h: 320 },
+      zoom: 2,
+      labelText: (e) => e.name,
+      winText: (e) => e.name,
+    });
+    expect(out).toEqual({ labels: [], wins: [] });
+  });
+});
+
+describe("tug screens", () => {
+  it("is one string that changes only with a screen, and undefined when all are free", () => {
+    expect(tugScreensOf(tugScreenKey(scene([])))).toBeUndefined();
+    expect(tugScreensOf(tugScreenKey(null))).toBeUndefined();
+    const key = tugScreenKey(scene([entry(1, 3), entry(3, 3)]));
+    expect(key).toBe(tugScreenKey(scene([entry(1, 3, "Minh", "other"), entry(3, 3)])));
+    expect(tugScreensOf(key)).toEqual(
+      new Map([
+        ["1,3", "buffalo"],
+        ["3,3", "buffalo"],
+      ]),
+    );
+  });
+});
+
+describe("tugFacing", () => {
+  const who = { seed: "p", look: null };
+  const busy = scene([entry(4, 3, "Lan", "p")]);
+  const machines = [box(4, 3)];
+  const standing = (x: number, y: number): Motion => ({
+    ...atSeat("s", who),
+    rest: { kind: "stand", tile: { x, y }, dir: "e" },
+  });
+
+  it.each([
+    ["below", 4, 4, "n"],
+    ["above", 5, 2, "s"],
+    ["left", 3, 3, "e"],
+    ["right", 6, 3, "w"],
+  ])("turns a player standing %s to the machine", (_, x, y, dir) => {
+    const m = standing(x, y);
+    expect(tugFacing(m, busy, machines).rest).toEqual({ kind: "stand", tile: { x, y }, dir });
+    expect(m.rest).toMatchObject({ dir: "e" });
+  });
+
+  it("turns a lobby character standing at its spawn tile", () => {
+    const m = atLobby(who, { x: 4, y: 4 });
+    expect(tugFacing(m, busy, machines).rest).toEqual({
+      kind: "stand",
+      tile: { x: 4, y: 4 },
+      dir: "n",
+    });
+  });
+
+  it("returns the same object when seated, held on a spot, walking, far or not a player", () => {
+    const seated = atSeat("s", who);
+    // A sofa or a held standing spot: both are a sit rest.
+    const held: Motion = { ...seated, rest: { kind: "sit", tile: { x: 4, y: 4 }, dir: "s" } };
+    const walking = { ...standing(4, 4), walk: {} as NonNullable<Motion["walk"]> };
+    const other: Motion = { ...standing(4, 4), who: { seed: "q", look: null } };
+    for (const m of [seated, held, walking, standing(4, 8), other]) {
+      expect(tugFacing(m, busy, machines)).toBe(m);
+    }
+    const m = standing(4, 4);
+    expect(tugFacing(m, null, machines)).toBe(m);
+    expect(tugFacing(m, scene([]), machines)).toBe(m);
+  });
+});
+
+describe("tugPlaces", () => {
+  const layouts = {
+    "10 in a row": row(10, 3),
+    "two adjacent rows": [...row(5, 3), ...row(5, 4)],
+    "two adjacent rows, offset": [...row(5, 3), ...row(5, 4, 2)],
+    "diagonal rows": [...row(5, 3), ...row(5, 4, 11)],
+  };
+
+  for (const [name, machines] of Object.entries(layouts)) {
+    it.each([0.4, 1, 2, 4])(`${name} at zoom %s: labels stay apart and in the map`, (zoom) => {
+      const boxes = places(machines, zoom, { names: "Nguyễn Thị Minh Khai" }).labels.map(
+        (l) => l.box,
+      );
+      insideMap(boxes, machines, zoom);
+      noOverlap(boxes);
+    });
+  }
+
+  it("leaves the label out when the machine is too narrow", () => {
+    expect(places(row(10, 3), 0.4).labels).toEqual([]);
+    expect(places(row(10, 3), 1).labels).toHaveLength(10);
+  });
+
+  it("does not widen a box for a long name", () => {
+    const [long] = places(row(3, 3), 1, { names: "Nguyễn Thị Minh Khai" }).labels.slice(1);
+    expect(long!.box.w).toBeLessThanOrEqual(2 * TILE);
+    expect(places([box(5, 3)], 4, { names: "x".repeat(80) }).labels[0]!.box.w).toBe(TUG_LABEL.max);
+  });
+
+  it("never covers the screen of the machine above, or its own", () => {
+    const machines = [box(1, 3), box(1, 4)];
+    for (const zoom of [1, 2, 4]) {
+      const lower = places(machines, zoom).labels.find((l) => l.y === 4);
+      if (TUG_SCREEN_TOP * zoom < TUG_LABEL.h) {
+        expect(lower).toBeUndefined();
+        continue;
+      }
+      // Below the upper machine's screen, which ends 30 art rows under its art top; above its own.
+      const artTop = (4 * TILE - 16) * zoom;
+      expect(lower!.box.y).toBe(artTop);
+      expect(lower!.box.y).toBeGreaterThanOrEqual((3 * TILE - 16 + 30) * zoom);
+      expect(lower!.box.y + lower!.box.h).toBeLessThanOrEqual(artTop + TUG_SCREEN_TOP * zoom);
+    }
+  });
+
+  it.each([0.4, 1, 2, 4])("zoom %s: win bubbles avoid each other and the given boxes", (zoom) => {
+    const machines = [...row(5, 14), ...row(5, 15)];
+    const avoid = [{ x: 0, y: Math.round(13 * TILE * zoom), w: 200, h: 20 }];
+    const boxes = places(machines, zoom, { wins: true, avoid }).wins.map((w) => w.box);
+    expect(boxes).toHaveLength(10);
+    insideMap(boxes, machines, zoom);
+    // A small map has no room for all ten; with room, none covers another or an avoided box.
+    if (zoom >= 1) noOverlap([...boxes, ...avoid]);
+  });
+});

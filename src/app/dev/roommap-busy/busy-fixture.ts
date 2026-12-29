@@ -3,6 +3,10 @@ import type { XidachScene } from "@/lib/xidach/scene";
 import type { SpectatorBattle } from "@/lib/pet-battle/view";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
+import { tugMapScene, type TugMapScene } from "@/lib/tug/map-scene";
+import { TUG_MATCH_MS } from "@/lib/tug/play";
+import { TUG_OPPONENTS } from "@/lib/tug/rules";
 import type { Placement, RoomLayout, SeatDevice, SeatView } from "@/lib/sprites/layout";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
 
@@ -14,13 +18,16 @@ export const BUSY_ARENA = { x: 61, y: 20 };
 /** `?xidach=1`: the table's tile, in the aisle between two desk rows, in view without scrolling. */
 export const BUSY_TABLE = { x: 7, y: 8 };
 
+/** `?tug=1`: ten machines side by side in the aisle under the first desk row, in view at 2x. */
+export const BUSY_TUG = Array.from({ length: 10 }, (_, i) => ({ x: 2 + 2 * i, y: 9 }));
+
 const DESK_COLS = 15;
 const DESK_ROWS = 7;
 
 const seatId = (row: number, col: number) => `seat-${row}-${col}`;
 
 /** Desk columns every 4 tiles, desk rows every 6; odd rows face the other way, so characters sit on both sides. */
-export function busyLayout(battle = false, xidach = false): RoomLayout {
+export function busyLayout(battle = false, xidach = false, tug = false): RoomLayout {
   const seats: RoomLayout["seats"] = [];
   const fixtures: Placement[] = [];
   for (let x = 0; x < BUSY_W; x++) {
@@ -50,6 +57,11 @@ export function busyLayout(battle = false, xidach = false): RoomLayout {
   if (battle) fixtures.push({ id: "arena", sprite: ARENA_KEY, ...BUSY_ARENA, rotation: 0 });
   if (xidach) {
     fixtures.push({ id: "xidach", sprite: XIDACH_TABLE_KEY, ...BUSY_TABLE, rotation: 0 });
+  }
+  if (tug) {
+    for (const [i, tile] of BUSY_TUG.entries()) {
+      fixtures.push({ id: `tug-${i}`, sprite: TUG_MACHINE_KEY, ...tile, rotation: 0 });
+    }
   }
   return {
     w: BUSY_W,
@@ -136,6 +148,29 @@ export function busyBattle(step: number, now: number): SpectatorBattle {
     ],
     result: null,
   };
+}
+
+/** A read with all ten machines in use. */
+export function busyTug(now: number): TugMapScene {
+  return tugMapScene(
+    {
+      serverNow: new Date(now).toISOString(),
+      enabled: true,
+      pointsOn: true,
+      eventRunning: false,
+      machines: BUSY_TUG.map((tile, i) => ({
+        ...tile,
+        player: {
+          memberId: `walker-${i}`,
+          name: `Player ${i + 1}`,
+          opponent: TUG_OPPONENTS[i % TUG_OPPONENTS.length]!.id,
+          until: new Date(now + TUG_MATCH_MS).toISOString(),
+        },
+      })),
+      wins: [],
+    },
+    now,
+  );
 }
 
 /** A finished round with six players and seven five-card hands: the most cards the table can hold. */
