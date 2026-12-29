@@ -1,0 +1,1 @@
+{"v":1,"run_id":"claude-vm-20261229T154849Z-2d3b65","tool":"claude","device":"vm","project":"simap","ticket":"BUG-040","batch":"2026-12-29-4","status":"DONE","batch_phase":null,"started_at":"2026-12-29T15:10:35Z","ended_at":"2026-12-29T15:48:49Z","outputs":["https://github.com/mmlabs-online/simap/pull/639"],"needs_ming":{"value":false,"reason":null}}
