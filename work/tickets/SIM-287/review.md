@@ -72,3 +72,56 @@ None. No review trigger matches the changed paths.
 
 ### Ming verification after merge (not checked here)
 - Card fonts on Windows and Mac at zoom 1, 2 and 4; two real browsers with the SIM-288 release.
+
+## Attempt 2 — 2026-12-29
+Verdict: REWORK
+
+The four findings of attempt 1 are fixed. One new 🟡 fault: the change in `layoutTags` moves tags on pet arena maps that have no xì dách round.
+
+### Checks (run by reviewer, on the merged head)
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0; 2920 files, no violations.
+- `pnpm format:check` — exit 0; 3079 files.
+- `pnpm test` — exit 0; 1142 files passed, 1 skipped; 12458 tests passed, 7 skipped (same as impl-log).
+- `pnpm build` (after typecheck) — exit 0.
+- `pnpm test:db` — not run (no server or schema change in the rework).
+
+### Findings of attempt 1 (real `CheckinPage` in Chromium, fake API)
+- [x] Issue 1, focus — after "Round closed" and after the own result the focus is on the map frame, and an arrow key walks (5,5 to 4,5). Open form: the table button. Waiting and play sheets: the chip. The page does not scroll away on a phone. (With React strict mode, so in `pnpm dev` only, a sheet that opened by itself returns to the map frame although the chip is there: the effect runs twice. With strict mode off it goes to the chip.)
+- [x] Issue 2, names behind the table — two members on (6,3) and (7,3) keep their tags above the button, free of label and button; pill and bubble follow. Walking along the row the tag changes height once each way, not per step.
+- [x] Issue 3, seat tag on the cards — 390 px, zoom 0.6: the tag "Lan" is now under the label (y 189) and off the cards.
+- [x] Issue 4, list choice — closed at an empty table, then three reveals: closed, open, open.
+
+### Acceptance criteria
+- [x] All five still hold; evidence as in attempt 1. Frame time again, 1x, 8 s: p95 16.8 ms with and without the table.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — regression on other maps
+- **Where**: `src/lib/sprites/tag-layout.ts`, the new branch in `layoutTags` (`candidates.every((c) => hits(c, obstacles) > 0)`, rows -1 to -3)
+- **Expected**: maps without a xì dách round keep their name tags as they were.
+- **Actual**: any overlap with an obstacle, even one pixel, counts as "blocked", and pet arena boards and "Move here" buttons are obstacles too. A tag that was readable above its owner is then thrown up to three rows down. `/dev/xidach/map?state=empty&arena=left&people=1&zoom=1` (no round, a pet battle running): "Phúc" was at y 1, fully readable above the board; now it is at y 121, on the arena art, about 120 px from its place, and reads as a label of the arena.
+  - Old and new code on 400 random 16 x 14 rooms per case, real `buildDrawList`: rooms with neither are identical. With an arena board, tags change in 128 rooms at zoom 0.6, 48 at 1, 15 at 1.5 and 5 at 2; with "Move here" buttons in 57 at 0.6 and 2 at 1. In most of them the total overlap gets smaller, so the idea is sound; the condition is too wide.
+- **Fix instruction**:
+  1. Go below only for the table: give `layoutTags` a separate optional list (the table's label, button and art, passed only while a round is on the table) and use the branch only when boxes of that list are what blocks the rows above. Without it the result must equal the old code.
+  2. Even then, go below only when it overlaps clearly less than the best place above.
+  3. Prefer a place below that is free of `reserved`, then any free one, as the rows above do; now a tag can take the slot of a later seat.
+  4. Tests: an arena board that leaves a tag 1 px short keeps the tag above; the same with an open-tag button; the case of attempt 1 still clears the cards.
+
+### Shared files, judged
+- `LotteryDialog.tsx`: sound. A string or no `fallbackFocus` behaves as before; the lottery panel returns the focus to the kiosk, the pet battle sheet behaves as in attempt 1.
+- `KioskOverlay.tsx`: sound. The lift is the same formula, moved into a function.
+- `follow.ts`: sound. Without a table `boxes` is empty and no tag moves; `tagBottom` always ends, as each step goes up.
+- Tags compared between old and new code on dev pages with tags: lobby identical; `xidach/map` as in Issue 1. The Tết corner has no obstacle of its own, so its tags follow the plain-room result; its dev pages show no name tags to compare.
+
+### Rules (CLAUDE.md)
+No violations found. The three shared files are listed and justified under *Out-of-plan files* (R4).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- With a jukebox right above the table, the label and button now stand about 130 px to the left of the table's middle, so it is less clear what "Join" belongs to. Under the table would be closer.
+- On the welcome page there is no map frame, so closing the own result there leaves the focus on `<body>`.
+
+### Follow-ups (out of scope)
+- As in attempt 1 (second tab or device, before SIM-288; pet battle focus fallback). A tag of someone standing in front still covers part of the bottom cards; the list shows them.
