@@ -5,6 +5,15 @@ import { facingView, fnv1a } from "./avatar";
 import { characterOps, restPose, toFrameOps, type CharacterLook, type Pose } from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
+import {
+  coveringOps,
+  keepOrder,
+  type Ordered,
+  placeSitters,
+  splitStanding,
+  type StandingOp,
+  type StaticSitter,
+} from "./seated-cover";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import {
   itemArtDir,
@@ -91,7 +100,7 @@ export type SeatBox = {
 /**
  * A present seat's character, drawn by the overlay canvas (type and blink, VIS-02) instead of the static layer.
  * `seed` = `fnv1a` of the member's seed (the phase of its animation); `x`/`y` = the spot's pixel position; `mask` = the
- * ops the overlay erases after drawing it (the desk of a character that sits behind it).
+ * ops the overlay erases after drawing it (its own desk when it sits behind it, and what stands in front of it).
  */
 export type IdleSeat = {
   seatId: string;
@@ -216,6 +225,9 @@ function union(a: Rect, b: Rect): Rect {
   const y = Math.min(a.y, b.y);
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
+
+/** How far the idle poses (type, wave) may reach beyond the rest pose of a character, in px. */
+const IDLE_REACH = 8;
 
 /** Screen glow insets (px), tunable until dedicated monitor-on art exists. */
 const SCREEN_INSET = 2;
@@ -344,6 +356,10 @@ export function buildDrawList(
   const groupOps = new Map<string, DrawOp[]>();
   /** Ops that sort with the furniture tier although they are avatar ops (a character behind its desk). */
   const furnitureRank = new Set<DrawOp>();
+  /** What may hide a seated character (BUG-046), with or without `art.depth`. */
+  const standing: StandingOp[] = [];
+  /** The characters behind their desks: just in front of their own chair row. */
+  const behindDesk: Ordered[] = [];
   const lookup = (sprite: string, rotation: Rotation) => {
     const key = resolveFrameKey(sprite, rotation);
     const frame = key ? manifest.frames[key] : undefined;
@@ -924,6 +940,7 @@ export function buildDrawList(
       for (const op of p.ops) {
         emit(op);
         furnitureRank.add(op);
+        standing.push({ i: ops.length - 1, baseY: (p.row + 1) * TILE, op });
         if (art.depth === true) occluders.push({ baseY: (p.row + 1) * TILE, op });
       }
     }
@@ -948,17 +965,22 @@ export function buildDrawList(
       for (const op of behind) {
         emit(op);
         furnitureRank.add(op);
+        behindDesk.push({ op, baseY: chairBase.get(group!)! + 1, item });
       }
       occludeSeated(group!, behind);
       pendingBehind.delete(group!);
     }
     const from = ops.length;
     emitItem(item, row);
-    if (art.depth === true) {
-      for (const op of ops.slice(from)) {
-        if (op.layer !== "floor" && op.layer !== "shadow" && op.layer !== "overlay") {
-          occluders.push({ baseY: ((sitLineRow.get(item.id) ?? row) + 1) * TILE, op });
-        }
+    const baseY = ((sitLineRow.get(item.id) ?? row) + 1) * TILE;
+    for (let i = from; i < ops.length; i++) {
+      const op = ops[i];
+      if (op.layer === "furniture" || op.layer === "wall") {
+        standing.push({ i, baseY, op, item });
+      }
+      if (art.depth !== true) continue;
+      if (op.layer !== "floor" && op.layer !== "shadow" && op.layer !== "overlay") {
+        occluders.push({ baseY, op });
       }
     }
     if (group !== undefined) {
@@ -970,6 +992,9 @@ export function buildDrawList(
 
   emitPets(Infinity);
 
+  const furnitureEnd = ops.length;
+  const split = splitStanding(standing, seatItems);
+  const staticSitters: StaticSitter[] = [];
   for (const s of seatItems) {
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const c = seated.get(s.id);
@@ -983,11 +1008,17 @@ export function buildDrawList(
           dir: s.dir,
           x: s.chairX * TILE,
           y: s.chairY * TILE,
-          mask: s.dir === "s" && s.desk ? (groupOps.get(s.id) ?? []) : [],
+          mask: [
+            ...(s.dir === "s" && s.desk ? (groupOps.get(s.id) ?? []) : []),
+            ...coveringOps(split.others, s, TILE, c.ops, IDLE_REACH).map((o) => o.op),
+          ],
         });
       } else if (!c.ops.some((o) => furnitureRank.has(o))) {
         for (const op of c.ops) emit(op);
         occludeSeated(s.id, c.ops);
+        staticSitters.push({ seat: s, ops: c.ops, at: null });
+      } else {
+        staticSitters.push({ seat: s, ops: c.ops, at: ops.indexOf(c.ops[c.ops.length - 1]) });
       }
     }
     // Monitor on: a seated present member, or a vacant seat (present member off-seat) with a character to show.
@@ -1052,12 +1083,23 @@ export function buildDrawList(
   }
 
   const furnitureAt = manifest.layers.indexOf("furniture");
+  const placed = placeSitters(staticSitters, split, TILE, furnitureEnd);
   const rank = (op: DrawOp) =>
-    furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
+    furnitureRank.has(op) || placed.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
   const sorted = ops
-    .map((op, i) => ({ op, i }))
-    .sort((a, b) => rank(a.op) - rank(b.op) || a.i - b.i)
+    .map((op, i) => ({ op, i, key: placed.get(op)?.key ?? i, row: placed.get(op)?.row ?? 0 }))
+    .sort((a, b) => rank(a.op) - rank(b.op) || a.key - b.key || a.row - b.row || a.i - b.i)
     .map((e) => e.op);
+  if (placed.size > 0) {
+    // Furniture, walls and the characters behind their desks, in the order they had without `placed`.
+    const tier = (op: DrawOp) =>
+      furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
+    const at = new Map(ops.map((op, i) => [op, i]));
+    const chain = [...standing, ...behindDesk].sort(
+      (a, b) => tier(a.op) - tier(b.op) || at.get(a.op)! - at.get(b.op)!,
+    );
+    keepOrder(sorted, chain);
+  }
 
   return {
     ops: sorted,
