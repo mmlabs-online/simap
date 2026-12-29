@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P1 |
 | Size | M |
 | Areas | api, ui, ux, security |
 | Gate | plan-approval |
 | Depends on | SIM-297 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | claude@2026-12-29T10:34:28Z |
 | PR | — |
