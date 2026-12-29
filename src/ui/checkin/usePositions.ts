@@ -35,6 +35,8 @@ type Room = {
   retried: boolean;
   /** The last write the server accepted, or an adopted one: what this tab last put there (GAME-035). Null: none yet. */
   ack: PositionWrite | null;
+  /** The layout version last seen, to read again after a layout save. */
+  layout: number | null;
 };
 
 const isAsk = (w: PositionWrite | null) => w?.kind === "move" && w.ask !== undefined;
@@ -44,6 +46,7 @@ const NO_REPEAT: ReadonlySet<string> = new Set([
   "spot_taken",
   "not_checked_in",
   "not_checked_in_here",
+  "not_your_chair",
 ]);
 
 /** What a delivered snapshot says about this tab's own writes (GAME-035). */
@@ -239,12 +242,23 @@ export function createPositionsSync(o: {
         deferred: null,
         retried: false,
         ack: null,
+        layout: null,
       };
       room = c;
       refresh();
     },
     refresh,
     write,
+    /**
+     * The layout shown for the room. After a save the server checks a position against the new layout on a read, so
+     * a new version reads once.
+     */
+    layout(version: number | null) {
+      if (!room || version === null || version === room.layout) return;
+      const first = room.layout === null;
+      room.layout = version;
+      if (!first) refresh();
+    },
     /** The member asked to be where they already are (no walk): it still replaces a waiting ask. */
     stay(w: PositionWrite) {
       if (room && (isAsk(room.queue.queued) || isAsk(room.queue.inFlight))) write(w);
@@ -295,6 +309,8 @@ export function usePositions(
   roomId: string | null,
   o: {
     live: boolean;
+    /** The version of the layout shown for this room; null while unknown. */
+    layoutVersion?: number | null;
     onRefused?: (code: string, w: PositionWrite, superseded: boolean) => void;
     onWritten?: (w: PositionWrite) => void;
     onAccepted?: (at: PositionWrite) => void;
@@ -326,6 +342,9 @@ export function usePositions(
   useEffect(() => {
     sync.open(roomId);
   }, [sync, roomId]);
+  useEffect(() => {
+    sync.layout(o.layoutVersion ?? null);
+  }, [sync, roomId, o.layoutVersion]);
   useEffect(() => {
     sync.setLive(o.live);
   }, [sync, o.live]);

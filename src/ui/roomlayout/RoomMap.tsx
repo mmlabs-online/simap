@@ -42,6 +42,7 @@ import { ARENA_HEADROOM, arenaRect, arenaStandTile } from "@/lib/sprites/arena";
 import type { Occluder } from "@/lib/sprites/depth";
 import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
 import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
+import { chairClick } from "@/lib/xidach/chairs";
 import { namePlaces } from "@/lib/xidach/name-places";
 import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
 import { cardBoxes, cardOccluders, cardTable } from "@/lib/xidach/table-art";
@@ -95,6 +96,7 @@ import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
+import { movementCopy } from "../copy/movement";
 import { createSceneMove, stageTarget, walkStart, type SceneWorld } from "./sceneMove";
 import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
@@ -166,6 +168,12 @@ export type MoveInputProps = {
   onStay?: (w: PositionWrite) => void;
   /** Asks the server for a scene place (PRE-17); the walk starts with `handle.sceneAccepted`. */
   onAsk?: (tile: Tile, any: boolean) => void;
+  /** The member's own xì dách chair in the shown room while they are in its round (GAM-16). */
+  ownChair?: Tile | null;
+  /** True while there is an own chair and the character is neither on it nor walking to it. */
+  onChairAway?: (away: boolean) => void;
+  /** The character reached a chair; true: the page announces it (the open sheet), so the map does not. */
+  onChairArrival?: () => boolean;
   /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
   ownRemote?: PositionWrite | null;
   /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
@@ -397,12 +405,42 @@ export function RoomMap({
   // seat reassignment and its presence change that arrive in one commit use the new seat's pet rest, not the last sync's.
   const petRestsRef = useRef<PetRests | undefined>(undefined);
   const getPetRests = useCallback(() => petRestsRef.current, []);
+  // GAM-16: what a chair told the member, until their next move. `n` counts, so a repeat is announced again.
+  const [chairNote, setChairNote] = useState<{ text: string | null; n: number }>({
+    text: null,
+    n: 0,
+  });
+  const sayChair = useCallback(
+    (text: string | null) => setChairNote((c) => ({ text, n: c.n + 1 })),
+    [],
+  );
   const own = useOwnMove(
     (away) => presenceView?.move?.onAwayChange(away),
-    (w) => presenceView?.move?.onDestination?.(w),
+    (w) => {
+      sayChair(null);
+      presenceView?.move?.onDestination?.(w);
+    },
     (w) => presenceView?.move?.onStay?.(w),
+    () => presenceView?.move?.onChairArrival?.() ?? false,
   );
   const ownMotion = own.snap.motion;
+  const ownChair = move?.ownChair ? `${move.ownChair.x},${move.ownChair.y}` : null;
+  const ownChairRef = useRef(ownChair);
+  ownChairRef.current = ownChair;
+  const chairAway =
+    ownChair !== null &&
+    ownMotion !== null &&
+    !(
+      ownMotion.rest.kind === "sit" &&
+      `${ownMotion.rest.tile.x},${ownMotion.rest.tile.y}` === ownChair
+    );
+  const onChairAway = move?.onChairAway;
+  useEffect(() => {
+    onChairAway?.(chairAway);
+    // Only a change is reported.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chairAway]);
+  useEffect(() => sayChair(null), [presenceView?.roomId, sayChair]);
   // The own character's rest tile (or seat spot) reaches the jukebox volume on mount, settle and layout revalidation.
   const listenerCb = useRef(move?.onListenerTile);
   listenerCb.current = move?.onListenerTile;
@@ -470,6 +508,7 @@ export function RoomMap({
     presence,
     grid,
     takenSitSpots: move?.takenSitSpots,
+    ownChair,
     reduced,
     transition,
     codes,
@@ -536,10 +575,31 @@ export function RoomMap({
       }),
     [own.store, saySceneText],
   );
+  const toChair = useCallback(
+    (tile: Tile) => {
+      sayChair(null);
+      const out = own.store.toChair(tile);
+      if (!out.ok && out.reason === "unreachable")
+        setCue((c) => ({ tile, n: (c?.n ?? 0) + 1, label: movementCopy.cantReachChair }));
+      return out;
+    },
+    [own.store, sayChair],
+  );
   useEffect(() => {
     if (!handle) return;
     handle.current = {
       intent: own.store.intent,
+      toChair,
+      chairRefused: (spot) => {
+        sceneMove.chairRefused(spot);
+        const mine = ownChairRef.current;
+        sayChair(
+          mine !== null && mine !== `${spot.x},${spot.y}`
+            ? movementCopy.otherChair
+            : movementCopy.chairsForPlayers,
+        );
+      },
+      displaced: () => sayChair(movementCopy.chairTaken),
       goNear: (rect, avoid) => {
         const w = sceneWorld.current;
         const from = walkStart(w, own.store);
@@ -558,7 +618,7 @@ export function RoomMap({
     return () => {
       handle.current = null;
     };
-  }, [handle, own.store, sceneMove]);
+  }, [handle, own.store, sceneMove, toChair, sayChair]);
   // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
   // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
   // changes nothing for the static layer does not rebuild the draw list.
@@ -1070,6 +1130,21 @@ export function RoomMap({
     const target = stageTarget({ insideControl, scene: place, tile, canMove: move !== undefined });
     if (target === "scene") return sceneMove.activate(tile);
     if (!move || target === "none") return;
+    sayChair(null);
+    // GAM-16: the chairs come first. The own one is a way back; another's moves nobody, unless they sit on it.
+    const rest = own.store.get().motion?.rest;
+    const chair = chairClick({
+      sitSpots: grid.sitSpots,
+      tile,
+      ownChair: move.ownChair ?? null,
+      on: rest?.kind === "sit" ? rest.tile : null,
+    });
+    if (chair === "own") {
+      if (toChair(tile).ok) setMarker({ tile, n: (marker?.n ?? 0) + 1 });
+      return;
+    }
+    if (chair === "others")
+      return sayChair(ownChair ? movementCopy.otherChair : movementCopy.chairsForPlayers);
     const a = clickAction({
       grid,
       tile,
@@ -1359,7 +1434,11 @@ export function RoomMap({
               onPress={xidach!.onPress}
             />
           )}
-          <XidachNames places={names} mapWidth={width} />
+          <XidachNames
+            places={names}
+            mapWidth={width}
+            own={ownChair ? grid?.sitSpots[ownChair]?.chair : undefined}
+          />
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags
               seats={[
@@ -1452,6 +1531,15 @@ export function RoomMap({
         </div>
       ) : (
         scroll
+      )}
+      {move && (
+        <p
+          role="status"
+          className={chairNote.text ? "text-label font-semibold text-text-secondary" : "sr-only"}
+        >
+          {chairNote.text}
+          {chairNote.text && chairNote.n % 2 === 1 ? "\u00a0" : ""}
+        </p>
       )}
       {exportControl}
     </div>

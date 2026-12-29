@@ -69,6 +69,16 @@ describe("XidachNames", () => {
     }
   });
 
+  it("lets a click on the viewer's own name through to the chair (GAM-16)", () => {
+    const own = places[1]!.seat ?? 0;
+    const rows = (
+      XidachNames({ places, mapWidth: 600, own }) as ReactElement<{ children: Button[] }>
+    ).props.children;
+    expect(
+      rows.map((b) => b.props.children[0]!.props.className.includes("pointer-events-auto")),
+    ).toEqual(places.map((p) => (p.seat ?? 0) !== own));
+  });
+
   it("moves between the names with the arrow keys, and leaves other keys alone", () => {
     expect(press(0, "ArrowRight").focused).toEqual([1]);
     expect(press(0, "ArrowUp").focused).toEqual([2]);

@@ -128,6 +128,8 @@ import { useThanks } from "../kudos/useThanks";
 import { createXidachApi } from "../xidach/table-api";
 import { useRoomXidach } from "../xidach/useRoomXidach";
 import { useXidach } from "../xidach/useXidach";
+import { BackToChairButton } from "./BackToChairButton";
+import { useXidachChair, type XidachChair } from "./useXidachChair";
 import { XidachHost } from "../xidach/XidachHost";
 import { XidachTableList } from "./XidachTableList";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
@@ -441,9 +443,16 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
   const positionsApi = useMemo(() => createPositionsApi(apiFetch), [apiFetch]);
   // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
   // `usePositions` re-reads the positions after any refusal.
+  // GAM-16: the own xì dách chair hears of the writes too; its hook is created further down.
+  const chairRef = useRef<XidachChair | null>(null);
   const positions = usePositions(positionsApi, roomId, {
     live: events.live,
-    ...positionAnswers({ map: () => moveHandle.current, battle: () => battleRef.current }),
+    layoutVersion: mapView && map.roomId === roomId ? mapView.version : null,
+    ...positionAnswers({
+      map: () => moveHandle.current,
+      battle: () => battleRef.current,
+      chair: () => chairRef.current,
+    }),
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -516,6 +525,13 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
   const adoptOwn = positions.adopt;
   useEffect(() => {
     if (!ownRemote) return;
+    // Read before the adoption replaces what this tab had there.
+    chairRef.current?.adopted({
+      ack: positions.own.ack,
+      entry: ownRemote,
+      positions: hold.positions,
+      ownMemberId: ownMemberId!,
+    });
     adoptOwn(ownRemote);
     battleRef.current?.moved(ownRemote, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -675,7 +691,17 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
       kiosk: xidachTable,
     }),
     refreshRoom: roomXidach.refresh,
+    onAccepted: (c) => chairRef.current?.accepted(c),
   });
+  const chair = useXidachChair({
+    map: moveHandle,
+    roomId,
+    steer,
+    table: xidachTable,
+    chair: xidach.chair,
+    sheetOpen: xidach.sheet.kind !== "closed",
+  });
+  chairRef.current = chair;
   // GAM-21: read only for a room with a machine, and not before the game is available.
   const tugHere =
     TUG_AVAILABLE &&
@@ -688,7 +714,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
     layoutVersion: mapView?.version ?? null,
   });
   // One dialog and its chip, placed in each of the page's three returns.
-  const xidachHost = <XidachHost xidach={xidach} />;
+  const xidachHost = <XidachHost xidach={xidach} arrival={chair.arrival} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -807,6 +833,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
                   ownSeatId: my.seatId,
                   ownMemberId,
                   takenSitSpots,
+                  ...chair.move,
                   onAwayChange: setAway,
                   onDestination: (w: PositionWrite) => {
                     battleRef.current?.moved(w);
@@ -1005,6 +1032,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
                   {movementCopy.backToSeat}
                 </Button>
               ) : null}
+              {chair.showBack ? <BackToChairButton onPress={chair.back} /> : null}
               <ScenePictureButton picture={picture} />
               {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) ? (
                 <PresenceStatusPicker

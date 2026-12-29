@@ -1191,3 +1191,27 @@ describe("scene standing spots (SIM-298)", () => {
     expect(revalidate({ ...r.motion, walk: null }, gone)!.rest).toEqual({ kind: "seat" });
   });
 });
+
+describe("revalidate with a moved xì dách set (GAM-16)", () => {
+  const set = (x: number) =>
+    walkGrid(
+      {
+        w: 12,
+        h: 8,
+        floors: [],
+        seats: [],
+        fixtures: [{ id: "x", sprite: "table.xidach.large", x, y: 0, rotation: 0 }],
+      },
+      registrySpecs,
+    );
+
+  it("a chair with another number on the tile is not kept", () => {
+    const sitting = (chair: number): Motion => ({
+      ...atLobby({ seed: "m1", look: null }, { x: 0, y: 7 }),
+      rest: { kind: "sit", tile: { x: 4, y: 0 }, dir: "s", chair },
+    });
+    // At x = 1 the tile (4, 0) is chair 0; two tiles further right it is chair 1.
+    expect(revalidate(sitting(0), set(1))!.rest).toMatchObject({ kind: "sit", chair: 0 });
+    expect(revalidate(sitting(0), set(3))!.rest).toEqual({ kind: "seat" });
+  });
+});

@@ -21,6 +21,12 @@ export type GoNear = { ok: true; tile: Tile } | { ok: false; reason: "no_spot" |
 /** Filled by the map's controller (GAME-028); lets controls outside the map send intents. */
 export type MoveHandle = {
   intent: (i: MoveIntent) => MoveOutcome;
+  /** Walks to the own xì dách chair (GAM-16); already there or on the way: the write is sent again. */
+  toChair: (tile: Tile) => MoveOutcome;
+  /** The server refused a chair write with `not_your_chair`: stand beside it or go home, with the text. */
+  chairRefused: (spot: Tile) => void;
+  /** A newer round's player has the chair this character sat on: says so. */
+  displaced: () => void;
   /** The server refused a sit write with `spot_taken` (GAME-033): walk to a free tile next to the spot, show the cue. */
   spotTaken: (spot: Tile) => void;
   /** The server gave a scene place (PRE-17): walk there without writing it again. */

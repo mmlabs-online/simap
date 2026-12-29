@@ -188,3 +188,66 @@ describe("stageTarget", () => {
     expect(at({ scene: null })).toBe("tile");
   });
 });
+
+describe("chairRefused (GAM-16, not_your_chair)", () => {
+  const room: RoomLayout = {
+    w: 10,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [{ id: "x", sprite: "table.xidach.large", x: 1, y: 1, rotation: 0 }],
+  };
+  const table = walkGrid(room, registrySpecs);
+  const chair = { x: 2, y: 1 };
+
+  function seated() {
+    const writes: PositionWrite[] = [];
+    const store = createOwnMove({
+      now: () => 0,
+      onAway: () => {},
+      onDestination: (w) => writes.push(w),
+    });
+    store.sync({
+      roomId: "r1",
+      ownSeatId: null,
+      ownMemberId: "me",
+      lobbyWho: { seed: "me", look: null },
+      views: {},
+      presence: {},
+      grid: table,
+      ownChair: "2,1",
+      reduced: true,
+      transition: false,
+      codes: {},
+    });
+    const scene = createSceneMove({
+      read: () => ({ grid: table, canMove: true, ownSeatId: null }),
+      store,
+      now: () => 0,
+      cue: () => {},
+      say: () => {},
+    });
+    store.toChair(chair);
+    writes.length = 0;
+    return { store, scene, writes, rest: () => store.get().motion!.rest };
+  }
+
+  it("stands beside the chair and writes that place", () => {
+    const s = seated();
+    s.scene.chairRefused(chair);
+    const rest = s.rest();
+    expect(rest).toMatchObject({ kind: "stand" });
+    const tile = (rest as { tile: Tile }).tile;
+    expect(Math.abs(tile.x - chair.x) + Math.abs(tile.y - chair.y)).toBe(1);
+    expect(s.writes).toEqual([{ kind: "move", ...tile, sit: false }]);
+  });
+
+  it("a member who has moved on is left alone", () => {
+    const s = seated();
+    s.store.intent({ kind: "goto", tile: { x: 9, y: 7 } });
+    s.writes.length = 0;
+    s.scene.chairRefused(chair);
+    expect(s.rest()).toMatchObject({ kind: "stand", tile: { x: 9, y: 7 } });
+    expect(s.writes).toEqual([]);
+  });
+});
