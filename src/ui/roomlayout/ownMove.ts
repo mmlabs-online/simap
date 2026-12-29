@@ -51,6 +51,8 @@ export type OwnSync = {
   presence: Readonly<Record<string, SeatPresence>> | undefined;
   grid: WalkGrid | null;
   takenSitSpots?: ReadonlySet<string>;
+  /** Tile key "x,y" of the member's own xì dách chair while they are in its round (GAM-16). */
+  ownChair?: string | null;
   reduced: boolean;
   transition: boolean;
   codes: Readonly<Record<string, string>>;
@@ -82,6 +84,25 @@ export const whoOf = (v: SeatView | undefined): Who | null =>
 const ownsHome = (s: OwnSync | null, m: Motion) =>
   s !== null && (s.ownSeatId ? m.seatId === s.ownSeatId : !!s.lobbyWho && m.seatId === null);
 
+const tileKey = (t: Tile) => `${t.x},${t.y}`;
+
+/**
+ * The spots the member's own moves cannot reach: the ones others hold, plus every xì dách chair that is neither their
+ * own nor the one they are on (GAM-16). Their own chair is a target although an earlier sitter is still drawn there.
+ * Another tab's move is applied with the held spots alone.
+ */
+function blockedSpots(s: OwnSync, m: Motion | null, own: string | null) {
+  const chairs = Object.entries(s.grid!.sitSpots).filter(([, spot]) => spot.chair !== undefined);
+  if (chairs.length === 0) return s.takenSitSpots;
+  const on = m?.rest.kind === "sit" ? tileKey(m.rest.tile) : null;
+  const taken = new Set(s.takenSitSpots);
+  for (const [key] of chairs) {
+    if (key === own || key === on) taken.delete(key);
+    else taken.add(key);
+  }
+  return taken;
+}
+
 const destKey = (m: Motion | null) =>
   !m || m.rest.kind === "seat" ? "seat" : `${m.rest.kind}:${m.rest.tile.x},${m.rest.tile.y}`;
 
@@ -97,6 +118,8 @@ export function createOwnMove(o: {
   onDestination?: (w: PositionWrite) => void;
   /** A move of the member that changes nothing ("be where I already am"): PRE-17, it replaces a waiting ask. */
   onStay?: (w: PositionWrite) => void;
+  /** The character has reached a xì dách chair (GAM-16). True: someone else announces it, not the map. */
+  onChairArrival?: () => boolean;
 }) {
   let s: OwnSync | null = null;
   let roomId: string | null = null;
@@ -139,11 +162,18 @@ export function createOwnMove(o: {
   };
   const say = (m: Motion) => {
     const l = restLabel(m);
+    if (l.kind === "chair" && o.onChairArrival?.()) {
+      said = null;
+      emit();
+      return;
+    }
     saidN += 1;
     said =
       l.kind === "seat"
         ? movementCopy.youAreAtSeat(s?.codes[l.seatId] ?? "")
-        : movementCopy.youAreInRoom;
+        : l.kind === "chair"
+          ? movementCopy.youAreAtTable
+          : movementCopy.youAreInRoom;
     emit();
   };
   // Another tab's destination (OQ-126): shown here, never written back (no ping-pong), never announced.
@@ -163,7 +193,8 @@ export function createOwnMove(o: {
       w.sit
         ? { kind: "sit", spot: { x: w.x, y: w.y } }
         : { kind: "goto", tile: { x: w.x, y: w.y } },
-      c,
+      // Not the own-move list: the server holds this place, also a chair of an earlier round.
+      { ...c, takenSitSpots: s?.takenSitSpots },
     );
     if (!r.outcome.ok || r.motion === motion) return;
     said = null;
@@ -179,17 +210,38 @@ export function createOwnMove(o: {
       applyRemote(w, instant);
     }
   };
-  const ctx = () =>
+  const ctx = (ownChair = s?.ownChair ?? null) =>
     s && s.grid
       ? {
           grid: s.grid,
-          takenSitSpots: s.takenSitSpots,
+          takenSitSpots: blockedSpots(s, motion, ownChair),
           now: o.now(),
           reduced: s.reduced,
           transition: s.transition,
           ...restsOf(s),
         }
       : null;
+
+  /** A move of the member with its write and announcement. */
+  const run = (i: MoveIntent, c: NonNullable<ReturnType<typeof ctx>>): MoveOutcome => {
+    if (!motion) return { ok: false, reason: "invalid" };
+    const r = moveTo(motion, i, c);
+    // A step always moves; one that changes nothing is a held key repeating, not a new wish.
+    if (r.outcome.ok && i.kind !== "step" && destKey(motion) === destKey(r.motion))
+      o.onStay?.(destOf(r.motion));
+    if (r.motion !== motion) {
+      said = null;
+      announce = true;
+      const before = motion;
+      set(r.motion);
+      if (r.outcome.ok) write(before, r.motion);
+      if (r.outcome.ok && c.reduced) {
+        if (i.kind === "step") pending = true;
+        else say(r.motion);
+      }
+    }
+    return r.outcome;
+  };
 
   return {
     subscribe(f: () => void) {
@@ -257,23 +309,24 @@ export function createOwnMove(o: {
       queuedRemote = null;
       queuedInstant = false;
       const c = ctx();
-      if (!motion || !c) return { ok: false, reason: "invalid" };
-      const r = moveTo(motion, i, c);
-      // A step always moves; one that changes nothing is a held key repeating, not a new wish.
-      if (r.outcome.ok && i.kind !== "step" && destKey(motion) === destKey(r.motion))
-        o.onStay?.(destOf(r.motion));
-      if (r.motion !== motion) {
-        said = null;
-        announce = true;
-        const before = motion;
-        set(r.motion);
-        if (r.outcome.ok) write(before, r.motion);
-        if (r.outcome.ok && c.reduced) {
-          if (i.kind === "step") pending = true;
-          else say(r.motion);
-        }
+      if (!c) return { ok: false, reason: "invalid" };
+      return run(i, c);
+    },
+    /**
+     * Walks to the own xì dách chair (GAM-16). Already there or on the way: only the write goes again, as the last one
+     * may have been lost and the server accepts a repeat.
+     */
+    toChair(tile: Tile): MoveOutcome {
+      queuedRemote = null;
+      queuedInstant = false;
+      const c = ctx(tileKey(tile));
+      if (!motion || !c || !ownsHome(s, motion) || motion.walk?.mode === "out")
+        return { ok: false, reason: "invalid" };
+      if (destKey(motion) === `sit:${tileKey(tile)}`) {
+        o.onDestination?.(destOf(motion));
+        return { ok: true };
       }
-      return r.outcome;
+      return run({ kind: "sit", spot: tile }, c);
     },
     /**
      * Walks to a place the server has given (PRE-17), without writing it. The old holder may still show on it for a
@@ -380,15 +433,17 @@ export function useOwnMove(
   onAway: (away: boolean) => void,
   onDestination?: (w: PositionWrite) => void,
   onStay?: (w: PositionWrite) => void,
+  onChairArrival?: () => boolean,
 ) {
-  const latest = useRef({ onAway, onDestination, onStay });
-  latest.current = { onAway, onDestination, onStay };
+  const latest = useRef({ onAway, onDestination, onStay, onChairArrival });
+  latest.current = { onAway, onDestination, onStay, onChairArrival };
   const [store] = useState(() =>
     createOwnMove({
       now: () => performance.now(),
       onAway: (a) => latest.current.onAway(a),
       onDestination: (w) => latest.current.onDestination?.(w),
       onStay: (w) => latest.current.onStay?.(w),
+      onChairArrival: () => latest.current.onChairArrival?.() ?? false,
     }),
   );
   const snap = useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -411,6 +466,7 @@ export function useOwnSync(store: OwnMove, i: OwnSync) {
     i.presence,
     i.grid,
     i.takenSitSpots,
+    i.ownChair,
     i.reduced,
     i.transition,
     i.codes,

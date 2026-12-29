@@ -503,3 +503,35 @@ describe("createPositionsSync: a newer action wins over an ask (SIM-298 rework)"
     expect(s.writes.map((w) => w.w)).toEqual([ask(3), { kind: "reset" }]);
   });
 });
+
+describe("xì dách chairs (SIM-304)", () => {
+  it("not_your_chair is not repeated, also with a given place waiting", async () => {
+    const s = setup();
+    s.sync.open("r1");
+    s.sync.write({ kind: "move", x: 1, y: 1, sit: true, ask: "spot" });
+    // Queued behind the ask: a given place the map has not walked to is what lets a failed walk be repeated.
+    s.sync.write({ kind: "move", x: 2, y: 1, sit: true });
+    s.writes[0].d.resolve(ok({ x: 1, y: 1 } as never));
+    await flush();
+    s.writes[1].d.resolve({ ok: false, code: "not_your_chair" });
+    await flush();
+    expect(s.writes).toHaveLength(2);
+  });
+
+  it("a new layout version reads once; the first one and the same one do not", async () => {
+    const s = setup();
+    s.sync.open("r1");
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    s.sync.layout(null);
+    s.sync.layout(3);
+    s.sync.layout(3);
+    expect(s.reads).toHaveLength(1);
+    s.sync.layout(4);
+    s.sync.layout(4);
+    expect(s.reads).toHaveLength(2);
+    s.sync.open("r2");
+    s.sync.layout(9);
+    expect(s.reads).toHaveLength(3);
+  });
+});

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { clockFrom, type ServerClock } from "@/lib/lottery/clock";
+import { clockFrom, msUntil, serverNowMs, type ServerClock } from "@/lib/lottery/clock";
+import { ownChairIndex, type OwnChair } from "@/lib/xidach/chairs";
 import type { OpenRoundInput } from "@/lib/validate/xidach";
 import {
   autoOpen,
@@ -72,6 +73,8 @@ export function useXidach(
     near: boolean;
     /** Returns the number of the first room read sent from now on. */
     refreshRoom: () => number;
+    /** This tab's open or bet was accepted and the member has a chair (GAM-16). Once per round. */
+    onAccepted?: (chair: OwnChair) => void;
   },
 ) {
   const [intent, setIntent] = useState<SheetIntent | null>(null);
@@ -89,6 +92,8 @@ export function useXidach(
   const refreshRoom = useRef(o.refreshRoom);
   refreshRoom.current = o.refreshRoom;
   const ownRefresh = useRef<() => void>(() => {});
+  const onAccepted = useRef(o.onAccepted);
+  onAccepted.current = o.onAccepted;
 
   /** The round whose own hand the server was seen to play. */
   const [serverPlayed, setServerPlayed] = useState<string | null>(null);
@@ -149,6 +154,13 @@ export function useXidach(
           if (clock) applyMine(t.value, clock);
         },
         onShow: (roundId) => setIntent({ kind: "round", roundId }),
+        onAccepted: (round) => {
+          const now = followedRef.current;
+          if (!now) return;
+          const latest = now.round.id === round.id ? now.round : round;
+          const index = ownChairIndex(latest, serverNowMs(now.clock, performance.now()));
+          if (index !== null) onAccepted.current?.({ roomId: latest.roomId, index });
+        },
         onClose: (roundId) =>
           setIntent((prev) => (prev?.kind === "round" && prev.roundId === roundId ? null : prev)),
         onStale: () => {
@@ -183,6 +195,18 @@ export function useXidach(
 
   const known = followed?.round ?? null;
   const liveRound = known && isLiveRound(known.status) ? known : null;
+  const chairIndex = followed
+    ? ownChairIndex(followed.round, serverNowMs(followed.clock, performance.now()))
+    : null;
+  // The reveal ends with no read of its own to redraw: the chair goes with it.
+  const [, setRevealOver] = useState(0);
+  useEffect(() => {
+    if (followed?.round.status !== "finished" || !followed.round.deadlineAt) return;
+    const ms = msUntil(followed.round.deadlineAt, followed.clock, performance.now());
+    if (!(ms > 0)) return;
+    const timer = setTimeout(() => setRevealOver((n) => n + 1), ms + 1);
+    return () => clearTimeout(timer);
+  }, [followed]);
   const formRoom = intent && intent.kind !== "round" ? intent.roomId : null;
   const roomRead = intent?.kind === "bet" && o.room?.roomId === intent.roomId ? o.room : null;
   const sheet = sheetFor({ intent, me, followed: known, room: roomRead?.state ?? null });
@@ -385,6 +409,9 @@ export function useXidach(
     /** The last own read failed: a loading sheet offers to try again. */
     loadFailed,
     button,
+    /** The member's chair in their round while it runs or is in its reveal (GAM-16). */
+    chair:
+      followed && chairIndex !== null ? { roomId: followed.round.roomId, index: chairIndex } : null,
     press,
     close,
     closeCancels,

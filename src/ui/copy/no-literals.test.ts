@@ -36,6 +36,7 @@ const D226_TITLES = ["Top đại gia", "Top Hoa Hậu", "Kẻ hủy diệt cooki
 const XIDACH_LABELS = ["Xì dách held", "Xì dách returned"];
 // D255: the same exception for the API messages and the settings section (GAM-13, GAM-15), per file.
 const XIDACH_STRINGS: Record<string, string[]> = {
+  "movement.ts": ["You are at the xì dách table"],
   "api.ts": [
     "A room can have only one xì dách table.",
     "Xì dách is not turned on for this organization.",

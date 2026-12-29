@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-302.1, SIM-303 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T13:49:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | [#638](https://github.com/mmlabs-online/simap/pull/638) |
 
 ## Goal
 Opening a round or betting walks the member's character to its own chair, so everyone sees who is playing around the table.
@@ -54,3 +54,9 @@ Plan approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batc
 Defaults taken: a displaced member reads "A player in the new round has this chair, so you stood up."; a player who clicks another player's chair reads "That chair is another player's."; the sheet stays open after a bet; two PRs (SIM-304.1).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6 (consults 178k and 65k, implementer 293k over two runs, reviewer 155k plus a second run; the plan was shared with SIM-303).
+- Done: built; REWORK for missing tests at attempt 1 (one defect found and fixed while writing them), PASS at attempt 2.
+- For SIM-304.1: names and tags cover seated characters; the zoom control covers the table label at 390 px.
+- Follow-ups, not started: duplicate React key between `MoveMarker` and `MoveCue` (older).

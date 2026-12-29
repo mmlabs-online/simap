@@ -32,7 +32,14 @@ const secondsUntil = (deadlineAt: string | null, now: number | null): number | n
     : Math.max(0, Math.ceil((Date.parse(deadlineAt) - now) / 1000));
 
 /** The one xì dách dialog of the check-in page, and the chip that returns to an own round (GAM-16). */
-export function XidachHost({ xidach: x }: { xidach: Xidach }) {
+export function XidachHost({
+  xidach: x,
+  arrival = "",
+}: {
+  xidach: Xidach;
+  /** The arrival at the own chair while the sheet is open: the map behind it cannot be heard (GAM-16). */
+  arrival?: string;
+}) {
   const { sheet, chip } = x;
   const open = sheet.kind !== "closed";
   const [{ typed, bet }, setDraft] = useState(EMPTY_DRAFT);
@@ -264,6 +271,9 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
             </p>
             <p aria-live="polite" className="sr-only">
               {news}
+            </p>
+            <p aria-live="polite" data-xidach-arrival="" className="sr-only">
+              {arrival}
             </p>
             {shown.parts.body}
           </div>

@@ -128,6 +128,9 @@ function world(answers: readonly Answer[], on = grid) {
   });
   handle = {
     intent: store.intent,
+    toChair: store.toChair,
+    chairRefused: scene.chairRefused,
+    displaced: () => {},
     goNear: () => ({ ok: false, reason: "not_ready" }),
     spotTaken: scene.spotTaken,
     sceneAccepted: scene.sceneAccepted,
