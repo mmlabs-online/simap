@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { checkedInToday, firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
@@ -129,7 +129,9 @@ import { XidachTableList } from "./XidachTableList";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { TUG_AVAILABLE } from "@/lib/tug/settings";
 import { createRoomTugApi } from "../tug/room-api";
+import { TugSheet, type TugSheetHandle } from "../tug/TugSheet";
 import { useRoomTug } from "../tug/useRoomTug";
+import { tugViewer } from "@/lib/tug/map-scene";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -142,7 +144,14 @@ import { WhosHere } from "./WhosHere";
 const walkText = (n: PetBattle["notice"]): string =>
   n === null ? "" : n === "gone" ? petBattleCopy.sheet.ended.gone : petBattleCopy.map.walk[n];
 
-function CheckinPageInner() {
+/** The page's tug-of-war sheet (GAM-21): how to open it, what to read again after a match, and whether it is open. */
+type TugLink = {
+  handle: RefObject<TugSheetHandle | null>;
+  refresh: RefObject<() => void>;
+  open: boolean;
+};
+
+function CheckinPageInner({ tug }: { tug: TugLink }) {
   const apiFetch = useApiFetch();
   const thanks = useThanks();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
@@ -314,6 +323,7 @@ function CheckinPageInner() {
       },
       tug: () => roomTug.refresh(),
     };
+    tug.refresh.current = roomTug.refresh;
   });
   const { atlas: office } = useAtlas();
   // PRE-02 (D109): "Choose a seat" starts browse mode, which stays for the page load.
@@ -633,7 +643,9 @@ function CheckinPageInner() {
     send: positions.write,
   });
   battleRef.current = petBattle;
-  const petBattleHost = <PetBattleHost battle={petBattle} />;
+  // A pet battle sheet that opens by itself would cover a running tug-of-war match: it waits until that sheet closes.
+  // Its state is in `usePetBattle`, so nothing is lost.
+  const petBattleHost = tug.open ? null : <PetBattleHost battle={petBattle} />;
   // Xì dách (GAM-16): the table is read only in a room that has one; near is a hint, the server decides.
   const xidachTable = useMemo(
     () =>
@@ -767,7 +779,20 @@ function CheckinPageInner() {
           xidach: xidachTable
             ? { button: xidach.button, onPress: xidach.press, snapshot: roomXidach.snapshot }
             : undefined,
-          tug: tugHere ? { snapshot: roomTug.snapshot } : undefined,
+          tug: tugHere
+            ? {
+                snapshot: roomTug.snapshot,
+                viewer: tugViewer({
+                  steer,
+                  superAdmin: !!session?.superAdmin,
+                  memberId: ownMemberId,
+                  roomId,
+                  tile: ownTile,
+                }),
+                onPlay: (t: { x: number; y: number }) =>
+                  tug.handle.current?.open({ roomId, x: t.x, y: t.y }),
+              }
+            : undefined,
           move:
             steer && my
               ? {
@@ -1208,17 +1233,33 @@ function CheckinPageInner() {
 
 /** The check-in room view. `useSearchParams` sits inside `<Suspense>`. Renders only below `AuthGate`. */
 export function CheckinPage() {
+  const session = useSession();
+  const handle = useRef<TugSheetHandle | null>(null);
+  const refresh = useRef(() => {});
+  const [tugOpen, setTugOpen] = useState(false);
+  // One organization's member (not the member id, which is unknown during a room change).
+  const owner = `${session?.orgId ?? ""}/${session?.email ?? ""}`;
   return (
-    <Suspense
-      fallback={
-        <div className="page-content max-w-none!">
-          <Card className="h-48 animate-pulse">
-            <div aria-busy="true" />
-          </Card>
-        </div>
-      }
-    >
-      <CheckinPageInner />
-    </Suspense>
+    <>
+      {/* Outside the views below, so that none of them can unmount a running match. */}
+      <TugSheet
+        key={owner}
+        owner={owner}
+        handle={handle}
+        onOpenChange={setTugOpen}
+        onMatch={() => refresh.current()}
+      />
+      <Suspense
+        fallback={
+          <div className="page-content max-w-none!">
+            <Card className="h-48 animate-pulse">
+              <div aria-busy="true" />
+            </Card>
+          </div>
+        }
+      >
+        <CheckinPageInner tug={{ handle, refresh, open: tugOpen }} />
+      </Suspense>
+    </>
   );
 }

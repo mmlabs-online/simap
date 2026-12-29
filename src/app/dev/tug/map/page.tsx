@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 // `?state=free|busy|win|loss|off`, `n=1..10` machines, `rows=2` puts them in two adjacent rows, `row=0..5` their tile
 // row, `zoom=0.4..4|fit`, `names=long`, `status=1`. `near=side|pair|walk` puts the players beside their machines, two
 // next to each other, or one walking past; `near=0` away. The server's clock is an hour ahead.
+// `play=1` (SIM-295.1) adds the own character (arrows and clicks walk it) and the real sheet over the made-up server of
+// `/dev/tug`, with its `conn=` states; `take=<ms>` gives the machine under **Play** to another member after that long,
+// `room=<ms>` shows another room after that long.
 // The import stays inside this branch so production has no demo chunk.
 export default async function DevTugMapPage({
   searchParams,
@@ -17,9 +20,13 @@ export default async function DevTugMapPage({
     const zoom = Number(q.zoom);
     const row = Number(q.row ?? 3);
     const near = q.near === "0" ? "far" : q.near;
+    const ms = (v: string | undefined) => (Number(v) > 0 ? Number(v) : null);
     return (
       <TugMapDemo
-        state={q.state ?? "busy"}
+        state={q.state ?? (q.play === "1" ? "free" : "busy")}
+        play={
+          q.play === "1" ? { conn: q.conn ?? "open", takeMs: ms(q.take), roomMs: ms(q.room) } : null
+        }
         n={Number.isInteger(n) && n >= 1 && n <= 10 ? n : 3}
         rows={q.rows === "2" ? 2 : 1}
         row={Number.isInteger(row) && row >= 0 && row <= 5 ? row : 3}

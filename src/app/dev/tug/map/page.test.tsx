@@ -31,6 +31,13 @@ describe("dev tug map page", () => {
     expect(loaded.count).toBe(0);
   });
 
+  it.each(["production", "test"])("%s does not load the playable demo either", async (env) => {
+    vi.stubEnv("NODE_ENV", env);
+    const searchParams = Promise.resolve({ play: "1", conn: "lost-start", take: "4000" });
+    await expect(DevTugMapPage({ searchParams })).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(loaded.count).toBe(0);
+  });
+
   it("development renders the demo", async () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(await DevTugMapPage(props)).toBeTruthy();

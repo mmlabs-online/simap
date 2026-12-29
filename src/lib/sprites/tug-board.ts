@@ -24,6 +24,7 @@ export const TUG_SCREEN = { x: 9, y: 10, w: 24, h: 19 } as const;
 export const TUG_SCREEN_TOP = TUG_SCREEN.y;
 export const TUG_LABEL = { h: PILL_H, max: 160, min: 40 } as const;
 export const TUG_WIN = { h: TAG_H, max: 180 } as const;
+export const TUG_BUTTON = { w: 64, h: 44 } as const;
 /** A generous estimate: the pill itself is only as wide as its words, so short names are never cut. */
 const LETTER = 8;
 const PAD = 20;
@@ -92,12 +93,58 @@ const textWidth = (text: string): number => [...text.normalize("NFC")].length * 
 const meets = (a: Box, b: Box): boolean =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** Moves `box` up until it is off every box of `taken`, or at the map's top. */
+function liftAbove(box: Box, taken: readonly Box[]): Box {
+  for (
+    let hit = taken.find((t) => meets(box, t));
+    hit && box.y > 0;
+    hit = taken.find((t) => meets(box, t))
+  ) {
+    box.y = Math.max(0, hit.y - GAP - box.h);
+  }
+  return box;
+}
+
+/** A machine's art (footprint and headroom) on the screen. */
+const artRect = (m: TugBox, bounds: Rect, zoom: Zoom) =>
+  screenRect(
+    { x: m.x * TILE, y: m.y * TILE - TUG_HEADROOM, w: m.w * TILE, h: m.h * TILE + TUG_HEADROOM },
+    bounds,
+    zoom,
+  );
+
+/** A machine in the row above, whose screen anything above this one would cover. */
+const stacked = (m: TugBox, machines: readonly TugBox[]): boolean =>
+  machines.some((o) => o.y === m.y - 1 && Math.abs(o.x - m.x) < m.w);
+
+/**
+ * Where **Play** floats: above the machine's art and inside the map, or on the machine's own cabinet when another one
+ * stands in the row above. It moves up past `avoid`.
+ */
+export function tugButtonAt(i: {
+  machine: { x: number; y: number };
+  machines: readonly TugBox[];
+  bounds: Rect;
+  zoom: Zoom;
+  avoid?: readonly Box[];
+}): Box | null {
+  const m = i.machines.find((b) => tileKey(b) === tileKey(i.machine));
+  if (!m) return null;
+  const s = artRect(m, i.bounds, i.zoom);
+  const { w, h } = TUG_BUTTON;
+  const x = Math.round(
+    Math.max(0, Math.min(s.left + s.width / 2 - w / 2, canvasSize(i.bounds, i.zoom).w - w)),
+  );
+  const y = Math.max(0, stacked(m, i.machines) ? s.top : s.top - GAP - h);
+  return liftAbove({ x, y, w, h }, i.avoid ?? []);
+}
+
 /**
  * Name labels sit above their machine art, at most as wide as the gap to the next machine (and to the map's edge), so
  * they never overlap each other; with under `TUG_LABEL.min` px of room there is none. A machine with another in the
  * row above would cover that screen, so its label sits on its own cabinet's head instead, or is left off when zoomed
- * out too far to clear its own screen. Win bubbles move up past each other and `avoid`. `winText` is the whole
- * sentence, for the bubble's width.
+ * out too far to clear its own screen. A label at the height of the **Play** `button` is narrowed to stay off it, or
+ * left off. Win bubbles move up past each other and `avoid`. `winText` is the whole sentence, for the bubble's width.
  */
 export function tugPlaces(i: {
   machines: readonly TugBox[];
@@ -107,22 +154,14 @@ export function tugPlaces(i: {
   labelText: (e: TugMapEntry) => string;
   winText: (w: TugMapWin) => string;
   avoid?: readonly Box[];
+  button?: Box | null;
 }): TugPlaces {
   const canvas = canvasSize(i.bounds, i.zoom);
   const headFits = TUG_SCREEN_TOP * i.zoom >= TUG_LABEL.h;
   const at = new Map(
     i.machines.map((m) => {
-      const s = screenRect(
-        {
-          x: m.x * TILE,
-          y: m.y * TILE - TUG_HEADROOM,
-          w: m.w * TILE,
-          h: m.h * TILE + TUG_HEADROOM,
-        },
-        i.bounds,
-        i.zoom,
-      );
-      const under = i.machines.some((o) => o.y === m.y - 1 && Math.abs(o.x - m.x) < m.w);
+      const s = artRect(m, i.bounds, i.zoom);
+      const under = stacked(m, i.machines);
       const above = s.top - GAP - TUG_LABEL.h;
       // On the top row the pill is held at the map's edge, and left off when that would reach the screen.
       const atEdge = s.top + TUG_SCREEN_TOP * i.zoom >= TUG_LABEL.h ? 0 : null;
@@ -141,6 +180,11 @@ export function tugPlaces(i: {
         room = Math.min(room, Math.abs(o.cx - m.cx) - GAP);
       }
     }
+    const b = i.button;
+    if (b && top < b.y + b.h && b.y < top + TUG_LABEL.h) {
+      // The label is centred on its machine, so it may reach as far as the button on both sides.
+      room = Math.min(room, 2 * (Math.max(b.x - m.cx, m.cx - (b.x + b.w)) - GAP));
+    }
     if (room < TUG_LABEL.min) return [];
     const w = Math.floor(Math.min(room, textWidth(i.labelText(e))));
     return [{ ...e, box: { x: Math.round(m.cx - w / 2), y: top, w, h: TUG_LABEL.h } }];
@@ -150,19 +194,15 @@ export function tugPlaces(i: {
     const m = at.get(tileKey(e));
     if (!m) return [];
     const w = Math.min(TUG_WIN.max, canvas.w, textWidth(i.winText(e)));
-    const box: Box = {
-      x: Math.round(Math.max(0, Math.min(m.cx - w / 2, canvas.w - w))),
-      y: Math.max(0, m.top - GAP - TUG_WIN.h),
-      w,
-      h: TUG_WIN.h,
-    };
-    for (
-      let hit = taken.find((t) => meets(box, t));
-      hit && box.y > 0;
-      hit = taken.find((t) => meets(box, t))
-    ) {
-      box.y = Math.max(0, hit.y - GAP - TUG_WIN.h);
-    }
+    const box = liftAbove(
+      {
+        x: Math.round(Math.max(0, Math.min(m.cx - w / 2, canvas.w - w))),
+        y: Math.max(0, m.top - GAP - TUG_WIN.h),
+        w,
+        h: TUG_WIN.h,
+      },
+      taken,
+    );
     taken.push(box);
     return [{ ...e, box }];
   });

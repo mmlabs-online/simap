@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tugMapScene } from "./map-scene";
+import { playMachine, tugMapScene, tugViewer } from "./map-scene";
 import { TUG_WIN_SHOW_MS, type TugRoomState } from "./play";
 
 const T = Date.parse("2027-01-04T03:00:00.000Z");
@@ -83,5 +83,116 @@ describe("tugMapScene", () => {
   it("has an equal key while nothing shown changes", () => {
     expect(tugMapScene(state(), T).key).toBe(tugMapScene(state(), T + 1000).key);
     expect(tugMapScene(state(), T).key).not.toBe(tugMapScene(state(), T + 60_000).key);
+  });
+});
+
+describe("tugViewer", () => {
+  const base = {
+    steer: true,
+    superAdmin: false,
+    memberId: "me",
+    roomId: "r",
+    tile: { roomId: "r", x: 2, y: 3 },
+  };
+
+  it("is null unless checked in here, a member with a known id and a tile of this room", () => {
+    expect(tugViewer(base)).toEqual({ memberId: "me", tile: { x: 2, y: 3 } });
+    for (const over of [
+      { steer: false },
+      { superAdmin: true },
+      { memberId: null },
+      { tile: null },
+      { tile: { roomId: "other", x: 2, y: 3 } },
+    ])
+      expect(tugViewer({ ...base, ...over })).toBeNull();
+  });
+
+  it("rounds a tile in the middle of a walk", () => {
+    const out = tugViewer({ ...base, tile: { roomId: "r", x: 2.6, y: 3.4 } });
+    expect(out!.tile).toEqual({ x: 3, y: 3 });
+  });
+});
+
+describe("playMachine", () => {
+  const box = (x: number, y = 2) => ({ x, y, w: 2, h: 1 });
+  const row = [box(1), box(3), box(5)];
+  const pick = (
+    tile: { x: number; y: number },
+    o: {
+      machines?: typeof row;
+      taken?: Record<string, string>;
+      over?: Partial<TugRoomState>;
+      listed?: typeof row;
+    } = {},
+  ) => {
+    const machines = o.machines ?? row;
+    const read = state({
+      machines: (o.listed ?? machines).map(({ x, y }) => {
+        const memberId = o.taken?.[`${x},${y}`];
+        return { x, y, player: memberId ? { ...player(60_000), memberId } : null };
+      }),
+      ...o.over,
+    });
+    return playMachine({
+      state: read,
+      scene: tugMapScene(read, T),
+      machines,
+      viewer: { memberId: "me", tile },
+    });
+  };
+
+  it("takes a single machine within 2 tiles and not at 3", () => {
+    const one = [box(1)];
+    expect(pick({ x: 4, y: 2 }, { machines: one })).toEqual({ x: 1, y: 2 });
+    expect(pick({ x: 2, y: 4 }, { machines: one })).toEqual({ x: 1, y: 2 });
+    expect(pick({ x: 5, y: 2 }, { machines: one })).toBeNull();
+    expect(pick({ x: 2, y: 5 }, { machines: one })).toBeNull();
+  });
+
+  it("takes the nearest of three side by side", () => {
+    expect(pick({ x: 1, y: 3 })).toEqual({ x: 1, y: 2 });
+    expect(pick({ x: 4, y: 3 })).toEqual({ x: 3, y: 2 });
+    expect(pick({ x: 6, y: 3 })).toEqual({ x: 5, y: 2 });
+  });
+
+  it("breaks a tie by the closer centre, then the upper, then the left one", () => {
+    // One tile from both footprints: the centre of the first is nearer.
+    expect(pick({ x: 3, y: 3 }, { machines: [box(5), box(2)] })).toEqual({ x: 2, y: 2 });
+    expect(pick({ x: 1, y: 3 }, { machines: [box(1, 4), box(1, 2)] })).toEqual({ x: 1, y: 2 });
+    // Two tiles from both: the centre wins over the left one.
+    expect(pick({ x: 4, y: 4 }, { machines: [box(2), box(4)] })).toEqual({ x: 4, y: 2 });
+    // Both one tile away with their centres as far: the left one.
+    expect(
+      pick(
+        { x: 4, y: 2 },
+        {
+          machines: [
+            { x: 5, y: 2, w: 1, h: 1 },
+            { x: 3, y: 2, w: 1, h: 1 },
+          ],
+        },
+      ),
+    ).toEqual({ x: 3, y: 2 });
+  });
+
+  it("skips a busy machine for the next one in reach, or offers none", () => {
+    expect(pick({ x: 1, y: 3 }, { taken: { "1,2": "a" } })).toEqual({ x: 3, y: 2 });
+    expect(pick({ x: 2, y: 3 }, { taken: { "1,2": "a", "3,2": "b" } })).toBeNull();
+    expect(pick({ x: 3, y: 3 }, { taken: { "1,2": "a", "3,2": "b", "5,2": "c" } })).toBeNull();
+  });
+
+  it("offers none while the own match runs, on any machine", () => {
+    expect(pick({ x: 1, y: 3 }, { taken: { "5,2": "me" } })).toBeNull();
+  });
+
+  it("offers none with the game or points off, and one during the event ranking", () => {
+    expect(pick({ x: 1, y: 3 }, { over: { enabled: false } })).toBeNull();
+    expect(pick({ x: 1, y: 3 }, { over: { pointsOn: false } })).toBeNull();
+    expect(pick({ x: 1, y: 3 }, { over: { eventRunning: true } })).toEqual({ x: 1, y: 2 });
+  });
+
+  it("needs a machine in both the layout and the read", () => {
+    expect(pick({ x: 1, y: 3 }, { listed: [box(3)] })).toEqual({ x: 3, y: 2 });
+    expect(pick({ x: 1, y: 3 }, { machines: [], listed: row })).toBeNull();
   });
 });

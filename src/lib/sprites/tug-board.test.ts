@@ -8,6 +8,8 @@ import {
   TUG_LABEL,
   TUG_SCREEN_TOP,
   tugBoxes,
+  TUG_BUTTON,
+  tugButtonAt,
   tugFacing,
   tugKeepOut,
   TUG_SCREEN,
@@ -255,5 +257,77 @@ describe("tugKeepOut", () => {
     expect(tugKeepOut(machines, labels, scene([entry(1, 3)]), bounds, 1)).toEqual([
       { x: 40, y: 58, w: 50, h: screen.y + screen.h - 58 },
     ]);
+  });
+});
+
+describe("tugButtonAt", () => {
+  const bounds = { x: 0, y: 0, w: 12 * TILE, h: 10 * TILE };
+  const button = (machines: TugBox[], zoom: number, i = 0, avoid: Box[] = []) =>
+    tugButtonAt({ machine: machines[i]!, machines, bounds, zoom, avoid })!;
+
+  it("is 64 x 44 above the machine's art, centred", () => {
+    const b = button([box(4, 4)], 2);
+    expect(b).toMatchObject(TUG_BUTTON);
+    expect(b.x + b.w / 2).toBe(5 * TILE * 2);
+    expect(b.y + b.h).toBe((4 * TILE - 16) * 2 - 2);
+  });
+
+  it("stays inside the map at both edges and on the top row", () => {
+    expect(button([box(0, 4)], 0.5).x).toBe(0);
+    const right = button([box(10, 4)], 0.5);
+    expect(right.x + right.w).toBe(12 * TILE * 0.5);
+    expect(button([box(4, 0)], 2).y).toBe(0);
+  });
+
+  it("sits on its own cabinet under a machine of the row above", () => {
+    const machines = [box(4, 4), box(5, 3)];
+    expect(button(machines, 2).y).toBe((4 * TILE - 16) * 2);
+  });
+
+  it("moves above a box to avoid", () => {
+    const free = button([box(4, 4)], 2);
+    const lifted = button([box(4, 4)], 2, 0, [free]);
+    expect(lifted.y + lifted.h).toBeLessThanOrEqual(free.y);
+  });
+
+  it("is null for a tile without a machine", () => {
+    expect(tugButtonAt({ machine: { x: 9, y: 9 }, machines: [], bounds, zoom: 1 })).toBeNull();
+  });
+});
+
+describe("tugPlaces with the Play button", () => {
+  const bounds = { x: 0, y: 0, w: 14 * TILE, h: 10 * TILE };
+  const machines = row(3, 4);
+  const shown = scene([entry(1, 4, "Alexandra Nguyen"), entry(5, 4, "Alexandra Nguyen")]);
+  const call = (zoom: number, button?: Box | null) =>
+    tugPlaces({
+      machines,
+      scene: shown,
+      bounds,
+      zoom,
+      labelText: (e) => e.name,
+      winText: (w) => w.name,
+      button,
+    }).labels;
+
+  it("is unchanged without a button, and with one at another height", () => {
+    expect(call(2, null)).toEqual(call(2));
+    expect(call(2, { x: 0, y: 0, ...TUG_BUTTON })).toEqual(call(2));
+  });
+
+  it.each([0.6, 0.8, 1, 2, 4])("zoom %s: a neighbour's pill never meets the button", (zoom) => {
+    const button = tugButtonAt({ machine: machines[1]!, machines, bounds, zoom })!;
+    const before = call(zoom);
+    const after = call(zoom, button);
+    for (const l of after) {
+      expect(meets(l.box, button)).toBe(false);
+      expect(l.box.w).toBeLessThanOrEqual(before.find((b) => b.x === l.x)!.box.w);
+    }
+  });
+
+  it("narrows or drops a pill where the button is wider than its machine", () => {
+    const button = tugButtonAt({ machine: machines[1]!, machines, bounds, zoom: 0.8 })!;
+    expect(call(0.8).some((l) => meets(l.box, button))).toBe(true);
+    expect(call(0.8, button)).not.toEqual(call(0.8));
   });
 });

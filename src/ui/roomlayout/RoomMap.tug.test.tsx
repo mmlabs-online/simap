@@ -14,6 +14,7 @@ import { RoomMap, type PresenceMapProps } from "./RoomMap";
 const seen = vi.hoisted(() => ({
   remote: [] as unknown[],
   drawn: [] as unknown[],
+  play: undefined as { at: unknown; onPress: () => void } | undefined,
   avoid: undefined as import("@/lib/sprites/follow").FollowAvoid | undefined,
 }));
 vi.mock("./FollowTags", async (importOriginal) => {
@@ -23,6 +24,15 @@ vi.mock("./FollowTags", async (importOriginal) => {
     FollowTags: ({ store }: { store: import("./FollowTags").FollowStore }) => {
       seen.avoid = store.avoid;
       return null;
+    },
+  };
+});
+vi.mock("./TugPlayButton", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./TugPlayButton")>();
+  return {
+    TugPlayButton: (p: Parameters<typeof m.TugPlayButton>[0]) => {
+      seen.play = p;
+      return <m.TugPlayButton {...p} />;
     },
   };
 });
@@ -107,6 +117,7 @@ function draw(tug?: PresenceMapProps["tug"]) {
   vi.mocked(layoutTags).mockClear();
   vi.mocked(xidachPlaces).mockClear();
   seen.drawn = [];
+  seen.play = undefined;
   const html = renderToStaticMarkup(
     <RoomMap
       layout={layout}
@@ -200,5 +211,60 @@ describe("RoomMap tug-of-war (SIM-295)", () => {
     expect(out.tags.table).toContainEqual(out.follow.screens![0]);
     expect(out.follow.over).toEqual(before.follow.over);
     expect(out.follow.boxes).toHaveLength(before.follow.boxes.length);
+  });
+});
+
+describe("RoomMap tug-of-war Play (SIM-295.1)", () => {
+  const viewer = { memberId: "me", tile: { x: 1, y: 5 } };
+  const free = () => read("r", true, false);
+  const onPlay = vi.fn();
+  beforeEach(() => {
+    seen.remote = [];
+    onPlay.mockClear();
+  });
+
+  it("shows on a free machine near the viewer and hands over that machine's tile", () => {
+    const out = draw({ snapshot: free(), viewer, onPlay });
+    expect(out.html).toContain("data-map-tug=");
+    seen.play!.onPress();
+    expect(onPlay.mock.calls).toEqual([[{ x: 1, y: 4 }]]);
+  });
+
+  it("keeps seat tags, follow tags and the table off the button", () => {
+    const before = draw({ snapshot: free() });
+    const out = draw({ snapshot: free(), viewer, onPlay });
+    const box = seen.play!.at as { x: number; y: number; w: number; h: number };
+    expect(box).toMatchObject({ w: 64, h: 44 });
+    expect(out.tags.obstacles).toContainEqual(box);
+    expect(out.follow.boxes).toContainEqual(box);
+    expect(out.table.avoid).toContainEqual(box);
+    expect(before.follow.boxes).not.toContainEqual(box);
+  });
+
+  it("shows none, and changes nothing, without a viewer, a machine to offer or onPlay", () => {
+    const plain = draw({ snapshot: free() });
+    for (const tug of [
+      { snapshot: free(), viewer: null, onPlay },
+      { snapshot: free(), viewer },
+      { snapshot: free(), viewer: { memberId: "me", tile: { x: 9, y: 9 } }, onPlay },
+    ]) {
+      const out = draw(tug);
+      expect(out.html).toBe(plain.html);
+      expect(out.tags).toEqual(plain.tags);
+      expect(out.follow).toEqual(plain.follow);
+    }
+    const without = draw();
+    for (const tug of [
+      { snapshot: null, viewer, onPlay },
+      { snapshot: read("r", false), viewer, onPlay },
+      { snapshot: read("other", true, false), viewer, onPlay },
+    ]) {
+      const out = draw(tug);
+      expect(out.html).toBe(without.html);
+      expect(out.tags).toEqual(without.tags);
+      expect(out.table).toEqual(without.table);
+      expect(out.follow).toEqual(without.follow);
+    }
+    expect(draw({ snapshot: read("r"), viewer, onPlay }).html).not.toContain("data-map-tug=");
   });
 });
