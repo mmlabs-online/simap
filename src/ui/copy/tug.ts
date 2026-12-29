@@ -192,6 +192,9 @@ export const tugDemoCopy = {
 /** The machines on the room map (GAM-21). A member without a name shows the unnamed word. */
 export const tugMapCopy = {
   label: (name: string): string => name || roomlayoutCopy.presence.unnamed,
+  /** The button on the near member's own screen, and its accessible name. */
+  play: "Play",
+  playName: "Play tug-of-war",
   /** After the winner's name, which is cut first. */
   beat: (id: TugOpponentId): string => ` beat ${the(id)}!`,
   won: (name: string, id: TugOpponentId): string => `${tugMapCopy.label(name)} beat ${the(id)}!`,

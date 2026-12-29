@@ -14,6 +14,7 @@ import { RoomMap, type PresenceMapProps } from "./RoomMap";
 const seen = vi.hoisted(() => ({
   remote: [] as unknown[],
   drawn: [] as unknown[],
+  play: undefined as { at: unknown; onPress: () => void } | undefined,
   avoid: undefined as import("@/lib/sprites/follow").FollowAvoid | undefined,
 }));
 vi.mock("./FollowTags", async (importOriginal) => {
@@ -23,6 +24,15 @@ vi.mock("./FollowTags", async (importOriginal) => {
     FollowTags: ({ store }: { store: import("./FollowTags").FollowStore }) => {
       seen.avoid = store.avoid;
       return null;
+    },
+  };
+});
+vi.mock("./TugPlayButton", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./TugPlayButton")>();
+  return {
+    TugPlayButton: (p: Parameters<typeof m.TugPlayButton>[0]) => {
+      seen.play = p;
+      return <m.TugPlayButton {...p} />;
     },
   };
 });
@@ -110,6 +120,7 @@ function draw(
   vi.mocked(layoutTags).mockClear();
   vi.mocked(xidachPlaces).mockClear();
   seen.drawn = [];
+  seen.play = undefined;
   const html = renderToStaticMarkup(
     <RoomMap
       layout={{ ...layout, fixtures: [...layout.fixtures, ...(more.fixtures ?? [])] }}
@@ -251,5 +262,230 @@ describe("RoomMap tug-of-war beside a scene item (PRE-17)", () => {
     seen.remote = [standing];
     const out = draw({ snapshot: read("r") }, { fixtures: corner, move });
     expect(out.remote[0]).toBe(standing);
+  });
+});
+
+describe("RoomMap tug-of-war Play (SIM-295.1)", () => {
+  const viewer = { memberId: "me", tile: { x: 1, y: 5 } };
+  const free = () => read("r", true, false);
+  const onPlay = vi.fn();
+  beforeEach(() => {
+    seen.remote = [];
+    onPlay.mockClear();
+  });
+
+  it("shows on a free machine near the viewer and hands over that machine's tile", () => {
+    const out = draw({ snapshot: free(), viewer, onPlay });
+    expect(out.html).toContain("data-map-tug=");
+    seen.play!.onPress();
+    expect(onPlay.mock.calls).toEqual([[{ x: 1, y: 4 }]]);
+  });
+
+  it("shows in a room with a Tết scene, beside the scene's own control", () => {
+    const corner = [{ id: "c", sprite: "scene.tet", x: 1, y: 2, rotation: 0 as const }];
+    const out = draw({ snapshot: free(), viewer, onPlay }, { fixtures: corner });
+    expect(out.html).toContain("data-map-tug=");
+    expect(out.html).toContain('aria-label="Step into the Tết corner"');
+    seen.play!.onPress();
+    expect(onPlay.mock.calls).toEqual([[{ x: 1, y: 4 }]]);
+  });
+
+  it("keeps seat tags, follow tags and the table off the button", () => {
+    const before = draw({ snapshot: free() });
+    const out = draw({ snapshot: free(), viewer, onPlay });
+    const box = seen.play!.at as { x: number; y: number; w: number; h: number };
+    expect(box).toMatchObject({ w: 64, h: 44 });
+    expect(out.tags.obstacles).toContainEqual(box);
+    expect(out.follow.boxes).toContainEqual(box);
+    expect(out.table.avoid).toContainEqual(box);
+    expect(before.follow.boxes).not.toContainEqual(box);
+  });
+
+  it("shows none, and changes nothing, without a viewer, a machine to offer or onPlay", () => {
+    const plain = draw({ snapshot: free() });
+    for (const tug of [
+      { snapshot: free(), viewer: null, onPlay },
+      { snapshot: free(), viewer },
+      { snapshot: free(), viewer: { memberId: "me", tile: { x: 9, y: 9 } }, onPlay },
+    ]) {
+      const out = draw(tug);
+      expect(out.html).toBe(plain.html);
+      expect(out.tags).toEqual(plain.tags);
+      expect(out.follow).toEqual(plain.follow);
+    }
+    const without = draw();
+    for (const tug of [
+      { snapshot: null, viewer, onPlay },
+      { snapshot: read("r", false), viewer, onPlay },
+      { snapshot: read("other", true, false), viewer, onPlay },
+    ]) {
+      const out = draw(tug);
+      expect(out.html).toBe(without.html);
+      expect(out.tags).toEqual(without.tags);
+      expect(out.table).toEqual(without.table);
+      expect(out.follow).toEqual(without.follow);
+    }
+    expect(draw({ snapshot: read("r"), viewer, onPlay }).html).not.toContain("data-map-tug=");
+  });
+});
+
+describe("RoomMap tug-of-war Play among other buttons (SIM-295.1)", () => {
+  type Fixture = RoomLayout["fixtures"][number];
+  type Case = {
+    name: string;
+    machine: [number, number];
+    member: [number, number];
+    fixtures: Fixture[];
+  };
+  const fixture = (sprite: string, x: number, y: number): Fixture => ({
+    id: `${sprite}-${x}-${y}`,
+    sprite,
+    x,
+    y,
+    rotation: 0,
+  });
+  const cases: Case[] = [
+    {
+      name: "the kiosk above the machine",
+      machine: [1, 5],
+      member: [1, 4],
+      fixtures: [fixture("kiosk.lottery", 1, 3)],
+    },
+    {
+      name: "the kiosk beside the machine",
+      machine: [3, 1],
+      member: [3, 2],
+      fixtures: [fixture("kiosk.lottery", 1, 1)],
+    },
+    {
+      name: "the arena beside the machine",
+      machine: [1, 1],
+      member: [1, 2],
+      fixtures: [fixture("arena.pet", 3, 1)],
+    },
+    {
+      name: "the table beside the machine",
+      machine: [1, 4],
+      member: [1, 5],
+      fixtures: [fixture("table.xidach", 3, 4)],
+    },
+    {
+      name: "the Tết corner behind the machine",
+      machine: [1, 4],
+      member: [1, 5],
+      fixtures: [fixture("scene.tet", 1, 2)],
+    },
+  ];
+
+  /** The box of the one element of `html` that has `marker`, from its inline style. */
+  function boxOf(html: string, marker: string, size?: { w: number; h: number }) {
+    const tag = html.match(/<button[^>]*>/g)?.find((t) => t.includes(marker));
+    if (!tag) return null;
+    const px = (name: string) => Number(new RegExp(`[";]${name}:(-?[\\d.]+)`).exec(tag)![1]);
+    return { x: px("left"), y: px("top"), w: size?.w ?? px("width"), h: size?.h ?? px("height") };
+  }
+
+  function show(c: Case, zoom: 0.6 | 1 | 2) {
+    seen.play = undefined;
+    seen.remote = [];
+    const [x, y] = c.machine;
+    const html = renderToStaticMarkup(
+      <RoomMap
+        layout={{
+          w: 16,
+          h: 10,
+          floors: [],
+          seats: [],
+          fixtures: [fixture("machine.tug", x, y), ...c.fixtures],
+        }}
+        seatViews={{}}
+        items={[]}
+        zoom={zoom}
+        minZoom={0.4}
+        presenceView={{
+          roomId: "r",
+          openTags: [],
+          onOpenTag: () => {},
+          busy: false,
+          focusSeat: null,
+          kiosk: { onOpen: () => {}, buy: { onBuy: () => {}, lifted: false } },
+          arena: { button: "battle", onPress: () => {} },
+          xidach: {
+            button: "join",
+            onPress: () => {},
+            snapshot: {
+              roomId: "r",
+              readNo: 1,
+              clock: { serverMs: NOW, atPerf: performance.now() },
+              state: { ...roomStateFixture, round: null },
+            },
+          },
+          tug: {
+            snapshot: {
+              ...read("r", true, false),
+              state: { ...read("r", true, false).state, machines: [{ x, y, player: null }] },
+            },
+            viewer: { memberId: "me", tile: { x: c.member[0], y: c.member[1] } },
+            onPlay: () => {},
+          },
+        }}
+      />,
+    );
+    return {
+      play: seen.play!.at as { x: number; y: number; w: number; h: number },
+      others: {
+        buy: boxOf(html, "data-map-kiosk-buy", { w: 64, h: 44 }),
+        kiosk: boxOf(html, 'data-map-kiosk=""'),
+        battle: boxOf(html, "data-map-arena", { w: 72, h: 44 }),
+        table: boxOf(html, "data-map-xidach", { w: 104, h: 44 }),
+        corner: boxOf(html, "Tết"),
+      },
+      canvas: { w: 16 * 32 * zoom, h: 10 * 32 * zoom },
+    };
+  }
+
+  type B = { x: number; y: number; w: number; h: number };
+  const share = (a: B, b: B) =>
+    (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+      Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) /
+    (b.w * b.h);
+
+  it.each(cases.flatMap((c) => ([0.6, 1, 2] as const).map((zoom) => ({ ...c, zoom }))))(
+    "$name at zoom $zoom: covers no button or press area and stays in the map",
+    (c) => {
+      const { play, others, canvas } = show(c, c.zoom);
+      for (const [name, o] of Object.entries(others))
+        if (o) expect([name, share(play, o)]).toEqual([name, 0]);
+      expect(play.x).toBeGreaterThanOrEqual(0);
+      expect(play.y).toBeGreaterThanOrEqual(0);
+      expect(play.x + play.w).toBeLessThanOrEqual(canvas.w);
+      expect(play.y + play.h).toBeLessThanOrEqual(canvas.h);
+      // At its own machine: over its column.
+      const [x] = c.machine;
+      expect(play.x).toBeLessThanOrEqual((x + 2) * 32 * c.zoom);
+      expect(play.x + play.w).toBeGreaterThanOrEqual(x * 32 * c.zoom);
+    },
+  );
+
+  // Under the art it would go behind the zoom control of a small map on a phone.
+  it.each([4, 5])("row %i, the kiosk beside: moves aside before it goes under the art", (y) => {
+    const c: Case = {
+      name: "",
+      machine: [3, y],
+      member: [3, y + 1],
+      fixtures: [fixture("kiosk.lottery", 1, y)],
+    };
+    const { play, others } = show(c, 0.6);
+    expect(play.y + play.h).toBeLessThanOrEqual((y + 1) * 32 * 0.6);
+    for (const o of Object.values(others)) if (o) expect(share(play, o)).toBe(0);
+  });
+
+  it("finds every other button that the cases mean to have", () => {
+    const has = cases.map((c) =>
+      Object.entries(show(c, 0.6).others)
+        .flatMap(([k, o]) => (o ? [k] : []))
+        .join(" "),
+    );
+    expect(has).toEqual(["buy kiosk", "buy kiosk", "battle", "table", "corner"]);
   });
 });
