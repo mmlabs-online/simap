@@ -196,6 +196,11 @@ describe("sprite registry", () => {
       "fx.steam.0",
       "fx.steam.1",
       "fx.steam.2",
+      "machine.tug.on.buffalo",
+      "machine.tug.on.cat",
+      "machine.tug.on.dragon",
+      "machine.tug.on.elephant",
+      "machine.tug.on.monkey",
     ]);
     for (const k of variants) {
       const v = REGISTRY[k];

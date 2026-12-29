@@ -33,6 +33,7 @@ import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { drawArena } from "./arena.mjs";
 import { drawXidachTable } from "./xidach.mjs";
+import { drawMachine } from "./tug.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { TET_KEYS } from "./tet.mjs";
 import { SOFA_VERTICAL_KEYS } from "./sofa-vertical.mjs";
@@ -74,6 +75,10 @@ const SIM_260_KEYS = ["arena.pet"];
 const SIM_280_KEYS = ["table.xidach"];
 // SIM-290 adds the tug-of-war machine placeholder frame.
 const SIM_290_KEYS = ["machine.tug"];
+// SIM-291 draws machine.tug (art from tug.mjs) and adds its five busy frames.
+const SIM_291_KEYS = ["buffalo", "cat", "dragon", "elephant", "monkey"].map(
+  (o) => `machine.tug.on.${o}`,
+);
 // SIM-252 adds the vertical sofa export frames (art from sofa-vertical.mjs).
 const SIM_252_KEYS = ["sofa.e", "sofa.w"];
 // SIM-255 adds the six Tết decor export frames (art from tet.mjs).
@@ -117,6 +122,7 @@ const LATER_KEYS = [
   ...GAME_057_KEYS,
   ...SIM_280_KEYS,
   ...SIM_290_KEYS,
+  ...SIM_291_KEYS,
 ];
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -977,6 +983,7 @@ describe("committed atlas", () => {
               ...GAME_057_KEYS,
               ...SIM_280_KEYS,
               ...SIM_290_KEYS,
+              ...SIM_291_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1256,6 +1263,51 @@ describe("committed atlas", () => {
     expect([...cut("table.xidach").data]).toEqual([...drawXidachTable().data]);
   });
 
+  it("machine.tug and its busy frames are export frames: 64x48, anchor [0,-16], tiles [2,1], blocks; pixels equal tug.mjs", () => {
+    for (const key of [...SIM_290_KEYS, ...SIM_291_KEYS]) {
+      const f = json.frames[key];
+      expect([f.w, f.h, f.anchor, f.tiles, f.blocks], key).toEqual([
+        64,
+        48,
+        [0, -16],
+        [2, 1],
+        true,
+      ]);
+      expect(json.meta.sources[key], key).toBe("export");
+      const opponent = key.split(".on.")[1] ?? null;
+      expect([...cut(key).data], key).toEqual([...drawMachine(opponent).data]);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before SIM-291 (888 frames) with `frameDigest` of pack.mjs.
+  // SIM-291 replaces the machine.tug placeholder and adds its busy frames, nothing else.
+  it("every pre-SIM-291 frame except machine.tug is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-291.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(888);
+    expect(
+      Object.keys(json.frames)
+        .filter((k) => !(k in before))
+        .sort(),
+    ).toEqual(SIM_291_KEYS);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      if (key === "machine.tug") continue;
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
   // Fixture generated once from the committed atlas before SIM-281 (887 frames) with `frameDigest` of pack.mjs.
   // SIM-281 replaces the table.xidach placeholder and nothing else.
   it("every pre-SIM-281 frame except table.xidach is unchanged", () => {
@@ -1265,7 +1317,7 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(887);
     expect(
       Object.keys(json.frames)
-        .filter((k) => !SIM_290_KEYS.includes(k))
+        .filter((k) => ![...SIM_290_KEYS, ...SIM_291_KEYS].includes(k))
         .sort(),
     ).toEqual(Object.keys(before).sort());
     for (const [key, b] of Object.entries(before)) {
@@ -1295,7 +1347,13 @@ describe("committed atlas", () => {
       Object.keys(json.frames)
         .filter(
           (k) =>
-            ![...SIM_255_1_KEYS, ...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS].includes(k),
+            ![
+              ...SIM_255_1_KEYS,
+              ...GAME_057_KEYS,
+              ...SIM_280_KEYS,
+              ...SIM_290_KEYS,
+              ...SIM_291_KEYS,
+            ].includes(k),
         )
         .sort(),
     ).toEqual(Object.keys(before).sort());
@@ -1340,7 +1398,8 @@ describe("committed atlas", () => {
       Object.keys(json.frames)
         .filter(
           (k) =>
-            !(k in before) && ![...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS].includes(k),
+            !(k in before) &&
+            ![...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS, ...SIM_291_KEYS].includes(k),
         )
         .sort(),
     ).toEqual(SIM_255_1_KEYS);
@@ -1369,7 +1428,9 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before) && ![...SIM_280_KEYS, ...SIM_290_KEYS].includes(k))
+        .filter(
+          (k) => !(k in before) && ![...SIM_280_KEYS, ...SIM_290_KEYS, ...SIM_291_KEYS].includes(k),
+        )
         .sort(),
     ).toEqual([...GAME_057_KEYS].sort());
   });

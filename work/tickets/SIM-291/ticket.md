@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/609 |
 
 ## Goal
 The machine and its opponents look like the rest of the office map, and each opponent shows what it is about to do.
@@ -28,10 +28,10 @@ The machine and its opponents look like the rest of the office map, and each opp
 - The sheet and map behaviour, sounds, a special dragon item.
 
 ## Acceptance criteria
-- [ ] The machine replaces the placeholder on the map and in the layout palette.
-- [ ] Every opponent has all its poses, and its warning pose differs clearly from its pull pose, also without colour.
-- [ ] The art follows the sprite style guide and the generator output is pinned by a test.
-- [ ] The PR shows a review sheet of all poses for Ming.
+- [x] The machine replaces the placeholder on the map and in the layout palette.
+- [x] Every opponent has all its poses, and its warning pose differs clearly from its pull pose, also without colour.
+- [x] The art follows the sprite style guide and the generator output is pinned by a test.
+- [x] The PR shows a review sheet of all poses for Ming.
 
 ## Technical notes
 - Follow the pet battle arena (SIM-262) and pet art tooling; pack with `pnpm sprites:pack --keep-atlas`.
@@ -45,3 +45,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: frontend-developer 127k, planner 164k, implementer 225k, reviewer 107k
+- Done: machine (free and five busy frames), 29 opponent poses in `public/sprites/tug.png`, `tugPose()`; review PASS on attempt 1.
+- In progress / next: Ming approves the art and merges.
+- Gotchas: SIM-294 draws the warning icons and words; win and lose mean the opponent's result; if another ticket changes the atlas first, take main's atlas and re-pack.
