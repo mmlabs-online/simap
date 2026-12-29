@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T06:53:02Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/616 |
 
 ## Goal
 An Admin can place a Tết corner in a room or lobby; it works as decor even before members can step in.
@@ -54,3 +54,9 @@ Plan approved (2026-12-29, Ming: "Duyệt plan SIM-297", D263; defaults G1–G5)
 - Done: consult (db, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
 - In progress / next: Ming approves the plan (G1–G5), then `/run SIM-297` implements it.
 - Gotchas: branch is claude/beautiful-maxwell-pskw4c. The sprite atlas and snapshots conflict with any ticket that re-packs first: regenerate, never hand-merge.
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens about 434k total (implementer ×1 236k, reviewer ×1 102k, security-ai-generated-code-auditor ×1 96k; default models, in/out split not reported)
+- Done: attempt 1 PASS, no security blockers, all checks green, PR opened.
+- In progress / next: Ming approves the art and merges; then SIM-298. BUG-046 before Admins place the scene.
+- Gotchas: see the release steps in the PR; people on the front row stand fully below the backdrop.
