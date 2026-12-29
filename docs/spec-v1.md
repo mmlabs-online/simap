@@ -2945,9 +2945,10 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   browser adds up from per-org calls made with each org's own token; no server query reads or sums points across
   orgs, and an Admin never sees cross-org totals.
 - Points are never bought with money, never turned into money and never sold between members (kudos come from a
-  free budget, not from the sender's balance). Cookies pass between members in two ways only, both inside one org: a
-  cookie gift (PTS-16, D233), where a member gives cookies from their own balance, and the pot of a pet battle (GAM-10,
-  D236), where both fighters stake the same amount and the winner takes both stakes. A music skip fee (PTS-12) goes to nobody; the skipped
+  free budget, not from the sender's balance). Cookies pass between members in three ways only, all inside one org: a
+  cookie gift (PTS-16, D233), where a member gives cookies from their own balance, the pot of a pet battle (GAM-10,
+  D236), where both fighters stake the same amount and the winner takes both stakes, and a xì dách round (GAM-15, D254),
+  where the banker and each player win from or lose to each other. A music skip fee (PTS-12) goes to nobody; the skipped
   owner's refund comes from their own payment, so a skip moves no cookies between members.
 - Points are never used for performance evaluation: not on the Dashboard (DSH), not in any export (DSH-02), not in
   reports. The UI says so on the Points page and on the Admin settings page.
@@ -3543,8 +3544,8 @@ and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the res
 (D219): digits match in any order and a new fixed 2-digit prize; OQ-296 to OQ-304 opened with PM and architect defaults and accepted the same day (Ming: "Duyệt mặc định"). Custom draw
 interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from the enable moment; OQ-321 to OQ-327
 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). Second game 2026-12-23 (D236): pet
-battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day. Third game proposed
-2026-12-28, not decided: xì dách, GAM-13 to GAM-17; OQ-357 to OQ-370 open.** A new feature area
+battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day. Third game
+2026-12-29 (D254): xì dách, GAM-13 to GAM-17; details in OQ-357 to OQ-376, mostly open.** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map; the second is **pet battles** at an arena on the map. The text up to GAM-07
 is about SiLoteri unless it says otherwise. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
@@ -3614,8 +3615,9 @@ Odds per ticket under D219 (each draw 1,000 equally likely digit sequences): thr
 
 *Constraints for every GAM requirement.*
 - **No money, ever.** Games are played only with cookies, which have no cash value and cannot be bought or sold. SiLoteri
-  moves no cookies between members; a pet battle moves the loser's stake to the winner (GAM-10, D236), which with cookie
-  gifts (PTS-16) is the only way cookies pass between members (PTS). There are no prizes other than cookies, no real-money stakes, no external payment, and
+  moves no cookies between members; a pet battle moves the loser's stake to the winner (GAM-10, D236) and a xì
+  dách round moves cookies between the banker and the players (GAM-15, D254); with cookie gifts (PTS-16) these are the
+  only ways cookies pass between members (PTS). There are no prizes other than cookies, no real-money stakes, no external payment, and
   no real lottery data: simap never fetches Vietlott or any other real draw result. The UI says "Just for fun. Cookies
   have no cash value."
 - **Points rule and R6.** Every lottery row has `org_id` and every read and write is scoped by the token's `org` (D161);
@@ -4056,57 +4058,61 @@ viewing the room see who is fighting and who wins while it happens (GAM-11), but
 orgs; challenging a chosen member; more than two fighters; spectator bets; matches with no stake (OQ-344); playing
 against the machine; win boards, ranks, seasons and tournaments; rematch button; sounds; prizes added by the system.
 
-**Xì dách (GAM-13 to GAM-17)** — **PROPOSAL, not decided** (2026-12-28 from Ming's idea: "thêm idea làm game xì dách")
+**Xì dách (GAM-13 to GAM-17)** (2026-12-28 from Ming's idea: "thêm idea làm game xì dách"; core decided 2026-12-29, D254)
 
-*Ming has decided only that he wants this idea recorded. Everything below is a PM proposal and waits for his answers to
-OQ-357 to OQ-370. Until then nothing here is built, and it changes no other section.* Xì dách is Vietnamese blackjack.
-It would be the third game, beside SiLoteri and pet battles.
+Xì dách is Vietnamese blackjack, the third game beside SiLoteri and pet battles. *Only the points listed under "Decided by Ming"
+are decided. Everything else is a PM default waiting for his answer (OQ-358 to OQ-376).*
+
+*Decided by Ming (2026-12-29, D254):*
+1. **Build it** ("Làm").
+2. **The member who opens a round is its banker (nhà cái)** ("người mở đầu ván game sẽ làm cái"). At most **7 people** per
+   round, the banker included ("Tối đa 7 người chơi cho 1 ván bao gồm cái"), so 1 to 6 players against the banker.
+3. **Special hands pay more; ngũ linh pays double** ("có. ngũ linh ăn gấp đôi").
+4. **No maximum bet. The banker sets the bet range** of the round ("không tối đa cược. Rank cược cho cái quy định").
 
 *Problem.* SiLoteri is mostly waiting for a draw, and a pet battle needs a pet and exactly one willing opponent. No game
-lets one member, or a few colleagues in the same room, play a short round together at any time.
+lets a group of colleagues in the same room play a short round together at any time.
 
 *Success signal* (checked by hand, no new analytics, §9): after a month with the game on, rounds are played in most weeks
-and often by two or more members together; no reports of pressure to bet or of unfair cards; the cookies it creates stay
-small next to check-in cookies.
+and often with three or more people; no reports of pressure to bet, of unfair cards or of cookies passed on by losing on
+purpose.
 
 *Gambling.* Xì dách is a gambling card game, and the closest thing to a casino in simap. Cookies have no cash value,
 cannot be bought, sold or turned into money, and win nothing outside simap. What makes it feel like gambling is still
-there: a member bets, can lose cookies by luck, and may want to win them back. simap also cannot see deals made outside
-the app, such as paying someone for a cookie gift (PTS-16). So the proposal keeps it off by default, bets low, a daily
-cap, and no reminders and no winner boards. Whether to build it at all is OQ-368.
+there: members win cookies from each other by luck and may want to win them back. With no maximum bet (decision 4), a
+member can lose their whole balance in one round. simap also cannot see deals made outside the app. The defaults that soften this:
+off until an Admin turns it on, the most a member can lose is shown and held before the cards are dealt, no reminders and no
+winner boards.
 
-*Proposed shape.*
-1. **The house is the banker (nhà cái):** the server plays the banker by a fixed, published rule. Members never bet
-   against each other (OQ-357).
-2. **A table on the map**, like the arena, with 1 to 4 players per round (OQ-358, OQ-359).
-3. **All players draw at the same time** against one banker hand, so nobody waits for a turn and a round lasts at most 50 s.
+*Main risk: cookies passed on purpose* (OQ-371, open). With no maximum bet, two members can move any amount between them by one of
+them playing badly on purpose. Gifts (PTS-16) already have no cap, so the amount is not new. What is new is that it looks like luck: a gift names
+the giver, notifies, is audited and can be reversed by an Admin, and a lost round is none of these. It also raises the
+event **Top đại gia**, which ranks by balance (D241, D252), and two accounts were just found cheating (D253). Leaving a
+member out (D253) covers only the Top Hoa Hậu boards.
 
-*Constraints.* The GAM constraints above apply (no money, R6, R7, PTS-10).
-- **Cookies are created and destroyed.** A lost bet goes to nobody and the house pays a win, like a SiLoteri ticket and its
-  2-digit prize. No cookies move between members, so the PTS rule that only gifts and battle pots do that (D233, D236)
-  stays true. A member banker would break it (OQ-357).
-- **The payout balance is not known yet.** Nobody goes first and two busted hands tie, so the usual blackjack house
-  advantage is mostly missing and the game may create cookies on average. The rules ticket simulates it before the
-  payouts are fixed (GAM-14). With 1:1 payouts one member can win at most the daily cap per day.
+*Constraints.* The GAM constraints above apply (no money, R6, R7, PTS-10). A round only moves cookies between its banker and
+its players: it never creates or destroys any, and there is no house fee.
 
 *Phases.* P1: GAM-13 to GAM-17. Not in P1: see *Out of scope*.
 
-**GAM-13 Xì dách table and settings (Admin)** (proposal)
+**GAM-13 Xì dách table and settings (Admin)** (D254 decision 4; the rest defaults)
 - [ ] **Fixture.** `table.xidach`, a library key seeded per org by an expand-only migration (R2, like `arena.pet`): palette
   group "games", 3 × 2, blocking, not directional, not sittable, fixed size, at most one per room in any number of rooms
   (422 `xidach_table_limit`, OQ-358). The LAY-08 AI generator never places it. Art is drawn by Claude and reviewed by Ming
   (D138).
-- [ ] **Settings.** Configurations → Gaming gets a section **Xì dách**: an on/off switch (default **off**, no row = off),
-  **highest bet** (default 10, range 1–1000) and **daily bet cap per member** (default 30, range 1–10,000, not below the
-  highest bet) (OQ-364). Anything else is 422 `invalid_settings` with the field. The lowest bet is 1. Only an Admin
-  changes them, any member may read them, and every save writes one audit row with old and new values (SYS-03).
+- [ ] **Settings.** Configurations → Gaming gets a section **Xì dách**: an on/off switch only (default **off**, no row = off).
+  There is no bet limit to set (decision 4; an optional cap is one option in OQ-371). Only an Admin changes the switch, any
+  member may read it, and every change writes one audit row (SYS-03).
+- [ ] **During an event** (default of OQ-371): while the event ranking is on (PTS-02, D241) no new round opens (409
+  `event_running`), and the section says so.
 - [ ] The section names the rooms with a table, or says that none is placed and nobody can play. While points are off
   the switch is disabled with "Turn cookies on first", as GAM-01.
-- [ ] Turning the game or points off, lowering a limit, removing the table, or disabling or deleting its room stops new
-  bets at once. A round that already has a bet is dealt, finishes and pays, also while points are off (as GAM-08).
+- [ ] Turning the game or points off, turning the event ranking on, removing the table, or disabling or deleting its room stops
+  new rounds and bets at once. A round with no bet yet is cancelled and its bank returned. A round with a bet is dealt,
+  finishes and pays, also while points are off (as GAM-08).
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 
-**GAM-14 Cards and hands** (proposal; house rules differ, OQ-360 to OQ-363)
+**GAM-14 Cards and hands** (D254 decision 3; the rest defaults, because house rules differ: OQ-360 to OQ-363, OQ-372)
 - [ ] **Deck.** One new 52-card deck per round, no jokers. 2 to 10 count their number; J, Q and K count 10.
 - [ ] **Ace.** In a hand of 2 or 3 cards an ace counts 1, 10 or 11, whichever gives the best total not over 21. With 4 or 5
   cards it counts 1 (OQ-360).
@@ -4116,93 +4122,119 @@ cap, and no reminders and no winner boards. Whether to build it at all is OQ-368
   3. **Ngũ linh**: five cards with a total of 21 or less.
   4. **Points**: 16 to 21, the higher total wins.
   5. **Quắc**: over 21.
-- [ ] **Non.** A hand under 16 is not old enough ("chưa đủ tuổi") and cannot stand: the player must draw (OQ-362).
+- [ ] **Non.** A hand under 16 is not old enough ("chưa đủ tuổi") and cannot stand: its holder must draw. The banker follows the
+  same rule (OQ-362).
 - [ ] **Result.** Each player is compared with the banker only. The stronger hand wins. The same hand or the same points is
   a tie, and so are two ngũ linh or two quắc (OQ-363).
-- [ ] **Payout.** A win returns the bet plus the same amount, whatever the hand; a tie returns the bet; a loss pays nothing
-  (OQ-361).
-- [ ] **Banker.** The house draws under 17 and stands on 17 or more. It never looks at a player's cards, and the rule is shown to
-  players (OQ-362).
+- [ ] **Payout.** The winning hand sets what is paid: points 1 × the bet, **ngũ linh 2 ×** (decided), xì dách and xì bàng also
+  2 × (default, OQ-361). It is the same in both directions: a banker who wins with a special hand takes 2 × the bet
+  (default, OQ-372). A tie moves nothing.
 - [ ] The rules are pure lib functions used by the server and the sheet. Unit tests cover every ace case by hand size,
-  every pair of hand kinds, ties and the banker rule. A repeatable simulation reports the average cookies created or
-  destroyed per bet, for a simple and a strong player strategy; Ming sees the number before the payouts are fixed.
+  every pair of hand kinds in both directions, ties and payouts. A repeatable simulation reports the average result of the
+  banker against a player, so Ming can see whether being the banker is an advantage.
 
-**GAM-15 A round** (proposal; OQ-359, OQ-364, OQ-365)
-- [ ] **Bet.** A member with an active check-in in the table's room and their own character within 2 tiles of the table (the
-  GAM-03 *Where* rule, checked only here) places a bet of whole cookies. The first bet opens the round, and others may
-  join for 10 s. Cards are dealt when the time ends or the fourth player joins. A bet is final.
-- [ ] **Pay in.** A bet writes the player's hand and one `xidach_bet` ledger row (−bet) in one transaction under the
-  member's lock (PTS-01), so parallel bets cannot overspend. A browser request id makes a re-send write nothing new (D168).
-- [ ] **Deal.** Two cards to each player and two to the banker. If the banker has xì bàng or xì dách the round goes straight to the
-  reveal. A player with xì bàng or xì dách is done.
-- [ ] **Draw.** All players have the same 30 s to **Draw** ("Rút") one card at a time or **Stand** ("Dằn"). A hand is done when
-  its player stands, holds five cards or goes over 21. Each draw names the number of cards the player already holds, so a
-  re-send never draws a second card.
-- [ ] **Reveal ("xét bài").** When every hand is done, or the time ends, the banker plays by its rule and all hands are
-  shown together for 8 s. The house does not check players one by one (OQ-362). Results and ledger rows are written in the same
-  transaction, once per round. The table is free after the 8 s.
-- [ ] **Timeout or disconnect** (OQ-365). Closing the tab, losing the connection, walking away or checking out does not end a
-  hand. At the deadline an unfinished hand under 16 draws until it has 16 or more, then stands, so nobody loses only for
-  being away. A member who comes back in time plays on. The hand of a member deactivated during a round is finished the
-  same way and a payout still reaches their ledger.
-- [ ] **No scheduler** (as GAM-10). Deck, hands and deadlines are in the database, so a restart loses no bet. An overdue
-  step is resolved by the next xì dách request in the org or a player's own balance read, in seat order from the stored
+**GAM-15 A round** (D254 decisions 2 and 4; the rest defaults: OQ-359, OQ-365, OQ-373 to OQ-375)
+- [ ] **Where.** Opening a round and betting need an active check-in in the table's room and the member's own character within 2
+  tiles of the table (the GAM-03 *Where* rule), checked only at these two steps.
+- [ ] **Open.** The opener is the banker of this round. They set the lowest and highest bet (whole cookies, at least 1, no
+  upper limit from simap) and the **bank**, the cookies they put up. The bank must be at least 2 × the highest bet and within their
+  balance. It is held at once (OQ-373).
+- [ ] **Bet.** Up to 6 members each place one bet within the range. simap holds **2 × the bet**, the most the player can lose, and
+  the sheet says so before they confirm. A bet is accepted only while the bank covers 2 × all bets, so every result can always be paid;
+  otherwise 422 `bank_limit` with the highest bet that still fits. A bet is final.
+- [ ] **Start** (OQ-375). Betting lasts at most 60 s. The banker may deal earlier once there is a bet, and cards are dealt at once when the sixth player has
+  bet. With no bet the round is cancelled and the bank returned. The banker may cancel only before the first
+  bet; closing the waiting sheet then cancels too.
+- [ ] **Deal.** Two cards to each player and two to the banker. If the banker has xì bàng or xì dách, the round goes straight to
+  the reveal, because no draw could change a result.
+- [ ] **Players draw.** All players have the same 40 s to **Draw** ("Rút") one card at a time or **Stand** ("Dằn"). A hand ends only
+  when its player stands or the time ends, also at five cards, over 21 or with a special hand. So the moment
+  a hand ends never tells the banker what it is.
+- [ ] **Banker draws.** When all players have ended, the banker has 30 s to draw or stand by choice, from 16 like a player
+  (OQ-362), seeing only their own cards and how many cards each player holds.
+- [ ] **Reveal ("xét bài").** When the banker ends, all hands are shown together for 10 s (OQ-374). Results and ledger rows are
+  written in the same transaction, once per round. A round takes at most 140 s.
+- [ ] **Next round** (OQ-375). The table is then free and any near member may open the next round and be its banker.
+- [ ] A draw names the number of cards its holder already has, and opening and betting carry a browser request id, so a re-send never
+  draws or pays twice (D168).
+- [ ] **Timeout or leaving, banker or player** (OQ-365). Closing the tab, losing the connection, walking away or checking out ends
+  nothing and returns nothing, so nobody can leave to escape a bad hand. If the banker is gone during betting, the cards
+  are dealt when the time ends. At a drawing deadline the server draws for that hand until it has 16 or more,
+  then stands. A member who comes back in time plays on. The hand of a member deactivated during a round is finished the same way and
+  what they get back still reaches their ledger.
+- [ ] **No scheduler** (as GAM-10). Deck, hands and deadlines are in the database, so a restart loses nothing. An overdue
+  step is resolved by the next xì dách request in the org or a participant's own balance read, in seat order from the stored
   deck, so the result does not depend on when it is read.
 - [ ] **Maintenance** (SHL-08). While it is on, Managers and Users get 403 `org_maintenance` and cannot act; a running
   round follows the timeout rule and pays on the next request that resolves it.
-- [ ] **Refusals.** 409: `xidach_off`, `points_off`, `no_table`, `not_checked_in`, `round_started`, `table_full`,
-  `already_playing` (a member plays at one table at a time in the org), `hand_done`, `round_closed`. 422:
-  `not_checked_in_here`, `too_far`, `bet_limit`, `daily_bet_limit` (with what is left), `not_enough_points`, `under_16`,
-  `not_allowed` (D86 grant accounts, which have no member row). 429: `too_many_xidach_requests`, one write at a time per
-  member with a short queue (as GAM-09 *Requests at once*). Another org's table or round is 404 (R6).
-- [ ] **Daily cap.** Counts the member's bets in rounds opened on the UTC+7 day (D35); bets returned by a tie do not count.
-- [ ] **Who.** Every active member of every tier, Admins included. Grant accounts may configure and watch only.
-- [ ] DB tests: parallel bets on the last place, on two tables and over the balance; a re-sent draw; two parallel
-  settlements paying once; an overdue round giving the same result whenever it is read.
+- [ ] **Refusals.** 409: `xidach_off`, `points_off`, `event_running`, `no_table`, `table_busy` (a round is already open or running),
+  `not_checked_in`, `round_gone`, `round_started`, `table_full`, `already_playing` (a member is in one round at a time in the
+  org, as banker or player), `round_has_bets` (cancelling too late), `no_bets` (dealing too early), `not_your_turn`, `hand_ended`. 422: `not_checked_in_here`, `too_far`,
+  `invalid_range`, `bank_too_small`, `bet_out_of_range`, `bank_limit`, `not_enough_points`, `under_16`, `cannot_draw` (five
+  cards, over 21 or a special hand), `not_allowed` (D86
+  grant accounts, which have no member row). 429: `too_many_xidach_requests`, one write at a time per member with a short
+  queue (as GAM-09 *Requests at once*), and `too_many_rounds`, 10 opened rounds without a bet in 10 minutes. Another org's
+  table or round is 404 (R6).
+- [ ] **Number size.** A bank is at most 1,000,000,000 so that every ledger row fits its 32-bit `integer`. This is a technical ceiling,
+  not a game limit.
+- [ ] **Who.** Every active member of every tier, Admins included (OQ-368). Grant accounts may configure and watch only.
+- [ ] DB tests: two members opening one table at once; parallel bets for the sixth place, for the last of the bank, at two
+  tables and over the balance; a re-sent draw; two parallel settlements paying once; an overdue round giving the same
+  result whenever it is read; the ledger rows of every finished or cancelled round sum to 0.
 
-**GAM-16 The table on the map and the player's sheet** (proposal; OQ-366, OQ-369)
-- [ ] **Join.** A **Play** button floats on the table on the near member's own screen and opens the bet sheet: bet,
-  balance, what is left of today's cap, and "Just for fun. Cookies have no cash value."
-- [ ] **Sheet.** The player's own cards and total, each other player's name, number of cards and "Playing" or "Done", the
-  banker's cards face down, the countdown, **Draw** and **Stand** (disabled under 16, with the reason). The reveal shows
-  all hands, the result by name ("Xì dách", "Ngũ linh", "Quắc") and the player's own cookies won, lost or returned.
-- [ ] **On the map.** Every viewer of the room sees who is playing, face-down cards, and at the reveal all hands and who
-  won. Bet amounts are never shown to others. Nothing lists rounds, wins or losses later.
+**GAM-16 The table on the map and the sheets** (defaults; OQ-366, OQ-369)
+- [ ] **Open and join.** On the near member's own screen a button floats on the table: **Open a round** when it is free, **Join**
+  while betting is open. The open sheet asks for the range and the bank, with the balance and "You can lose up to N
+  cookies". The bet sheet shows the banker's name, the range, the highest bet the bank still covers, the balance, the bet
+  and the same line. Both say "Just for fun. Cookies have no cash value."
+- [ ] **Play sheet.** Own cards and total, each other person's name and number of cards, whose phase it is, the countdown,
+  **Draw** and **Stand** (disabled under 16, with the reason). The banker's sheet is the same and also shows each
+  player's bet. The reveal shows all hands, each result by name ("Xì dách", "Ngũ linh", "Quắc") and the viewer's own cookies
+  won, lost or returned.
+- [ ] **On the map.** Every viewer of the room sees the banker, the bet range while betting is open, the players, face-down
+  cards, and at the reveal all hands and who won. Each bet is shown only to its player and the banker, the bank only to the
+  banker. Nothing lists rounds, wins or losses later.
 - [ ] **Updates.** Each change sends a data-free `xidach` room signal (D93) and viewers re-read. While the stream is down
   players poll every 2 s and other viewers use the PRE-06 fallback.
 - [ ] Reduced motion: cards appear without dealing or flipping. Suits differ by shape, not colour alone. The sheet is
   keyboard-operable, reads each new own card and the result once, and works at 390 px. The VIS-05 performance bar holds.
 
-**GAM-17 Fairness, cookies and privacy** (proposal; OQ-367, OQ-370)
+**GAM-17 Fairness, cookies and privacy** (defaults; OQ-367, OQ-370, OQ-371, OQ-376)
 - [ ] **Server deals.** The server shuffles with a cryptographic random generator after betting closes, stores the order, and
   never reshuffles. No client value, setting or Admin control affects a card.
-- [ ] **Hidden cards stay on the server.** Before the reveal an API answer holds only the caller's own cards. For
-  other players it holds the number of cards and "Playing" or "Done", never that a hand is over 21; for the banker only
-  the number of cards. The deck is never sent. No undealt or hidden card is in a signal, log, error or audit row. Unit tests cover
-  this for players, spectators, Managers and Admins, and the R6 rule on every endpoint.
-- [ ] **Ledger.** `xidach_bet` (−bet), `xidach_payout` (+2 × bet, on a win) and `xidach_refund` (+bet, on a tie), ref = hand
-  id. They are never earned, never reversed (PTS-03) and count toward no kudos or Manager limit.
-- [ ] **Boards** (OQ-367). They change the balance, and so **Top đại gia**, normal and event (D241, D252). They never count in
-  **Top Hoa Hậu** or **Kẻ hủy diệt cookie**.
-- [ ] **Event hold** (D242). A bet placed before a hold that pays during it is kept as event cookies, like SiLoteri tickets
-  and battle stakes.
-- [ ] **History** (PTS-05). "Xì dách bet", "Xì dách won", "Xì dách bet returned", with the date and no other player's name.
-  An Admin sees these rows in a member's history like any other row.
+- [ ] **Hidden cards stay on the server.** Before the reveal an API answer holds only the caller's own cards and, for everyone
+  else, only the number of cards. The banker gets no more than the others: never a player's cards or total, whether a hand is
+  over 21, has ended, is a special hand or was played by the server. The deck is never sent. No undealt or hidden card is in
+  a signal, log, error or audit row. Unit tests cover this for the banker, players, spectators, Managers and Admins, and the R6
+  rule on every endpoint. simap cannot stop people from telling each other their cards.
+- [ ] **Ledger.** Two sources: `xidach_hold` (− the bank, or − 2 × the bet) and `xidach_return` (+ what is left after the
+  result; no row when nothing is left), ref = round id for the banker and hand id for a player. The rows of a round sum to 0.
+  Each hold is written under the member's lock (PTS-01), so parallel requests cannot overspend. They are never earned, never
+  reversed (PTS-03) and count toward no kudos or Manager limit.
+- [ ] **Boards** (OQ-367). They change the balance, and so **Top đại gia**. They never count in **Top Hoa Hậu** or **Kẻ hủy
+  diệt cookie**.
+- [ ] **Event hold** (OQ-376). An Admin cannot start an event hold (D242) while a round is open or running; the page says to
+  try again when it has ended. Otherwise a member could keep a whole balance out of the hold by opening a round just before it.
+- [ ] **History** (PTS-05). A player's rows name the banker ("Xì dách held · banker Lan", "Xì dách returned · won 20 from
+  Lan"); the banker's rows name the players and each result. So an Admin who opens a member's history sees who won from whom.
 - [ ] **Notifications.** None in NTF-01 or Web Push, and no PTS-14 pop-up.
-- [ ] **Cookie rules** (PTS-13). While the game is on, one row gives the bet range, the daily cap, "win: your bet back plus the
-  same again; tie: bet back" and the banker's rule.
+- [ ] **Cookie rules** (PTS-13). While the game is on, one row says that the opener is the banker and sets the bet range, what
+  each hand pays, that 2 × the bet is held, and that a tie moves nothing.
 - [ ] Rounds are not audited one by one (the round rows and the ledger are the record), and are never on the Dashboard, in exports
   or used for evaluation (PTS-10).
 
-*Proposed data (org tables, R6; expand-only migration, R2):* XidachSettings (one per org), XidachRound (room, status, deck,
-banker's cards, deadlines) and XidachHand (round, member, seat 1–4, bet, cards, status, result, request id).
+*Data (org tables, R6; expand-only migration, R2; details with the schema ticket):* XidachSettings (one per org: on/off),
+XidachRound (room, banker, lowest and highest bet, bank, status, deck, banker's cards, deadlines, request id; at most one open or
+running per room) and XidachHand (round, member, seat 1–6, bet, cards, ended, result, amount won or lost, request id). A member is
+in at most one open or running round per org, as banker or player.
 
-*If Ming approves, these change with the decision row:* §4 (the three tables, the ledger sources, the `table.xidach` map
-item); LAY-07; the not-earned lists in PTS (constraints, PTS-01); PTS-03, PTS-05, PTS-08, PTS-13 and PTS-14; GAM-02 *Off* (a running round also
-pays while points are off); §9, which today allows bets only by the two fighters of a pet battle.
+*Already amended by D254:* the PTS and GAM constraints on cookies between members, and §9. *To amend when the open defaults
+are answered:* §4 (the three tables, the two ledger sources, the `table.xidach` map item); LAY-07; the not-earned lists
+in PTS (constraints, PTS-01); PTS-02 (OQ-371, OQ-376); PTS-03, PTS-05, PTS-08, PTS-13 and PTS-14; GAM-02 *Off* (a running
+round also pays while points are off).
 
-*Out of scope (P1):* a member as banker, or taking turns at it; the banker checking players one by one; double, split,
-insurance and side bets; bets by spectators; practice rounds without a bet; private tables and invitations; win boards,
+*Out of scope (P1):* the house as banker; the banker checking players one by one (OQ-374); a bank shared by several members;
+doubling a bet during a round, split, insurance and side bets; bets by spectators; practice rounds without a bet; private tables and invitations; win boards,
 streaks and tournaments; chat at the table; sounds; play away from the table or across orgs.
 
 ### v1 done means
@@ -4312,11 +4344,11 @@ streaks and tournaments; chat at the table; sounds; play away from the table or 
   (its art licence is unclear); AI pixel-art generators (D138); photos on the map (D44); pixel styling of management
   screens (D52, D139). Points, unlocks, a shop and rankings are a separate feature, PTS (D160).
 - For points (PTS, D160): buying points with money or turning them into money; moving points between members other than
-  by a cookie gift (PTS-16, D233) or a pet battle pot (GAM-10, D236); moving points between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
+  by a cookie gift (PTS-16, D233), a pet battle pot (GAM-10, D236) or a xì dách round (GAM-15, D254); moving points between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
 - For games (GAM, D210): any real money, payment, cash-value prize or prize other than cookies; real lottery results
   or any external lottery data; buying lottery tickets away from the kiosk; a list of players or losers; bets by anyone
-  but the two fighters of a pet battle (D236).
+  but the two fighters of a pet battle (D236) and the banker and players of a xì dách round (D254).
 - For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
   from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
   outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
@@ -5831,59 +5863,75 @@ SiLoteri custom draw interval (GAM-01, GAM-02, GAM-04, GAM-05, D222; opened 2026
 - **OQ-356 Who may battle.** Default: every active member of every tier, Admins included (as OQ-264); D86 super-admin
   accounts never. Alternative: Admins cannot, because they set the limits. *Blocks: the challenge ticket.*
 
-**Xì dách (GAM-13 to GAM-17; opened 2026-12-28 with PM defaults; all open, none answered by Ming)**
+**Xì dách (GAM-13 to GAM-17; opened 2026-12-28; OQ-357 and OQ-364 answered 2026-12-29, OQ-359, OQ-361 and OQ-368 in part
+(D254); the rest open with PM defaults)**
 
-- **OQ-357 Who is the banker (nhà cái)?** Default: the house, played by the server by a fixed rule. It is always available,
-  works with one player, and moves no cookies between members, but it creates and destroys cookies. Alternatives: a
-  member is the banker, or players take turns. That is closer to the real game and creates no cookies, but colleagues win
-  cookies from each other (amends D233 and D236), the banker must hold enough cookies for every bet, and it needs
-  rules for a banker who leaves. *Blocks: every ticket.*
+- **OQ-357 Who is the banker (nhà cái)?** *Answered D254: the member who opens the round is its banker.*
 - **OQ-358 Where is it played?** Default: a table the Admin places on the map, at most one per room, in any number of rooms;
   a member must be checked in and within 2 tiles to bet. Alternatives: one table per org, like the kiosk; or play from any
   page (easier to reach, no shared moment on the map). *Blocks: the schema, settings and map tickets.*
-- **OQ-359 How many players and how fast?** Default: 1 to 4 per round, all drawing at the same time; 10 s to join, 30 s to
-  play, 8 s to see the result. Alternatives: turns one after another as at a real table (slower, one absent player holds up
-  everyone), or one player only (smallest, not social). *Blocks: the schema and round tickets.*
+- **OQ-359 How many players and how fast?** *Number answered D254: at most 7 people, the banker included.* Pace, default:
+  up to 60 s to join, 40 s for all players to draw at the same time, 30 s for the banker, 10 s to see the result.
+  Alternative: turns one after another as at a real table (one absent player holds up everyone). *Blocks: the round tickets.*
 - **OQ-360 What does an ace count?** House rules differ. Default: 1, 10 or 11 with 2 or 3 cards, and 1 with 4 or 5 cards.
   Alternatives: 1, 10 or 11 with 2 cards and only 1 or 10 with 3; or always the best value. *Blocks: the rules ticket.*
-- **OQ-361 Do special hands pay more?** Default: no, every win pays 1:1, so a bet is the most anyone can lose or win and
-  the cookies created stay low. Alternative: xì dách and ngũ linh pay double and xì bàng triple, as many tables play. It
-  is more exciting but creates more cookies, unless the banker's special hands also take double or triple, and then a
-  member can lose more than their bet. *Blocks: the rules and schema tickets.*
-- **OQ-362 Minimum total, the banker's play and "xét bài".** Default: a player needs 16 to stand, so no one ends up non; the
-  banker draws under 17; all hands are shown together. Alternatives: let a player stand under 16 and lose (some tables
-  charge double); a banker who may stop at 15, as many tables allow; a banker who checks players one by one and may draw between
-  checks, which only makes sense with a member as banker. *Blocks: the rules and round tickets.*
-- **OQ-363 Ties.** Default: equal hands return the bet, and so do two quắc and two ngũ linh. Alternatives: the banker wins when
-  both are over 21 (a house advantage, so fewer cookies are created), or the lower total wins between two ngũ linh.
+- **OQ-361 What do special hands pay?** *Answered in part D254: special hands pay more, ngũ linh pays double.* Open: xì dách
+  and xì bàng. Default: double as well, so 2 × the bet is the most anyone can lose per bet. Alternative: xì bàng triple, as
+  some tables play; two aces come about once in 221 hands, but everyone would then need 3 × the bet held for every round.
+  *Blocks: the rules and schema tickets.*
+- **OQ-362 Minimum total to stand.** Default: 16 for players and for the banker; under it you must draw. Alternatives: the
+  banker may stand from 15, as many tables allow; or a player may stand under 16 and loses (some tables charge double).
   *Blocks: the rules ticket.*
-- **OQ-364 Bet limits.** Default: 1 to 10 cookies per round and 30 per member per day, both set by the Admin. For scale,
-  check-ins earn about 2–5 cookies a day (OQ-344). Alternative: the pet battle limits, 20 and 50. *Blocks: the schema and
-  settings tickets.*
-- **OQ-365 Timeouts and disconnects.** Default: at the deadline the server draws up to 16 for the player and stands, also
-  after a restart or during maintenance. Alternatives: an absent player loses the bet, or gets it back (which lets a player leave to
-  escape a bad hand). *Blocks: the round ticket.*
-- **OQ-366 What do others in the room see?** Default: names, card backs, then all hands and who won; never the bets, and no
-  list afterwards. Alternative: show only the banker's hand and hide players' results. *Blocks: the map ticket.*
-- **OQ-367 Cookie boards.** Default: as pet battles, only the balance changes, so only Top đại gia. During an event a lucky
-  player can climb that board with cookies the house created; the Admin can turn the game off for the event. Alternative:
-  bets count in Kẻ hủy diệt cookie, as SiLoteri tickets do. *Blocks: the schema ticket.*
-- **OQ-368 Is a gambling card game right for an office app, and for whom?** Default: yes, but off in every org until its Admin turns
-  it on; every active member may play, Admins included. Alternatives: no game; or the same game with no cookies at all.
-  *Blocks: every ticket.*
+- **OQ-363 Ties.** Default: equal hands move no cookies, nor do two quắc or two ngũ linh. Alternatives: the banker wins when
+  both are over 21, or the lower total wins between two ngũ linh. *Blocks: the rules ticket.*
+- **OQ-364 Bet limits.** *Answered D254: no maximum bet; the banker sets the bet range of the round.* The Admin gets an on/off
+  switch only, unless Ming takes the optional cap in OQ-371.
+- **OQ-365 Timeouts and leaving, banker or player.** Default: at the deadline the server draws up to 16 for that hand and
+  stands, also after a restart or during maintenance; nothing is returned for leaving. Alternatives: whoever is absent
+  loses; or a round whose banker is absent is cancelled and every hold returned (a banker could then leave to escape a bad
+  hand). *Blocks: the round tickets.*
+- **OQ-366 What do others in the room see?** Default: names, the bet range, card backs, then all hands and who won; each bet
+  only to its player and the banker; no list afterwards. Alternative: show every bet to the room. *Blocks: the map ticket.*
+- **OQ-367 Cookie boards.** Default: as pet battles, only the balance changes, so only Top đại gia (event: OQ-371).
+  Alternative: losses count in Kẻ hủy diệt cookie. *Blocks: the schema ticket.*
+- **OQ-368 For whom?** *Building it is answered D254.* Default: off in every org until its Admin turns it on; every active
+  member may play, Admins included. Alternative: Admins cannot play. *Blocks: the round tickets.*
 - **OQ-369 Name and wording.** Default: "Xì dách" and the hand names stay Vietnamese in the English UI, and buttons are
   English (Draw, Stand). This needs an exception to D36, as D226 made for the boards. Alternative: "Blackjack" with
   English hand names. *Blocks: the sheet and settings tickets.*
 - **OQ-370 Proof of a fair shuffle.** Default: the server shuffles with a cryptographic generator and shows no proof, in line with D213
   (no hashes in the UI). Alternative: also return a commitment to the deck at the deal and reveal it at the end, in the
-  API only, as SiLoteri does (OQ-262). *Blocks: the round ticket.*
+  API only, as SiLoteri does (OQ-262). *Blocks: the round tickets.*
+- **OQ-371 Cookies passed on by losing on purpose.** The main risk (see *Main risk* above GAM-13). Options, which can be combined:
+  (a) no new round while the event ranking is on; (b) xì dách results do not count in the event Top đại gia, which then no
+  longer equals the balance (amends D252); (c) an Admin-only list of large net results between two members, which needs an
+  exception to the GAM rule that no screen lists who lost; (d) an optional Admin cap on what a member can lose per day, empty
+  by default; (e) accept it, as gifts have no cap either. Default: (a), plus the other member's name in the history (GAM-17).
+  (a) protects the event but not the normal Top đại gia. *Blocks: the schema and settings tickets.*
+- **OQ-372 Does the double also work for the banker?** Default: yes, a banker who wins with ngũ linh takes double, so both sides
+  risk the same. A player can then lose 2 × the bet and needs that many cookies to join. Alternative: only players win
+  double; a player never loses more than the bet, but being the banker is a disadvantage. *Blocks: the rules and schema
+  tickets.*
+- **OQ-373 Can the banker always pay?** Default: the banker puts up a bank when opening, and a bet is refused when the bank does not
+  cover 2 × all bets. Alternative: hold cookies from the banker's balance as each bet arrives (nothing to choose, but
+  the banker does not know in advance how much is at risk). *Blocks: the schema and round tickets.*
+- **OQ-374 "Xét bài": one by one or together?** Default: all hands are shown together. Alternative: the banker checks players one
+  by one and may draw again between checks, as at a real table. It has more tactics, but takes longer and adds a step to
+  the server, the sheet and the map. *Blocks: the round tickets.*
+- **OQ-375 Opening, empty rounds and the next banker.** Default: the banker may deal once there is one bet; with no bet after 60 s the
+  round is cancelled and the bank returned; the opener is banker for that round only, and anyone near may open the next.
+  Alternative: the same member keeps the bank until they stop. *Blocks: the round tickets.*
+- **OQ-376 Event hold during a round.** Default: an Admin cannot start a hold (D242) while a round is open or running.
+  Alternative: as SiLoteri and battles, what returns during the hold is kept as event cookies; with no bet limit a member
+  could then bring a whole balance into the event. *Blocks: the settings ticket.*
 
-New questions get the next free number (OQ-371).
+New questions get the next free number (OQ-377).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D254 (Ming): xì dách is approved. The member who opens a round is its banker, at most 7 people with the banker, ngũ linh pays double, no maximum bet (the banker sets the range). GAM-13 to GAM-17 rewritten from a house banker to a member banker; the rule on cookies between members (D233, D236) gains a third way in PTS, GAM and §9. OQ-357 and OQ-364 closed, OQ-359, OQ-361 and OQ-368 answered in part, OQ-362, OQ-363 and OQ-365 to OQ-367 rewritten, OQ-371 to OQ-376 opened with PM defaults. |
 | 2026-12-28 | Xì dách proposed from Ming's idea ("thêm idea làm game xì dách"); nothing decided. New proposal GAM-13 to GAM-17 (a table on the map, 1 to 4 players against the house, server-dealt cards, small capped bets); OQ-357 to OQ-370 opened with PM defaults. No other section changes until Ming decides; the section lists what would. |
 | 2026-12-28 | D251 (Ming): Tết clothing (three áo dài outfits, khăn đóng and mấn) moves out of §10 into VIS-06, bundled in every org at 200 cookies each. SHL-07 *Out of scope* and §10 amended. |
 | 2026-12-28 | D253 (Ming, SIM-278): an Admin can leave a member out of both Top Hoa Hậu boards. §4 Member, PTS-05 and PTS-08 amended. |
