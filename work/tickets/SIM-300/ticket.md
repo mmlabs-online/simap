@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T09:38:18Z |
 | PR | — |
 
 ## Goal
@@ -49,7 +49,7 @@ An Admin can place a second Tết scene, a bamboo bench where up to three checke
 ## Notes / answers from Ming
 Ming 2026-12-29 (D264): "thêm loại này" with a picture (yellow wall, red couplet scrolls, mai tree with red lanterns, round mirror, bamboo bench with a mat and bánh chưng), then, to the proposal of a second scene where three people sit: "Thêm cảnh chõng tre".
 
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-300", D267; defaults G1–G3).
 
 ## Handoff
 ### 2026-12-29 — claude — BLOCKED (plan approval)
