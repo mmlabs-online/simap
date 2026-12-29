@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/639 |
 
 ## Report
 SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `main`.
@@ -41,8 +41,8 @@ SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] `/dev/roommap` renders in dev (wrapped in a stub `ApiFetchProvider`, as the lobby demo).
-- [ ] The page stays dev-only (NODE_ENV guard, demo marker); its guard tests pass.
+- [x] `/dev/roommap` renders in dev (wrapped in a stub `ApiFetchProvider`, as the lobby demo).
+- [x] The page stays dev-only (NODE_ENV guard, demo marker); its guard tests pass.
 
 ## Technical notes
 - Files: `src/app/dev/roommap/RoomMapDemo.tsx`, `src/app/dev/roommap-lobby/LobbyDemo.tsx` (pattern)
@@ -52,5 +52,12 @@ SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
+- Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 47k, implementer×1 41k, reviewer×1 sonnet (not reported yet when written)
+- Done: stub `ApiFetchProvider` on the demo page, regression test; review PASS on attempt 1.
+- In progress / next: merge under the batch rule once CI is green.
+- Gotchas: none.
