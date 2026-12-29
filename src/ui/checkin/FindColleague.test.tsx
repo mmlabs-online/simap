@@ -64,6 +64,10 @@ describe("FindColleagueView", () => {
     expect(render()).not.toContain('role="option"');
   });
 
+  it("V2 has a status live region that is empty while the list is closed", () => {
+    expect(render({ incomplete: true })).toContain('<p role="status" class="sr-only"></p>');
+  });
+
   it("has a polite live region for the announcement", () => {
     expect(render({ announcement: copy.announce("A1", "R1") })).toContain(
       `aria-live="polite" class="sr-only">Showing seat A1 in room R1`,
@@ -125,6 +129,21 @@ describe("FindList", () => {
     expect(html).toContain(copy.notIn);
     expect(html).toContain(copy.noSeat);
     expect(html).toMatch(/aria-disabled="true"[^>]*>[\s\S]*Bảo/);
+  });
+  it("V1 an incomplete result shows the notice, not the empty line, and unknown check-ins", () => {
+    const html = list({
+      incomplete: true,
+      rows: rows.map((r) => ({ ...r, checkedIn: null })),
+    });
+    expect(html.indexOf(copy.partial)).toBeGreaterThan(-1);
+    expect(html.indexOf(copy.partial)).toBeLessThan(html.indexOf('role="option"'));
+    expect(html).toContain(copy.checkInUnknown);
+    expect(html).not.toContain(copy.notIn);
+
+    const none = list({ incomplete: true, rows: [] });
+    expect(none).toContain(copy.partial);
+    expect(none).not.toContain(copy.empty);
+    expect(list()).not.toContain(copy.partial);
   });
   it("shows the error line and the empty line", () => {
     expect(list({ status: "error", rows: [] })).toContain(copy.error);

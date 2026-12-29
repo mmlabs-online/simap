@@ -21,6 +21,7 @@ export function FindList({
   active,
   atlas,
   onPick,
+  incomplete = false,
 }: {
   listId: string;
   rows: readonly Row[];
@@ -28,6 +29,8 @@ export function FindList({
   active: number;
   atlas: Atlas | null;
   onPick: (row: Row) => void;
+  /** Some seat or presence reads failed: say so above the rows. */
+  incomplete?: boolean;
 }) {
   return (
     <ul
@@ -49,7 +52,12 @@ export function FindList({
           {copy.error}
         </li>
       )}
-      {status === "ready" && rows.length === 0 && (
+      {status === "ready" && incomplete && (
+        <li role="presentation" className="px-3 py-2 text-label text-text-secondary">
+          {copy.partial}
+        </li>
+      )}
+      {status === "ready" && !incomplete && rows.length === 0 && (
         <li
           role="presentation"
           className="flex min-h-control items-center px-3 text-label text-text-secondary"
@@ -81,7 +89,11 @@ export function FindList({
               </span>
             </span>
             <span className="shrink-0 rounded border border-border px-2 text-text-secondary">
-              {r.checkedIn ? copy.checkedIn : copy.notIn}
+              {r.checkedIn === null
+                ? copy.checkInUnknown
+                : r.checkedIn
+                  ? copy.checkedIn
+                  : copy.notIn}
             </span>
           </li>
         ))}
@@ -98,6 +110,7 @@ export function FindColleagueView({
   atlas,
   onFind,
   announcement,
+  incomplete = false,
 }: {
   query: string;
   onQuery: (q: string) => void;
@@ -107,6 +120,7 @@ export function FindColleagueView({
   onFind: (target: FindTarget) => void;
   /** Text for the live region after a pick. */
   announcement: string;
+  incomplete?: boolean;
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -175,10 +189,15 @@ export function FindColleagueView({
           active={active}
           atlas={atlas}
           onPick={pick}
+          incomplete={incomplete}
         />
       )}
       <p aria-live="polite" className="sr-only">
         {announcement}
+      </p>
+      {/* Always mounted, so a screen reader hears the notice when it appears. */}
+      <p role="status" className="sr-only">
+        {showList && status === "ready" && incomplete ? copy.partial : ""}
       </p>
     </div>
   );
@@ -202,7 +221,7 @@ export function FindColleague({
   announcement: string;
 }) {
   const [query, setQuery] = useState("");
-  const { rows, status } = useFindColleague(apiFetch, presenceApi, query, lobbies);
+  const { rows, status, incomplete } = useFindColleague(apiFetch, presenceApi, query, lobbies);
   return (
     <FindColleagueView
       query={query}
@@ -215,6 +234,7 @@ export function FindColleague({
         onFind(t);
       }}
       announcement={announcement}
+      incomplete={incomplete}
     />
   );
 }
