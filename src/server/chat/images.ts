@@ -180,16 +180,18 @@ export function postImageMessage(
     await notifyRoom(c, scope, roomId, "chat");
     await sweepRoom(c, scope, roomId, now);
     // OQ-223: up to 20 expired image messages of the whole org; locks message rows first, as the room sweep does.
+    // `materialized`: a subquery in `in (…)` can be rescanned and delete past the limit (BUG-042).
     await orgQuery(
       c,
       scope,
-      `delete from chat_message where org_id = $1 and id in (
+      `with doomed as materialized (
          select m.id from chat_image ci
          join chat_message m on m.org_id = ci.org_id and m.id = ci.message_id
          where ci.org_id = $1 and ci.created_at <= $2::timestamptz - interval '7 days'
            and m.created_at <= $2::timestamptz - interval '7 days'
          order by ci.created_at, ci.message_id limit ${CHAT_LIMITS.orgImageSweepBatch}
-         for update of m skip locked)`,
+         for update of m skip locked)
+       delete from chat_message where org_id = $1 and id in (select id from doomed)`,
       [nowIso],
     );
     return { message: await readDto(c, scope, ins[0].id), replay: false };

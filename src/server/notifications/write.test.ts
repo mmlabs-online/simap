@@ -51,7 +51,9 @@ describe("writeNotifications", () => {
     expect(ins![0]).toMatch(/^insert into notifications/);
     expect(ins![1].slice(0, 3)).toEqual([scope.orgId, ACTOR, NOW.toISOString()]);
     expect(ins![1][3]).toEqual([M1, M1, M2]);
-    expect(del![0]).toMatch(/^delete from notifications.*limit 200 for update skip locked\)$/);
+    expect(del![0]).toMatch(
+      /^with doomed as materialized \( ?select id from notifications.*limit 200 for update skip locked\) delete from notifications /,
+    );
     expect(del![1]).toEqual([scope.orgId, [M1, M2], "2026-11-03T03:00:00.000Z"]);
     expect(sig![0]).toMatch(/pg_notify\(\$2, x\)/);
     expect(sig![1][1]).toBe("simap_member_events");

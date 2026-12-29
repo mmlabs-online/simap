@@ -119,13 +119,15 @@ export async function sweepRoom(
   roomId: string,
   now: Date,
 ): Promise<void> {
+  // `materialized`: a subquery in `in (…)` can be rescanned and delete past the limit (BUG-042).
   await orgQuery(
     c,
     scope,
-    `delete from chat_message where org_id = $1 and id in (
+    `with doomed as materialized (
        select id from chat_message
        where org_id = $1 and room_id = $2 and created_at <= $3::timestamptz - interval '7 days'
-       order by id limit ${CHAT_LIMITS.cleanupBatch} for update skip locked)`,
+       order by id limit ${CHAT_LIMITS.cleanupBatch} for update skip locked)
+     delete from chat_message where org_id = $1 and id in (select id from doomed)`,
     [roomId, now.toISOString()],
   );
 }

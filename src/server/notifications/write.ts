@@ -64,13 +64,15 @@ export async function writeNotifications(
   );
   if (rows.length === 0) return 0;
   const recipients = [...new Set(rows.map((r) => r.member_id))];
+  // `materialized`: a subquery in `in (…)` can be rescanned and delete past the limit (BUG-042).
   await orgQuery(
     c,
     scope,
-    `delete from notifications where org_id = $1 and id in (
+    `with doomed as materialized (
        select id from notifications
        where org_id = $1 and member_id = any($2::uuid[]) and created_at <= $3::timestamptz
-       order by created_at, id limit ${NOTIFICATION_LIMITS.cleanupBatch} for update skip locked)`,
+       order by created_at, id limit ${NOTIFICATION_LIMITS.cleanupBatch} for update skip locked)
+     delete from notifications where org_id = $1 and id in (select id from doomed)`,
     [recipients, retentionCutoff(now).toISOString()],
   );
   await signalMembers(c, scope, recipients);

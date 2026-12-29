@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-29T15:10:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/641 |
 
 ## Report
 SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/server/chat/chat-images.db.test.ts:352` (org sweep, 20 expired image messages) and `src/server/chat/chat.db.test.ts:270` (retention, at most 500 expired rows). Reruns passed on the branch and on origin/main.
@@ -40,8 +40,8 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] The cause is found and recorded (confirmed by a repeatable run, e.g. a fixed clock or loop).
-- [ ] Both tests are deterministic (pass in a loop of full runs), without skipping or loosening what they assert.
+- [x] The cause is found and recorded (confirmed by a repeatable run, e.g. a fixed clock or loop).
+- [x] Both tests are deterministic (pass in a loop of full runs), without skipping or loosening what they assert.
 
 ## Technical notes
 - Files: `src/server/chat/chat-images.db.test.ts`, `src/server/chat/chat.db.test.ts`, `src/server/chat/**` retention code
@@ -66,3 +66,9 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
 
 ## Handoff
 - 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: planner×1 sonnet 113k, implementer×1 80k, reviewer×1 (see the batch file), security×1 67k
+- Done: three bounded deletes select their rows once; root cause confirmed; review and security review PASS on attempt 1.
+- In progress / next: merge under the batch rule once CI (PostgreSQL 17) is green.
+- Gotchas: a red control case in `bounded-delete.db.test.ts` means Postgres chose another plan, not that a sweep is wrong.
