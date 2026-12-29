@@ -5,6 +5,7 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { useLoaded } from "../characters/useLoaded";
 import { useSession } from "../session";
 import type { LotteryAdminView } from "@/lib/lottery/settings";
+import { TUG_AVAILABLE } from "@/lib/tug/settings";
 import { XIDACH_AVAILABLE } from "@/lib/xidach/settings";
 import { createGamingApi, type GamingApi } from "./gaming-api";
 import {
@@ -18,6 +19,7 @@ import {
 } from "./gaming-state";
 import { GamingBody, GamingPageFrame, GamingSettingsView } from "./GamingSettingsView";
 import { PetBattleSettings } from "./PetBattleSettings";
+import { TugSettings } from "./TugSettings";
 import { XidachSettings } from "./XidachSettings";
 
 const noop = () => {};
@@ -45,6 +47,7 @@ function GamingAdmin() {
       <GamingLoaded />
       <PetBattleSettings />
       {XIDACH_AVAILABLE && <XidachSettings />}
+      {TUG_AVAILABLE && <TugSettings />}
     </GamingPageFrame>
   );
 }

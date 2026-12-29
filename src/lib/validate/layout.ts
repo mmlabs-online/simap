@@ -11,6 +11,8 @@ import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
 import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
+import { TUG_MACHINES_PER_ROOM } from "@/lib/tug/settings";
 import {
   footprintOfSpec,
   registryFootprints,
@@ -47,6 +49,7 @@ export type LayoutRuleCode = Extract<
   | "kiosk_limit"
   | "arena_limit"
   | "xidach_table_limit"
+  | "tug_machine_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -179,6 +182,8 @@ function checkGridSpritesRotations(
   if (layout.fixtures.filter((f) => f.sprite === ARENA_KEY).length > 1) return fail("arena_limit");
   if (layout.fixtures.filter((f) => f.sprite === XIDACH_TABLE_KEY).length > 1)
     return fail("xidach_table_limit");
+  if (layout.fixtures.filter((f) => f.sprite === TUG_MACHINE_KEY).length > TUG_MACHINES_PER_ROOM)
+    return fail("tug_machine_limit");
   return null;
 }
 

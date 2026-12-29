@@ -65,6 +65,12 @@ describe("xidach_table_limit", () => {
   });
 });
 
+describe("tug_machine_limit", () => {
+  it("tug_machine_limit is invalid", () => {
+    expect(saveErrorKind("tug_machine_limit")).toBe("invalid");
+  });
+});
+
 describe("jukebox_limit", () => {
   it("jukebox_limit is invalid", () => {
     expect(saveErrorKind("jukebox_limit")).toBe("invalid");

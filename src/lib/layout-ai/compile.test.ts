@@ -426,6 +426,12 @@ describe("ruleCode: xì dách table (SIM-282)", () => {
   });
 });
 
+describe("ruleCode: tug-of-war machine (SIM-292)", () => {
+  it("maps tug_machine_limit to limit", () => {
+    expect(ruleCode({ ok: false, code: "tug_machine_limit" })).toBe("limit");
+  });
+});
+
 describe("compilePlan: xì dách table (SIM-280)", () => {
   const tableRow = row("table.xidach", "table xidach", "games", 3, 2, { fixedSize: true });
   const withTable = () => ctx({ items: [...COMPILE_CATALOG, tableRow] });

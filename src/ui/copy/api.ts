@@ -36,6 +36,7 @@ export const apiCopy = {
       "An organization can have only one SiLoteri kiosk. To move it, remove it from its current room first.",
     arena_limit: "A room can have only one pet arena.",
     xidach_table_limit: "A room can have only one xì dách table.",
+    tug_machine_limit: "A room can have at most 10 tug-of-war machines.",
     layout_item_hidden:
       "This layout adds an item that is hidden from the palette. Remove the new copies, or show the item again.",
     layout_stale: "This room changed while you were editing. Reload to see the latest layout.",

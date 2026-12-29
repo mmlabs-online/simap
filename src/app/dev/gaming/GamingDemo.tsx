@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { LOTTERY_SETTINGS_DEFAULTS } from "@/lib/lottery/settings";
 import { PET_BATTLE_SETTINGS_DEFAULTS, type PetBattleArena } from "@/lib/pet-battle/settings";
+import type { TugRoom } from "@/lib/tug/settings";
 import type { XidachTable } from "@/lib/xidach/settings";
 import { GamingBody, GamingPageFrame } from "@/ui/gaming/GamingSettingsView";
 import { initialForm, setField } from "@/ui/gaming/gaming-state";
 import { PetBattleSection } from "@/ui/gaming/PetBattleSection";
+import { TugSection } from "@/ui/gaming/TugSection";
 import * as petBattle from "@/ui/gaming/pet-battle-state";
 import { XidachSection } from "@/ui/gaming/XidachSection";
 import * as xidach from "@/ui/gaming/xidach-state";
@@ -35,7 +37,18 @@ const TABLES: Record<string, XidachTable[]> = {
   closed: [arena("C210", true)],
 };
 
+const tug = (roomCode: string, machines: number, roomDisabled = false): TugRoom => ({
+  ...arena(roomCode, roomDisabled),
+  machines,
+});
+const MACHINES: Record<string, TugRoom[]> = {
+  placed: [tug("C302", 3), tug("C401", 1)],
+  none: [],
+  closed: [tug("C210", 2, true)],
+};
+
 export type GamingDemoProps = {
+  machines?: string;
   tables?: string;
   event?: string;
   hours?: string;
@@ -47,7 +60,7 @@ export type GamingDemoProps = {
 };
 
 export function GamingDemo(props: GamingDemoProps) {
-  const { hours, minutes, points, arenas, stake, cap, tables, event } = props;
+  const { hours, minutes, points, arenas, stake, cap, tables, event, machines } = props;
   const pointsOn = points !== "off";
   const [form, setForm] = useState(() => {
     const f = initialForm({ ...VIEW, pointsOn });
@@ -72,6 +85,14 @@ export function GamingDemo(props: GamingDemoProps) {
       tables: TABLES[tables ?? "placed"] ?? TABLES.placed!,
     }),
   );
+  const [rope, setRope] = useState(() =>
+    xidach.initialForm({
+      enabled: true,
+      pointsOn,
+      eventRunning: event === "on",
+      rooms: MACHINES[machines ?? "placed"] ?? MACHINES.placed!,
+    }),
+  );
   return (
     <main className="p-6">
       <GamingPageFrame>
@@ -89,6 +110,11 @@ export function GamingDemo(props: GamingDemoProps) {
         <XidachSection
           form={table}
           onChange={(v) => setTable((f) => xidach.setEnabled(f, v))}
+          onSave={() => {}}
+        />
+        <TugSection
+          form={rope}
+          onChange={(v) => setRope((f) => xidach.setEnabled(f, v))}
           onSave={() => {}}
         />
       </GamingPageFrame>

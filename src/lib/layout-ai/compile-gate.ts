@@ -70,6 +70,7 @@ const RULE_CODE: Record<string, CompileErrorCode> = {
   kiosk_limit: "limit",
   arena_limit: "limit",
   xidach_table_limit: "limit",
+  tug_machine_limit: "limit",
   invalid_request: "limit",
 };
 export const ruleCode = (f: LayoutFailure): CompileErrorCode => RULE_CODE[f.code];

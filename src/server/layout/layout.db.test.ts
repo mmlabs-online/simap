@@ -857,6 +857,33 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
   });
 
+  it("SIM-292: eleven tug-of-war machines: 422, nothing changed; ten in each of two rooms save; a room with eleven saves with one removed", async () => {
+    const o = await room();
+    const machines = Array.from({ length: 11 }, (_, k) =>
+      fx("machine.tug", (k % 5) * 2, Math.floor(k / 5)),
+    );
+    const ten = machines.slice(0, 10);
+    const before = await snapshotOf(o.orgId);
+    expect(await save(o, val({ fixtures: machines }))).toEqual(refused("tug_machine_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: ten }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    expect((await save(o, val({ fixtures: ten }), roomB)).ok).toBe(true);
+    // A room placed before the limit existed.
+    await run(
+      `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+       values ($1, $2, null, 0, 2, 0, 'machine.tug')`,
+      [o.orgId, roomB],
+    );
+    const version = (await one("select layout_version from rooms where id = $1", [roomB]))
+      .layout_version;
+    expect(await save(o, val({ baseVersion: version, fixtures: machines }), roomB)).toEqual(
+      refused("tug_machine_limit"),
+    );
+    expect((await save(o, val({ baseVersion: version, fixtures: ten }), roomB)).ok).toBe(true);
+  });
+
   it("SIM-282: two xì dách tables in one room: 422, nothing changed; one per room saves; a room with two saves with one removed", async () => {
     const o = await room();
     const before = await snapshotOf(o.orgId);

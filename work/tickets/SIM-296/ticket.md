@@ -36,6 +36,7 @@ Members can read what a play cost and paid, and an Admin can turn the game on.
 - Set `TUG_AVAILABLE` to true (SIM-292). SIM-290 and SIM-293 must already be live in production, one release earlier (D258).
 - Last ticket: merge only when SIM-292 to SIM-295 are merged and Ming has tried the match.
 - Edits the same files as SIM-288.
+- From SIM-292: when `TUG_AVAILABLE` becomes true, pass `false` explicitly in the "not available" DB tests, and check saving by keyboard on the real Gaming page.
 
 ## Test plan
 - Unit: history text for all opponents, Cookie rules on and off. Manual: turn the game on in a local org and play once from start to history.
