@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | M-305 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | claude@2026-12-29 |
 | PR | — |
