@@ -8,8 +8,14 @@ export default async function DevXidachMapPage({
   searchParams?: Promise<Record<string, string | undefined>>;
 } = {}) {
   if (process.env.NODE_ENV === "development") {
+    const query = (await searchParams) ?? {};
+    // SIM-302.1: seven seated characters, to see the draw order of the set.
+    if (query.sitters === "1") {
+      const { XidachSittersDemo } = await import("./XidachSittersDemo");
+      return <XidachSittersDemo zoom={Number(query.zoom ?? 2)} />;
+    }
     const { XidachMapDemo } = await import("./XidachMapDemo");
-    return <XidachMapDemo query={(await searchParams) ?? {}} />;
+    return <XidachMapDemo query={query} />;
   }
   notFound();
 }

@@ -1,7 +1,7 @@
 /**
  * The cards of a xì dách round on its table on the room map (GAM-16): where each hand lies and how it is painted.
- * Everything is in footprint px: room px from the top left corner of the table's 3 x 2 footprint, so the headroom row
- * of the table art has negative y. Pure code.
+ * Everything is in footprint px: room px from the top left corner of the table's footprint (3 x 2 tiles of the old
+ * table, so the headroom row of its art has negative y; 7 x 5 of the set). Pure code.
  */
 import { XIDACH_HEADROOM } from "@/lib/sprites/xidach";
 import type { Occluder } from "@/lib/sprites/depth";
@@ -19,8 +19,15 @@ import type { Card, Result } from "./rules";
 import type { SceneHand, XidachScene } from "./scene";
 
 export const CARD_MAP_H = (CARD_MAP_W * CARD_H) / CARD_W;
-/** The table's sprite box, which holds every card. */
+/** The old table's sprite box, which holds every card. */
 export const XIDACH_ART = { x: 0, y: -XIDACH_HEADROOM, w: 96, h: 64 + XIDACH_HEADROOM } as const;
+/** The same of the set's table top: columns 1 to 5, rows 1 to 3. */
+export const XIDACH_LARGE_ART = {
+  x: 32,
+  y: 32 - XIDACH_HEADROOM,
+  w: 160,
+  h: 96 + XIDACH_HEADROOM,
+} as const;
 
 /** Between the backs of a stack: the edges show the count. */
 const STACK_STEP = 3;
@@ -28,6 +35,20 @@ const STACK_STEP = 3;
 const STACK_W = CARD_MAP_W + 4 * STACK_STEP;
 /** A hand at the reveal: five fanned faces. */
 const HAND_W = CARD_MAP_W + 4 * CARD_STEP;
+
+/**
+ * On the set each place has one box, before and at the reveal, on the table top in front of its chair: the banker, then
+ * seats 1 to 6. A hand is placed by its seat number, as its chair is.
+ */
+export const XIDACH_LARGE_BOXES: readonly Rect[] = [
+  [89, 38],
+  [38, 38],
+  [140, 38],
+  [38, 68],
+  [140, 68],
+  [57, 90],
+  [121, 90],
+].map(([x, y]) => ({ x: x!, y: y!, w: HAND_W, h: CARD_MAP_H }));
 
 const BEFORE = {
   banker: { x: 35, y: -16 },
@@ -112,34 +133,50 @@ function faces(
 }
 
 /** The banker first, then the players in seat order. */
-export function tablePlaces(scene: XidachScene): TablePlace[] {
+export function tablePlaces(scene: XidachScene, large = false): TablePlace[] {
   const reveal = scene.phase === "finished";
-  const at = reveal ? REVEAL : BEFORE;
+  const old = reveal ? REVEAL : BEFORE;
+  /** A stack lies in the middle of its box; a fanned hand starts at its left edge. */
+  const inBox = (seat: number) => {
+    const b = XIDACH_LARGE_BOXES[seat]!;
+    return { x: reveal ? b.x : b.x + (b.w - STACK_W) / 2, y: b.y };
+  };
   const hand = (where: { x: number; y: number }, seat: number | null, h: SceneHand, r?: Result) =>
     reveal ? faces(where, seat, h.cards ?? [], r) : stack(where, seat, h.cardCount);
   return [
-    hand(at.banker, null, scene.banker),
-    ...scene.players.map((p, i) => hand(at.player(i), p.seat, p, p.result)),
+    hand(large ? inBox(0) : old.banker, null, scene.banker),
+    ...scene.players.map((p, i) =>
+      hand(large ? inBox(p.seat) : old.player(i), p.seat, p, p.result),
+    ),
   ];
 }
 
 /** A 7 x 5 set is this wide in room px; the old table is 3 tiles. */
-const LARGE_W = 7 * 32;
+export const XIDACH_LARGE_W = 7 * 32;
 
 /**
- * Where the cards of a placed table lie (`area`, the 3 x 2 footprint every card box is measured from) and the depth
- * line of the table's sprite (`line`, its bottom edge). On the 7 x 5 set the area is in the middle of the top, until
- * SIM-302.1 places the cards.
+ * Where the cards of a placed table lie (`area`, its footprint, which every card box is measured from) and the depth
+ * line of the table itself (`line`): the bottom edge of the old table, of the table top on the set.
  */
-export function cardTable(table: Rect): { area: Rect; line: number } {
-  const area = table.w === LARGE_W ? { x: table.x + 64, y: table.y + 48, w: 96, h: 64 } : table;
-  return { area, line: table.y + table.h };
+export function cardTable(table: Rect): { area: Rect; line: number; large?: true } {
+  if (table.w !== XIDACH_LARGE_W) return { area: table, line: table.y + table.h };
+  return { area: table, line: table.y + 4 * 32, large: true };
+}
+
+/** The boxes no name tag is moved onto, room px: the old table's art, or the seven places of the set. */
+export function cardBoxes(table: Rect): Rect[] {
+  const { area, large } = cardTable(table);
+  return (large ? XIDACH_LARGE_BOXES : [XIDACH_ART]).map((b) => ({
+    ...b,
+    x: area.x + b.x,
+    y: area.y + b.y,
+  }));
 }
 
 /** A character behind the table is cut at the cards above it, the banker's row over the table art too. */
 export function cardOccluders(scene: XidachScene, table: Rect): Occluder[] {
-  const { area, line } = cardTable(table);
-  return tablePlaces(scene).map((p) => ({
+  const { area, line, large } = cardTable(table);
+  return tablePlaces(scene, large).map((p) => ({
     baseY: line,
     op: {
       type: "placeholder",

@@ -42,8 +42,9 @@ import { ARENA_HEADROOM, arenaRect, arenaStandTile } from "@/lib/sprites/arena";
 import type { Occluder } from "@/lib/sprites/depth";
 import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
 import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
+import { namePlaces } from "@/lib/xidach/name-places";
 import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
-import { cardOccluders, cardTable } from "@/lib/xidach/table-art";
+import { cardBoxes, cardOccluders, cardTable } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
 import { useXidachScene } from "./useXidachScene";
 import {
@@ -61,9 +62,10 @@ import { TugMachines } from "./TugMachines";
 import { useTugScene } from "./useTugScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
+import { XidachNames } from "./XidachNames";
 import { XidachOverlay } from "./XidachOverlay";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
-import { buildDrawList, TILE } from "@/lib/sprites/placement";
+import { buildDrawList, TILE, type Rect } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence, type Who } from "@/lib/sprites/walk";
 import {
@@ -941,40 +943,49 @@ export function RoomMap({
     : NO_TUG_PLACES;
   const tugLabels = [...tugShown.labels, ...tugShown.wins].map((p) => p.box);
   avoid.push(...tugLabels);
+  // GAM-16: the 7 x 5 set shows each participant's name at their place, and has seven card places.
+  const cards = table && cardTable(table);
+  const names = table && tableScene ? namePlaces(tableScene, table, list.bounds, effective) : [];
+  const onScreen = (r: Rect): Box => {
+    const s = screenRect(r, list.bounds, effective);
+    return { x: s.left, y: s.top, w: s.width, h: s.height };
+  };
+  const cardPlaces = table && tableScene ? cardBoxes(table).map(onScreen) : [];
+  let setArt: Box | undefined;
+  if (table && cards?.large) {
+    const art = onScreen({ ...table, y: table.y - XIDACH_HEADROOM, h: table.h + XIDACH_HEADROOM });
+    const y = Math.min(art.y, ...names.map((n) => n.box.y));
+    setArt = { ...art, y, h: art.y + art.h - y };
+  }
   const tablePlacesShown = table
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
         // A viewer who can walk here can get the button at any moment, so the label keeps room for it.
         button: xidach!.button !== null || presenceView?.move !== undefined,
-        avoid,
+        avoid: [...avoid, ...names.filter((n) => n.grow !== "up").map((n) => n.box)],
+        art: setArt,
+        cards: cards?.large ? cardPlaces : undefined,
       })
     : null;
   const tableBoxes = [
     ...(tablePlacesShown?.label ? [tablePlacesShown.label] : []),
     ...(tablePlacesShown?.button && xidach?.button ? [tablePlacesShown.button] : []),
   ];
-  // While a round is on the table, no tag is moved onto its cards.
-  const cards = table && cardTable(table);
-  let cardsBox: Box | null = null;
-  if (cards && tableScene) {
-    const r = screenRect(
-      { ...cards.area, y: cards.area.y - XIDACH_HEADROOM, h: cards.area.h + XIDACH_HEADROOM },
-      list.bounds,
-      effective,
-    );
-    cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
-  }
   // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
   // GAM-21: no name tag over the screen of a busy machine; a seat tag may go below its head for that too.
   const screens = tugShows
     ? tugKeepOut(machines, tugShown.labels, tugScene, list.bounds, effective)
     : [];
-  const tableObstacles = [...(cardsBox ? [...tableBoxes, cardsBox] : []), ...screens];
-  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes), ...tugLabels];
+  // While a round is on the table, no tag is moved onto its cards.
+  const onTable = cardPlaces.length > 0;
+  const tableObstacles = [...(onTable ? [...tableBoxes, ...cardPlaces] : []), ...screens];
+  const obstacles = [...(boardRects ?? []), ...(onTable ? [] : tableBoxes), ...tugLabels];
   followStore.current.avoid = {
     boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box)],
-    over: cardsBox ? [cardsBox] : [],
+    over: cardPlaces,
     screens,
+    // On the set someone on an open tile can stand right by the cards: their tag goes below the feet.
+    cards: cards?.large ? cardPlaces : undefined,
   };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -1022,7 +1033,7 @@ export function RoomMap({
       atlas.manifest,
       list.bounds,
       effective,
-      machines.length > 0,
+      machines.length > 0 || cards?.large === true,
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };
@@ -1089,6 +1100,7 @@ export function RoomMap({
               scene={tableScene}
               table={cards.area}
               line={cards.line}
+              large={cards.large}
               bounds={list.bounds}
               zoom={effective}
               atlas={atlas}
@@ -1277,6 +1289,7 @@ export function RoomMap({
               onPress={xidach!.onPress}
             />
           )}
+          <XidachNames places={names} mapWidth={width} />
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags
               seats={[
