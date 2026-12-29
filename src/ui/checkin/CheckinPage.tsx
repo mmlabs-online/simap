@@ -59,6 +59,9 @@ import { RoomSwitcherView } from "../RoomSwitcher";
 import { findColleagueCopy } from "../copy/find-colleague";
 import { FindColleague } from "./FindColleague";
 import { RoomMapSection } from "../roomlayout";
+import { ScenePictureButton } from "../scene-picture/ScenePictureButton";
+import { ScenePictureHost } from "../scene-picture/ScenePictureHost";
+import { useScenePicture } from "../scene-picture/useScenePicture";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useCatalogImages } from "../roomlayout/useCatalogImages";
 import { useWornSheets } from "../roomlayout/useWornSheets";
@@ -678,6 +681,9 @@ function CheckinPageInner() {
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
+  // PRE-17: the picture of a scene. Its host is in each of the page's three returns, so a preview outlives a view change.
+  const picture = useScenePicture();
+  const pictureHost = <ScenePictureHost picture={picture} />;
   const [musicOpen, setMusicOpen] = useState(false);
   useEffect(() => setMusicOpen(false), [roomId]);
   const [lotteryOpen, setLotteryOpen] = useState(false);
@@ -737,6 +743,8 @@ function CheckinPageInner() {
           emotes: emoteBySeat,
           confetti: winner?.confetti,
           positions: remote,
+          sceneCast: picture.sceneCast,
+          onScenePlace: picture.onScenePlace,
           jukebox: {
             playing:
               music.snapshot?.state.status === "playing" &&
@@ -890,6 +898,7 @@ function CheckinPageInner() {
             router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });
           }}
         />
+        {pictureHost}
         {petBattleHost}
         {xidachHost}
       </>
@@ -914,6 +923,7 @@ function CheckinPageInner() {
             ) : null
           }
         />
+        {pictureHost}
         {petBattleHost}
         {xidachHost}
       </>
@@ -970,6 +980,7 @@ function CheckinPageInner() {
                   {movementCopy.backToSeat}
                 </Button>
               ) : null}
+              <ScenePictureButton picture={picture} />
               {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) ? (
                 <PresenceStatusPicker
                   current={my?.status ?? null}
@@ -1203,6 +1214,7 @@ function CheckinPageInner() {
           }
         />
       )}
+      {pictureHost}
       {petBattleHost}
       {xidachHost}
     </>
