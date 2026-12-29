@@ -15,9 +15,10 @@ export const hooks = { renders: 0, result: undefined as unknown };
 const changed = (a?: readonly unknown[], b?: readonly unknown[]) =>
   !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
 
-function useState<T>(initial: T) {
+function useState<T>(initial: T | (() => T)) {
   const i = index++;
-  if (!(i in slots)) slots[i] = initial;
+  // A function is the lazy initial value, as in React.
+  if (!(i in slots)) slots[i] = typeof initial === "function" ? (initial as () => T)() : initial;
   const set = (next: T | ((prev: T) => T)) => {
     const value =
       typeof next === "function" ? (next as (prev: T) => T)(slots[i] as T) : (next as T);

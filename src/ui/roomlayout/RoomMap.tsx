@@ -49,6 +49,7 @@ import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
 import { useXidachScene } from "./useXidachScene";
 import {
   tugBoxes,
+  tugButtonAt,
   tugFacing,
   tugKeepOut,
   tugPlaces,
@@ -56,9 +57,11 @@ import {
   tugScreensOf,
   type TugPlaces,
 } from "@/lib/sprites/tug-board";
+import { playMachine, type TugViewer } from "@/lib/tug/map-scene";
 import { tugMapCopy } from "../copy/tug";
 import type { RoomTugSnapshot } from "../tug/useRoomTug";
 import { TugMachines } from "./TugMachines";
+import { TugPlayButton } from "./TugPlayButton";
 import { useTugScene } from "./useTugScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
@@ -240,8 +243,15 @@ export type PresenceMapProps = {
     onPress: () => void;
     snapshot: RoomXidachSnapshot | null;
   };
-  /** The tug-of-war read of the shown room (GAM-21): who is on its machines and who just won. */
-  tug?: { snapshot: RoomTugSnapshot | null };
+  /**
+   * The tug-of-war read of the shown room (GAM-21): who is on its machines and who just won. With a `viewer` near a free
+   * machine the **Play** button shows on it; `onPlay` gets that machine's tile.
+   */
+  tug?: {
+    snapshot: RoomTugSnapshot | null;
+    viewer?: TugViewer | null;
+    onPlay?: (machine: { x: number; y: number }) => void;
+  };
 };
 
 type Props = {
@@ -680,6 +690,10 @@ export function RoomMap({
     () => (tugOn ? tugBoxes(layout.fixtures, specs) : []),
     [layout, specs, tugOn],
   );
+  const play =
+    tug?.viewer && tug.onPlay && tugRead && tugScene
+      ? playMachine({ state: tugRead.state, scene: tugScene, machines, viewer: tug.viewer })
+      : null;
   const tablePx = useMemo(() => {
     const t = tableOn ? xidachTableRect(layout.fixtures, specs) : null;
     return t && { x: t.tileX * TILE, y: t.tileY * TILE, w: t.w * TILE, h: t.h * TILE };
@@ -896,7 +910,9 @@ export function RoomMap({
   const table = tablePx && tableRead ? tablePx : null;
   const avoid: Box[] = [];
   const tugShows = tugScene !== null && tugScene.busy.length + tugScene.wins.length > 0;
-  if (table || tugShows) {
+  // The arena's picture, which is not pressed: **Play** may cover a little of it rather than leave its machine.
+  let arenaArtBox: Box | null = null;
+  if (table || tugShows || play) {
     avoid.push(...(boardRects ?? []));
     if (arenaPx && list.arena) {
       const art = screenRect(
@@ -904,7 +920,8 @@ export function RoomMap({
         list.bounds,
         effective,
       );
-      avoid.push({ x: art.left, y: art.top, w: art.width, h: art.height });
+      arenaArtBox = { x: art.left, y: art.top, w: art.width, h: art.height };
+      avoid.push(arenaArtBox);
       if (arenaButton !== null || buttonRoom) {
         const at = kioskBuyAnchor(list.arena, list.bounds, effective, {
           width: 72,
@@ -930,6 +947,28 @@ export function RoomMap({
       avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
     }
   }
+  // **Play** stays off what the other things hold; the machines' words and the table stay off it. Where there is room
+  // it also keeps off the press areas of the kiosk and the scene item, which move nothing else.
+  const playSoft: Box[] = [];
+  if (play) {
+    for (const r of [presenceView?.kiosk && list.kiosk, place]) {
+      if (!r) continue;
+      const at = screenRect(r, list.bounds, effective);
+      playSoft.push({ x: at.left, y: at.top, w: at.width, h: at.height });
+    }
+  }
+  const playAt = play
+    ? tugButtonAt({
+        machine: play,
+        machines,
+        bounds: list.bounds,
+        zoom: effective,
+        avoid: avoid.filter((b) => b !== arenaArtBox),
+        soft: playSoft,
+      })
+    : null;
+  const playBoxes = playAt ? [playAt] : [];
+  avoid.push(...playBoxes);
   const tugShown = tugShows
     ? tugPlaces({
         machines,
@@ -939,6 +978,7 @@ export function RoomMap({
         labelText: (e) => tugMapCopy.label(e.name),
         winText: (w) => tugMapCopy.won(w.name, w.opponent),
         avoid,
+        button: playAt,
       })
     : NO_TUG_PLACES;
   const tugLabels = [...tugShown.labels, ...tugShown.wins].map((p) => p.box);
@@ -979,9 +1019,14 @@ export function RoomMap({
   // While a round is on the table, no tag is moved onto its cards.
   const onTable = cardPlaces.length > 0;
   const tableObstacles = [...(onTable ? [...tableBoxes, ...cardPlaces] : []), ...screens];
-  const obstacles = [...(boardRects ?? []), ...(onTable ? [] : tableBoxes), ...tugLabels];
+  const obstacles = [
+    ...(boardRects ?? []),
+    ...(onTable ? [] : tableBoxes),
+    ...tugLabels,
+    ...playBoxes,
+  ];
   followStore.current.avoid = {
-    boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box)],
+    boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box), ...playBoxes],
     over: cardPlaces,
     screens,
     // On the set someone on an open tile can stand right by the cards: their tag goes below the feet.
@@ -1272,6 +1317,7 @@ export function RoomMap({
               buy={presenceView.kiosk.buy}
             />
           )}
+          {tug?.onPlay && <TugPlayButton at={playAt} onPress={() => tug.onPlay!(play!)} />}
           {presenceView?.arena && (
             <ArenaOverlay
               list={list}
