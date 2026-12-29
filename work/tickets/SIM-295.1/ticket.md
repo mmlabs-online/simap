@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T12:15:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/631 |
 
 ## Goal
 A member near a free tug-of-war machine opens the game from the map.
@@ -44,3 +44,9 @@ A member near a free tug-of-war machine opens the game from the map.
 Split from SIM-295 (2026-12-29) by the plan; the scope was approved with SIM-295 (D257).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6, tokens as reported (highest total of a resumed agent): planner×1 sonnet 266k, implementer×3 287k, reviewer×2 276k
+- Done: Play button, one sheet for the page, focus, pet battle pop-ups wait; review REWORK on attempt 1 (Play covered Buy on a phone), PASS on attempt 2; its should-fix made in 2b, not reviewed again.
+- In progress / next: Ming merges; SIM-296 is the last ticket of the game.
+- Gotchas: SIM-296 flips `TUG_AVAILABLE`; the double name on a busy machine is still open for Ming.
