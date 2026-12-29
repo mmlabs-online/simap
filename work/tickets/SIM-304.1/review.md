@@ -72,3 +72,15 @@ None (`security-review.md`: no blockers, no should-fix).
 ### Follow-ups (out of scope)
 - The zoom control hides the label, and lower tags, on small maps (known). It also did at zoom 1.5 in a 9 x 7 room.
 - Add the side-tag and guest-tag behaviour at the top wall to GAM-16.
+
+### After the fixes (delta 1eff92d2, on head b5a96770)
+Verdict stays PASS. Only the delta was reviewed.
+- **Checks**: `pnpm typecheck` exit 0; `src/lib/sprites`, `src/lib/xidach`, `src/ui/roomlayout`: 136 files, 2357 tests passed. The full set is left to CI.
+- **No room for a button over dealt cards: right.** `tableButton` gives **Open a round** only without a round and **Join** only in `betting`. A button that is set anyway still gets room.
+- **Old table: unchanged.** `cards` stays undefined (overlap factor 4) and the button's room is kept as before. Read from the code: applying the dealt rule to the old table too fails no test (💭).
+- **Label move at the deal: acceptable.** It happens once per round, when the label's text changes too. In my sweep (nobody seated) it is up to 555 px at zoom 2, mostly in small rooms or near a wall; in 14 x 12 it moves at 16 of 64 places.
+- **Tests**: both breaks of Issue 2 now fail one test each; the old overlap factor fails four; keeping the button's room, or passing card places while betting, fails one each.
+
+**Correction to the first review.** A dropped place name is not limited to a guest at the top wall:
+- a guest's tag also hides the name of that same chair at the bottom wall (chairs 5 and 6, zoom 0.5 to 1) and, near zoom 0.5, on side and lower chairs elsewhere;
+- 🟡 **should-fix (does not block)**: at zoom 0.5 to 0.8, away from the top wall, the tag of anyone on chair 3 or 4, also a normal player, hides the name of an away player 1 or 2 (`meets` filter in `RoomMap.tsx`). GAM-16 says that name shows at the place; the list beside the map still has it. Fix: keep the two boxes apart, or write the exception into the spec.
