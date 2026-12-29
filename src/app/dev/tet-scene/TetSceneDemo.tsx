@@ -6,13 +6,14 @@ import { roomFrame } from "@/lib/layout-ai/frame";
 import { WALL_TILES, wallRing } from "@/lib/layout-ai/walls";
 import { characterOps, toFrameOps } from "@/lib/sprites/character";
 import { registrySpecs } from "@/lib/sprites/item-spec";
-import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
+import type { RoomLayout, SeatView, Zoom } from "@/lib/sprites/layout";
 import { buildDrawList, type DrawList } from "@/lib/sprites/placement";
 import { SCENE_TET_KEY } from "@/lib/sprites/scene";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { paintRoom } from "@/ui/roomlayout/paint";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
+import { BenchDemo } from "./BenchDemo";
 
 const at = (sprite: string, x: number, y: number) => ({
   id: `${sprite}-${x}-${y}`,
@@ -132,12 +133,12 @@ function Room({ demo, zoom }: { demo: Demo; zoom: number }) {
 }
 
 export function TetSceneDemo() {
-  const [zoom, setZoom] = useState(2);
+  const [zoom, setZoom] = useState<Zoom>(2);
 
   return (
     <main className="space-y-3 p-4" data-demo-fixture={DEMO_FIXTURE_MARKER}>
       <div className="flex items-center gap-3 font-mono text-sm">
-        {[1, 2].map((z) => (
+        {([1, 2] as const).map((z) => (
           <button
             key={z}
             type="button"
@@ -151,6 +152,7 @@ export function TetSceneDemo() {
       </div>
       <Room demo={WALLED} zoom={zoom} />
       <Room demo={LOBBY} zoom={zoom} />
+      <BenchDemo zoom={zoom} />
     </main>
   );
 }

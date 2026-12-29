@@ -1077,6 +1077,35 @@ describe("scene limit (SIM-297)", () => {
   });
 });
 
+describe("scene limit with the Tết bamboo bench (SIM-300)", () => {
+  const corner = (x: number, y: number) => fx("scene.tet", x, y);
+  const bench = (x: number, y: number) => fx("scene.tet.bench", x, y);
+
+  it("one bench saves", () => {
+    expect(rules({ fixtures: [bench(0, 0)] }).ok).toBe(true);
+    expect(code(save({ fixtures: [bench(0, 0)] }))).toBe("ok");
+  });
+
+  it("the Tết corner and the bench, in either order, and two benches give scene_limit", () => {
+    for (const two of [
+      [corner(0, 0), bench(4, 0)],
+      [bench(0, 0), corner(4, 0)],
+      [bench(0, 0), bench(4, 0)],
+    ]) {
+      expect(rules({ fixtures: two })).toEqual({ ok: false, code: "scene_limit" });
+      expect(code(save({ fixtures: two }))).toBe("scene_limit");
+    }
+  });
+
+  it("an item on a front-row tile of the bench overlaps", () => {
+    for (const x of [4, 5, 6])
+      expect(rules({ fixtures: [bench(4, 4), fx("plant.large", x, 5)] }), `${x}`).toEqual({
+        ok: false,
+        code: "layout_overlap",
+      });
+  });
+});
+
 describe("tug-of-war machine limit (SIM-292)", () => {
   /** A machine takes 2x1 tiles: five per row. */
   const machines = (n: number) =>

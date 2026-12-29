@@ -404,6 +404,59 @@ describe("map-items (db)", () => {
     }
   });
 
+  it("SIM-300: a new org lists scene.tet.bench as Tết bamboo bench (decor, 3x2, not hidden, fixture, not directional, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "scene.tet.bench")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "Tết bamboo bench",
+      "decor",
+      3,
+      2,
+      false,
+      "fixture",
+      false,
+      true,
+    ]);
+  });
+
+  it("SIM-300 backfill adds scene.tet.bench once to an org seeded without it; a second run adds none; a name clash with diacritics gets (built-in)", async () => {
+    const migration = readFileSync(
+      "db/migrations/20261229130000_map_items_scene_tet_bench.sql",
+      "utf8",
+    );
+    const from = migration.indexOf("insert into map_items", migration.indexOf("-- 2."));
+    const backfill = migration.slice(from, migration.indexOf(";", from));
+    const o = await seeded();
+    const c = await pool.connect();
+    const del = () =>
+      c.query("delete from map_items where org_id = $1 and builtin_key = 'scene.tet.bench'", [
+        o.orgId,
+      ]);
+    const names = async () =>
+      (
+        await c.query(
+          "select name from map_items where org_id = $1 and builtin_key = 'scene.tet.bench'",
+          [o.orgId],
+        )
+      ).rows;
+    try {
+      await c.query("begin");
+      await del();
+      await c.query(backfill);
+      await c.query(backfill);
+      expect(await names()).toEqual([{ name: "Tết bamboo bench" }]);
+      await del();
+      await c.query(
+        "update map_items set name = ' TẾT  Bamboo Bench ' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      await c.query(backfill);
+      expect(await names()).toEqual([{ name: "Tết bamboo bench (built-in)" }]);
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
   it("SIM-290: a new org lists machine.tug (group games, 2x1, not hidden, fixture, not directional, fixed size)", async () => {
     const i = (await list(await seeded())).find((x) => x.builtinKey === "machine.tug")!;
     expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
@@ -785,8 +838,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(86);
-      expect(after.rows).toHaveLength(104);
+      expect(before).toBe(87);
+      expect(after.rows).toHaveLength(105);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );

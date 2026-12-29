@@ -1,5 +1,6 @@
 import type { Rotation } from "./layout";
 import { ROTATION_TO_DIR } from "./frame-key";
+import { SCENE_TET_BENCH_KEY } from "./scene";
 import type { Direction } from "./types";
 
 /** How a sittable library item faces: a fixed direction, or the one its rotation gives. */
@@ -11,10 +12,12 @@ export type SitSpot = { x: number; y: number; dir: Direction };
 /**
  * Sit rules by library key (LAY-07 *Sittable items*). Library metadata, not an Admin setting. `sofa` faces its rotation
  * (s, e or w; north is never allowed, SIM-252), and its seating row or column is the footprint edge on that side (OQ-123).
+ * The Tết bamboo bench always faces the viewer, so its spots are its front row.
  */
 export const SIT_RULES: Readonly<Record<string, SitRule>> = {
   "chair.public": { dir: "rotation" },
   sofa: { dir: "rotation" },
+  [SCENE_TET_BENCH_KEY]: { dir: "s" },
 };
 
 /**

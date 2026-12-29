@@ -90,8 +90,8 @@ const rotationsOf = (key: string): Rotation[] =>
   spriteInfo(key)?.directional ? [...allowedRotations(key)] : [0];
 
 describe("placement golden", () => {
-  it("library has 104 rows", () => {
-    expect(LIBRARY_ITEMS.length).toBe(104);
+  it("library has 105 rows", () => {
+    expect(LIBRARY_ITEMS.length).toBe(105);
   });
 
   it("P1 library fixtures and seats", () => {
