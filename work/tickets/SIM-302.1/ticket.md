@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T10:40:01Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/632 |
 
 ## Goal
 The bigger table looks finished, and a round played at it shows each person's cards and name at their place.
@@ -34,7 +34,7 @@ The bigger table looks finished, and a round played at it shows each person's ca
 - [ ] The name of each participant shows at their place; long Vietnamese names are shortened, in full on hover or focus.
 - [ ] The board and its button cover no card, at desktop and 390 px.
 - [ ] The old table looks as before.
-- [ ] Ming has seen the art in the PR.
+- [x] Ming has seen the art in the PR.
 
 ## Technical notes
 - See `work/tickets/SIM-302/consult-frontend-developer.md`, *Parts and depth* and *Places*.
@@ -49,4 +49,11 @@ Split from SIM-302 at the plan stage (2026-12-29), as that ticket's technical no
 
 2026-12-29, Ming, after reading the plans: "Duyệt 2 plan, mặc định". Plan approved (2026-12-29, batch 2026-12-29-3). Choice 1 (names hidden on the map below zoom 0.5) at its default. Merge approved (2026-12-29, batch 2026-12-29-3); show Ming the art before merging.
 
+2026-12-29, Ming, after seeing the art (seven-seated-2x.png, large-reveal-2x.png): "Hình được, cho merge". Merge approved (2026-12-29, batch 2026-12-29-3).
+
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3 (implementer 271k plus one small fix, reviewer 126k tokens; the plan was shared with SIM-302).
+- Done: built, PASS at the first attempt; the name hit area fixed after the review; Ming approved the art.
+- For SIM-304: a name button must not take the owner's click on their chair; check hats and pets on the chairs; walkers' tags can cover a place name.

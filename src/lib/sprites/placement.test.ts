@@ -28,6 +28,7 @@ import { walkGrid } from "./walk-path";
 import { masksFor } from "./depth";
 import { defaultLayout } from "./default-layout";
 import { checkLayoutRules } from "@/lib/validate/layout";
+import { XIDACH_CHAIRS } from "./xidach";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -2809,5 +2810,54 @@ describe("BUG-046 seated characters behind tall items", () => {
     const lastFurniture = off.ops.findLastIndex((o) => o.layer === "furniture");
     expect(off.ops.findIndex(isAvatar)).toBeGreaterThan(lastFurniture);
     for (const i of on.idle!) expect(i.mask).toEqual([]);
+  });
+});
+
+describe("the 7 x 5 xì dách set in parts (SIM-302.1)", () => {
+  const layout = room({ fixtures: [place("t", "table.xidach.large", 1, 1)] });
+  const draw = (m: SpriteManifest = manifest) =>
+    buildDrawList(layout, {}, m, {}, undefined, {
+      depth: true,
+    });
+  const lineOf = (list: ReturnType<typeof draw>, key: string) => [
+    ...new Set(
+      (list.occluders ?? []).flatMap((o) =>
+        o.op.type === "frame" && o.op.key === `table.xidach.large.${key}` ? [o.baseY - 32] : [],
+      ),
+    ),
+  ];
+
+  it("has each part's depth line at its own bottom row, the backrest one pixel lower", () => {
+    const list = draw();
+    expect(lineOf(list, "chair-s")).toEqual([32]);
+    expect(lineOf(list, "chair-e")).toEqual([96]);
+    expect(lineOf(list, "chair-w")).toEqual([96]);
+    expect(lineOf(list, "top")).toEqual([128]);
+    expect(lineOf(list, "chair-n")).toEqual([160]);
+    expect(lineOf(list, "chair-n-back")).toEqual([161]);
+    expect(frames(list.ops)).not.toContain("table.xidach.large");
+  });
+
+  it("an upper or side figure is behind the top, a lower one in front of it and behind its backrest", () => {
+    const list = draw();
+    const keys = (x: number, y: number) =>
+      masksFor(list.occluders ?? [], (y + 2) * 32, {
+        x: (x + 1) * 32,
+        y: (y + 1) * 32 - 8,
+        w: 32,
+        h: 32,
+      }).map((op) => (op.type === "frame" ? op.key.replace("table.xidach.large.", "") : ""));
+    for (const c of XIDACH_CHAIRS) {
+      const hidden = keys(c.x, c.y);
+      // An upper figure's box meets the headroom of the top; a side figure's is beside it.
+      const want = { n: ["chair-n-back"], s: ["top"], e: [], w: [] }[c.dir];
+      expect(hidden, `${c.x},${c.y}`).toEqual(want);
+    }
+  });
+
+  it("draws the one picture when a part frame is missing", () => {
+    const m = clone();
+    delete m.frames["table.xidach.large.chair-w"];
+    expect(frames(draw(m).ops)).toEqual(["table.xidach.large"]);
   });
 });

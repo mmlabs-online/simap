@@ -2731,15 +2731,18 @@ only be looked at: a member cannot stand in it or take away a memory of it.
   walking to it). The map's Capture button is unchanged.
 - [ ] It starts a 3-2-1 countdown, then a short flash, then opens the preview. Countdown and flash show in that browser
   only; nothing is sent. Esc or a Cancel control stops the countdown, and so does losing the spot (moved, taken over,
-  scene removed, check-out): no picture is made.
+  scene removed, check-out): no picture is made. Switching to another tab or app during the countdown stops it too.
 - [ ] Reduced motion: no flash and no animated numbers; the countdown is plain text. Screen readers hear the
   countdown and "Picture ready".
 - [ ] **What is in it** (OQ-389). The scene and every character standing on its spots at the flash, with their pets, all
   in still poses, in a polaroid-style frame with the item's catalog name and the date (UTC+7). Not in it: anyone else in
   the room, characters still walking to a spot, chat bubbles, statuses, emotes, other furniture, and the time-of-day tint
-  or season effects. Only pixel characters are drawn, never a profile photo (POR-05, LAY-06).
+  or season effects. Only pixel characters are drawn, never a profile photo (POR-05, LAY-06). Behind them is a plain
+  cream backdrop with a floor strip, the same in every room, not the room's floor. A Butterfly is drawn a little higher
+  than on the map and in front of its owner, so hair and headwear do not hide it.
 - [ ] **Names** are off each time the preview opens. A "Show names" switch adds the display names of everyone in the
-  picture (diacritics kept, long names shortened) and redraws it without a new countdown.
+  picture (diacritics kept, long names shortened) and redraws it without a new countdown. Each name is under the
+  picture, below its own person, on up to two lines.
 - [ ] The preview is a dialog (focus kept inside, Esc closes) with **Download**, **Copy**, **Retake** and Close. The PNG
   is scaled by a whole number with sharp pixels, its long edge between 800 and 1,600 px. Closing discards it. An open
   preview stays usable when the member leaves the scene or the scene is removed; Retake is then disabled.
@@ -4387,6 +4390,7 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   pet, name tag, status pill, state label or button covers a card, with 7 people, long Vietnamese names and at every
   zoom; long names are shortened, in full on hover or focus. For the two lower chairs the name tag and status pill
   therefore sit below the character. Chat bubbles, emotes, people walking past and a Butterfly may cover a card for a moment.
+  Below zoom 0.5 the names are hidden on the map; the list beside it shows them.
 - [ ] **Pets** rest by the VIS-08 rule, but never on the table top.
 - [ ] Reduced motion: the character appears on its chair without a walk.
 - [ ] **Keyboard, screen reader, phone.** The chairs are not seven extra tab stops: **Back to my chair** is the one
@@ -6350,6 +6354,8 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
+| 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |

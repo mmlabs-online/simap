@@ -1,14 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { masksFor } from "@/lib/sprites/depth";
+import { XIDACH_CHAIRS } from "@/lib/sprites/xidach";
+import { screenRect } from "@/lib/sprites/zoom";
 import { SUIT_PATHS } from "./card-art";
 import type { Card } from "./rules";
 import type { XidachScene } from "./scene";
 import {
+  cardBoxes,
   cardOccluders,
   cardTable,
   paintTable,
   tablePlaces,
   XIDACH_ART,
+  XIDACH_LARGE_ART,
+  XIDACH_LARGE_BOXES,
   type TableCtx,
 } from "./table-art";
 
@@ -177,31 +182,88 @@ describe("cardOccluders", () => {
 describe("cardTable (SIM-302)", () => {
   const old = { x: 64, y: 96, w: 96, h: 64 };
   const large = { x: 64, y: 96, w: 224, h: 160 };
-  /** Columns 1 to 5 and rows 1 to 3 of the set. */
-  const top = { x: large.x + 32, y: large.y + 32, w: 160, h: 96 };
 
   it("the old table is its own card area, at today's depth line", () => {
     expect(cardTable(old)).toEqual({ area: old, line: 160 });
   });
 
-  it("on the large set the old area lies in the middle of the top, at the set's bottom edge", () => {
-    expect(cardTable(large)).toEqual({ area: { x: 128, y: 144, w: 96, h: 64 }, line: 256 });
+  it("the large set is its own area, with the depth line of its table top", () => {
+    expect(cardTable(large)).toEqual({ area: large, line: large.y + 128, large: true });
   });
 
-  it("every card box of a full round lies inside the table top, and is not behind the set's own picture", () => {
-    for (const finished of [false, true]) {
-      const occluders = cardOccluders(scene(6, 5, finished), large);
-      expect(occluders).toHaveLength(7);
-      for (const o of occluders) {
-        expect(o.baseY).toBe(large.y + large.h);
-        const b = o.op as { x: number; y: number; w: number; h: number };
-        expect(b.x).toBeGreaterThanOrEqual(top.x);
-        expect(b.y).toBeGreaterThanOrEqual(top.y);
-        expect(b.x + b.w).toBeLessThanOrEqual(top.x + top.w);
-        expect(b.y + b.h).toBeLessThanOrEqual(top.y + top.h);
-      }
-      // The set's sprite has its depth line at its bottom edge: it masks nothing above itself.
-      expect(masksFor(occluders, large.y + large.h, large)).toEqual([]);
+  it("has one box to keep tags off for the old table and seven for the set", () => {
+    expect(cardBoxes(old)).toEqual([{ x: 64, y: 80, w: 96, h: 80 }]);
+    expect(cardBoxes(large)).toHaveLength(7);
+    expect(cardBoxes(large)[0]).toEqual({ x: large.x + 89, y: large.y + 38, w: 46, h: 19.6 });
+  });
+});
+
+describe("seven places on the 7 x 5 set (SIM-302.1)", () => {
+  type B = { x: number; y: number; w: number; h: number };
+  const overlap = (a: B, b: B) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const top = { x: 32, y: 32, w: 160, h: 96 };
+  const inside = (a: B, outer: B) =>
+    a.x >= outer.x - 1e-9 &&
+    a.y >= outer.y - 1e-9 &&
+    a.x + a.w <= outer.x + outer.w + 1e-9 &&
+    a.y + a.h <= outer.y + outer.h + 1e-9;
+
+  it("the boxes do not overlap, lie inside the top and in front of their chair", () => {
+    for (const [i, a] of XIDACH_LARGE_BOXES.entries()) {
+      expect(inside(a, top), `${i}`).toBe(true);
+      for (const b of XIDACH_LARGE_BOXES.slice(i + 1)) expect(overlap(a, b)).toBe(false);
+      // The nearest chair to each box is its own.
+      const distance = (c: (typeof XIDACH_CHAIRS)[number]) =>
+        Math.hypot(a.x + a.w / 2 - (c.x + 0.5) * 32, a.y + a.h / 2 - (c.y + 0.5) * 32);
+      const nearest = [...XIDACH_CHAIRS].sort((p, q) => distance(p) - distance(q))[0];
+      expect(nearest, `${i}`).toBe(XIDACH_CHAIRS[i]);
     }
+  });
+
+  it.each([false, true])(
+    "seven hands of up to five cards stay in their boxes (reveal: %s)",
+    (finished) => {
+      for (let players = 1; players <= 6; players++) {
+        for (let cards = 0; cards <= 5; cards++) {
+          const places = tablePlaces(scene(players, cards, finished), true);
+          for (const p of places) {
+            expect(inside(p.box, XIDACH_LARGE_BOXES[p.seat ?? 0]!), `${p.seat} ${cards}`).toBe(
+              true,
+            );
+            expect(inside(p.box, XIDACH_LARGE_ART)).toBe(true);
+          }
+        }
+      }
+    },
+  );
+
+  it("a hand is at its seat's place, also when the seats before it are empty", () => {
+    const s = scene(2, 2, false);
+    s.players = [{ ...s.players[0]!, seat: 4 }];
+    const [, player] = tablePlaces(s, true);
+    expect(inside(player!.box, XIDACH_LARGE_BOXES[4]!)).toBe(true);
+  });
+
+  it("no box meets another on screen after rounding, at any zoom", () => {
+    const bounds = { x: -3, y: -16, w: 640, h: 480 };
+    for (let tenths = 1; tenths <= 40; tenths++) {
+      const rects = cardBoxes({ x: 64, y: 96, w: 224, h: 160 }).map((b) => {
+        const r = screenRect(b, bounds, tenths / 10);
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      });
+      for (const [i, a] of rects.entries()) {
+        for (const b of rects.slice(i + 1)) expect(overlap(a, b), `${tenths}`).toBe(false);
+      }
+    }
+  });
+
+  it("cuts a character behind the table top at the cards, and none in front of it", () => {
+    const large = { x: 64, y: 96, w: 224, h: 160 };
+    const occluders = cardOccluders(scene(6, 5, true), large);
+    expect(occluders).toHaveLength(7);
+    const body = { x: large.x, y: large.y, w: 224, h: 160 };
+    expect(masksFor(occluders, large.y + 96, body)).toHaveLength(7);
+    expect(masksFor(occluders, large.y + 160, body)).toEqual([]);
   });
 });

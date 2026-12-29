@@ -258,3 +258,28 @@ describe("applyFollow and the xì dách table (GAM-16)", () => {
     expect(along).toEqual([230, 198, 150, 150, 150, 150, 230]);
   });
 });
+
+describe("applyFollow and the card places of the 7 x 5 set (SIM-302.1)", () => {
+  const area = { w: 600, h: 600 };
+  const el = (): FollowEl => ({ style: { transform: "", visibility: "" } });
+  const cards = [
+    { x: 250, y: 200, w: 92, h: 40 },
+    { x: 250, y: 260, w: 92, h: 40 },
+  ];
+  const at = (y: number, feet: number | undefined, height = 600) => {
+    const e: FollowEls = { tag: el(), bubble: null, bubbleW: 0, bubbleH: 0, tagW: 60 };
+    const point = { seatId: "m", x: 296, y, still: y, feet };
+    applyFollow(new Map([["m", e]]), [point], { ...area, h: height }, { boxes: [], cards });
+    return Number(/, (-?[\d.]+)px, 0\)$/.exec(e.tag.style.transform)![1]);
+  };
+
+  it("moves a tag on a card below the feet, past the cards there", () => {
+    expect(at(230, 330)).toBe(330 + FOLLOW_GAP + TAG_H);
+    expect(at(230, 270)).toBe(cards[1]!.y + cards[1]!.h + FOLLOW_GAP + TAG_H);
+  });
+
+  it("lifts it off every card when there is no room below, and leaves the others alone", () => {
+    expect(at(230, 330, 340)).toBe(cards[0]!.y - FOLLOW_GAP);
+    expect(at(180, 230)).toBe(180 - FOLLOW_GAP);
+  });
+});

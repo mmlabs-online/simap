@@ -33,7 +33,7 @@ import {
 import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { drawArena } from "./arena.mjs";
-import { drawXidachTable } from "./xidach.mjs";
+import { drawXidachLargeSet, drawXidachParts, drawXidachTable } from "./xidach.mjs";
 import { drawMachine } from "./tug.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { TET_KEYS } from "./tet.mjs";
@@ -119,6 +119,10 @@ const SIM_297_KEYS = ["scene.tet"];
 const SIM_300_KEYS = ["scene.tet.bench"];
 // SIM-302 adds the 7 x 5 xì dách set placeholder frame; SIM-302.1 replaces it with drawn art.
 const SIM_302_KEYS = ["table.xidach.large"];
+// SIM-302.1 adds the parts of that set as variants of it (art from xidach.mjs).
+const SIM_302_1_KEYS = ["top", "chair-s", "chair-e", "chair-w", "chair-n", "chair-n-back"].map(
+  (part) => `table.xidach.large.${part}`,
+);
 // 13 seasonal floors of SIM-135 (floors.mjs, without the later Tết ones) and 5 pastels.
 const SIM_135_FLOORS = 18;
 // GAME-057 adds the áo dài outfits (32 frames each, plus 32 trouser frames of ao-dai-colour) and two headpieces.
@@ -135,6 +139,7 @@ const LATER_KEYS = [
   ...SIM_297_KEYS,
   ...SIM_300_KEYS,
   ...SIM_302_KEYS,
+  ...SIM_302_1_KEYS,
 ];
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -999,6 +1004,7 @@ describe("committed atlas", () => {
               ...SIM_297_KEYS,
               ...SIM_300_KEYS,
               ...SIM_302_KEYS,
+              ...SIM_302_1_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1304,7 +1310,9 @@ describe("committed atlas", () => {
     expect(
       Object.keys(json.frames)
         .filter(
-          (k) => !(k in before) && ![...SIM_297_KEYS, ...SIM_300_KEYS, ...SIM_302_KEYS].includes(k),
+          (k) =>
+            !(k in before) &&
+            ![...SIM_297_KEYS, ...SIM_300_KEYS, ...SIM_302_KEYS, ...SIM_302_1_KEYS].includes(k),
         )
         .sort(),
     ).toEqual(SIM_291_KEYS);
@@ -1342,6 +1350,7 @@ describe("committed atlas", () => {
               ...SIM_297_KEYS,
               ...SIM_300_KEYS,
               ...SIM_302_KEYS,
+              ...SIM_302_1_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1382,6 +1391,7 @@ describe("committed atlas", () => {
               ...SIM_297_KEYS,
               ...SIM_300_KEYS,
               ...SIM_302_KEYS,
+              ...SIM_302_1_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1436,6 +1446,7 @@ describe("committed atlas", () => {
               ...SIM_297_KEYS,
               ...SIM_300_KEYS,
               ...SIM_302_KEYS,
+              ...SIM_302_1_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1475,6 +1486,7 @@ describe("committed atlas", () => {
               ...SIM_297_KEYS,
               ...SIM_300_KEYS,
               ...SIM_302_KEYS,
+              ...SIM_302_1_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1512,7 +1524,10 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(893);
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before) && ![...SIM_300_KEYS, ...SIM_302_KEYS].includes(k))
+        .filter(
+          (k) =>
+            !(k in before) && ![...SIM_300_KEYS, ...SIM_302_KEYS, ...SIM_302_1_KEYS].includes(k),
+        )
         .sort(),
     ).toEqual(SIM_297_KEYS);
     for (const [key, b] of Object.entries(before)) {
@@ -1547,7 +1562,9 @@ describe("committed atlas", () => {
     ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
     expect(Object.keys(before)).toHaveLength(894);
     expect(
-      Object.keys(json.frames).filter((k) => !(k in before) && !SIM_302_KEYS.includes(k)),
+      Object.keys(json.frames).filter(
+        (k) => !(k in before) && ![...SIM_302_KEYS, ...SIM_302_1_KEYS].includes(k),
+      ),
     ).toEqual(SIM_300_KEYS);
     for (const [key, b] of Object.entries(before)) {
       const f = json.frames[key];
@@ -1575,12 +1592,14 @@ describe("committed atlas", () => {
   });
 
   // SIM-302 adds the large xì dách set only.
-  it("every pre-SIM-302 frame is unchanged and only table.xidach.large is added", () => {
+  it("every pre-SIM-302 frame is unchanged and only the large set is added", () => {
     const before = JSON.parse(
       readFileSync("scripts/sprites/fixtures/atlas-before-sim-302.json", "utf8"),
     ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
     expect(Object.keys(before)).toHaveLength(895);
-    expect(Object.keys(json.frames).filter((k) => !(k in before))).toEqual(SIM_302_KEYS);
+    expect(
+      Object.keys(json.frames).filter((k) => !(k in before) && !SIM_302_1_KEYS.includes(k)),
+    ).toEqual(SIM_302_KEYS);
     for (const [key, b] of Object.entries(before)) {
       const f = json.frames[key];
       expect(f, key).toBeDefined();
@@ -1597,10 +1616,11 @@ describe("committed atlas", () => {
     }
   });
 
-  it("table.xidach.large is a clear placeholder on the 13 open tiles of the set", () => {
+  it("table.xidach.large is the export frame and is clear on the 13 open tiles of the set", () => {
     const f = json.frames["table.xidach.large"];
     expect([f.w, f.h, f.anchor, f.tiles, f.blocks]).toEqual([224, 176, [0, -16], [7, 5], true]);
     const img = cut("table.xidach.large");
+    expect([...img.data]).toEqual([...drawXidachLargeSet().data]);
     const solid = (dx: number, dy: number) => {
       for (let y = 16 + dy * 32; y < 16 + (dy + 1) * 32; y++) {
         for (let x = dx * 32; x < (dx + 1) * 32; x++) {
@@ -1613,6 +1633,45 @@ describe("committed atlas", () => {
       for (let dx = 0; dx < 7; dx++) {
         expect(solid(dx, dy), `${dx},${dy}`).toBe(footprintBlocks("table.xidach.large", dx, dy));
       }
+    }
+  });
+
+  // SIM-302.1: the packer leaves out a variant without art silently (pack.mjs), so every part is named here.
+  it("every part of the large set is the export frame, pixel equal to xidach.mjs", () => {
+    const sources = (json as { meta: { sources: Record<string, string> } }).meta.sources;
+    const parts = Object.entries(drawXidachParts());
+    expect(parts.map(([part]) => `table.xidach.large.${part}`)).toEqual(SIM_302_1_KEYS);
+    for (const [part, img] of parts) {
+      const key = `table.xidach.large.${part}`;
+      expect(json.frames[key], key).toBeDefined();
+      expect(sources[key], key).toBe("export");
+      expect([...cut(key).data], key).toEqual([...img.data]);
+    }
+  });
+
+  it("every pre-SIM-302.1 frame is unchanged, but the large set that got its art", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-302-1.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(
+      Object.keys(json.frames)
+        .filter((k) => !(k in before))
+        .sort(),
+    ).toEqual([...SIM_302_1_KEYS].sort());
+    for (const [key, b] of Object.entries(before)) {
+      if (key === "table.xidach.large") continue;
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
   });
 });
