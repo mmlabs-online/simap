@@ -463,7 +463,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
-| BUG-039 | A character's name tag is clipped at the map's left or right edge | DONE | P2 | S | ui | — | none | 0 | 2026-12-23 |
+| BUG-039 | A character's name tag is clipped at the map's left or right edge | MERGED | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | BUG-041 | Find a colleague shows only an error when one room or lobby read fails | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
@@ -530,6 +530,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-286 | Play sheet and reveal for xì dách (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-284, SIM-285 | none | 0 | 2026-12-29 |
 | SIM-287 | Xì dách on the room map (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-282, SIM-284, SIM-286 | none | 0 | 2026-12-29 |
 | SIM-288 | Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13) | BACKLOG | P2 | S | ui, api, security | SIM-282, SIM-284, SIM-286, SIM-287 | none | 0 | 2026-12-29 |
+| SIM-289 | Tug-of-war match rules and simulation (GAM-19) | DONE | P2 | S | architecture | — | none | 0 | 2026-12-29 |
+| SIM-290 | Tug-of-war schema, ledger sources and machine item (GAM-18, GAM-20, GAM-22) | BACKLOG | P2 | M | db, security, architecture | SIM-280 | plan-approval | 0 | 2026-12-29 |
+| SIM-291 | Draw the tug-of-war machine and five opponents (GAM-19, GAM-21) | BACKLOG | P2 | M | ui | SIM-290 | none | 0 | 2026-12-29 |
+| SIM-292 | Tug-of-war settings and placing several machines (GAM-18) | BACKLOG | P2 | S | api, ui, ux, security | SIM-290, SIM-291 | none | 0 | 2026-12-29 |
+| SIM-293 | Start a tug-of-war play and settle it: service and API (GAM-20) | BACKLOG | P2 | M | api, db, security, architecture | SIM-289, SIM-290, SIM-292 | plan-approval | 0 | 2026-12-29 |
+| SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | BACKLOG | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 0 | 2026-12-29 |
+| SIM-295 | The tug-of-war machine on the room map (GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294 | none | 0 | 2026-12-29 |
+| SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294, SIM-295 | none | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -560,3 +568,5 @@ SIM-258 and SIM-259 are cookie gifts between members (spec PTS-16, D233): server
 SIM-260…SIM-267 are pet battles (spec GAM-08 to GAM-12, D236), after SIM-255: SIM-260 must be live in production one release before SIM-264, and battles stay off in every org until SIM-265, SIM-266 and SIM-267 are live.
 
 SIM-279…SIM-288 are xì dách (spec GAM-13 to GAM-17, D254, D255): SIM-280 and SIM-284 must be live in production one release before SIM-288, which lets Admins switch the game on.
+
+SIM-289…SIM-296 are the tug-of-war machine (spec GAM-18 to GAM-22, D256, D257): SIM-290 comes after SIM-280 and must be live in production one release before SIM-293; Ming tries the match in the SIM-294 PR, and the Admin switch stays hidden until SIM-296.
