@@ -18,23 +18,33 @@ agent). This orchestrator does bookkeeping only: a session started on sonnet is 
 **Usage.** For every Agent call, note the agent, the model and the token usage the call reports; the Handoff entry
 records them.
 
-**Board rule:** `work/backlog.md` is the shared board and is changed **only on `main`** (commit `chore: board — …`, pull first, push). Ticket branches change only their own `work/tickets/<ID>/` files (plus `work/ming-todo.md` when a stop adds an item), so parallel PRs never conflict on the board. The ticket's own `ticket.md` is the source of truth for its state; the board mirrors it.
+**Board rule:** `work/backlog.md` is the shared board and is changed **only on `main`**, and only through `.claude/scripts/board.sh`, which is safe while other sessions write too. Never commit on `main` in your own checkout.
+- `BOARD="$(bash .claude/scripts/board.sh sync)"` — fetch, then the path of a small checkout of `work/` at the latest `main`. Read the board there. Sync again before each new round of edits (shell variables do not survive between calls: use the printed path).
+- Rows: `bash .claude/scripts/board.sh commit -m "chore: board — …" --row <ID>=<STATE>[:<attempts>]` (repeatable). Never edit a row by hand.
+- Any other file on `main` (ticket.md of a merged ticket, batch file, run-log): edit it under `$BOARD/work/`, then `commit` as above.
+- Exit 4 = someone changed the same lines: sync, look at what they wrote, redo your edit on top, commit again. Exit 6 = the ticket belongs to another open batch: leave it. Any other failure: stop and report.
+
+**Checkout.** You work in the current checkout: the project folder, or a batch checkout `.claude/worktrees/batch-<id>` (see `/run-batch`). "**Go to main**" means `git switch main && git pull --ff-only` in the project folder, and `git fetch origin main && git switch --detach origin/main` in a batch checkout (git allows `main` in one checkout only). In a batch checkout, give every subagent the absolute checkout path with "work only under this path; `cd` there first", and never touch the project folder or another batch's checkout.
+
+Ticket branches change only their own `work/tickets/<ID>/` files (plus `work/ming-todo.md` when a stop adds an item), so parallel PRs never conflict on the board. The ticket's own `ticket.md` is the source of truth for its state; the board mirrors it.
 You dispatch subagents and keep the board true. You write **no product code, no plan, no review** yourself — only ticket state, backlog rows, consult files, review-agent files, Handoff entries and the escalation report.
 
 ## 0. Select and prepare
-1. `git switch main && git pull --ff-only`. Refresh the board first: for every ticket whose `ticket.md` on its branch or on `main` has a PR link, check it (`gh pr view <url> --json state,mergedAt`, or the GitHub MCP); if merged, set `MERGED` in the board row (and in `ticket.md` on `main` if it was merged with `DONE`). Also mirror the current state of open tickets from their branches into the board. Commit `chore: board — sync` on `main` and push if anything changed.
+1. Go to main. Refresh the board first (board rule): for every ticket whose `ticket.md` on its branch or on `main` has a PR link, check it (`gh pr view <url> --json state,mergedAt`, or the GitHub MCP); if merged, set `MERGED` in the board row (and in `ticket.md` on `main` if it was merged with `DONE`). Also mirror the current state of open tickets from their branches into the board. One commit, `chore: board — sync`, if anything changed.
 2. If `$ARGUMENTS` is empty, pick the first runnable `BUG-xxx` with `Severity: S1`; otherwise the first runnable row in **pick order** (`loop.config.md` → Selection; default `board` = `work/backlog.md`
    row order; `priority` = P0 > P1 > P2 > P3, then row order):
    - state `BACKLOG`, or `BLOCKED` whose blocking questions / plan approval are now answered in ticket.md (*Notes / answers from Ming*);
    - every ticket in its `Depends on` is `MERGED` (a dependency in another repo, written `<repo> <ID>`, is met only when that ticket is `MERGED` or `DONE` with a merged PR on that repo's `main`; if you cannot reach the repo, treat it as unmet and say so);
    - every `M-n` in its `Needs Ming` is ticked (`- [x]`) in `work/ming-todo.md`;
-   - `Claimed by` is empty, or older than 12 hours (a stale claim — say so in the report).
+   - `Claimed by` is empty, or older than 12 hours (a stale claim — say so in the report);
+   - it is not in the `## Tickets` table of an open batch (`work/batches/*.md`, phase not `DONE`), unless that batch is the one you are running: an open batch keeps its tickets even while it waits for Ming.
+   **High PR cap** (`loop.config.md` → Batch, default `5`, `0` = none): count this project's open, non-draft ticket PRs (branch `ticket/…`) labelled `risk:high` (`gh pr list --state open --label risk:high --json url,headRefName,isDraft`, or the GitHub MCP). At the cap, start no new ticket: stop and list those PRs for Ming.
    If none is runnable, report "Nothing runnable" with the reason for the next three rows (waiting on merge of X / Ming item M-n / blocked) and stop.
 3. With an explicit ID, check the same conditions; if one fails, stop and tell Ming which one. Refuse `DONE`, `MERGED` or `ESCALATED` tickets.
 4. Make sure the working tree is clean (`git status --porcelain`). If not, stop and report.
-5. Create or switch to branch `ticket/<ID>` from the latest `origin/main`. If the environment mandates a different working branch (e.g. a cloud session's designated branch), use that branch instead and say so in the report.
+5. Create branch `ticket/<ID>` from the latest `origin/main`, or switch to it if it exists (locally or on `origin`; fast-forward it). If the environment mandates a different working branch (e.g. a cloud session's designated branch), use that branch instead and say so in the report.
 6. Run the **Prepare** step of `loop.config.md` (dependency install, local database…) so checks can run.
-7. In ticket.md set `Claimed by: claude@<ISO timestamp>` and state `PLANNING`. Also set the board row to `PLANNING` on `main` (board rule) before switching to the ticket branch. Commit `work/` (`<ID>: start planning`) and push the branch, so another agent sees the claim.
+7. **Claim.** In ticket.md set `Claimed by: claude@<ISO timestamp>` and state `PLANNING`, commit `work/` (`<ID>: start planning`) and push the branch. If that push is rejected, another session claimed the ticket first: do not force, drop your claim commit and stop (or pick the next ticket). Then set the board row: `board.sh commit -m "chore: board — <ID> PLANNING" --row <ID>=PLANNING --claim <ID> [--batch <batch id>]`. Exit 6 (reserved by another open batch): clear the claim on the branch, push, and stop.
 
 ## Bug tickets (`BUG-xxx`, `Type: bug`)
 Same loop, plus: the planner's first test is a **regression test** that reproduces the bug (at the test level `loop.config.md` names for bugs; when that level cannot see the bug — CSS, CSP, real browser APIs, infrastructure — add a one-off scripted check recorded in impl-log); the implementer writes it first and records in impl-log that it failed before the fix; the reviewer gives REWORK without that evidence. S1 bugs are picked before other runnable tickets.
@@ -73,7 +83,7 @@ Read the latest section of `review.md`. The verdict is the first line: `Verdict:
 - **REWORK** and reworks so far = 2 → set state `ESCALATED`, write `work/tickets/<ID>/escalation.md` from `work/templates/escalation.md` (what failed each attempt, root-cause guess, options for Ming), add an item to `work/ming-todo.md`, go to **Stop and hand off**.
 
 ## 6. Open the pull request (DONE only)
-1. Rebase on the latest main if it moved (`git fetch origin main && git rebase origin/main`). On conflicts in files outside `work/`, abort the rebase, keep the PR unrebased and list the conflict under *Needs Ming's decision*.
+1. **Bring in the latest main** if it moved: `git fetch origin main && git merge --no-edit origin/main` (merge, not rebase: the branch is already pushed, and the PR is squashed anyway). In `work/ming-todo.md` keep both sides and renumber your own new `M-n` if the number is taken (also in the ticket that names it). On conflicts in files outside `work/`, `git merge --abort`, keep the PR as is and list the conflict under *Needs Ming's decision*. If the merge brought in changes outside `work/`, run the **Checks** again; a failure is a REWORK (step 5).
 2. Push the branch: `git push -u origin <branch>`.
 3. Open a PR into `main` (GitHub MCP `create_pull_request`, or `gh pr create`). If a PR for this branch is already open, update it instead of opening a second one.
    - Title: `<ID>: <ticket title>`.
@@ -102,10 +112,10 @@ Append to `## Handoff` in ticket.md:
 ```
 
 ## 6b. Update the board
-On `main` (pull first), set the ticket's board row to its final state (`DONE` with attempts, `BLOCKED` or `ESCALATED`) and today's date. Append the **run record** (spaceM run-log, CLAUDE.md §9):
-`bash .claude/scripts/run-log.sh --ticket <ID> --state <final state> --started <claim time> [--batch <batch id>] [--pr <PR url>] [--needs-ming "<what Ming must do, one line>"]`
+Sync the board (board rule) and append the **run record** (spaceM run-log, CLAUDE.md §9) in it:
+`bash .claude/scripts/run-log.sh --root "$BOARD" --ticket <ID> --state <final state> --started <claim time> [--batch <batch id>] [--pr <PR url>] [--needs-ming "<what Ming must do, one line>"]`
 — `--needs-ming` for `BLOCKED` / `ESCALATED` (the questions or the escalation in one line), never for a normal PR.
-Commit the board row and `work/runs/` together as `chore: board — <ID> <state>` and push. Switch back to `main` before ending, with a clean tree.
+Then commit it together with the ticket's row in its final state (`DONE` with attempts, `BLOCKED` or `ESCALATED`): `board.sh commit -m "chore: board — <ID> <state>" --row <ID>=<state>:<attempts>`. Go to main before ending, with a clean tree.
 
 ## 7. Report to Ming
 Short summary in Vietnamese: ticket, final state, attempts, files changed (`git diff --stat origin/main...HEAD`), check results, follow-ups the agents listed, and the next step: the PR link to approve and merge, or the escalation / blocking questions. Then name the next runnable ticket (or why none is).
