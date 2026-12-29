@@ -1,7 +1,7 @@
 # Written by spaceM scripts/apply-kit.sh. Do not edit by hand; re-run /apply-kit to change it.
 kit: project-kit
-kit_version: 1.2.0
-applied_at: 2026-12-12T05:45:32Z
+kit_version: 1.3.0
+applied_at: 2026-12-29T07:44:51Z
 title: simap
 prefix: SIM
 gate: high-paths
@@ -34,6 +34,7 @@ files:
   - work/templates/review.md
   - work/templates/ticket.md
   - .claude/scripts/run-log.sh
+  - .claude/scripts/board.sh
   - .claude/scripts/.gitattributes
   - .github/scripts/risk_tier.py
   - .github/workflows/risk-tier.yml

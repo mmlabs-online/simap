@@ -6,6 +6,7 @@ import { LotteryDialog } from "../gaming/LotteryDialog";
 import { useReducedMotion } from "../roomlayout/useReducedMotion";
 import { announceTug } from "./announce";
 import { TugChoose, TugChooseFooter } from "./TugChoose";
+import { TugLeave } from "./TugLeave";
 import { TugMatch, TugMatchFooter } from "./TugMatch";
 import { TugResult, TugResultFooter } from "./TugResult";
 import type { TugArt } from "./TugStage";
@@ -54,8 +55,22 @@ export function TugHost({ tug, art }: { tug: Tug; art: TugArt }) {
   useNoGestures(live, phase === "playing" || phase === "sending" || (done && !state.ready));
 
   const choosing = phase === "choosing" || phase === "paying";
-  const footer = choosing ? (
-    state.me && <TugChooseFooter state={state} onPay={tug.pay} />
+  // A close the browser forces must not end a match or hide a result that was just shown.
+  const guarded =
+    phase === "paying" || phase === "playing" || ((phase === "sending" || done) && !state.ready);
+  const forced = (dialog: HTMLDialogElement) => {
+    tug.ask();
+    dialog.querySelector<HTMLElement>("[data-tug-first]")?.focus();
+  };
+  const footer = state.leaving ? (
+    <TugLeave
+      unconfirmed={phase === "paying"}
+      ready={state.leaveReady}
+      onStay={tug.stay}
+      onLeave={tug.leave}
+    />
+  ) : choosing ? (
+    state.me && <TugChooseFooter state={state} onPay={tug.pay} onRetry={tug.retry} />
   ) : phase === "playing" && game ? (
     <TugMatchFooter game={game} held={tug.held} button={tug.button} reducedMotion={reducedMotion} />
   ) : (
@@ -63,7 +78,14 @@ export function TugHost({ tug, art }: { tug: Tug; art: TugArt }) {
   );
 
   return (
-    <LotteryDialog open={phase !== "closed"} title={copy.title} onClose={tug.close} footer={footer}>
+    <LotteryDialog
+      open={phase !== "closed"}
+      title={copy.title}
+      onClose={tug.close}
+      footer={footer}
+      scrimCloses={phase !== "paying" && phase !== "playing"}
+      onForcedClose={guarded ? forced : undefined}
+    >
       <p ref={live} aria-live="assertive" aria-atomic="true" className="sr-only">
         {announceTug(state)}
       </p>

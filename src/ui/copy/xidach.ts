@@ -366,7 +366,8 @@ export const xidachPlayCopy = {
   over: " (over 21). Press Stand.",
   nothingToDraw: ": nothing to draw. Press Stand.",
   timeUp: "Time is up.",
-  handTimedOut: "Time was up for this hand.",
+  /** The phase ran out; who ended this hand is not known. */
+  handTimedOut: "Time was up.",
   notConfirmed: "We could not confirm this. Try again.",
   stood: "You stood. Waiting for the others.",
   bankerLater: "You draw after the players.",
@@ -408,7 +409,7 @@ export function xidachSaidText(events: readonly Said[], round: RoundView): strin
         case "dealt":
           return `Cards dealt. ${capital(names(e.cards))}. ${value}${seconds(e.seconds)}`;
         case "drew":
-          return `${e.byServer ? "Time was up. simap drew" : "You drew"} ${names(e.cards)}. ${value}`;
+          return `${e.byServer ? "Time was up. New cards:" : "You drew"} ${names(e.cards)}. ${value}`;
         case "turn":
           return `Your turn as banker.${seconds(e.seconds)}`;
         case "ten":

@@ -39,7 +39,7 @@ describe("announce", () => {
     ]);
   });
 
-  it("says who drew: simap, once the time had ended", () => {
+  it("says who drew, but nobody once the time had ended: it may have been the member elsewhere", () => {
     const after = minh({ status: "banker", mine: ["2S", "3H", "4D"] });
     for (const serverDrew of [true, false]) {
       const said = new Set([`${after.id}:card:0`, `${after.id}:card:1`]);
@@ -49,7 +49,7 @@ describe("announce", () => {
       ]);
       expect(xidachSaidText(events, after)).toMatch(
         serverDrew
-          ? /^Time was up\. simap drew four of diamonds\. /
+          ? /^Time was up\. New cards: four of diamonds\. /
           : /^You drew four of diamonds\. /,
       );
     }

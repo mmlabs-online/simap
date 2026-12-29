@@ -14,6 +14,7 @@ import { insertLedgerRow } from "@/server/points/ledger";
 import { notifyRoom } from "@/server/realtime/notify";
 import { shuffledDeck } from "./shuffle";
 import type { RoundRow } from "./store";
+import { XidachFault } from "./tx";
 
 /*
  * The only reader of the deck and the only writer of cards and results (GAM-17). Every function runs in the caller's
@@ -25,7 +26,7 @@ export type Loaded = { table: Table; hands: Map<number, LoadedHand> };
 
 function check(table: Table, betTotal: number): void {
   const problem = tableProblem(table, betTotal);
-  if (problem) throw new Error(`xidach: bad table (${problem})`);
+  if (problem) throw new XidachFault(problem, `xidach: bad table (${problem})`);
 }
 
 /**
@@ -124,7 +125,7 @@ async function pay(
   );
   const paid = rows.reduce((sum, r) => sum + r.amount, 0);
   if (Number(held[0]!.total) + paid !== 0 || rows.some((r) => r.amount < 0))
-    throw new Error("xidach: holds and returns do not match");
+    throw new XidachFault("holds_mismatch", "xidach: holds and returns do not match");
   for (const r of rows) {
     if (r.amount === 0) continue;
     const row = await insertLedgerRow(c, scope, {
@@ -135,7 +136,7 @@ async function pay(
       reason: null,
       actor: "system",
     });
-    if (!row.inserted) throw new Error("xidach: ledger insert conflict");
+    if (!row.inserted) throw new XidachFault("ledger_conflict", "xidach: ledger insert conflict");
   }
 }
 
@@ -166,7 +167,8 @@ export async function saveTable(
        where org_id = $1 and id = $2 and result is null returning id`,
       [loaded.hands.get(h.seat)!.id, h.cards, h.ended, h.result, h.amount],
     );
-    if (done.rows.length === 0) throw new Error("xidach: hand cannot be written");
+    if (done.rows.length === 0)
+      throw new XidachFault("hand_write", "xidach: hand cannot be written");
   }
   if (after.status === "finished") await pay(c, scope, m, after, loaded.hands);
   const params: unknown[] = [
@@ -189,7 +191,8 @@ export async function saveTable(
      where org_id = $1 and id = $2 and status = $3 returning id`,
     params,
   );
-  if (done.rows.length === 0) throw new Error("xidach: round cannot be written");
+  if (done.rows.length === 0)
+    throw new XidachFault("round_write", "xidach: round cannot be written");
   if (publicChange(before, after)) await notifyRoom(c, scope, m.room_id, "xidach");
 }
 

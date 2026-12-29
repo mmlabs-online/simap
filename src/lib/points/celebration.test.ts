@@ -292,3 +292,22 @@ describe("pet battle rows (GAM-12, OQ-355)", () => {
     });
   });
 });
+
+describe("xì dách rows are not celebrated (GAM-17)", () => {
+  const hold = row({ id: "h", source: "xidach_hold", amount: -20 });
+  const back = row({ id: "r", source: "xidach_return", amount: 40 });
+
+  it("neither row qualifies, and alone they only move the marker", () => {
+    expect(isCelebratedCredit(hold)).toBe(false);
+    expect(isCelebratedCredit(back)).toBe(false);
+    expect(sel([back, hold, row({ id: "m" })], at("m"))).toEqual({ kind: "move", newestId: "r" });
+  });
+
+  it("beside a grant only the grant counts", () => {
+    const grant = row({ id: "g", source: "grant", amount: 3 });
+    expect(sel([back, grant, row({ id: "m" })], at("m"))).toMatchObject({
+      kind: "celebrate",
+      total: 3,
+    });
+  });
+});

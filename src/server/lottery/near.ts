@@ -7,6 +7,7 @@ import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readLayoutRows } from "@/server/layout/layout";
+import { roomVersion } from "@/server/positions/positions";
 import { activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "@/server/presence/sql";
 import { getPositions, type Positions } from "@/server/realtime/positions";
 import type { TxClient } from "@/server/db/tx";
@@ -30,6 +31,8 @@ export async function checkKioskReach(
   kiosk: Kiosk,
   now: Date,
   deps: Positions = getPositions(),
+  /** A polled read: the walk grid is kept per room and layout stamp in `deps.grids`. */
+  cached = false,
 ): Promise<ReachResult> {
   const { rows } = await orgQuery<{
     id: string;
@@ -54,9 +57,14 @@ export async function checkKioskReach(
   const entry = deps.store.get(scope.orgId, kiosk.roomId, memberId);
   let tile = memberTile({ entry, active, layoutVersion: a.layout_version, seatSpot: null });
   if (!tile) {
-    const v = await readLayoutRows(c, scope, sub, kiosk.roomId, tier);
-    if (v) {
-      const grid = walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes);
+    const stamp = cached ? await roomVersion(c, scope, tier, kiosk.roomId) : null;
+    let grid = stamp ? deps.grids.get(scope.orgId, kiosk.roomId, stamp.key) : null;
+    if (!grid) {
+      const v = await readLayoutRows(c, scope, sub, kiosk.roomId, tier);
+      grid = v && walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes);
+      if (grid && stamp) deps.grids.set(scope.orgId, kiosk.roomId, stamp.key, grid);
+    }
+    if (grid) {
       // A seatless active row is a lobby member (PRE-16): the client draws them on the spawn tile.
       const spot = a.seat_id !== null ? grid.spots[a.seat_id] : spawnTile(grid, memberId);
       tile = spot ? { x: spot.x, y: spot.y } : null;

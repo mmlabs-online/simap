@@ -1,6 +1,6 @@
-/** False until every xì dách screen is on `main`: the server refuses turning the game on and the UI hides the
- *  section. SIM-288 sets it to true. */
-export const XIDACH_AVAILABLE: boolean = false;
+/** The game can be switched on. `false` hides the section and refuses the switch, new rounds and bets; running
+ *  rounds still finish. */
+export const XIDACH_AVAILABLE: boolean = true;
 
 export type XidachTable = { roomCode: string; roomName: string; roomDisabled: boolean };
 

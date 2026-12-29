@@ -12,6 +12,11 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | | | — | medium → | READY | [ ] | [ ] (Medium only) | | | agent / Ming |
 
+## Planned files
+<!-- Every file of each plan, exact paths, comma-separated. Read by other batches (`board.sh overlaps`). -->
+| ID | Files |
+|---|---|
+
 ## Questions for Ming (numbered across the batch)
 1. <ticket> — <question> — default: <…>
 
@@ -19,7 +24,7 @@
 <Quoted with date; mirrored into each ticket.md.>
 
 ## Left out of this batch
-- <ID> — <reason: depends on an unmerged ticket / claimed / waits on M-n / --max>
+- <ID> — <reason: depends on an unmerged ticket / claimed / waits on M-n / in batch <id> / migration waits for <batch>:<ID> / --max>
 
 ## Usage
 | ID | Agent calls | Tokens in/out | Reworks |

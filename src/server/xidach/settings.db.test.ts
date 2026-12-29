@@ -62,11 +62,11 @@ describe("defaults (db)", () => {
   });
 });
 
-describe("not available, the default flag (db)", () => {
+describe("not available (db)", () => {
   it("turning on is refused with points on and off, nothing written", async () => {
     for (const points of [true, false]) {
       const o = await setup(points);
-      expect(await saveXidachSettings(pool, o.scope, ACTOR, true)).toEqual({
+      expect(await saveXidachSettings(pool, o.scope, ACTOR, true, false)).toEqual({
         ok: false,
         code: "not_allowed",
       });
@@ -78,9 +78,25 @@ describe("not available, the default flag (db)", () => {
   it("a game already on can be turned off, with one audit row", async () => {
     const o = await setup();
     await seedOn(o.orgId);
-    expect(await saveXidachSettings(pool, o.scope, ACTOR, false)).toEqual({ ok: true });
+    expect(await saveXidachSettings(pool, o.scope, ACTOR, false, false)).toEqual({ ok: true });
     expect((await row(o.orgId)).enabled).toBe(false);
     expect(await audits(o.orgId)).toHaveLength(1);
+  });
+});
+
+describe("the default flag (db)", () => {
+  it("turning on works with one audit row, and gives points_off with cookies off", async () => {
+    const o = await setup();
+    expect(await saveXidachSettings(pool, o.scope, ACTOR, true)).toEqual({ ok: true });
+    expect((await row(o.orgId)).enabled).toBe(true);
+    expect(await audits(o.orgId)).toHaveLength(1);
+
+    const off = await setup(false);
+    expect(await saveXidachSettings(pool, off.scope, ACTOR, true)).toEqual({
+      ok: false,
+      code: "points_off",
+    });
+    expect(await row(off.orgId)).toBeUndefined();
   });
 });
 

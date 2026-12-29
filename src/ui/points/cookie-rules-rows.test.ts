@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toPublicSettings, type PointsPublicSettings } from "@/lib/points/history";
 import { POINTS_DEFAULTS, type PointsSettings } from "@/lib/points/settings";
-import { battleRule, buildCookieRules, type CookieRules } from "./cookie-rules-rows";
+import { battleRule, buildCookieRules, type CookieRules, xidachRule } from "./cookie-rules-rows";
 import { readPublicSettings } from "./points-member-api";
 
 const base: PointsPublicSettings = {
@@ -263,5 +263,35 @@ describe("pet battle row (PTS-13, D236)", () => {
     expect(battleRule(view)).toEqual({ maxStake: 20, dailyStakeCap: 50 });
     expect(battleRule({ ...view, pointsOn: false })).toBeNull();
     expect(battleRule({ ...view, settings: { ...view.settings, enabled: false } })).toBeNull();
+  });
+});
+
+describe("xì dách row (PTS-13, GAM-17)", () => {
+  const rules = (on?: boolean) => buildCookieRules(base, null, [], null, null, on) as CookieRules;
+
+  it("says who the banker is, what hands pay, what is held and that a tie moves nothing", () => {
+    expect(row(rules(true), "xidach")).toEqual({
+      key: "xidach",
+      label: "Play a round of xì dách at a table",
+      details: [
+        "The member who opens a round is the banker and sets the bet range. Everyone else plays against the banker.",
+        "A winning hand pays 1 × the bet; ngũ linh, xì dách and xì bàng pay 2 × the bet. The same applies when the banker wins.",
+        "2 × your bet is held until the round ends. That is the most you can lose. The banker's bank is held too.",
+        "A tie moves nothing.",
+      ],
+      amount: null,
+    });
+  });
+
+  it("is absent by default, and there is no page with cookies off", () => {
+    for (const r of [rules(), rules(false)])
+      expect(r.costs.map((x) => x.key)).not.toContain("xidach");
+    expect(buildCookieRules({ ...base, enabled: false }, null, [], null, null, true)).toBeNull();
+  });
+
+  it("shows only while the game and cookies are on", () => {
+    expect(xidachRule({ enabled: true, pointsOn: true })).toBe(true);
+    expect(xidachRule({ enabled: false, pointsOn: true })).toBe(false);
+    expect(xidachRule({ enabled: true, pointsOn: false })).toBe(false);
   });
 });

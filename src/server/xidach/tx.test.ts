@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logXidachFailure, withXidachTx, xidachConflict } from "./tx";
+import { logXidachFailure, withXidachTx, XidachFault, xidachConflict } from "./tx";
 
 const pgError = (code: string, extra: object = {}) =>
   Object.assign(new Error("db"), { code, ...extra });
@@ -68,5 +68,62 @@ describe("no database detail", () => {
       { event: "xidach_settle_failed", code: "23514", roundId: "round-1" },
       { event: "xidach_settle_failed", code: "error" },
     ]);
+  });
+});
+
+describe("a broken round", () => {
+  it("is logged at most once a minute per round and code", () => {
+    vi.useFakeTimers();
+    try {
+      const lines: { code: string; roundId?: string }[] = [];
+      vi.spyOn(console, "error").mockImplementation((l) => void lines.push(JSON.parse(String(l))));
+      const bad = new Error("xidach: bad table (deck)");
+      for (let i = 0; i < 30; i++) {
+        logXidachFailure(bad, "broken-1");
+        vi.advanceTimersByTime(1000);
+      }
+      logXidachFailure(bad, "broken-2");
+      // A lock timeout and a failure without a round are always logged; another code of the round is not hidden.
+      logXidachFailure(pgError("55P03"), "broken-1");
+      logXidachFailure(pgError("55P03"), "broken-1");
+      logXidachFailure(bad);
+      logXidachFailure(bad);
+      expect(lines.map((l) => [l.roundId, l.code])).toEqual([
+        ["broken-1", "error"],
+        ["broken-2", "error"],
+        ["broken-1", "55P03"],
+        ["broken-1", "55P03"],
+        [undefined, "error"],
+        [undefined, "error"],
+      ]);
+      vi.advanceTimersByTime(30_000);
+      logXidachFailure(bad, "broken-1");
+      expect(lines).toHaveLength(7);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a fault's reason", () => {
+  it("is logged without the message, and another reason of the round is not hidden", () => {
+    const lines: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((l) => void lines.push(String(l)));
+    const fault = (reason: string) => new XidachFault(reason, "xidach: secret-card");
+    for (const reason of ["deck", "deck", "repeated_card"]) {
+      logXidachFailure(fault(reason), "faulty-1");
+    }
+    logXidachFailure(new Error("secret-card"), "faulty-2");
+    expect(lines.map((l) => JSON.parse(l))).toEqual([
+      { event: "xidach_settle_failed", code: "error", reason: "deck", roundId: "faulty-1" },
+      {
+        event: "xidach_settle_failed",
+        code: "error",
+        reason: "repeated_card",
+        roundId: "faulty-1",
+      },
+      { event: "xidach_settle_failed", code: "error", roundId: "faulty-2" },
+    ]);
+    expect(lines.join()).not.toContain("secret");
   });
 });

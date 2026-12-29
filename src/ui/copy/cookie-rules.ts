@@ -87,6 +87,15 @@ export const cookieRulesCopy = {
         `Both stake the same, ${max === 1 ? cookies(1) : `1 to ${cookies(max)}`}, and the winner takes both stakes; a draw returns them.`,
       dailyCap: (cap: number) => `You can stake up to ${cookies(cap)} a day (UTC+7).`,
     },
+    xidach: {
+      label: "Play a round of xì dách at a table",
+      details: [
+        "The member who opens a round is the banker and sets the bet range. Everyone else plays against the banker.",
+        "A winning hand pays 1 × the bet; ngũ linh, xì dách and xì bàng pay 2 × the bet. The same applies when the banker wins.",
+        "2 × your bet is held until the round ends. That is the most you can lose. The banker's bank is held too.",
+        "A tie moves nothing.",
+      ],
+    },
     gift: {
       label: "Give cookies to a colleague",
       details: "Any amount up to your balance, with an optional message.",

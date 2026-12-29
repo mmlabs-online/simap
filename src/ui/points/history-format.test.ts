@@ -194,6 +194,87 @@ describe("entryLabel xì dách (GAM-17)", () => {
   });
 });
 
+describe("entryLabel xì dách with its round (GAM-17)", () => {
+  type Other = [string | null, number | null];
+  const label = (
+    source: "xidach_hold" | "xidach_return",
+    role: "banker" | "player",
+    amount: number,
+    ...others: Other[]
+  ) =>
+    entryLabel({
+      source,
+      actor: null,
+      amount,
+      xidach: { role, others: others.map(([displayName, n]) => ({ displayName, amount: n })) },
+    });
+  const hold = "Xì dách held";
+  const back = "Xì dách returned";
+
+  it("a player: the banker while running, the result when finished", () => {
+    expect(label("xidach_hold", "player", -40, ["Lan", null])).toBe(`${hold} · banker Lan`);
+    expect(label("xidach_hold", "player", -40, ["Lan", 20])).toBe(`${hold} · banker Lan`);
+    expect(label("xidach_return", "player", 60, ["Lan", 20])).toBe(`${back} · won 20 from Lan`);
+    expect(label("xidach_return", "player", 20, ["Lan", -20])).toBe(`${back} · lost 20 to Lan`);
+    expect(label("xidach_return", "player", 40, ["Lan", 0])).toBe(`${back} · tie with Lan`);
+  });
+
+  it("a player who got nothing back reads it on the hold", () => {
+    expect(label("xidach_hold", "player", -40, ["Lan", -40])).toBe(
+      `${hold} · banker Lan · lost 40`,
+    );
+  });
+
+  it("a banker: the players while running, each result when finished", () => {
+    const names: Other[] = [
+      ["Lan", null],
+      ["Huệ", null],
+      ["Minh", null],
+    ];
+    expect(label("xidach_hold", "banker", -100, ...names)).toBe(
+      `${hold} · as banker · with Lan, Huệ, Minh`,
+    );
+    const results: Other[] = [
+      ["Lan", -20],
+      ["Huệ", 40],
+      ["Minh", 0],
+    ];
+    expect(label("xidach_hold", "banker", -100, ...results)).toBe(
+      `${hold} · as banker · with Lan, Huệ, Minh`,
+    );
+    expect(label("xidach_return", "banker", 120, ...results)).toBe(
+      `${back} · as banker · lost 20 to Lan, won 40 from Huệ, tie with Minh`,
+    );
+  });
+
+  it("a banker with nobody at the table: held, then no bets", () => {
+    expect(label("xidach_hold", "banker", -100)).toBe(`${hold} · as banker`);
+    expect(label("xidach_return", "banker", 100)).toBe(`${back} · no bets`);
+  });
+
+  it("a banker who lost the whole bank reads it on the hold", () => {
+    expect(label("xidach_hold", "banker", -100, ["Lan", -40], ["Huệ", -60])).toBe(
+      `${hold} · as banker · lost 40 to Lan, lost 60 to Huệ`,
+    );
+  });
+
+  it("six players, a full Vietnamese name, no name and a large number", () => {
+    const six: Other[] = ["An", "Bình", "Chi", "Đặng Thị Huệ", null, "Giang"].map((n) => [n, null]);
+    expect(label("xidach_hold", "banker", -100, ...six)).toBe(
+      `${hold} · as banker · with An, Bình, Chi, Đặng Thị Huệ, a colleague, Giang`,
+    );
+    expect(label("xidach_return", "player", 3702, [null, 1234])).toBe(
+      `${back} · won 1,234 from a colleague`,
+    );
+  });
+
+  it("can never be reversed", () => {
+    for (const source of ["xidach_hold", "xidach_return"] as const) {
+      expect(canReverse({ source, amount: 40, reversed: false })).toBe(false);
+    }
+  });
+});
+
 describe("entryLabel tug-of-war (GAM-22)", () => {
   it.each([
     ["tug_play", "Tug-of-war play"],

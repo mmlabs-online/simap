@@ -44,11 +44,11 @@ describe("GamingSettingsPage", () => {
       expect(render("admin", fetcher)).toContain(petBattleCopy.loading);
     }
   });
-  it("admin sees no Xì dách section until the game is complete", () => {
+  it("admin sees the Xì dách section in development, production and test", () => {
     const fetcher = vi.fn() as unknown as ApiFetch;
     for (const mode of ["development", "production", "test"]) {
       vi.stubEnv("NODE_ENV", mode);
-      expect(render("admin", fetcher)).not.toContain(xidachSettingsCopy.title);
+      expect(render("admin", fetcher)).toContain(xidachSettingsCopy.loading);
     }
   });
   it("admin sees no Tug-of-war section until the game is complete", () => {
@@ -65,7 +65,9 @@ describe("GamingSettingsPage", () => {
     for (const mode of ["development", "production", "test"]) {
       vi.stubEnv("NODE_ENV", mode);
       for (const tier of ["manager", "user"] as const) {
-        expect(render(tier, fetcher)).not.toContain(petBattleCopy.loading);
+        const html = render(tier, fetcher);
+        expect(html).not.toContain(petBattleCopy.loading);
+        expect(html).not.toContain(xidachSettingsCopy.loading);
       }
     }
     expect(fetcher).not.toHaveBeenCalled();
