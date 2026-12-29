@@ -4,7 +4,7 @@
 |---|---|
 | State | PLANNING |
 | Priority | P2 |
-| Size | S |
+| Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-283, SIM-284 |
