@@ -2645,6 +2645,51 @@ describe("BUG-046 seated characters behind tall items", () => {
     },
   );
 
+  // The layers of a character behind its desk share one depth line; a thing jumping over them must not reverse them.
+  it("a thing moved over a character behind its desk keeps the order of its layers", () => {
+    const layout = room({
+      seats: [seatAt("a", 3, 5, 180), seatAt("b", 5, 3, 270)],
+      fixtures: [place("t", "screen.projector", 3, 4)],
+    });
+    expect(checkLayoutRules(layout)).toEqual({ ok: true });
+    const dv = [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[];
+    const { off } = both(layout, {}, { a: dv, b: dv });
+    const alone = { ...layout, fixtures: [], seats: [layout.seats[0]] };
+    const found = buildDrawList(alone, views("a"), manifest)
+      .ops.filter(isAvatar)
+      .map((a) => off.ops.findIndex((o) => JSON.stringify(o) === JSON.stringify(a)));
+    expect(found.length).toBeGreaterThan(1);
+    expect(found).not.toContain(-1);
+    expect(found).toEqual(found.toSorted((a, b) => a - b));
+  });
+
+  // A prop has no tie to the item it stands on but the shared depth line: the item moves for a sitter, the prop follows.
+  it("a prop stays on top of an item that moves over a sitter", () => {
+    const layout = room({
+      w: 9,
+      h: 10,
+      seats: [seatAt("a", 3, 2, 270)],
+      fixtures: [place("t", "cabinet.filing", 2, 3), place("g", "prop.mug", 2, 3)],
+    });
+    expect(checkLayoutRules(layout)).toEqual({ ok: true });
+    const { off } = both(layout, {}, { a: [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[] });
+    expect(indexOfKey(off, "cabinet.filing")).toBeGreaterThan(avatarsOf(layout, off, "a").last);
+    expect(indexOfKey(off, "prop.mug")).toBeGreaterThan(indexOfKey(off, "cabinet.filing"));
+  });
+
+  // The prop and the PC are both re-sorted behind the desk: the later one must not end up under the earlier one.
+  it("a prop stays on top of a desk device when both are re-sorted", () => {
+    const layout = room({
+      w: 7,
+      h: 9,
+      seats: [seatAt("i5", 3, 1, 270)],
+      fixtures: [place("w", "window.double", 1, 2), place("g", "prop.papers", 2, 2)],
+    });
+    expect(checkLayoutRules(layout)).toEqual({ ok: true });
+    const { off } = both(layout, {}, { i5: [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[] });
+    expect(indexOfKey(off, "prop.papers")).toBeGreaterThan(indexOfKey(off, "device.pc"));
+  });
+
   it("generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)", () => {
     let seed = 1;
     const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -2704,6 +2749,16 @@ describe("BUG-046 seated characters behind tall items", () => {
           ),
         ),
       );
+      for (const { id } of layout.seats) {
+        const alone = { ...layout, fixtures: [], seats: layout.seats.filter((s) => s.id === id) };
+        const at = buildDrawList(alone, views(id), manifest)
+          .ops.filter(isAvatar)
+          .map((a) => off.ops.findIndex((o) => JSON.stringify(o) === JSON.stringify(a)));
+        expect(at).not.toContain(-1);
+        if (at.some((i, k) => k > 0 && i < at[k - 1])) {
+          swaps.push(`room ${n}: the layers of ${id}`);
+        }
+      }
       before.forEach((b, i) => {
         for (const a of before.slice(0, i)) {
           const [ka, kb] = [JSON.stringify(a), JSON.stringify(b)];

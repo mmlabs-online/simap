@@ -131,7 +131,7 @@ export function placeSitters(
 const boxesMeet = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** A furniture or wall op, or a character behind its desk, with its depth line and the item that drew it. */
+/** A furniture or wall op, or a character behind its desk (under its desk's item), with its depth line and item. */
 export type Ordered = { op: DrawOp; baseY: number; item?: StandingOp["item"] };
 
 /** Both drawn by one seat: its desk, chair and devices. */
@@ -140,10 +140,14 @@ const oneSeat = (a: Ordered, b: Ordered) =>
   b.item !== undefined &&
   a.item.id.split(":")[0] === b.item.id.split(":")[0];
 
+/** A sub-tile fixture: unlike a device, its id names no seat. */
+const isProp = (o: Ordered) => o.item?.sub === true && !o.item.id.includes(":");
+
 /**
  * Moving things for a sitter must not put one of them over an overlapping thing that stands in front of it (things on
- * one line are a tie, except two things of one seat, which keep their order). `chain` holds them in the order they had
- * before the move; each one that now sorts under an earlier one behind it is moved to just after it, in `sorted` itself.
+ * one line are a tie, except a prop and two things of one seat, which keep their order). `chain` holds
+ * them in the order they had before the move; each one that now sorts under an earlier one behind it is moved to just
+ * after it, in `sorted` itself.
  */
 export function keepOrder(sorted: DrawOp[], chain: readonly Ordered[]): void {
   for (let b = 1; b < chain.length; b++) {
@@ -151,8 +155,9 @@ export function keepOrder(sorted: DrawOp[], chain: readonly Ordered[]): void {
     const at = sorted.indexOf(op);
     let last = at;
     for (let a = 0; a < b; a++) {
-      const behind =
-        chain[a].baseY < baseY || (chain[a].baseY === baseY && oneSeat(chain[a], chain[b]));
+      // A prop was drawn after what it ties with, its host or a desk device: it stays on top of it.
+      const tied = isProp(chain[b]) || oneSeat(chain[a], chain[b]);
+      const behind = chain[a].baseY < baseY || (chain[a].baseY === baseY && tied);
       if (behind && boxesMeet(chain[a].op, op)) {
         last = Math.max(last, sorted.indexOf(chain[a].op));
       }

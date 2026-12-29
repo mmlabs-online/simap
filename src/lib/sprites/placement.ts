@@ -965,7 +965,7 @@ export function buildDrawList(
       for (const op of behind) {
         emit(op);
         furnitureRank.add(op);
-        behindDesk.push({ op, baseY: chairBase.get(group!)! + 1 });
+        behindDesk.push({ op, baseY: chairBase.get(group!)! + 1, item });
       }
       occludeSeated(group!, behind);
       pendingBehind.delete(group!);

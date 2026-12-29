@@ -220,3 +220,57 @@ None new.
 
 ### Scope self-check
 Only Issue 1 and its tests.
+
+## Attempt 4 — 2026-12-29
+Allowed by Ming beyond the loop limit. Fixes review attempt 3, Issue 1, plus one more case of the same kind.
+
+### Files touched
+- `src/lib/sprites/placement.ts`: `behindDesk.push` passes `item`. Required because of Issue 1.
+- `src/lib/sprites/seated-cover.ts`: `keepOrder` keeps a prop (sub-tile fixture, `isProp`) above what it ties with and
+  overlaps; comments. Required because of the second case below.
+- `src/lib/sprites/placement.test.ts`: three tests and the layer-order check in the generated-rooms test.
+
+### Tests, each failing before its fix
+- `a thing moved over a character behind its desk keeps the order of its layers`:
+  `expected [ 20, 19, 18, 17, 16 ] to deeply equal [ 16, 17, 18, 19, 20 ]`. The reviewer's room reproduces only with
+  devices on the seats (Monitor and PC), so the test passes them.
+- `a prop stays on top of an item that moves over a sitter`: `expected 6 to be greater than 13`.
+- `a prop stays on top of a desk device when both are re-sorted`: `expected 11 to be greater than 12` (with the host
+  rule alone).
+- The generated-rooms test now also fails when the avatar ops of one seat change their relative order. Its 300 rooms do
+  not hit Issue 1: it passed without the fix, and only the first repro test failed.
+
+### Check of the other entries of the ordered list
+`seated-cover.ts` builds none. `placement.ts` has three sources:
+- Characters behind their desks: Issue 1, fixed.
+- Static pets (`emitPets`), pushed with no `item`: left as is. In 60000 generated rooms (289459 shadow and pet pairs)
+  no shadow was painted over its pet.
+- Items: a prop has an item but no group with its host, the same kind of gap. One seat, a `cabinet.filing` and a
+  `prop.mug` on it: the cabinet was painted over the mug (`main` is right; 1014 of 60000 generated rooms with up to
+  3 props had a host over a prop). Fixed.
+
+### Generated-room comparison (draw lists, idle off, temporary probes removed)
+30000 rooms with up to 3 props and 30000 without, seats with Monitor and PC, `checkLayoutRules` passing:
+- The one-line fix changes 62 and 60 lists against attempt 3; no character has its layers out of order.
+- The prop rule changes 600 lists with props and 0 without.
+- A prop painted under something it was drawn after: 5 rooms, all one prop over another, the same as attempt 3.
+- The painted-pixel comparison was not repeated.
+
+### Screenshots
+Not retaken: both `/dev/tet-decor` draw lists are identical to attempt 3. `/dev/tet-scene` was not compared.
+
+### Checks (actual output summary)
+- format:check: all matched files use the correct format
+- typecheck: exit 0; check:layers: 2900 files, no violations
+- test: 12411 passed, 7 skipped
+- build: exit 0
+- db integration: not run (CI-only, no DB change)
+
+### Out-of-plan files
+None new.
+
+### Follow-ups
+- Unchanged from attempts 1-3 (neighbour's desk and PRE-09 wording; projector on a chair's tile).
+
+### Scope self-check
+Issue 1, the check of the other entries and the one case it found. No board, ticket state or other file changed.
