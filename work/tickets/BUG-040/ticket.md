@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -41,8 +41,8 @@ SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] `/dev/roommap` renders in dev (wrapped in a stub `ApiFetchProvider`, as the lobby demo).
-- [ ] The page stays dev-only (NODE_ENV guard, demo marker); its guard tests pass.
+- [x] `/dev/roommap` renders in dev (wrapped in a stub `ApiFetchProvider`, as the lobby demo).
+- [x] The page stays dev-only (NODE_ENV guard, demo marker); its guard tests pass.
 
 ## Technical notes
 - Files: `src/app/dev/roommap/RoomMapDemo.tsx`, `src/app/dev/roommap-lobby/LobbyDemo.tsx` (pattern)
