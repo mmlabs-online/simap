@@ -48,6 +48,19 @@ describe("TugPlayButton", () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
+  it("points down at its machine, and up from under it", () => {
+    const words = (under?: true) => {
+      const el = render(() => PlayButton({ at: { ...at, under }, onPress: () => {} }));
+      const out = JSON.stringify(el as ReactElement<Props>);
+      unmount();
+      return out;
+    };
+    expect(words()).toContain("border-t-pixel-primary");
+    expect(words()).not.toContain("border-b-pixel-primary");
+    expect(words(true)).toContain("border-b-pixel-primary");
+    expect(words(true)).toContain("flex-col-reverse");
+  });
+
   it.each([true, false])("focused %s: hands the focus to the map as it goes", (focused) => {
     const el = button();
     const { self, frame } = node(focused);

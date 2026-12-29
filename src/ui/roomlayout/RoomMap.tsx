@@ -908,6 +908,8 @@ export function RoomMap({
   const table = tablePx && tableRead ? tablePx : null;
   const avoid: Box[] = [];
   const tugShows = tugScene !== null && tugScene.busy.length + tugScene.wins.length > 0;
+  // The arena's picture, which is not pressed: **Play** may cover a little of it rather than leave its machine.
+  let arenaArtBox: Box | null = null;
   if (table || tugShows || play) {
     avoid.push(...(boardRects ?? []));
     if (arenaPx && list.arena) {
@@ -916,7 +918,8 @@ export function RoomMap({
         list.bounds,
         effective,
       );
-      avoid.push({ x: art.left, y: art.top, w: art.width, h: art.height });
+      arenaArtBox = { x: art.left, y: art.top, w: art.width, h: art.height };
+      avoid.push(arenaArtBox);
       if (arenaButton !== null || buttonRoom) {
         const at = kioskBuyAnchor(list.arena, list.bounds, effective, {
           width: 72,
@@ -942,9 +945,25 @@ export function RoomMap({
       avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
     }
   }
-  // **Play** stays off what the other things hold; the machines' words and the table stay off it.
+  // **Play** stays off what the other things hold; the machines' words and the table stay off it. Where there is room
+  // it also keeps off the press areas of the kiosk and the scene item, which move nothing else.
+  const playSoft: Box[] = [];
+  if (play) {
+    for (const r of [presenceView?.kiosk && list.kiosk, place]) {
+      if (!r) continue;
+      const at = screenRect(r, list.bounds, effective);
+      playSoft.push({ x: at.left, y: at.top, w: at.width, h: at.height });
+    }
+  }
   const playAt = play
-    ? tugButtonAt({ machine: play, machines, bounds: list.bounds, zoom: effective, avoid })
+    ? tugButtonAt({
+        machine: play,
+        machines,
+        bounds: list.bounds,
+        zoom: effective,
+        avoid: avoid.filter((b) => b !== arenaArtBox),
+        soft: playSoft,
+      })
     : null;
   const playBoxes = playAt ? [playAt] : [];
   avoid.push(...playBoxes);

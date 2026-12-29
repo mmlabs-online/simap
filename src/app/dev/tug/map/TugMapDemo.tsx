@@ -69,8 +69,8 @@ export type PlayDemoOptions = {
   conn: string;
   takeMs: number | null;
   roomMs: number | null;
-  /** The Tết corner two rows above the machines (PRE-17). */
-  scene: boolean;
+  /** What stands next to the first machine, with its buttons. */
+  beside: keyof typeof BESIDE | null;
 };
 
 /** Machines side by side; with two rows the second is directly below the first (the tightest case). */
@@ -212,6 +212,15 @@ function Demo({ state, n, rows, row, zoom, long, near, status }: Props) {
   );
 }
 
+/** Where each neighbour goes, from the machines' row; the column of the first machine and the own start then. */
+const BESIDE = {
+  "kiosk-above": { sprite: "kiosk.lottery", x: 1, dy: -2, col: 1, own: -1 },
+  kiosk: { sprite: "kiosk.lottery", x: 1, dy: 0, col: 3, own: 1 },
+  arena: { sprite: "arena.pet", x: 3, dy: 0, col: 1, own: 1 },
+  table: { sprite: "table.xidach", x: 3, dy: 0, col: 1, own: 1 },
+  tet: { sprite: "scene.tet", x: 1, dy: -2, col: 1, own: 1 },
+} as const;
+
 type Player = NonNullable<TugRoomState["machines"][number]["player"]>;
 const keyOf = (m: { x: number; y: number }) => `${m.x},${m.y}`;
 
@@ -220,9 +229,14 @@ const keyOf = (m: { x: number; y: number }) => `${m.x},${m.y}`;
  * take and free. `busy` starts with every machine taken, `off` with the game off.
  */
 function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: PlayDemoOptions }) {
-  const places = useMemo(() => machines(n, rows, row, 2), [n, rows, row]);
+  const beside = play.beside ? BESIDE[play.beside] : null;
+  const col = beside?.col ?? 1;
+  const places = useMemo(
+    () => machines(n, rows, row, 2).map((m) => ({ ...m, x: m.x + col - 1 })),
+    [n, rows, row, col],
+  );
   const layout = useMemo<RoomLayout>(() => {
-    const w = Math.max(12, ...places.map((p) => p.x + 3));
+    const w = Math.max(beside ? 16 : 12, ...places.map((p) => p.x + 3));
     return {
       w,
       h: 9,
@@ -236,20 +250,20 @@ function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: Pla
           y: p.y,
           rotation: 0 as const,
         })),
-        ...(play.scene
+        ...(beside
           ? [
               {
-                id: "tet",
-                sprite: "scene.tet",
-                x: 1,
-                y: Math.max(0, row - 2),
+                id: "beside",
+                sprite: beside.sprite,
+                x: beside.x,
+                y: Math.max(0, row + beside.dy),
                 rotation: 0 as const,
               },
             ]
           : []),
       ],
     };
-  }, [places, play.scene, row]);
+  }, [places, beside, row]);
   const names = long ? LONG : NAMES;
   const [roomId, setRoomId] = useState(ROOM);
   const [world] = useState(() => ({
@@ -385,23 +399,52 @@ function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: Pla
     return () => clearTimeout(id);
   }, [play.roomMs]);
 
+  const [fitted, setFitted] = useState<Zoom | null>(null);
+  /** The last press on a neighbour's button. */
+  const [pressed, setPressed] = useState("");
+  // A table with no round: its button shows.
+  const [tableSnapshot] = useState(() => ({
+    roomId: ROOM,
+    readNo: 1,
+    clock: { serverMs: Date.now() + SKEW_MS, atPerf: 0 },
+    state: { serverNow: new Date().toISOString(), hasTable: true, enabled: true, round: null },
+  }));
   const sheet = useRef<TugSheetHandle | null>(null);
   const move = useRef<MoveHandle | null>(null);
   return (
     <>
+      <p data-pressed="" className="sr-only">
+        {pressed}
+      </p>
       <TugSheet handle={sheet} owner="demo" onMatch={() => refreshRef.current()} api={playApi} />
       <RoomMap
         layout={layout}
         seatViews={{}}
         items={[]}
-        zoom={zoom === "fit" ? 1 : zoom}
+        zoom={zoom === "fit" ? (fitted ?? 1) : zoom}
         minZoom={0.4}
+        onFit={zoom === "fit" && fitted === null ? (z) => setFitted(z ?? 1) : undefined}
         presenceView={{
           roomId,
           openTags: [],
           onOpenTag: () => {},
           busy: false,
           focusSeat: null,
+          kiosk:
+            beside?.sprite === "kiosk.lottery"
+              ? {
+                  onOpen: () => setPressed("kiosk"),
+                  buy: { onBuy: () => setPressed("buy"), lifted: false },
+                }
+              : undefined,
+          arena:
+            beside?.sprite === "arena.pet"
+              ? { button: "battle", onPress: () => setPressed("battle") }
+              : undefined,
+          xidach:
+            beside?.sprite === "table.xidach"
+              ? { button: "open", onPress: () => setPressed("table"), snapshot: tableSnapshot }
+              : undefined,
           lobby: [{ memberId: ME, name: MY_NAME, status: null, who: { seed: ME, look: null } }],
           move:
             roomId === ROOM
@@ -409,8 +452,8 @@ function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: Pla
                   ownSeatId: null,
                   ownMemberId: ME,
                   onAwayChange: () => {},
-                  // Below the first machine, within reach of it.
-                  ownRemote: { kind: "move", x: 1, y: row + 2, sit: false },
+                  // Within reach of the first machine.
+                  ownRemote: { kind: "move", x: col, y: row + (beside?.own ?? 2), sit: false },
                   ownRemoteInstant: true,
                   onListenerTile: (t) =>
                     setTile((prev) =>
@@ -419,6 +462,7 @@ function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: Pla
                         : t && { roomId: ROOM, x: Math.round(t.x), y: Math.round(t.y) },
                     ),
                   handle: move,
+                  onAsk: () => setPressed("corner"),
                 }
               : undefined,
           tug: {

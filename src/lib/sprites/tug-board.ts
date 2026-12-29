@@ -25,6 +25,7 @@ export const TUG_SCREEN_TOP = TUG_SCREEN.y;
 export const TUG_LABEL = { h: PILL_H, max: 160, min: 40 } as const;
 export const TUG_WIN = { h: TAG_H, max: 180 } as const;
 export const TUG_BUTTON = { w: 64, h: 44 } as const;
+export type TugButtonPlace = Box & { under?: true };
 /** A generous estimate: the pill itself is only as wide as its words, so short names are never cut. */
 const LETTER = 8;
 const PAD = 20;
@@ -117,9 +118,22 @@ const artRect = (m: TugBox, bounds: Rect, zoom: Zoom) =>
 const stacked = (m: TugBox, machines: readonly TugBox[]): boolean =>
   machines.some((o) => o.y === m.y - 1 && Math.abs(o.x - m.x) < m.w);
 
+const covered = (box: Box, boxes: readonly Box[]): number =>
+  boxes.reduce(
+    (sum, o) =>
+      sum +
+      Math.max(0, Math.min(box.x + box.w, o.x + o.w) - Math.max(box.x, o.x)) *
+        Math.max(0, Math.min(box.y + box.h, o.y + o.h) - Math.max(box.y, o.y)),
+    0,
+  );
+
 /**
- * Where **Play** floats: above the machine's art and inside the map, or on the machine's own cabinet when another one
- * stands in the row above. It moves up past `avoid`.
+ * Where **Play** floats: above the machine's art, or on the machine's own cabinet when another one stands in the row
+ * above. Where that covers a box of `avoid` (other buttons and what comes before them) or of `soft` (press areas that
+ * give way only to those), the first free place of these: lifted over what is in the way, on the cabinet, under the art,
+ * under a box, or beside one. A place must stay at its own machine: touching its column, at most one button above its
+ * usual place or half a button below its place under the art, and nearer to it than to any other machine. With none free, the one that covers least of
+ * `avoid`, then of `soft`. It is always inside the map. `under`: it is below the art, so it points up.
  */
 export function tugButtonAt(i: {
   machine: { x: number; y: number };
@@ -127,16 +141,57 @@ export function tugButtonAt(i: {
   bounds: Rect;
   zoom: Zoom;
   avoid?: readonly Box[];
-}): Box | null {
+  soft?: readonly Box[];
+}): TugButtonPlace | null {
   const m = i.machines.find((b) => tileKey(b) === tileKey(i.machine));
   if (!m) return null;
   const s = artRect(m, i.bounds, i.zoom);
+  const canvas = canvasSize(i.bounds, i.zoom);
   const { w, h } = TUG_BUTTON;
-  const x = Math.round(
-    Math.max(0, Math.min(s.left + s.width / 2 - w / 2, canvasSize(i.bounds, i.zoom).w - w)),
-  );
-  const y = Math.max(0, stacked(m, i.machines) ? s.top : s.top - GAP - h);
-  return liftAbove({ x, y, w, h }, i.avoid ?? []);
+  const avoid = i.avoid ?? [];
+  const soft = i.soft ?? [];
+  const at = (x: number, y: number): Box => ({
+    x: Math.round(Math.max(0, Math.min(x, canvas.w - w))),
+    y: Math.round(Math.max(0, Math.min(y, canvas.h - h))),
+    w,
+    h,
+  });
+  const x = s.left + s.width / 2 - w / 2;
+  const above = s.top - GAP - h;
+  const under = s.top + s.height + GAP;
+  const usual = at(x, stacked(m, i.machines) ? s.top : above);
+  const free = (b: Box) => covered(b, avoid) === 0 && covered(b, soft) === 0;
+  const placed = (b: Box): TugButtonPlace => (b.y >= s.top + s.height ? { ...b, under: true } : b);
+  if (free(usual)) return placed(usual);
+
+  const boxes = [...avoid, ...soft];
+  const columns = [x, ...boxes.flatMap((o) => [o.x - GAP - w, o.x + o.w + GAP])];
+  const below = boxes.map((o) => o.y + o.h + GAP);
+  const onArt = (y: number) => y < s.top + s.height;
+  // Under a box while still on the machine's own art counts as on the cabinet.
+  const rows = [s.top, ...below.filter(onArt), under, ...below.filter((y) => !onArt(y))];
+  const others = i.machines.filter((o) => o !== m).map((o) => artRect(o, i.bounds, i.zoom));
+  const from = (b: Box, a: typeof s) =>
+    Math.hypot(b.x + b.w / 2 - a.left - a.width / 2, b.y + b.h / 2 - a.top - a.height / 2);
+  const own = (b: Box) =>
+    b.x <= s.left + s.width &&
+    b.x + b.w >= s.left &&
+    b.y >= s.top - 2 * (h + GAP) &&
+    b.y <= under + h / 2 &&
+    others.every((o) => from(b, s) <= from(b, o));
+  const places = [
+    usual,
+    liftAbove({ ...usual }, avoid),
+    ...columns.flatMap((cx) => [usual.y, ...rows].map((y) => at(cx, y))),
+  ].filter((b, n) => n === 0 || own(b));
+  let best = usual;
+  let cost = [covered(usual, avoid), covered(usual, soft)] as const;
+  for (const b of places) {
+    if (free(b)) return placed(b);
+    const next = [covered(b, avoid), covered(b, soft)] as const;
+    if (next[0] < cost[0] || (next[0] === cost[0] && next[1] < cost[1])) [best, cost] = [b, next];
+  }
+  return placed(best);
 }
 
 /**

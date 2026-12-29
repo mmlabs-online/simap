@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 // next to each other, or one walking past; `near=0` away. The server's clock is an hour ahead.
 // `play=1` (SIM-295.1) adds the own character (arrows and clicks walk it) and the real sheet over the made-up server of
 // `/dev/tug`, with its `conn=` states; `take=<ms>` gives the machine under **Play** to another member after that long,
-// `room=<ms>` shows another room after that long, `scene=tet` puts the Tết corner behind the machines.
+// `room=<ms>` shows another room after that long. `beside=kiosk-above|kiosk|arena|table|tet` puts that next to the
+// first machine, with its buttons, in a room 16 tiles wide (`zoom=fit` as on the check-in page).
 // The import stays inside this branch so production has no demo chunk.
 export default async function DevTugMapPage({
   searchParams,
@@ -15,6 +16,8 @@ export default async function DevTugMapPage({
 }) {
   if (process.env.NODE_ENV === "development") {
     const { TugMapDemo } = await import("./TugMapDemo");
+    const BESIDE = ["kiosk-above", "kiosk", "arena", "table", "tet"] as const;
+    const besideOf = (v: string | undefined) => BESIDE.find((b) => b === v) ?? null;
     const q = await searchParams;
     const n = Number(q.n);
     const zoom = Number(q.zoom);
@@ -30,7 +33,7 @@ export default async function DevTugMapPage({
                 conn: q.conn ?? "open",
                 takeMs: ms(q.take),
                 roomMs: ms(q.room),
-                scene: q.scene === "tet",
+                beside: besideOf(q.beside),
               }
             : null
         }

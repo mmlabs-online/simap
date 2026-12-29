@@ -98,3 +98,61 @@ result again. A pet match that runs meanwhile does not open its sheet until the 
 ### Scope self-check
 - Could the diff be smaller? No sensible cut found.
 - Diff size against `main`: production +333 / -47, demo +268 / -4, tests +627.
+
+## Attempt 2 (rework of review attempt 1) — 2026-12-29
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/tug-board.ts` | Issues 1, 2: `tugButtonAt` tries other places; `soft` boxes; `under` flag |
+| `src/ui/roomlayout/RoomMap.tsx` | Issue 2: the scene's box as `soft`, to `tugButtonAt` only |
+| `src/ui/roomlayout/TugPlayButton.tsx` | A button under its machine points up at it |
+| `src/app/dev/tug/map/{page,TugMapDemo}.tsx` | `beside=kiosk-above\|kiosk\|arena\|table\|tet` (replaces `scene=tet`), to measure |
+| `screenshots/phone-kiosk-beside.png` | New: the kiosk next to a machine on a phone |
+
+### How the place is chosen
+The usual place while it is free of everything. Else the first free one of: lifted, on the cabinet (also just under a
+box while still on the machine's art), under the art, under a box, beside a box. A place must touch its machine's
+column, be at most one button above the usual place or half a button below the place under the art, and be nearer its
+machine than any other. With none free: the one that covers least of the buttons, then of the press areas.
+
+### Where this differs from the review's text
+- **The arena's picture is not kept clear by Play** (it is still in the shared `avoid` for the table and the words). It is
+  not a button, and keeping off a few px of it put Play about 24 px below its machine at the phone's fit zoom, with the
+  member in between.
+- The kiosk's own art (a button that opens the panel) is given to `tugButtonAt` as `soft` too, with the scene's box.
+- Cabinet places under the Tết corner come before the floor under the art.
+- The distance limit and the upward pointer are additions, so that the button reads as its machine's.
+
+### Tests added / changed
+- `tug-board.test.ts`: usual place kept; cabinet and under for a press area; a button wins over a press area; stays at
+  its own machine; not nearer a neighbour; `under`; a box creeping past (1 px steps, zoom 0.6, 1, 2) makes it leave the
+  usual place once and return once.
+- `RoomMap.tug.test.tsx`: the review's three layouts, plus the table and the Tết corner, each at zoom 0.6, 1 and 2
+  through the real `RoomMap`: nothing of Buy, the kiosk, Battle, the table button or the corner is covered, the button is
+  inside the map and over its machine's column.
+- `TugPlayButton.test.tsx`: the pointer's direction.
+
+### Checks (final code)
+- format:check: exit 0; typecheck: exit 0; check:layers: `3003 files, no violations`
+- test (alone): `Test Files 1182 passed | 1 skipped (1183)`, `Tests 13066 passed | 7 skipped (13073)`
+- build: exit 0; check:dev-bundle: `no dev-token strings in .next/static`
+- demo:tug and test:db: not run again (no change to what they cover)
+
+### Playwright (`/dev/tug/map?play=1&n=1&beside=…`)
+390 px (touch) at the fit zoom (0.7 for these 16 x 9 rooms), 1280 px at the fit zoom (1.9) and at 1.6, five layouts
+each. Overlap of Play with Buy, the kiosk, Battle, the table button and the corner: 0 % in all. A press in the middle of
+Buy, Battle, the table button and the corner opened that one; on Play, the tug sheet. Arrow steps right, left and down
+and back: the place did not change. No page or console error. Pictures looked at: at 390 px Play is on or directly
+under its machine.
+
+The four earlier screenshots are kept: retaken, they differ only in the time-of-day tint.
+
+### Not verified
+As in Attempt 1. Also:
+- Zoom 0.6 exactly was checked in the unit tests, not in the browser (a 16-wide room fits at 0.7).
+- The corner and the table were not combined with other buttons in one room, nor a draw moment or an arena board.
+- With Play under its machine on a phone it lies close to or over the member's own character.
+
+### Scope self-check
+- Could the diff be smaller? No sensible cut found.
