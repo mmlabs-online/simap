@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 // next to each other, or one walking past; `near=0` away. The server's clock is an hour ahead.
 // `play=1` (SIM-295.1) adds the own character (arrows and clicks walk it) and the real sheet over the made-up server of
 // `/dev/tug`, with its `conn=` states; `take=<ms>` gives the machine under **Play** to another member after that long,
-// `room=<ms>` shows another room after that long.
+// `room=<ms>` shows another room after that long, `scene=tet` puts the Tết corner behind the machines.
 // The import stays inside this branch so production has no demo chunk.
 export default async function DevTugMapPage({
   searchParams,
@@ -25,7 +25,14 @@ export default async function DevTugMapPage({
       <TugMapDemo
         state={q.state ?? (q.play === "1" ? "free" : "busy")}
         play={
-          q.play === "1" ? { conn: q.conn ?? "open", takeMs: ms(q.take), roomMs: ms(q.room) } : null
+          q.play === "1"
+            ? {
+                conn: q.conn ?? "open",
+                takeMs: ms(q.take),
+                roomMs: ms(q.room),
+                scene: q.scene === "tet",
+              }
+            : null
         }
         n={Number.isInteger(n) && n >= 1 && n <= 10 ? n : 3}
         rows={q.rows === "2" ? 2 : 1}

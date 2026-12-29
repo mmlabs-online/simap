@@ -44,7 +44,7 @@ const playApiFetch: ApiFetch = (path) =>
   Promise.resolve(
     path === "/api/me"
       ? Response.json({
-          tier: "member",
+          tier: "user",
           email: "demo@example.com",
           member: { id: ME, displayName: MY_NAME, needsProfile: false },
         })
@@ -69,6 +69,8 @@ export type PlayDemoOptions = {
   conn: string;
   takeMs: number | null;
   roomMs: number | null;
+  /** The Tết corner two rows above the machines (PRE-17). */
+  scene: boolean;
 };
 
 /** Machines side by side; with two rows the second is directly below the first (the tightest case). */
@@ -226,15 +228,28 @@ function PlayDemo({ state, n, rows, row, zoom, long, play }: Props & { play: Pla
       h: 9,
       floors: [{ sprite: "floor.wood", x: 0, y: 0, w, h: 9 }],
       seats: [],
-      fixtures: places.map((p, i) => ({
-        id: `m${i}`,
-        sprite: TUG_MACHINE_KEY,
-        x: p.x,
-        y: p.y,
-        rotation: 0 as const,
-      })),
+      fixtures: [
+        ...places.map((p, i) => ({
+          id: `m${i}`,
+          sprite: TUG_MACHINE_KEY,
+          x: p.x,
+          y: p.y,
+          rotation: 0 as const,
+        })),
+        ...(play.scene
+          ? [
+              {
+                id: "tet",
+                sprite: "scene.tet",
+                x: 1,
+                y: Math.max(0, row - 2),
+                rotation: 0 as const,
+              },
+            ]
+          : []),
+      ],
     };
-  }, [places]);
+  }, [places, play.scene, row]);
   const names = long ? LONG : NAMES;
   const [roomId, setRoomId] = useState(ROOM);
   const [world] = useState(() => ({
