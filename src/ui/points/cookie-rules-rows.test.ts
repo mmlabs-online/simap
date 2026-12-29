@@ -328,9 +328,10 @@ describe("tug-of-war row (PTS-13, GAM-22)", () => {
   });
 
   it("shows only while the game and cookies are on, also during the event ranking", () => {
-    const view = { enabled: true, pointsOn: true, eventRunning: false, rooms: [] };
+    const view = { enabled: true, pointsOn: true };
+    const inEvent = { ...view, eventRunning: true };
     expect(tugRule(view)).toBe(true);
-    expect(tugRule({ ...view, eventRunning: true })).toBe(true);
+    expect(tugRule(inEvent)).toBe(true);
     expect(tugRule({ ...view, enabled: false })).toBe(false);
     expect(tugRule({ ...view, pointsOn: false })).toBe(false);
   });
