@@ -74,3 +74,53 @@ None.
 
 ### Follow-ups (out of scope)
 - SIM-287: check in the real page where focus goes when an ended sheet closes and no table button is shown.
+
+## Attempt 2 — 2026-12-29
+Verdict: REWORK
+
+### Checks (run by reviewer)
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, 2865 files, no violations
+- `pnpm format:check` — exit 0
+- `pnpm test` — exit 0; 1118 files passed, 1 skipped; 12240 tests passed, 7 skipped (matches impl-log)
+- `pnpm build` (after typecheck) — exit 0
+- Throwaway harness (real hooks and host, scripted server, Chromium; removed afterwards): 17 flow cases, one fails (Issue 1).
+
+### Attempt 1 issues
+- [x] 1 other organization's token — late open answer after unmount and switch: no request at all. Also with the repeat timer waiting, and with a read in flight, at the switch: nothing sent as org B. `round-flow.ts` `withdraw()`; test "starts no cancel for a late successful open".
+- [x] 2 invisible round — sheet closed, reads failing, network back: an empty round is cancelled once and the reads stop (none in the next 12 s); a round with a bet, and a lost bet, show the chip. The loading sheet offers "Try again" and recovers by itself through the 10 s poll (this also covers the gap named in impl-log).
+- [x] 3 footer after a refused cancel — says the round goes on; reopened from the chip, Close cancels again.
+- [x] 4 lost, then busy — "We could not confirm this…"
+- [x] 5 most to lose — bounded by 12 x the highest bet; `OpenView.test.tsx`
+- [x] 6 cancel during an open — the next open has a new id and its round survives the late first answer.
+
+### Acceptance criteria
+- [x] Open sheet, bet sheet, just-for-fun line, refusals and lost answers, keyboard and 390 px — as attempt 1, with the fixes above
+- [ ] Cancel only when the banker asks or closes — FAILED in one case, see Issue 1
+
+### Issues
+#### Issue 1 — 🔴 blocker — the recovery can cancel a new round the member has just opened
+- **Where**: `src/ui/xidach/round-flow.ts:197` (`if (round === undefined) abandoned = true`), with `reset()` (line 310 on), which clears `abandoned` but not `closeRequested`
+- **Expected**: a sheet opened again is never cancelled under the member (the rule the rework itself states in `reset()`)
+- **Actual**: new in this rework. Press Open round, the request fails and the read after it hangs (up to 4 s); close the sheet; press the table button again; the read then fails. The old `closeRequested` sets `abandoned` after `reset()` cleared it. The member opens a second round with bank 100; the repeated read finds it before its answer arrives and cancels it. Harness log: `open 60 | mine | mine | open 100 | mine | cancel bank100`, then "Round closed". No cookies are lost, but a wanted round is cancelled, on exactly the slow connection this code is for.
+- **Fix instruction**: in `reset()` also set `closeRequested = false`. The reopened sheet then shows the locked first request with "Try again", or its round when it is found. Tried on a throwaway copy: the new case passes and all existing `round-flow` tests stay green; on the committed code the new case fails. Add the test: open lost with the read held, `sheetClosed()`, `reset()`, release the read as lost, second open held, advance 1.5 s, expect no `cancel`.
+
+### Implementer's choice judged
+Accepted: a sheet opened again while reads still fail shows the round instead of cancelling it. The sheet changes to the waiting view with the server's numbers, "Cancel round" and a true footer, and the plan already says that a form whose member is in a round follows that round. Issue 1 is the one path that breaks this choice.
+
+### New faults looked for
+- Endless loop: stops at the first successful read and on unmount; otherwise one repeat timer, at most every 10 s after the first retries.
+- Reads or writes after unmount or an organization switch: none.
+- First bet against cancel, two lost cancels, leaving the page, room switch in flight: unchanged and correct.
+
+### Rules (CLAUDE.md)
+No violations found. The longer recovery read goes beyond the plan's "read once"; it answers attempt 1, Issue 2, and is logged.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `findLost()` also repeats while the tab is hidden and for a permanent access refusal, every 10 s until the page is left.
+
+### Follow-ups (out of scope)
+- As attempt 1.

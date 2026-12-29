@@ -9,7 +9,7 @@
 | Gate | none |
 | Depends on | SIM-283, SIM-284 |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-29 |
 | Claimed by | claude@2026-12-29T05:39:22Z |
 | PR | — |

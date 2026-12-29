@@ -311,6 +311,8 @@ export function createRoundFlow(o: {
     reset() {
       // The member is back at the table: a round that turns up is shown, not cancelled under them.
       abandoned = false;
+      // Nor by a request whose sheet was closed: its answer now has a sheet again.
+      closeRequested = false;
       if (state.busy) return;
       if (state.locked) openId = o.newId();
       if (state.failure || state.locked) set({ failure: null, locked: null });

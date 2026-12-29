@@ -319,6 +319,23 @@ describe("a lost answer whose read fails too", () => {
     expect(calls(t.log, "cancel")).toBe(0);
   });
 
+  it("does not cancel a round opened after the sheet was closed during the read", async () => {
+    vi.useFakeTimers();
+    const read = held<unknown>();
+    const second = held<unknown>();
+    const t = setup({ open: [lost, second.promise], mine: [read.promise, mine(empty)] });
+    const first = t.flow.open(TERMS);
+    await vi.advanceTimersByTimeAsync(0);
+    t.flow.sheetClosed();
+    t.flow.reset();
+    read.release(lost);
+    await first;
+    void t.flow.open({ ...TERMS, bank: 100 });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(calls(t.log, "mine")).toBe(2);
+    expect(calls(t.log, "cancel")).toBe(0);
+  });
+
   it("stops when the page is left", async () => {
     vi.useFakeTimers();
     const t = setup({ bet: [lost], mine: [lost] });

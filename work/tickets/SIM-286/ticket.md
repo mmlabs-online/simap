@@ -35,6 +35,8 @@ Players and the banker can draw, stand and see clearly who won what.
 - [ ] The sheet works by keyboard and at 390 px with seven people.
 
 ## Technical notes
+- From the SIM-285 review: the repeated `/me` read after a lost answer also runs in a hidden tab and after a permanent access refusal, every 10 s; stop it there.
+- Deal, draw and stand can answer 503 `unavailable` with `Retry-After: 1`; use `isBusyAnswer` (SIM-285).
 - Patterns: the match sheet of SIM-265.1. While the stream is down players poll every 2 s.
 
 ## Test plan

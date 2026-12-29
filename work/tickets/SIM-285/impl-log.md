@@ -110,3 +110,30 @@ and "does not cancel under a member who is back" are guards that the old code pa
 - format:check: "All matched files use the correct format."
 - test: 1118 files passed, 1 skipped; 12240 tests passed, 7 skipped
 - build: exit 0 (run after typecheck)
+
+## Rework 2 — 2026-12-29
+
+### Fixed (review.md, attempt 2)
+- **Blocker:** `reset()` now clears `closeRequested` too, so a failed read after the sheet was reopened no longer marks
+  the lost open as abandoned. Test: "does not cancel a round opened after the sheet was closed during the read"; it
+  fails on the previous `round-flow.ts`.
+
+### Other flags checked for the same leftover (`reset()`, `close()`, `dispose()`); no failing case, none changed
+- `abandoned`: cleared by `reset()`, which every new sheet calls before it can send a request.
+- `findTimer`, `findTries`: a waiting read is meant to outlive `reset()` and a closed sheet; `findTries` changes only
+  the delay and starts at 0 again for a closed lost request or a successful read. `dispose()` stops both.
+- `locked`, `failure`, `openId`: cleared or rotated by `reset()` only when nothing is in flight, as intended.
+- `closeRequested` set by `dispose()`: `attach()` follows a `dispose()` only in React's development double run at
+  mount, when no request is in flight.
+- `disposed`: cleared by `attach()`. `withdrawn`, `attempt`: not touched by the three.
+
+### Follow-ups (noticed, not done)
+- SIM-286: `findLost()` also repeats in a hidden tab and after a permanent access refusal, every 10 s until the page is
+  left.
+
+### Checks
+- typecheck: exit 0; check:layers: "2865 files, no violations"
+- format:check: "All matched files use the correct format."
+- test: 1118 files passed, 1 skipped; 12241 tests passed, 7 skipped
+- build: exit 0 (run after typecheck)
+- No visible change, so no browser run or new screenshots.
