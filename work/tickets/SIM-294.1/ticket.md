@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-294 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/623 |
 
 ## Goal
 The sheet of SIM-294 plays against the real server, and a bad connection or leaving by mistake costs the member as little as GAM-20 allows.
@@ -27,11 +27,11 @@ The sheet of SIM-294 plays against the real server, and a bad connection or leav
 - The map button and what others see (SIM-295); changes to the match rules.
 
 ## Acceptance criteria
-- [ ] After a network loss the same input is sent again for up to 2 minutes; the result shown is the one from the server.
-- [ ] A start with a lost answer is sent again with the same request id and is paid once.
-- [ ] Leaving during a match asks first and says that the fee is lost; Escape pressed twice does not close the match.
-- [ ] No new start is offered while a result is still being sent, also when the sheet was closed.
-- [ ] Every refusal of GAM-20 has words that fit the machine; `tug_rules_changed` offers a reload.
+- [x] After a network loss the same input is sent again for up to 2 minutes; the result shown is the one from the server.
+- [x] A start with a lost answer is sent again with the same request id and is paid once.
+- [x] Leaving during a match asks first and says that the fee is lost; Escape pressed twice does not close the match.
+- [x] No new start is offered while a result is still being sent, also when the sheet was closed.
+- [x] Every refusal of GAM-20 has words that fit the machine; `tug_rules_changed` offers a reload.
 
 ## Technical notes
 - Retry the same body on a network error, 429 and 5xx; stop on 404, 409 `play_closed` and 422 (D261).
@@ -45,3 +45,9 @@ The sheet of SIM-294 plays against the real server, and a bad connection or leav
 Split from SIM-294 (2026-12-29) by the plan; the scope was approved with SIM-294 (D257).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 5, tokens as reported (highest total of a resumed agent): planner×1 sonnet 175k, implementer×2 257k, reviewer×2 190k
+- Done: API client, result sender, leave question, refusal words, demo "Connection" list; review REWORK on attempt 1 (words cut off on small phones), PASS on attempt 2.
+- In progress / next: Ming merges; SIM-301 or SIM-295 after that.
+- Gotchas: SIM-295 mounts one `TugHost` with a `key` of the owner; `runner.test.ts` is close to its 5 s limit.

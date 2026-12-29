@@ -3,13 +3,11 @@
 import { useEffect, useRef } from "react";
 import { TUG_POSE_SIZE, TUG_POSES, TUG_SHEET_URL, tugPoseRect } from "@/lib/sprites/tug";
 import { TUG_OPPONENTS, type TugOpponentId } from "@/lib/tug/rules";
-import { apiErrorMessage } from "../copy/api";
 import { tugOpponentNames, tugSheetCopy as copy } from "../copy/tug";
 import { Button } from "../Button";
 import { Icon } from "../Icon";
 import { payBlock, type TugState } from "./play-flow";
-
-const refusal = (code: string): string => copy.blocked[code] ?? apiErrorMessage(code);
+import { needsReload, tugRefusal } from "./refusals";
 
 function Face({ id, sheetUrl }: { id: TugOpponentId; sheetUrl: string }) {
   const rect = tugPoseRect(id, "pull.0")!;
@@ -140,13 +138,17 @@ export function TugChoose(p: {
 }
 
 /** How to play, why Pay is off and Pay itself; a beaten opponent says here that it pays nothing. */
-export function TugChooseFooter(p: { state: TugState; onPay: () => void }) {
-  const { me, selected, hold, error, phase } = p.state;
+export function TugChooseFooter(p: { state: TugState; onPay: () => void; onRetry: () => void }) {
+  const { me, selected, hold, error, phase, net, busySeconds } = p.state;
   const pay = useRef<HTMLDivElement>(null);
   // Pay is off while paying, so the browser drops the focus: give it back with the refusal.
   useEffect(() => {
     if (phase === "choosing" && error) pay.current?.querySelector("button")?.focus();
   }, [phase, error]);
+  const stuck = phase === "paying" && net === "stuck";
+  useEffect(() => {
+    if (stuck) pay.current?.querySelector("button")?.focus();
+  }, [stuck]);
   if (!me) return null;
   const blocked = payBlock(me);
   const why = blocked ?? error;
@@ -157,7 +159,7 @@ export function TugChooseFooter(p: { state: TugState; onPay: () => void }) {
       {selected && <p className="text-caption text-text-secondary">{copy.tips[selected]}</p>}
       {why && (
         <p role="alert" className="text-label text-danger">
-          {refusal(why)}
+          {tugRefusal(why, busySeconds)}
         </p>
       )}
       {!why && !selected && <p className="text-label text-warning">{copy.allBeaten}</p>}
@@ -166,15 +168,28 @@ export function TugChooseFooter(p: { state: TugState; onPay: () => void }) {
           {copy.paysNothing(selected)}
         </p>
       )}
+      {phase === "paying" && net !== "ok" && (
+        <p className="text-label text-warning">{stuck ? copy.payOnce : copy.unconfirmedStart}</p>
+      )}
       <div ref={pay} className="contents">
-        <Button
-          size="lg"
-          fullWidth
-          disabled={blocked !== null || !selected || phase === "paying"}
-          onClick={p.onPay}
-        >
-          {phase === "paying" ? copy.paying : copy.pay}
-        </Button>
+        {stuck ? (
+          <Button size="lg" fullWidth data-tug-first="" onClick={p.onRetry}>
+            {copy.retry}
+          </Button>
+        ) : why && needsReload(why) ? (
+          <Button size="lg" fullWidth onClick={() => window.location.reload()}>
+            {copy.reload}
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            fullWidth
+            disabled={blocked !== null || !selected || phase === "paying"}
+            onClick={p.onPay}
+          >
+            {phase === "paying" ? copy.paying : copy.pay}
+          </Button>
+        )}
       </div>
     </>
   );
