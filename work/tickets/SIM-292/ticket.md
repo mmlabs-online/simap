@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T04:32:28Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/611 |
 
 ## Goal
 An Admin can place several machines in a room, and the on/off switch exists but stays hidden until the game is ready.
@@ -49,3 +49,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: planner (sonnet) 150k, implementer 133k, reviewer 111k, security 88k
+- Done: limit of 10 machines per room, settings API, hidden Gaming card; review and security review PASS on attempt 1.
+- In progress / next: Ming merges, then SIM-293 (plan approval).
+- Gotchas: `TUG_AVAILABLE` guards only the switch from off to on, so SIM-293 must check it when a play starts.
