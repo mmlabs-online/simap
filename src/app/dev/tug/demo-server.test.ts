@@ -64,6 +64,57 @@ describe("demo server", () => {
     const refused = createDemoTugApi({ state: "refused", latencyMs: 0 });
     expect(await refused.start(start("cat"))).toMatchObject({ ok: false, code: "machine_busy" });
     const failed = createDemoTugApi({ state: "failed", latencyMs: 0 });
-    expect(await failed.result("demo-1", { hold: false, input: [] })).toMatchObject({ ok: false });
+    expect(await failed.result("demo-1", { hold: false, input: [] })).toMatchObject({
+      code: "play_closed",
+      status: 409,
+    });
+  });
+
+  it("gives the same request id the same play", async () => {
+    const api = createDemoTugApi({ latencyMs: 0 });
+    const one = await api.start(start("cat"));
+    const two = await api.start(start("cat"));
+    const other = await api.start({ ...start("cat"), requestId: "r2" });
+    if (!one.ok || !two.ok || !other.ok) throw new Error("no start");
+    expect(two.value.value.play).toEqual(one.value.value.play);
+    expect(other.value.value.play.id).not.toBe(one.value.value.play.id);
+  });
+
+  it("loses start and result answers as the connection says, read at every call", async () => {
+    let state = "lost-start";
+    const api = createDemoTugApi({ state: () => state, latencyMs: 0 });
+    expect(await api.start(start("cat"))).toMatchObject({ code: "unavailable", status: null });
+    expect(await api.start(start("cat"))).toMatchObject({ ok: true });
+
+    state = "late-start";
+    const body = { ...start("cat"), requestId: "late" };
+    expect(await api.start(body)).toMatchObject({ ok: false });
+    const late = await api.start(body);
+    if (!late.ok) throw new Error("no start");
+    const { play, serverNow } = late.value.value;
+    expect(Date.parse(play.resultUntil) - Date.parse(serverNow)).toBeLessThan(28_000);
+
+    const send = () => api.result(play.id, { hold: false, input: [] });
+    state = "no-result";
+    expect(await send()).toMatchObject({ status: 503 });
+    state = "lost-result";
+    expect(await send()).toMatchObject({ status: 503 });
+    expect(await send()).toMatchObject({ status: 503 });
+    // Too early for a match that just began: the replay answers, no longer the network.
+    expect(await send()).not.toMatchObject({ status: 503 });
+
+    state = "outdated";
+    expect(await api.start(start("cat"))).toMatchObject({ code: "tug_rules_changed" });
+  });
+
+  it("is busy on the first read only", async () => {
+    const api = createDemoTugApi({ state: "busy", latencyMs: 0 });
+    const read = async () => {
+      const res = await api.mine();
+      if (!res.ok) throw new Error("no state");
+      return res.value.value.busyUntil;
+    };
+    expect(await read()).not.toBeNull();
+    expect(await read()).toBeNull();
   });
 });

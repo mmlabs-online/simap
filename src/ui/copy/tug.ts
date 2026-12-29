@@ -117,13 +117,60 @@ export const tugSheetCopy = {
   wonNothing: (id: TugOpponentId): string => `No cookies: you already beat ${the(id)} this week.`,
   lost: (id: TugOpponentId): string => `The ${tugOpponentNames[id].toLowerCase()} won.`,
   spent: `${cookies(TUG_FEE)} spent.`,
-  notSent: "We could not send the result. This match did not count and the fee is not returned.",
+  /** The client's own failures of a result, and the server's where the sheet has its own words. */
+  unconfirmed: {
+    title: "We could not confirm the result.",
+    detail:
+      "If it did not reach us, the match did not count and the fee is not returned. Check your cookie history.",
+  },
+  lateStart: {
+    title: "The start was confirmed too late.",
+    detail: `This match is lost and the ${cookies(TUG_FEE)} are not returned.`,
+  },
+  notFound: "We could not find this match. Check your cookie history.",
+  feeKept: "The fee is not returned.",
+  sendingAgain: {
+    title: "No answer yet. Trying again.",
+    detail: "Do not close or reload simap. You can close this sheet.",
+  },
+  close: "Close",
+  unconfirmedStart: "We could not confirm the start. Trying again…",
+  payOnce: "Try again: you pay only once.",
+  reload: "Reload",
+  lastMatch: (s: number): string => `Try again in ${s} s.`,
+  checkIn: "Check in to this room to play.",
+  walkUp: "Walk up to the machine.",
+  noMachine: "This machine is no longer available.",
+  leave: {
+    title: "Leave this match?",
+    text: `You lose the match and the ${cookies(TUG_FEE)}. The match goes on while you decide.`,
+    startTitle: "Stop trying?",
+    startText: `If the match started, the ${cookies(TUG_FEE)} are lost.`,
+    stay: "Keep playing",
+    leave: "Leave",
+  },
   again: "Play again",
   done: "Done",
 };
 
 /** The dev demo of the sheet (`/dev/tug` and `pnpm demo:tug`). */
 export const tugDemoCopy = {
+  connection: "Connection",
+  connections: {
+    open: "Good",
+    "lost-start": "Start answer lost",
+    "late-start": "Start confirmed too late",
+    "lost-result": "Result answer lost",
+    "no-result": "Result never answers",
+    outdated: "Old version",
+    busy: "Last match not over",
+    refused: "Machine busy",
+    failed: "Match closed",
+    ladder: "Ladder",
+    beaten: "All beaten",
+    poor: "No cookies",
+    event: "Event ranking",
+  },
   title: "Tug-of-war demo",
   lead: "The real sheet and the real rules, with no server: nothing is paid and nothing is saved.",
   play: "Play",

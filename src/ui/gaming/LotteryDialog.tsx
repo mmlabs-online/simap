@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "../Button";
 import { lotteryCopy } from "../copy/lottery";
+import { handleDialogClose } from "./dialog-close";
 
 /**
  * Where a closing dialog puts the focus: the element that opened it while that is still there, else the first of
@@ -40,6 +41,11 @@ export function LotteryDialog(p: {
   /** false = a press beside the dialog does nothing. */
   scrimCloses?: boolean;
   /**
+   * The browser closed the dialog although its close was prevented (a second Escape). With this, the dialog is opened
+   * again and this runs instead of `onClose`.
+   */
+  onForcedClose?: (dialog: HTMLDialogElement) => void;
+  /**
    * Keys pressed anywhere in the dialog. The dialog's content is then focusable, so a press on an empty part keeps the
    * keys working, and on short screens the footer scrolls with the body.
    */
@@ -73,11 +79,8 @@ export function LotteryDialog(p: {
         e.preventDefault();
         p.onClose();
       }}
-      // The browser can close the dialog despite `preventDefault` (a second Escape). The close and reopen of an effect
-      // re-run leaves it open, and a removed dialog is no longer connected.
-      onClose={(e) => {
-        if (e.currentTarget.isConnected && !e.currentTarget.open) p.onClose();
-      }}
+      // The browser can close the dialog despite `preventDefault` (a second Escape).
+      onClose={(e) => handleDialogClose(e.currentTarget, p.onClose, p.onForcedClose)}
       onPointerDown={(e) => {
         pressedOnScrim.current = e.target === e.currentTarget;
       }}

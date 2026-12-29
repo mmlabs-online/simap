@@ -57,4 +57,25 @@ describe("announcements", () => {
     expect(announceTug({ ...base, phase: "result", result })).toBe("");
     expect(announceTug({ ...base, phase: "failed", failure: "play_closed" })).toBe("");
   });
+
+  it("says nothing while the question is up, and each network trouble once", () => {
+    expect(announceTug({ ...playing({ countdown: 3 }), leaving: true })).toBe("");
+    const paying: TugState = { ...CLOSED_TUG, phase: "paying" };
+    const sending: TugState = { ...CLOSED_TUG, phase: "sending", game: game() };
+    expect(
+      said([
+        paying,
+        { ...paying, net: "retrying" },
+        { ...paying, net: "retrying" },
+        { ...paying, net: "stuck" },
+        sending,
+        { ...sending, net: "retrying" },
+        { ...sending, net: "retrying" },
+      ]),
+    ).toEqual([
+      "We could not confirm the start. Trying again…",
+      "Try again: you pay only once.",
+      "No answer yet. Trying again. Do not close or reload simap. You can close this sheet.",
+    ]);
+  });
 });

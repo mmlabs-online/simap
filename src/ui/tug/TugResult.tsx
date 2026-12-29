@@ -59,7 +59,10 @@ export function TugResult(p: { state: TugState; art: TugArt; reducedMotion: bool
 export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDone: () => void }) {
   const { state } = p;
   const status = state.phase === "result" ? state.result?.status : undefined;
+  const sending = state.phase === "sending";
+  const again = sending && state.net === "retrying";
   const words = resultWords(state);
+  const shown = words ?? (again ? copy.sendingAgain : null);
   const heading = useRef<HTMLHeadingElement>(null);
   const detailId = useId();
   const title = words?.title;
@@ -74,7 +77,8 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
         <h3
           ref={heading}
           tabIndex={-1}
-          aria-describedby={words?.detail ? detailId : undefined}
+          data-tug-first=""
+          aria-describedby={shown?.detail ? detailId : undefined}
           className={`text-balance outline-none ${
             status === "won"
               ? "text-title font-bold text-success"
@@ -83,19 +87,22 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
                 : "text-subtitle"
           }`}
         >
-          {words ? words.title : copy.checking}
+          {shown ? shown.title : copy.checking}
         </h3>
-        {words?.detail && (
-          <p id={detailId} className="text-body text-text-secondary">
-            {words.detail}
+        {shown?.detail && (
+          <p id={detailId} className="text-body text-balance text-text-secondary">
+            {shown.detail}
           </p>
         )}
       </div>
-      <Button size="lg" fullWidth disabled={!state.ready} onClick={p.onAgain}>
-        {copy.again}
-      </Button>
+      {/* No new start while a result is on the way; the words need the room then. */}
+      {!again && (
+        <Button size="lg" fullWidth disabled={!state.ready || sending} onClick={p.onAgain}>
+          {copy.again}
+        </Button>
+      )}
       <Button size="lg" variant="outlined" fullWidth disabled={!state.ready} onClick={p.onDone}>
-        {copy.done}
+        {sending ? copy.close : copy.done}
       </Button>
     </div>
   );
