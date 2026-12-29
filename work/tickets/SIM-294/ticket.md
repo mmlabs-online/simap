@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -29,12 +29,12 @@ A member can pick an opponent, pay and play the match with the keyboard, a finge
 - The real API client, re-sending, the leave question and the refusal words: split into SIM-294.1 (plan, *Split proposal*).
 
 ## Acceptance criteria
-- [ ] The sheet shows each opponent as open, locked or beaten this week, and says before paying that a beaten one pays nothing.
-- [ ] Space and the big button both work: tap to pull, hold to brace; key repeat is not a tap.
-- [ ] The result shown is the one from the server.
-- [ ] Hold to play pulls at 6 taps a second and braces on release, and the browser remembers it.
-- [ ] With reduced motion nothing shakes, warnings show as word and icon, and time and result are announced once.
-- [ ] At 390 px one thumb is enough, and tapping never zooms, scrolls or selects text.
+- [x] The sheet shows each opponent as open, locked or beaten this week, and says before paying that a beaten one pays nothing.
+- [x] Space and the big button both work: tap to pull, hold to brace; key repeat is not a tap.
+- [x] The result shown is the one from the server.
+- [x] Hold to play pulls at 6 taps a second and braces on release, and the browser remembers it.
+- [x] With reduced motion nothing shakes, warnings show as word and icon, and time and result are announced once.
+- [x] At 390 px one thumb is enough, and tapping never zooms, scrolls or selects text.
 
 ## Technical notes
 - Ming tries the feel on the demo page in this PR, before the switch is shown (OQ-383). Changing the numbers means changing SIM-289 code and its golden cases.

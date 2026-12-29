@@ -111,3 +111,64 @@ None. No review trigger matches this diff.
 - Slack rope: win and lose frames whose rope lies on the floor at the left edge (`sprites:tug`, SIM-291 art).
 - Second Escape and the leave question: SIM-294.1.
 - Not covered here: real phones, iOS Safari, screen readers. Difficulty and warning time are Ming's to judge (OQ-383).
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+Reviewed `b512f18e` and `115ee2df` on top of attempt 1. All five issues are closed and nothing checked before broke.
+
+### Checks (run by reviewer, final code)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0, `2911 files, no violations`
+- `pnpm test` — `Test Files 1135 passed | 1 skipped (1136)`, `Tests 12405 passed | 7 skipped (12412)`
+- `pnpm build` — exit 0; `pnpm check:dev-bundle` — `no dev-token strings in .next/static`
+- `pnpm demo:tug` — exit 0 (1033 KB)
+- `pnpm test:db` — not run: `src/server` is untouched
+
+### Issues of attempt 1
+- [x] 1 🔴 False reward — touch match against the beaten cat (`?state=ladder`) and keyboard match against the beaten buffalo
+  (`?state=beaten`): the heading said only "Pays nothing" from countdown to result, and the win says "No cookies: you already
+  beat …". Open opponents still say "Pays 100/500 cookies". Tests in `play-flow`, `TugMatch`, `TugResult`, `demo-server`.
+- [x] 2 Pay off without a reason — "You beat all five this week. Another match costs 50 cookies and pays nothing."; focus is
+  on the first radio, an arrow key chooses one and turns Pay on. Fits at 390 px and 320x568.
+- [x] 3 Countdown contrast — white on an opaque `#272931` plate, about 14:1, clear of both figures and the rope at 390x844,
+  320x568, 844x390 and 1280x800.
+- [x] 4 Result spoken twice — the live region is empty for a result and a failure. In Chromium's accessibility tree the focused
+  heading is "You won!" with the description "No cookies: …"; a loss is described by "50 cookies spent."
+- [x] 5 Focus after a refused start — back on Pay, twice in a row by keyboard.
+
+### Acceptance criteria
+- [x] 1 — closed by issues 1 and 2
+- [x] 2, 3a, 7, 8, 9 — played again by touch at 390 px and by keyboard at 1280 px (matches listed below);
+  scale 1, scroll 0, no selection, no request, no console error, a row after every match
+- [x] 5 — not replayed by hand; the code is unchanged since attempt 1 and its tests pass
+- [x] 6 — a reduced-motion match was played; each warning is announced once and the result only by its heading
+- 3b, 4 — slice 2 (SIM-294.1), not judged
+
+### Regression
+- **Rules, timing, difficulty**: no change under `src/lib`, `src/server`, `useTug.ts`, `TugHost.tsx` or `TugStage.tsx` since
+  attempt 1. The 20,000-match comparison with `tugReplay` was run again: all equal.
+- **Matches played**: by touch the beaten cat and the dragon; by keyboard the beaten buffalo and the buffalo; two left alone
+  to lose or fail.
+- **Space over the result**: 57 presses, then 8 Enter, in both keyboard matches: one start, one match recorded, sheet still
+  on the result with focus on the heading. Tab then reaches "Play again".
+- **Production**: `/dev/tug` 404 on the built server; no sheet or demo code in `.next/static`.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. No High path changed. No new file outside the plan; `?state=beaten` is a small addition to the demo.
+
+### Blockers from review agents
+None. No review trigger matches this diff.
+
+### Nits (do not block)
+- 💭 The three nits of attempt 1 stand (844x390 result footer, Space scrolling a low window after the result, Enter in Hold
+  to play).
+
+### Follow-ups (out of scope)
+- For the PR body: the hump in the slack rope on every result. A player will notice it; it needs new SIM-291 frames, so Ming
+  decides.
+- Ming before the merge: difficulty, warning time and feel on his phone (OQ-383). Real phones, iOS Safari and screen readers
+  are untested.
