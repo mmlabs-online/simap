@@ -52,7 +52,7 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 ## Handoff
 
 ### 2026-12-29 — claude — DONE
-- Agent calls: 5, tokens as reported: api consult 127k (shared with SIM-283), planner 157k, implementer 111k, reviewer (not reported yet), security 90k
+- Agent calls: 5, tokens as reported: api consult 127k (shared with SIM-283), planner 157k, implementer 111k, reviewer 116k, security 90k
 - Done: settings, section (hidden until SIM-288), one table per room; review PASS on attempt 1, security without blockers.
 - In progress / next: merge when CI is green (Ming approved), then SIM-283.
 - Gotchas: `readXidachEnabled` returns the stored value and does not check `XIDACH_AVAILABLE`. For SIM-288: flip the constant, pass `false` in the "not available" DB test, change the `GamingSettingsPage` test.

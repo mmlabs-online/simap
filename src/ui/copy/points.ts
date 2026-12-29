@@ -201,6 +201,8 @@ export const pointsCopy = {
     event_return: "Returned after the event",
     xidach_hold: "Xì dách held",
     xidach_return: "Xì dách returned",
+    tug_play: "Tug-of-war play",
+    tug_reward: "Tug-of-war won",
   } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",

@@ -68,7 +68,7 @@ describe("points sources", () => {
     expect(EARNING_SOURCES).toContain("gift_received");
   });
 
-  it("SPEND_SOURCES are purchase, the three negative music sources, lottery_ticket and gift_sent; music_refund and lottery_prize are not-earned but not spends", () => {
+  it("SPEND_SOURCES are purchase, the three negative music sources, lottery_ticket, gift_sent and tug_play; music_refund and lottery_prize are not-earned but not spends", () => {
     expect(sorted(SPEND_SOURCES)).toEqual(
       sorted([
         "purchase",
@@ -77,6 +77,7 @@ describe("points sources", () => {
         "music_skip",
         "lottery_ticket",
         "gift_sent",
+        "tug_play",
       ]),
     );
     expect(NOT_EARNED_SOURCES).toContain("music_refund");
@@ -137,6 +138,18 @@ describe("points sources", () => {
     }
     expect(NEGATIVE_SOURCES).toContain("xidach_hold");
     expect(NEGATIVE_SOURCES).not.toContain("xidach_return");
+  });
+
+  it("SIM-290: the tug-of-war sources are not earned and not reversible; only tug_play is negative and a spend", () => {
+    for (const s of ["tug_play", "tug_reward"] as const) {
+      expect(NOT_EARNED_SOURCES).toContain(s);
+      expect(EARNING_SOURCES).not.toContain(s);
+      expect(isNotReversible(s)).toBe(true);
+    }
+    expect(SPEND_SOURCES).toContain("tug_play");
+    expect(NEGATIVE_SOURCES).toContain("tug_play");
+    expect(SPEND_SOURCES).not.toContain("tug_reward");
+    expect(NEGATIVE_SOURCES).not.toContain("tug_reward");
   });
 
   it("every source name is a safe SQL literal", () => {

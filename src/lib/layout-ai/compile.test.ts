@@ -438,3 +438,16 @@ describe("compilePlan: xì dách table (SIM-280)", () => {
     }
   });
 });
+
+describe("compilePlan: tug-of-war machine (SIM-290)", () => {
+  const machineRow = row("machine.tug", "machine tug", "games", 2, 1, { fixedSize: true });
+  const withMachine = () => ctx({ items: [...COMPILE_CATALOG, machineRow] });
+
+  it("a plan naming machine.tug in furniture or decor places no machine", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("x", "machine.tug", 3, 3)] }), withMachine());
+      expect(errs(r)).toContain("x:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "machine.tug")).toBe(false);
+    }
+  });
+});
