@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { toPublicSettings, type PointsPublicSettings } from "@/lib/points/history";
 import { POINTS_DEFAULTS, type PointsSettings } from "@/lib/points/settings";
-import { battleRule, buildCookieRules, type CookieRules, xidachRule } from "./cookie-rules-rows";
+import { TUG_FEE } from "@/lib/tug/rules";
+import {
+  battleRule,
+  buildCookieRules,
+  type CookieRules,
+  tugRule,
+  xidachRule,
+} from "./cookie-rules-rows";
 import { readPublicSettings } from "./points-member-api";
 
 const base: PointsPublicSettings = {
@@ -293,5 +300,39 @@ describe("xì dách row (PTS-13, GAM-17)", () => {
     expect(xidachRule({ enabled: true, pointsOn: true })).toBe(true);
     expect(xidachRule({ enabled: false, pointsOn: true })).toBe(false);
     expect(xidachRule({ enabled: true, pointsOn: false })).toBe(false);
+  });
+});
+
+describe("tug-of-war row (PTS-13, GAM-22)", () => {
+  const rules = (on?: boolean) =>
+    buildCookieRules(base, null, [], null, null, false, on) as CookieRules;
+
+  it("shows the fee, the five rewards and that each opponent pays once a week", () => {
+    expect(TUG_FEE).toBe(50);
+    expect(row(rules(true), "tug")).toEqual({
+      key: "tug",
+      label: "Play a match on a tug-of-war machine",
+      details: [
+        "A win pays: Sleepy cat 50 cookies, Buffalo 100 cookies, Monkey 200 cookies, Elephant 300 cookies, Dragon 500 cookies.",
+        "Each opponent pays once a week (Monday to Sunday, UTC+7).",
+      ],
+      amount: { kind: "price", n: TUG_FEE },
+    });
+  });
+
+  it("is absent by default, and there is no page with cookies off", () => {
+    for (const r of [rules(), rules(false)]) expect(r.costs.map((x) => x.key)).not.toContain("tug");
+    expect(
+      buildCookieRules({ ...base, enabled: false }, null, [], null, null, false, true),
+    ).toBeNull();
+  });
+
+  it("shows only while the game and cookies are on, also during the event ranking", () => {
+    const view = { enabled: true, pointsOn: true };
+    const inEvent = { ...view, eventRunning: true };
+    expect(tugRule(view)).toBe(true);
+    expect(tugRule(inEvent)).toBe(true);
+    expect(tugRule({ ...view, enabled: false })).toBe(false);
+    expect(tugRule({ ...view, pointsOn: false })).toBe(false);
   });
 });

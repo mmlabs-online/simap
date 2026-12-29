@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/634 |
 
 ## Goal
 Members can read what a play cost and paid, and an Admin can turn the game on.
@@ -27,10 +27,10 @@ Members can read what a play cost and paid, and an Admin can turn the game on.
 - Notifications, pop-ups, play lists, win boards.
 
 ## Acceptance criteria
-- [ ] History shows "Tug-of-war play · Buffalo" and "Tug-of-war won · Buffalo" with the right opponent.
-- [ ] While the game is on, Cookie rules shows the fee, the five rewards and "each opponent pays once a week"; while it is off, nothing.
-- [ ] The Tug-of-war section on Configurations → Gaming is visible, and the game is still off in every org.
-- [ ] No notification and no pop-up is sent for a play or a win.
+- [x] History shows "Tug-of-war play · Buffalo" and "Tug-of-war won · Buffalo" with the right opponent.
+- [x] While the game is on, Cookie rules shows the fee, the five rewards and "each opponent pays once a week"; while it is off, nothing.
+- [x] The Tug-of-war section on Configurations → Gaming is visible, and the game is still off in every org.
+- [x] No notification and no pop-up is sent for a play or a win.
 
 ## Technical notes
 - Set `TUG_AVAILABLE` to true (SIM-292). SIM-290 and SIM-293 must already be live in production, one release earlier (D258).
@@ -47,3 +47,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: planner×1 sonnet 253k, implementer×1 177k, reviewer×1 275k, security×1 154k
+- Done: opponent in history, Cookie rules row, `TUG_AVAILABLE` true; review and security review PASS on attempt 1.
+- In progress / next: Ming merges; before the deploy the read-only query in the PR; first use in one test organization.
+- Gotchas: after the first play never roll back below the SIM-290 release.

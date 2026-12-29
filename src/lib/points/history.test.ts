@@ -240,3 +240,20 @@ describe("toHistoryItem xidach (GAM-17)", () => {
     }
   });
 });
+
+describe("toHistoryItem tug (GAM-22)", () => {
+  const play = row({ source: "tug_play", amount: -50, reason: null });
+
+  it("maps the opponent number to its id", () => {
+    const ids = [1, 2, 3, 4, 5].map((n) => toHistoryItem({ ...play, tug_opponent: n }).tug);
+    expect(ids).toEqual(
+      ["cat", "buffalo", "monkey", "elephant", "dragon"].map((opponent) => ({ opponent })),
+    );
+  });
+
+  it("is absent for a null or unknown number", () => {
+    for (const none of [play, { ...play, tug_opponent: null }, { ...play, tug_opponent: 6 }]) {
+      expect("tug" in toHistoryItem(none)).toBe(false);
+    }
+  });
+});

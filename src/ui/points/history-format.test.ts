@@ -279,8 +279,26 @@ describe("entryLabel tug-of-war (GAM-22)", () => {
   it.each([
     ["tug_play", "Tug-of-war play"],
     ["tug_reward", "Tug-of-war won"],
-  ] as const)("%s shows its source label", (source, label) => {
+  ] as const)("%s shows its source label without an opponent", (source, label) => {
     expect(entryLabel({ source, actor: null })).toBe(label);
+  });
+
+  it.each([
+    ["cat", "Sleepy cat"],
+    ["buffalo", "Buffalo"],
+    ["monkey", "Monkey"],
+    ["elephant", "Elephant"],
+    ["dragon", "Dragon"],
+  ] as const)("names the opponent %s", (opponent, name) => {
+    const item = { actor: null, tug: { opponent } };
+    expect(entryLabel({ ...item, source: "tug_play" })).toBe(`Tug-of-war play · ${name}`);
+    expect(entryLabel({ ...item, source: "tug_reward" })).toBe(`Tug-of-war won · ${name}`);
+  });
+
+  it("can never be reversed", () => {
+    for (const source of ["tug_play", "tug_reward"] as const) {
+      expect(canReverse({ source, amount: 100, reversed: false })).toBe(false);
+    }
   });
 });
 

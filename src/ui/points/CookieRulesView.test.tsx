@@ -123,4 +123,24 @@ describe("CookieRulesView", () => {
     expect(rowHtml).toContain("2 × your bet is held until the round ends.");
     expect(rowHtml).not.toContain("Price:");
   });
+
+  it("tug-of-war row renders its price and both lines", () => {
+    const html = render({
+      rules: buildCookieRules(
+        { ...toPublicSettings(POINTS_DEFAULTS), enabled: true },
+        null,
+        [],
+        null,
+        null,
+        false,
+        true,
+      ),
+    });
+    const row = html.slice(html.indexOf("Play a match on a tug-of-war machine"));
+    const rowHtml = row.slice(0, row.indexOf("</li>"));
+    expect(rowHtml).toContain("Price:");
+    expect(rowHtml).toContain("50 cookies");
+    expect(rowHtml).toContain("Dragon 500 cookies.");
+    expect(rowHtml).toContain("Each opponent pays once a week (Monday to Sunday, UTC+7).");
+  });
 });
