@@ -72,3 +72,69 @@ None: `security-review.md` attempt 1 has no 🔴 and no 🟡 findings.
 
 ### Ming verification after merge
 - Two real members in a seat room and a lobby; four members, or three who stay 10 minutes; tapping and panning on a phone (plan, *Ming verification after merge*).
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+### Checks (run by reviewer)
+On HEAD `a0caa488`.
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck` — exit 0. `pnpm check:layers` — exit 0, "2977 files, no violations".
+- `pnpm test` — exit 0 on the first run, 12865 passed, 7 skipped.
+- `pnpm build` — exit 0.
+- `pnpm schema:check` (throwaway PostgreSQL 16, C.UTF-8, run as `postgres`) — exit 0, "schema check ok".
+- `pnpm test:db` (same server, stopped and deleted afterwards) — exit 0, 117 files, 2079 tests passed.
+
+The numbers in impl-log.md match.
+
+### Issues of attempt 1
+- Issue 1 — fixed. `answered` marks a refusal `superseded` when a newer write waits (`usePositions.ts:198-204`), and `position-answers.ts` then leaves the map alone. The three requested cases exist and fail on the attempt 1 code (re-run by me).
+- Issue 2 — fixed. The flow is in `sceneMove.ts`, the click order in `stageTarget`. `sceneMove.test.ts` covers every case listed; `RoomMap` only wires them.
+- Issue 3 — fixed. The given place is remembered and used if the later ask fails; the test fails on the attempt 1 code (re-run by me).
+- Issue 4 — fixed. `positions.db.test.ts` has the sofa and `chair.public` case (409, store unchanged) and the lobby takeover.
+
+### Acceptance criteria
+- [x] Click walks to the nearest free spot, standing and facing the viewer; a click on a free spot goes there — evidence as in attempt 1; `sceneMove.test.ts`; browser: a click on the right place while an ask for the middle one waits ends on the right one.
+- [x] One member per spot, then the next free one; when full, the text shows and nobody moves — `sceneMove.test.ts` ("409, then a second ask…"), `positions.db.test.ts`; browser: two asks, "The Tết corner is full", character still at the entrance.
+- [x] Takeover only above 10 minutes, longest-held first — `scene-hold.test.ts`, `positions.db.test.ts` (both scenes, now a lobby too).
+- [x] Characters and pets in front of the backdrop, pet at the feet — `depth.test.ts`, `pet-follow.test.ts`; my own screenshots agree. Drawing code unchanged since attempt 1.
+- [x] Leaving, check-out, and a removed or moved scene free the spot — `positions.db.test.ts`, `move.test.ts`, `remote.test.ts`; the reset after a presence change in `usePositions.test.ts`.
+- [x] Keyboard, and the check-in text — browser: Enter and Space each start one ask flow; `sceneMove.test.ts` ("not checked in: the text, and no ask").
+
+### Regression checks on the shared queue
+All of this ran in a throwaway copy, now unused; nothing was added to the repo.
+- **Same behaviour without the scene.** `createPositionsSync` from `origin/main` and from HEAD received the same 20,000 random runs of walks, sits, resets, answers (accepted, taken, 429, network), reads and `stay`. Writes, reads, acknowledgements and refusals were identical, in the same order. The only difference is the new `superseded` flag.
+- **That flag improves ordinary walks.** A refused sofa or chair no longer replaces a newer walk. This closes the GAME-033 follow-up of attempt 1.
+- **Scene flow at random.** The real queue, store, controller and routing (the harness of `position-flow.test.ts`), 30,000 random runs of 3 to 8 actions per group: 0 wrong ends with accepted, refused and 429 answers; 0 with plain walks only; 4 with network failures added (see *Cases not fully met*).
+- **Browser** (Chromium, real `RoomMap`, `usePositions` and `positionAnswers`, fake API answering after 800 ms), no page errors:
+  - scene click, then a walk elsewhere before the 409: the walk is kept, no second ask, no text;
+  - the same, then "back to seat" (the entrance in this lobby): the reset is kept;
+  - scene click, then a walk before a 200: the walk is kept;
+  - plain walk, sofa, public chair, refused sofa (stands beside it), refused sofa or chair with a newer walk or scene click: all correct.
+- **Pet battle**: by reading, `moved`, `written` and `refused` still reach it for every ordinary write, superseded or not; its tests pass. Not run in a browser.
+- **Check-out and seat change**: `interrupt` writes only when a write is pending, so a normal check-in, check-out or seat change sends nothing extra. Its effect in `CheckinPage.tsx:510-513` was checked by reading only: `usePositions` opens the room first, so a room change finds an empty queue.
+
+### Cases not fully met (from impl-log)
+- **A walk whose write fails on the network leaves map and server apart until the next move.** Older behaviour, not new: `origin/main` does exactly the same in the comparison above. It now also applies to walking out of the scene, as it does for a sofa. Accepted, see Follow-ups.
+- **"Newest action" is not judged after a refused arrow step.** Accepted: the refusal itself steps the character back (GAME-033), and a separate test covers that case.
+- **New, but very rare: 4 of 30,000 runs with network failures.** All four need a presence change while an ask is in flight, plus a write whose answer is lost and further failures. The map shows the member at home while the server holds a scene place until their next move. The effect is the same as in the older case, so it does not block.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. The two new modules, `position-answers.ts` and `sceneMove.ts`, are the extraction Issue 2 asked for and are listed in impl-log.
+
+### Blockers from review agents
+None: `security-review.md` attempt 2 has no 🔴 and no 🟡 findings.
+
+### Nits (do not block)
+- 💭 `src/ui/checkin/position-flow.test.ts:255-260`: a leftover debug `console.log` prints on every test run. Remove it; the `expect` below already reports the failing orders.
+- 💭 `src/app/dev/tet-scene/StandDemo.tsx`: the interactive demo calls the map handle directly and skips the real queue, so "click the scene, then walk away" still pulls the character in there. Only the dev page is affected; do not use it to judge Issue 1.
+
+### Follow-ups (out of scope)
+- A walk whose write fails on the network is not corrected until the next move (GAME-035, older).
+- `src/lib/tug/runner.test.ts` (5 s limit) and `src/server/identity/verify.test.ts` (second boundary, reported in impl-log) are flaky; neither failed in my run.
+
+### Ming verification after merge
+- Two real members in a seat room and a lobby; four members, or three who stay 10 minutes; tapping and panning on a phone (plan, *Ming verification after merge*).
