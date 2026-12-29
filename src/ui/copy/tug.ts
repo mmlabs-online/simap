@@ -147,6 +147,7 @@ export const tugSheetCopy = {
     startTitle: "Stop trying?",
     startText: `If the match started, the ${cookies(TUG_FEE)} are lost.`,
     stay: "Keep playing",
+    keepTrying: "Keep trying",
     leave: "Leave",
   },
   again: "Play again",

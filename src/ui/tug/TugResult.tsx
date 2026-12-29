@@ -71,8 +71,8 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
     if (title) heading.current?.focus({ preventScroll: true });
   }, [title]);
   return (
-    // As high as the match's footer.
-    <div className="flex h-(--tug-footer) flex-col gap-2 tight:h-auto" style={FOOTER_SIZES}>
+    // At least as high as the match's footer; long words on a small screen make it higher.
+    <div className="flex min-h-(--tug-footer) flex-col gap-2 tight:min-h-0" style={FOOTER_SIZES}>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 text-center">
         <h3
           ref={heading}

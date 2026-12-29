@@ -369,6 +369,9 @@ export function createTugFlow(o: {
     async pay() {
       const { me, selected, phase } = state;
       if (phase !== "choosing" || !me || !selected || !target || payBlock(me)) return;
+      // Another sheet of this member is still sending a result (D261).
+      const unsent = o.sender.job(o.owner);
+      if (unsent && !unsent.outcome) return;
       const mode: TugMode = state.hold ? "hold" : "tap";
       starting = {
         run: ++run,

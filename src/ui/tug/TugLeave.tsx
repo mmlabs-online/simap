@@ -7,8 +7,8 @@ import { tugSheetCopy } from "../copy/tug";
 const copy = tugSheetCopy.leave;
 
 /**
- * "Leave this match?", where the big button was (GAM-21 *Sheet*). The match goes on behind it. "Keep playing" is where
- * the thumb is and has the focus; "Leave" works after a moment.
+ * "Leave this match?", where the big button was (GAM-21 *Sheet*). The match goes on behind it. "Keep playing" ("Keep
+ * trying" for an unconfirmed start) is where the thumb is and has the focus; "Leave" works after a moment.
  */
 export function TugLeave(p: {
   /** The start has no answer yet: there may be no match. */
@@ -46,7 +46,7 @@ export function TugLeave(p: {
           data-tug-first=""
           onClick={p.onStay}
         >
-          {copy.stay}
+          {p.unconfirmed ? copy.keepTrying : copy.stay}
         </Button>
       </div>
     </div>

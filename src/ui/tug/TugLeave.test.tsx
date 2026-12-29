@@ -32,5 +32,7 @@ describe("leave question", () => {
     const html = view({ unconfirmed: true });
     expect(html).toContain("Stop trying?");
     expect(html).toContain("If the match started, the 50 cookies are lost.");
+    expect(button(html, "Keep trying")).toContain("data-tug-first");
+    expect(html).not.toContain("Keep playing");
   });
 });

@@ -519,6 +519,19 @@ describe("reopened while sending", () => {
     expect(h.api.result).toHaveBeenCalledTimes(1);
   });
 
+  it("starts nothing from a second sheet of the owner while a result is unsent", async () => {
+    const h = await playing();
+    const second = harness({ sender: h.sender });
+    await second.open();
+    h.run(19_000);
+    void second.flow.pay();
+    expect(second.state().phase).toBe("choosing");
+    expect(second.api.start).not.toHaveBeenCalled();
+    await h.answered();
+    void second.flow.pay();
+    expect(second.api.start).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a result that came while closed until it was seen", async () => {
     const h = await playing();
     h.run(19_000);

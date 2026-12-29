@@ -86,3 +86,37 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: every change maps to a plan row.
 - Diff size: see the commit; about 560 lines of product code, the rest tests.
+
+## Attempt 2 (rework of review attempt 1) — 2026-12-29
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/tug/TugResult.tsx` | Issue 1: the footer's height is a minimum (`min-h-(--tug-footer)`, `tight:min-h-0`) |
+| `src/ui/copy/tug.ts`, `src/ui/tug/TugLeave.tsx` + test | nit: "Stop trying?" offers "Keep trying" |
+| `src/ui/tug/play-flow.ts` + test | nit: `pay()` does nothing while the sender holds an unsent result of this owner |
+| `work/tickets/SIM-294.1/screenshots/unconfirmed-result-360.png` | asked by the review (360 x 640) |
+
+The third nit (a held Space or Enter answers the question) is left: it fails to the safe side. "What is spoken" needed
+no other change: the question is read from its own title, text and focused button.
+
+### Checks (actual output summary, final code)
+- format:check: exit 0; typecheck: exit 0; check:layers: `2959 files, no violations`
+- test: first run beside the three checks above had one timeout, `runner.test.ts > cat, hold mode, 50 seeds` (5 s limit;
+  the file is not touched here). Run again alone: `Test Files  1160 passed | 1 skipped (1161)`,
+  `Tests  12704 passed | 7 skipped (12711)`.
+- build: exit 0; check:dev-bundle: exit 0; demo:tug rebuilt (1046 KB)
+
+### Playwright
+- Measured the real sheet over a scripted API (temporary bundle in `.cache/`, removed): 13 states (checking, sending
+  again, three results, unconfirmed, late start, six refused results) at 320x568, 360x560, 360x640, 375x553, 375x667,
+  390x844, 844x390 and 1280x800, 104 in all. No text overlaps a button or the rope track, and every button is in view.
+- No jump between match and result at 390x844. One case moves 1 px up and grows 2 px: 375x667, unconfirmed.
+- Where the words make the footer higher, the sheet's body gets shorter and the rope track under the scene is scrolled
+  partly or wholly out of view: up to 48 px (360x640, unconfirmed), 24 px at 320x568, 360x560, 375x553 and 844x390.
+  Nothing is drawn over it.
+- The earlier Playwright run again on the rebuilt demo: "Keep trying" shows and has the focus; no request, no error.
+- Screenshots: the older ones differ from a new run only in the match's timing (scene and time bar), so they are kept.
+
+### Out-of-plan files
+None.
