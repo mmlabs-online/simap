@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | ESCALATED |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 3 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-29T08:48:47Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -76,7 +76,13 @@ Ming 2026-12-29, on escalation.md option 1: "Sửa BUG-046 thêm một lần". O
 - 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577
 
 ### 2026-12-29 — claude — ESCALATED
-- Agent calls: 7, tokens about 813k plus the last review, not reported yet (planner ×1 sonnet 145k; implementer ×3 225k, 78k, 121k; reviewer ×3 131k, 112k, last not reported; in/out split not reported)
+- Agent calls: 7, tokens about 813k plus the attempt 3 review at 119k (planner ×1 sonnet 145k; implementer ×3 225k, 78k, 121k; reviewer ×3 131k, 112k, 119k; in/out split not reported)
 - Done: the reported bug is fixed and checks are green; three blockers found in review, two fixed.
 - In progress / next: Ming picks an option in escalation.md; recommended is one more attempt with the one-line fix in the attempt 3 section of review.md.
 - Gotchas: every blocker was with idle animation off. Compare painted pixels against `main`, not bounding boxes.
+
+### 2026-12-29 — claude — ESCALATED (second time)
+- Agent calls: 2 (implementer ×1 126k; reviewer ×1, tokens not reported when this was written)
+- Done: attempt 4 fixed its blocker and one more regression; checks green; screenshots still match.
+- In progress / next: Ming picks an option in escalation.md, *Second escalation*. Recommended: accept the rare projector case, open the PR, record a bug.
+- Gotchas: the exact fix and test for the projector case are in review.md, attempt 4.

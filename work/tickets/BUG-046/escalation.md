@@ -29,3 +29,15 @@ entries. The last blocker is a missing argument: `behindDesk.push` in `src/lib/s
 - A neighbour's desk does not hide a seated person (deviation from plan step 3, accepted by the reviewer): with the plan's
   rule, 8 of 12 people in the default layout shrank to hair. PRE-09 *Drawing* read literally says otherwise, so its wording
   should be amended.
+
+---
+
+# Second escalation (after attempt 4, allowed by Ming on 2026-12-29)
+
+- Attempt 4 fixed the attempt 3 blocker, and a second regression it found (an item painted over the mug or papers standing on it). Both changes were accepted in review. All checks are green (12411 passed, 7 skipped).
+- Last verdict: REWORK, one blocker, idle animation off only. A `screen.projector` that covers the person behind it is also painted over a person sitting on its own row. It needs the screen on an occupied chair's tile and a sideways neighbour behind its other tile. 1 of 76,000 random rooms, 4 of 2,083,756 exhaustive two-seat rooms.
+- The final review listed every other difference from `main`; none blocks.
+
+## Options for Ming
+1. **Accept this case, open the PR, record it as a separate bug (recommended).** The reported bug is far more common than what remains, and it is needed before Admins place a Tết scene in front of seats.
+2. **One more attempt:** the reviewer's fix of about three lines plus its test, prototyped with no other change, then another review.

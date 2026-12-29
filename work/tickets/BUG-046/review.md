@@ -174,3 +174,84 @@ None (no trigger matched).
 ### Follow-ups (out of scope)
 - Unchanged (neighbour's desk and PRE-09 wording for Ming; sitter order in rooms where nothing is covered).
 - A projector on a chair's tile could be refused or warned about in the editor instead of solved by draw order.
+
+## Attempt 4 — 2026-12-29
+Verdict: REWORK
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, all files formatted
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 2900 files, no violations
+- `pnpm test` — exit 0, 12411 passed, 7 skipped (matches impl-log)
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run (CI-only, no DB change)
+- The attempt 4 tests on the attempt 3 code: the layer-order and mug tests fail. The third (papers over a PC) passes there; it guards against a narrower prop rule, as impl-log says.
+- One-off painted-pixel comparison with `origin/main` (not committed); every room passes `checkLayoutRules`, all rotations:
+  - Random, idle off: 76000 rooms (2 seeds; `sparse`, `dense`, `rows` as in attempt 3), all 78 fixtures, props on hosts, six device mixes, some paired-desk, desk-only and chair-only seats; half of them with static pets.
+  - Random, idle on for some members and off for others: 9500 rooms. Idle on for everybody, with the overlay painters and masks: 2000 rooms.
+  - Exhaustive, idle off: 2,083,756 rooms with two `desk.single` seats and one fixture; 104,490 with one seat, one item and a mug or papers.
+- `/dev/tet-decor` and `/dev/tet-scene`: new screenshots are byte-identical to the two `after-*` files.
+
+### Attempt 3, Issue 1: fixed
+The one-line fix is as asked and the repro test is valid. No room changed the order of a person's own layers.
+
+### The prop rule in `keepOrder`: accepted
+- **Real**: on the attempt 3 code the item is painted over the mug or papers on it in 100 of the 104,490 rooms (up to 709 px); `main` is right. An item with a mug right below a sideways chair is enough, so this was likelier than Issue 1.
+- **Correct**: 0 of those rooms now, and no pixel of a prop is lost in the random rooms.
+- **Minimal**: one condition. A prop is always emitted after what it ties with, so keeping that order is safe; device ids contain `:`, fixture ids do not.
+
+### Issues
+#### Issue 1 — 🔴 blocker — correctness (regression, idle animation off)
+- **Where**: `src/lib/sprites/seated-cover.ts`, `placeSitters`
+- **Expected**: on one row the character is in front of the item (`masksFor`, `depth.ts`), as on `main` and with idle on.
+- **Actual**: a `screen.projector` that moves to cover the person behind it is also painted over a person sitting on its own row. Only the hands and feet are left. Repro (both occupied, Monitor + PC, no `idle`, room 6x5): a `desk.single` (3,2) rot 0; b `desk.single` (1,2) rot 90; `screen.projector` (2,3) rot 180. 202 px of a are hidden; seen in the rendered image.
+- **Cause**: b's desk pushes b's key, and with it the screen, past a's key. `keepOrder` protects people behind their desks (`behindDesk`, line + 1) but not the other sitters, who are not in `chain`.
+- **Not new in attempt 4**: attempt 3 has it too. I accepted the projector over the *chair* there and missed the person on that chair.
+- **How likely**: very low. 1 of 76000 random rooms and 4 of 2,083,756 exhaustive ones. It needs a projector standing on an occupied chair's tile, a sideways neighbour behind its other tile, and idle off. It blocks by the standard of attempts 2 and 3: a person is plainly hidden, `main` is right, and there is no trade-off.
+- **Fix instruction** (prototyped), in `placeSitters`:
+  1. Before the main loop: `covered.sort((a, b) => a.seat.chairY - b.seat.chairY);` so that a thing on a sitter's row or behind it is already in place.
+  2. Right after `key = Math.max(first, ...) - 0.5;`:
+     ```ts
+     const level = others.filter((o) => placed.has(o.op) && o.baseY <= (seat.chairY + 1) * tile);
+     key = Math.max(key, ...meeting(level, ops, 0).map((o) => placed.get(o.op)!.key));
+     ```
+     On equal keys the existing `row` tie-break puts the sitter after the thing.
+  3. Result: 0 rooms in both the random and the exhaustive runs, every other count below unchanged, and the 177 `placement*` tests pass.
+  4. Add the repro as a test: a's avatar ops come after `screen.projector`, and b's before it.
+
+### Every other class of difference found (idle off), none blocking
+Counts are rooms: random (of 76000) / exhaustive (of 2,083,756).
+
+| Difference from `main` | Rooms | Largest | Verdict and likelihood in a real layout |
+|---|---|---|---|
+| Item in front over a person | many | — | The fix |
+| `screen.projector` over a chair, same row | 76 / 20 | 904 px | Accepted in attempt 3: the screen stands on the chair's tile. Low |
+| `window.double` over a PC, same row | 20 / 310 | 316 px (two PCs) | Accepted in attempt 3 (a tie). Viewed: a window right below two people sitting back to back hides most of both PCs. Low: a window inside the room |
+| `window.double` over a chair, desk or device on a row behind it | about 100 / 648 | 243 px | Correct: the window is in front. Low |
+| `window.double` over `decor.xmas.snowqueen` behind it | 1 / not covered | 214 px | Correct |
+| Two fixtures on one row swap (projector and sofa; santa and label) | 2 / not covered | 751 px | Tie, items sharing a tile. Very low |
+| Cabinet, kiosk, projector, plant, public chair and similar over a desk edge, same row | 307 / 1788 | 71 px | Tie. The 50 px or more cases (1 / 8) were viewed for one cabinet and one kiosk room: 2-3 px strips along the desk. Common but hardly visible |
+| Same-row items over a device or chair edge | about 20 / 8 | 11 px | Not visible |
+| Neighbour's person or device over a person, row in front | about 50 / 0 | 25 px | Not visible; the order by row is right |
+
+Static pets and their shadows: no difference except where an item in front covers a person. Custom images were not rendered; they follow the same order rules.
+
+**Idle on**: the static list equals `main` in all 2000 rooms. The only change of 50 px or more is an item in front over a person.
+
+### Acceptance criteria
+- [x] Regression test fails before, passes after — evidence: as in attempt 1, still passing
+- [x] Partly hidden by a tall item in front, idle on and off, four facings; an item behind does not cover — evidence: tests and the comparison. The item in Issue 1 is on the same row, not behind.
+- [ ] Own chair and desk, vertical sofa and side-by-side seats look as before — FAILED: Issue 1 hides a neighbour's person
+- [x] VIS-05 bar holds — evidence: attempt 2 measurements; no new per-frame work
+- [x] Checks pass; before/after screenshots of `/dev/tet-decor` exist (the PR body is still to be written)
+
+### Rules (CLAUDE.md)
+No violations found. No High path, no new out-of-plan file.
+
+### Blockers from review agents
+None (no trigger matched).
+
+### Nits (do not block)
+- `seated-cover.ts`, comment on `keepOrder`: the lines are unevenly wrapped.
+
+### Follow-ups (out of scope)
+- Unchanged (neighbour's desk and PRE-09 wording for Ming; sitter order where nothing is covered; a projector on a chair's tile refused or warned about in the editor, which would also remove Issue 1's layouts).
