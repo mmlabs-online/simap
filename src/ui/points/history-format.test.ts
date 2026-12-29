@@ -185,6 +185,15 @@ describe("entryLabel lottery", () => {
   });
 });
 
+describe("entryLabel xì dách (GAM-17)", () => {
+  it.each([
+    ["xidach_hold", "Xì dách held"],
+    ["xidach_return", "Xì dách returned"],
+  ] as const)("%s shows its source label", (source, label) => {
+    expect(entryLabel({ source, actor: null })).toBe(label);
+  });
+});
+
 describe("entryLabel pet battle (GAM-12)", () => {
   const rows = [
     ["battle_stake", "Pet battle stake", -10],

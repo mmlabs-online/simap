@@ -32,6 +32,8 @@ function walk(dir: string): string[] {
 const norm = (p: string) => p.replace(/\\/g, "/");
 
 const D226_TITLES = ["Top đại gia", "Top Hoa Hậu", "Kẻ hủy diệt cookie"];
+// The game's Vietnamese name, as GAM-17 *History* spells these labels (exception to D36), only in points.ts.
+const XIDACH_LABELS = ["Xì dách held", "Xì dách returned"];
 
 describe("copy rules", () => {
   it("components contain no user-facing literals", () => {
@@ -59,6 +61,7 @@ describe("copy rules", () => {
       let s = readFileSync(join(dir, f), "utf8");
       // D226: Ming's three board titles keep their Vietnamese names (exception to D36), only in ranking.ts.
       if (f === "ranking.ts") for (const t of D226_TITLES) s = s.replaceAll(t, "");
+      if (f === "points.ts") for (const t of XIDACH_LABELS) s = s.replaceAll(t, "");
       expect(s.normalize("NFD"), f).not.toMatch(/[̀-ͯ]|[đĐ]/);
     }
   });
@@ -66,6 +69,11 @@ describe("copy rules", () => {
   it("ranking.ts still contains the three D226 titles (the exemption cannot go stale)", () => {
     const s = readFileSync(join(ROOT, "src/ui/copy/ranking.ts"), "utf8");
     for (const t of D226_TITLES) expect(s).toContain(`"${t}"`);
+  });
+
+  it("points.ts still contains the two xì dách labels (the exemption cannot go stale)", () => {
+    const s = readFileSync(join(ROOT, "src/ui/copy/points.ts"), "utf8");
+    for (const t of XIDACH_LABELS) expect(s).toContain(`"${t}"`);
   });
 
   it("root layout declares lang en", () => {

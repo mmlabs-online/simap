@@ -419,3 +419,16 @@ describe("compilePlan: pet arena (SIM-263)", () => {
     expect(ruleCode({ ok: false, code: "arena_limit" })).toBe("limit");
   });
 });
+
+describe("compilePlan: xì dách table (SIM-280)", () => {
+  const tableRow = row("table.xidach", "table xidach", "games", 3, 2, { fixedSize: true });
+  const withTable = () => ctx({ items: [...COMPILE_CATALOG, tableRow] });
+
+  it("a plan naming table.xidach in furniture or decor places no table", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("x", "table.xidach", 3, 3)] }), withTable());
+      expect(errs(r)).toContain("x:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "table.xidach")).toBe(false);
+    }
+  });
+});

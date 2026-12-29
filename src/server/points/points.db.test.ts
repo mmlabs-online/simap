@@ -546,6 +546,51 @@ describe("battle sources (db)", () => {
   });
 });
 
+describe("xidach sources (db)", () => {
+  const XIDACH = ["xidach_hold", "xidach_return"] as const;
+
+  it("right sign inserts, wrong sign -> points_ledger_sign_check, one per reference, no reversal", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const source of XIDACH) {
+      const amount = source === "xidach_hold" ? -10 : 10;
+      const ref = randomUUID();
+      const id = await insert({ orgId, memberId, source, amount, ref });
+      await expectRefused(
+        insert({ orgId, memberId, source, amount: -amount }),
+        "23514",
+        "points_ledger_sign_check",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source, amount, ref }),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+  });
+
+  it("xidach rows: spend changes, earned does not; 2,000,000,000 fits either way", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    const read = () => readMemberBalance(pool, scope, memberId, new Date("2026-12-09T00:00:00Z"));
+    for (const [source, amount] of [
+      ["grant", 50],
+      ["xidach_hold", -20],
+      ["xidach_return", 35],
+    ] as [PointsSource, number][]) {
+      await insert({ orgId, memberId, source, amount, createdAt: at });
+    }
+    expect(await read()).toEqual({ spend: 65, earnedAllTime: 50, earnedThisMonth: 50 });
+    await insert({ orgId, memberId, source: "xidach_return", amount: 2_000_000_000 });
+    await insert({ orgId, memberId, source: "xidach_hold", amount: -2_000_000_000 });
+    expect(await read()).toEqual({ spend: 65, earnedAllTime: 50, earnedThisMonth: 50 });
+  });
+});
+
 describe("event hold sources (db)", () => {
   const HOLD = ["event_hold", "event_return"] as const;
 

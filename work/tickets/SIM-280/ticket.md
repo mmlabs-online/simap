@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:12:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -28,11 +28,11 @@ The database can store xì dách rounds and their cookies safely, one release be
 - Service, API, settings page, art (SIM-281), any UI.
 
 ## Acceptance criteria
-- [ ] The migration is forward-only and expand-only; the previous image keeps working (R2). `pnpm schema:check` covers it.
-- [ ] The database refuses a second open or running round in a room, and a member in two open or running rounds of an org, as banker or player.
-- [ ] Every table has `org_id` and org-scoped keys (R6); deleting a room keeps the round record.
-- [ ] The ledger accepts the two sources once per member and reference; they never count as earned, in Top Hoa Hậu or in Kẻ hủy diệt cookie, and cannot be reversed.
-- [ ] Existing and new orgs get the `table.xidach` item: palette group games, 3 × 2, blocking, fixed size; the AI generator never places it.
+- [x] The migration is forward-only and expand-only; the previous image keeps working (R2). `pnpm schema:check` covers it.
+- [x] The database refuses a second open or running round in a room, and a member in two open or running rounds of an org, as banker or player.
+- [x] Every table has `org_id` and org-scoped keys (R6); deleting a room keeps the round record.
+- [x] The ledger accepts the two sources once per member and reference; they never count as earned, in Top Hoa Hậu or in Kẻ hủy diệt cookie, and cannot be reversed.
+- [x] Existing and new orgs get the `table.xidach` item: palette group games, 3 × 2, blocking, fixed size; the AI generator never places it.
 
 ## Technical notes
 - SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist. An older image would count the new rows as earned.
@@ -52,3 +52,9 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 - Plan approved (2026-12-29, batch 2026-12-29-1)
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 7, tokens as reported (last total of each resumed agent): consults 102k + 196k, planner 206k, implementer×2 168k, reviewer×2 about 118k after the first run, security 116k
+- Done: schema, ledger sources, table item; review PASS on attempt 1. Attempt 1b is not a rework: it closes security findings 1 and 6 before the migration is applied; reviewed again, PASS.
+- In progress / next: Ming merges (High), then `/run-batch --resume` continues with SIM-281.
+- Gotchas: SIM-283 tests cannot insert a round with `bet_total > 0`; open, bet, deal, finish. A local database with the first version of the migration must be recreated.

@@ -37,6 +37,7 @@ Through the API a member can open a round as its banker and up to six others can
 - [ ] A player's bet is visible only to that player and the banker, the bank only to the banker.
 
 ## Technical notes
+- From the SIM-280 reviews: look the room up by org and id before the insert; nothing in `src/server/**` writes `xidach_participants` or deletes a hand; never pass on a database error detail (it holds the bank and the bet total).
 - SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist.
 - A round with a bet needs SIM-284 to finish.
 - Plan approval although no High path is expected: this moves cookies between members without a cap (SIM-264 precedent).

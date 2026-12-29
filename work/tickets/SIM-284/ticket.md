@@ -38,6 +38,7 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 - [ ] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
 
 ## Technical notes
+- From the SIM-280 reviews (the database does not enforce these): write all hand results and ledger rows before setting `finished`, and throw if a hand has no result; check the round status before writing a hand; validate cards before each write, because a failed check prints the row with the deck in the Postgres log; take the ledger ref from the locked row; test that all dealt cards are distinct across hands and equal the start of the deck.
 - The hold check and opening a round can race: the plan names the lock they share (SIM-269, `src/app/api/admin/points/event-hold/`).
 - Plan approval for the same reason as SIM-283. SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist.
 - Settle in one transaction: lock the round, check its status, write the rows, set it finished. Up to seven member rows: lock in a fixed order and plan the retry.

@@ -1,6 +1,7 @@
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
+import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import { FIXTURE_GROUPS, footprintOf, spriteInfo } from "@/lib/validate/layout";
 import type { MapItemKind } from "./types";
 
@@ -16,11 +17,12 @@ export type LibraryItem = {
 };
 
 const DESK_ITEMS: readonly string[] = ["desk.single"];
-/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*, *Pet arena*, *Decor items*: the Christmas tree; *Tết decor*: mai, đào). */
+/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*, *Pet arena*, GAM-13 *Fixture*, *Decor items*: the Christmas tree; *Tết decor*: mai, đào). */
 const FIXED_SIZE_FIXTURES: readonly string[] = [
   "chair.public",
   KIOSK_KEY,
   ARENA_KEY,
+  XIDACH_TABLE_KEY,
   "decor.tet.dao",
   "decor.tet.mai",
   "decor.xmas.tree",
