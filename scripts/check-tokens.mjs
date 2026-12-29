@@ -17,6 +17,10 @@ export const ALLOWLIST = [
   },
   { pattern: "src/lib/sprites/**", reason: "pixel-art sprite data and art colours" },
   {
+    pattern: "src/lib/xidach/card-art.ts",
+    reason: "playing card art colours, painted on a canvas and the same in light and dark",
+  },
+  {
     pattern: "src/lib/character-options/seed.ts",
     reason: "seeded character colour options are user data (GAME-013), mirrored in the migration",
   },

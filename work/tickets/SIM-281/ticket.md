@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REVIEW |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -45,5 +45,7 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 
 - 2026-12-29 — Ming: "Duyệt hết, cho merge" (the five plans, both questions with their defaults, merge of SIM-279, SIM-282 and SIM-283).
 - Plan approved (2026-12-29, batch 2026-12-29-1)
+
+- 2026-12-29 — Ming, on the first pixel cards: "là bài khó nhìn quá vẽ theo phong cách thường đi": the cards are drawn in the normal, smooth style; the table stays pixel art.
 
 ## Handoff
