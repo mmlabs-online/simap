@@ -22,6 +22,7 @@ A checked-in member steps into the Tết corner and stands there facing the view
 
 ## Scope
 - Three standing spots, walking to the best free one, server arbitration with the 10-minute takeover, leaving, the pet at the feet.
+- Both Tết scenes (PRE-17 *Second scene*, D264): clicking anywhere on the scene, the labelled keyboard control, the "full" text and the 10-minute takeover also apply to the bamboo bench (SIM-300), where members sit.
 
 ## Out of scope
 - The picture (SIM-299), extra poses.
