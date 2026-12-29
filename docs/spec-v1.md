@@ -4390,6 +4390,7 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   pet, name tag, status pill, state label or button covers a card, with 7 people, long Vietnamese names and at every
   zoom; long names are shortened, in full on hover or focus. For the two lower chairs the name tag and status pill
   therefore sit below the character. Chat bubbles, emotes, people walking past and a Butterfly may cover a card for a moment.
+  Below zoom 0.5 the names are hidden on the map; the list beside it shows them.
 - [ ] **Pets** rest by the VIS-08 rule, but never on the table top.
 - [ ] Reduced motion: the character appears on its chair without a walk.
 - [ ] **Keyboard, screen reader, phone.** The chairs are not seven extra tab stops: **Back to my chair** is the one
@@ -6354,6 +6355,7 @@ New questions get the next free number (OQ-398).
 | Date | Change |
 |---|---|
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
+| 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |

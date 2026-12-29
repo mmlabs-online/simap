@@ -34,6 +34,38 @@ const LARGE = { w: 7, h: 5 };
 /** The table top of the large set: columns 1 to 5, rows 1 to 3. */
 const TOP = { x: 1, y: 1, w: 5, h: 3 };
 
+export type XidachPart = {
+  /** Unique in the set. */
+  id: string;
+  /** Its atlas frame, a variant of `XIDACH_LARGE_KEY`. */
+  frame: string;
+  /** Its footprint in tiles from the set's top left corner. */
+  x: number;
+  y: number;
+  /** Drawn in front of a sitter of its own row. */
+  front: boolean;
+};
+
+const part = (name: string, x: number, y: number, front = false): XidachPart => ({
+  id: `${name}-${x}-${y}`,
+  frame: `${XIDACH_LARGE_KEY}.${name}`,
+  x,
+  y,
+  front,
+});
+
+/**
+ * The large set as the map draws it (SIM-302.1): the table top and each chair sort by their own bottom row, so an upper
+ * or side sitter is behind the top and a lower sitter in front of it, and behind the backrest of the own chair.
+ */
+export const XIDACH_LARGE_PARTS: readonly XidachPart[] = [
+  part("top", TOP.x, TOP.y),
+  ...XIDACH_CHAIRS.flatMap((c) => [
+    part(`chair-${c.dir}`, c.x, c.y),
+    ...(c.dir === "n" ? [part("chair-n-back", c.x, c.y, true)] : []),
+  ]),
+];
+
 /**
  * Whether tile (dx, dy) of an item's footprint blocks walking, for an item that blocks: every tile of every item,
  * except the open floor inside the large set (its table top and chairs block).

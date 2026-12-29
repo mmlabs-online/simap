@@ -4607,6 +4607,66 @@
     "blocks": true,
     "shadow": false
   },
+  "table.xidach.large.top": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [5, 3],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
+  "table.xidach.large.chair-s": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
+  "table.xidach.large.chair-e": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
+  "table.xidach.large.chair-w": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
+  "table.xidach.large.chair-n": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
+  "table.xidach.large.chair-n-back": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "table.xidach.large"
+  },
   "kiosk.lottery": {
     "group": "games",
     "dir": null,

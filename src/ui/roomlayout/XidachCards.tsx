@@ -6,7 +6,7 @@ import type { Zoom } from "@/lib/sprites/layout";
 import type { Rect } from "@/lib/sprites/placement";
 import { screenRect } from "@/lib/sprites/zoom";
 import type { XidachScene } from "@/lib/xidach/scene";
-import { paintTable, tablePlaces, XIDACH_ART } from "@/lib/xidach/table-art";
+import { paintTable, tablePlaces, XIDACH_ART, XIDACH_LARGE_ART } from "@/lib/xidach/table-art";
 import { xidachMapCopy } from "../copy/xidach";
 import { eraseMask } from "./paint";
 import type { Atlas } from "./loadAtlas";
@@ -37,6 +37,7 @@ export function XidachCards({
   scene,
   table,
   line,
+  large,
   bounds,
   zoom,
   atlas,
@@ -45,8 +46,10 @@ export function XidachCards({
   imagesVersion,
 }: {
   scene: XidachScene;
-  /** Where the cards lie: the 3 x 2 area of `cardTable`, room px. */
+  /** Where the cards lie: the `area` of `cardTable`, room px. */
   table: Rect;
+  /** The 7 x 5 set: its own places and art box. */
+  large?: boolean;
   /** The depth line of the table's sprite, room px: only what stands in front of it covers cards. */
   line: number;
   bounds: Rect;
@@ -59,7 +62,8 @@ export function XidachCards({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ratio = usePixelRatio();
-  const art = { ...XIDACH_ART, x: table.x + XIDACH_ART.x, y: table.y + XIDACH_ART.y };
+  const sprite = large ? XIDACH_LARGE_ART : XIDACH_ART;
+  const art = { ...sprite, x: table.x + sprite.x, y: table.y + sprite.y };
   const box = screenRect(art, bounds, zoom);
   useEffect(() => {
     const canvas = ref.current;
@@ -69,8 +73,8 @@ export function XidachCards({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const unit = canvas.width / art.w;
-    ctx.setTransform(unit, 0, 0, unit, -XIDACH_ART.x * unit, -XIDACH_ART.y * unit);
-    paintTable(ctx, tablePlaces(scene), {
+    ctx.setTransform(unit, 0, 0, unit, -sprite.x * unit, -sprite.y * unit);
+    paintTable(ctx, tablePlaces(scene, large), {
       detail: zoom >= 1,
       bankerMark: xidachMapCopy.bankerMark,
     });
@@ -90,7 +94,20 @@ export function XidachCards({
     );
     // `scene` is one object while nothing shown changes; the boxes are read with the values listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, table.x, table.y, line, bounds, zoom, ratio, occluders, atlas, images, imagesVersion]);
+  }, [
+    scene,
+    table.x,
+    table.y,
+    line,
+    large,
+    bounds,
+    zoom,
+    ratio,
+    occluders,
+    atlas,
+    images,
+    imagesVersion,
+  ]);
   return (
     <canvas
       ref={ref}

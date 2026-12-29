@@ -869,24 +869,41 @@ describe("RoomMap xì dách (GAM-16)", () => {
     expect(out).not.toContain('data-map-xidach=""');
   });
 
-  it("on the 7 x 5 set the cards canvas covers the old 3 x 2 area in the middle of the top (SIM-302)", () => {
-    const large: RoomLayout = {
-      ...layout,
-      fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 1, rotation: 0 }],
+  const setLayout: RoomLayout = {
+    ...layout,
+    fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 1, rotation: 0 }],
+  };
+
+  it("on the 7 x 5 set the cards canvas covers the table top, with the names on the map", () => {
+    const out = html(xidach(null), setLayout);
+    const style = /<canvas[^>]*data-map-xidach-cards=""[^>]*style="([^"]*)"/.exec(out)![1]!;
+    expect(style).toContain("width:320px");
+    expect(style).toContain("height:224px");
+    expect(out.match(/data-map-xidach-name=/g)).toHaveLength(7);
+    expect(html(xidach(null))).not.toContain("data-map-xidach-name");
+  });
+
+  it("on the 7 x 5 set tags are kept off seven card places, not off the whole set", () => {
+    loaded.on = true;
+    vi.mocked(layoutTags).mockClear();
+    const seated: RoomLayout = {
+      ...setLayout,
+      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 0, y: 6, rotation: 0 }],
     };
-    const canvasOf = (markup: string) =>
-      /<canvas[^>]*data-map-xidach-cards=""[^>]*style="([^"]*)"/.exec(markup)![1]!;
-    const size = (style: string) =>
-      [/width:(\d+)px/, /height:(\d+)px/].map((r) => r.exec(style)![1]);
-    const pos = (style: string) =>
-      [/left:(\d+)px/, /top:(\d+)px/].map((r) => Number(r.exec(style)![1]));
-    const old = canvasOf(html(xidach(null)));
-    const set = canvasOf(html(xidach(null), large));
-    expect(size(set)).toEqual(size(old));
-    // Old table at tile (4, 3); the set's card area starts 2 tiles right of and 1.5 tiles below tile (2, 1).
-    const [ox, oy] = pos(old);
-    const [sx, sy] = pos(set);
-    expect([sx! - ox!, sy! - oy!]).toEqual([0, (1 + 1.5 - 3) * 32 * 2]);
+    renderToStaticMarkup(
+      <RoomMap
+        layout={seated}
+        seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
+        items={[]}
+        zoom={2}
+        presenceView={{ ...view(xidach(null)), presence: { s: "present" } }}
+      />,
+    );
+    const table = vi.mocked(layoutTags).mock.calls.at(-1)![0].table ?? [];
+    // 46 x 19.6 room px at zoom 2.
+    const places = table.filter((b) => b.w === 92);
+    expect(places).toHaveLength(7);
+    expect(table.every((b) => b.w < 7 * 32 * 2)).toBe(true);
   });
 
   it("marks the map frame for the focus", () => {
