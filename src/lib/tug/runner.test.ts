@@ -32,9 +32,12 @@ function random(seed: number) {
   };
 }
 
+/** Without a bound, a player whose `eager` is close to 1 presses thousands of times a step and the test times out. */
+const MAX_PRESSES = 50;
+
 /**
- * A live match as the browser plays it: `advance` at irregular gaps with stalls, and between two of them any number of
- * events stamped anywhere since the last one, also before Go.
+ * A live match as the browser plays it: `advance` at irregular gaps with stalls, and between two of them up to
+ * `MAX_PRESSES` events stamped anywhere since the last one, also before Go.
  */
 function live(s: TugSetup, seed: number) {
   const rnd = random(seed);
@@ -46,14 +49,21 @@ function live(s: TugSetup, seed: number) {
   // How often the player presses differs from match to match, so that both sides win some.
   const eager = rnd();
   let last = now;
+  let most = 0;
+  let beforeGo = false;
+  let stalled = false;
   while (!runner.match().winner) {
     now += rnd() < 0.02 ? 200 + rnd() * 1500 : 5 + rnd() * 60;
+    stalled ||= now - last >= 200;
     let at = last;
-    while (rnd() < eager) {
+    let presses = 0;
+    for (; presses < MAX_PRESSES && rnd() < eager; presses++) {
       at += rnd() * (now - at);
       down = !down;
+      beforeGo ||= at < GO;
       runner.press(down, at);
     }
+    most = Math.max(most, presses);
     last = now;
     // One tick at a time, to keep every position.
     for (let t = GO; t <= now; t += 50) {
@@ -70,7 +80,7 @@ function live(s: TugSetup, seed: number) {
       seen += 1;
     }
   }
-  return { runner, positions, now };
+  return { runner, positions, now, most, beforeGo, stalled };
 }
 
 /** What the server does with the sent body. */
@@ -86,11 +96,13 @@ const cases = TUG_OPPONENTS.flatMap(({ id }) =>
 
 describe("live match and replay", () => {
   const winners = new Set<string>();
+  const covered = new Set<string>();
 
   it.each(cases)("live match equals tugReplay: %s, %s mode, 50 seeds", (opponent, mode) => {
     for (let seed = 1; seed <= 50; seed++) {
       const s = setup({ opponent, mode, seed: Math.imul(seed, 0x9e3779b1) >>> 0 });
-      const { runner, positions } = live(s, seed);
+      const { runner, positions, most, beforeGo, stalled } = live(s, seed);
+      expect(most, `seed ${seed}`).toBeLessThanOrEqual(MAX_PRESSES);
       const m = runner.match();
       const replay = server(s, runner.input());
       expect(replay).toEqual({
@@ -101,11 +113,20 @@ describe("live match and replay", () => {
         positions,
       });
       winners.add(m.winner!);
+      const input = runner.input();
+      if (beforeGo) covered.add("press before Go");
+      if (stalled) covered.add("stall");
+      if (input.some((tick, i) => tick === input[i - 1])) covered.add("shared tick");
+      if (input.length === TUG_MAX_EVENTS) covered.add("full list");
     }
   });
 
   it("both sides win some of those matches", () => {
     expect([...winners].sort()).toEqual(["machine", "member"]);
+  });
+
+  it("those matches cover presses before Go, shared ticks, stalls and a full list", () => {
+    expect([...covered].sort()).toEqual(["full list", "press before Go", "shared tick", "stall"]);
   });
 
   it("the comparison can fail: one recorded entry moved changes the replay", () => {
