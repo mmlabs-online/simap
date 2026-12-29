@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T06:40:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,4 +46,11 @@ An Admin can place a Tết corner in a room or lobby; it works as decor even bef
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3, tokens about 374k total (database-optimizer ×1 91k, frontend-developer ×1 138k, planner ×1 145k; default models, in/out split not reported)
+- Done: consult (db, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G5), then `/run SIM-297` implements it.
+- Gotchas: branch is claude/beautiful-maxwell-pskw4c. The sprite atlas and snapshots conflict with any ticket that re-packs first: regenerate, never hand-merge.
