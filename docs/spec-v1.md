@@ -6320,7 +6320,8 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
   could block the scene all day. Default: after 10 minutes a spot can be taken over when the scene is full. Alternative: no
   limit, as on a sofa. *Blocks: the standing spots ticket.*
 
-**Bigger xì dách table with chairs (GAM-13, GAM-15, GAM-16; D268, opened 2026-12-29 with PM defaults, waiting for Ming)**
+**Bigger xì dách table with chairs (GAM-13, GAM-15, GAM-16; D268, opened 2026-12-29 with PM defaults; every default accepted the same day, Ming:
+"Duyệt & tạo 3 ticket"; SIM-302 to SIM-304)**
 
 - **OQ-394 A new item, or grow the old table?** All tables of an org share one size, so growing the old item changes every placed
   table at once; where there is no space, the table or furniture beside it can disappear from the room, for good at the next
@@ -6344,7 +6345,7 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
-| 2026-12-29 | D268 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults. |
+| 2026-12-29 | D268 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |
 | 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |

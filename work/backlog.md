@@ -545,6 +545,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BACKLOG | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
 | SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | IN_PROGRESS | P1 | M | db, ui, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
+| SIM-302 | Bigger xì dách table with chairs: item, art and placement (GAM-13, LAY-07) | BACKLOG | P2 | M | db, ui, ux, security | SIM-288, SIM-300 | plan-approval | 0 | 2026-12-29 |
+| SIM-303 | Xì dách chairs belong to the people in the round (GAM-16, PRE-09) | BACKLOG | P2 | S | api, security, architecture | SIM-302, SIM-298 | plan-approval | 0 | 2026-12-29 |
+| SIM-304 | Walk to the chair and sit at the xì dách table (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-303 | none | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -579,3 +582,5 @@ SIM-279…SIM-288 are xì dách (spec GAM-13 to GAM-17, D254, D255): SIM-280 and
 SIM-289…SIM-296 are the tug-of-war machine (spec GAM-18 to GAM-22, D256 to D258): SIM-290 and SIM-293 must be live in production one release before SIM-296, and until then the server refuses to switch the game on; Ming tries the match in the SIM-294 PR, and the Admin switch stays hidden until SIM-296.
 
 SIM-297…SIM-299 are the Tết corner (spec PRE-17, LAY-07 *Scene items*, D262): item, then standing spots, then the picture; all on `main` by about 2027-01-22. SIM-298 and SIM-299 edit the same map code as SIM-287 and SIM-295: never build them at once. SIM-300 is a second Tết scene (D264), after SIM-297.
+
+SIM-302…SIM-304 are the bigger xì dách table with chairs (spec GAM-13, GAM-16, D268): item, then who may sit, then the walk. Best released together, before an Admin turns the game on. SIM-303 and SIM-304 come after SIM-298; one map ticket at a time.
