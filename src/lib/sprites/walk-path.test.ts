@@ -392,6 +392,47 @@ describe("xì dách table (SIM-280)", () => {
   });
 });
 
+describe("large xì dách set (SIM-302)", () => {
+  const free = (g: WalkGrid, x: number, y: number) => g.free[y * g.w + x] === 1;
+  const blockedIn = (g: WalkGrid) => g.blocked.reduce((n, b) => n + b, 0);
+
+  it("blocks the top and the chairs (22 tiles) and leaves the other 13 free", () => {
+    const g = grid(room({ w: 9, h: 7, fixtures: [fx("a", "table.xidach.large", 1, 1)] }));
+    expect(blockedIn(g)).toBe(22);
+    for (const [x, y] of [
+      [1, 1],
+      [3, 1],
+      [1, 2],
+      [1, 5],
+      [4, 5],
+      [7, 5],
+    ]) {
+      expect(free(g, x!, y!), `${x},${y}`).toBe(true);
+    }
+    for (const [x, y] of [
+      [4, 1],
+      [2, 1],
+      [2, 2],
+      [6, 4],
+      [1, 3],
+      [3, 5],
+    ]) {
+      expect(isBlocked(g, { x: x!, y: y! }), `${x},${y}`).toBe(true);
+    }
+    expect(Object.keys(g.sitSpots)).toEqual([]);
+  });
+
+  it("an old table still blocks its 6 tiles", () => {
+    expect(blockedIn(grid(room({ fixtures: [fx("a", "table.xidach", 3, 2)] })))).toBe(6);
+  });
+
+  it("a set partly outside the room blocks only the tiles inside it", () => {
+    // Columns 0 to 3 and rows 0 to 2 of the set are inside: 6 top tiles, the banker, seat 1 and seat 3.
+    const g = grid(room({ w: 4, h: 3, fixtures: [fx("a", "table.xidach.large", 0, 0)] }));
+    expect(blockedIn(g)).toBe(9);
+  });
+});
+
 describe("tug-of-war machine (SIM-290)", () => {
   it("a tug-of-war machine blocks its 2 x 1 tiles and adds no sit spot", () => {
     const g = grid(room({ fixtures: [fx("a", "machine.tug", 3, 2)] }));

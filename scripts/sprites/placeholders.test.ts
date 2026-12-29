@@ -26,6 +26,7 @@ const frames: [string, number, number, [number, number]][] = [
   ["kiosk.lottery", 64, 48, [0, -16]],
   ["arena.pet", 96, 80, [0, -16]],
   ["table.xidach", 96, 80, [0, -16]],
+  ["table.xidach.large", 224, 176, [0, -16]],
   ["machine.tug", 64, 48, [0, -16]],
   ["decor.tet.dao", 64, 128, [0, -64]],
   ["decor.tet.goat", 32, 48, [0, -16]],

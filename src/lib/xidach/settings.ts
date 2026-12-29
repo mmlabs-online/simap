@@ -2,7 +2,13 @@
  *  rounds still finish. */
 export const XIDACH_AVAILABLE: boolean = true;
 
-export type XidachTable = { roomCode: string; roomName: string; roomDisabled: boolean };
+/** `small`: the room has the old 3 x 2 table without chairs. */
+export type XidachTable = {
+  roomCode: string;
+  roomName: string;
+  roomDisabled: boolean;
+  small: boolean;
+};
 
 /** `GET`/`PUT /api/xidach/settings` response (any member may read it). */
 export type XidachSettingsView = {

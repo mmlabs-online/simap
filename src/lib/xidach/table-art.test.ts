@@ -3,7 +3,14 @@ import { masksFor } from "@/lib/sprites/depth";
 import { SUIT_PATHS } from "./card-art";
 import type { Card } from "./rules";
 import type { XidachScene } from "./scene";
-import { cardOccluders, paintTable, tablePlaces, XIDACH_ART, type TableCtx } from "./table-art";
+import {
+  cardOccluders,
+  cardTable,
+  paintTable,
+  tablePlaces,
+  XIDACH_ART,
+  type TableCtx,
+} from "./table-art";
 
 const FIVE: Card[] = ["10H", "QC", "KD", "AS", "8D"];
 
@@ -164,5 +171,37 @@ describe("cardOccluders", () => {
     expect(masksFor(occluders, 3 * 32, body).length).toBeGreaterThan(0);
     expect(masksFor(occluders, table.y + table.h, body)).toEqual([]);
     expect(masksFor(occluders, 6 * 32, body)).toEqual([]);
+  });
+});
+
+describe("cardTable (SIM-302)", () => {
+  const old = { x: 64, y: 96, w: 96, h: 64 };
+  const large = { x: 64, y: 96, w: 224, h: 160 };
+  /** Columns 1 to 5 and rows 1 to 3 of the set. */
+  const top = { x: large.x + 32, y: large.y + 32, w: 160, h: 96 };
+
+  it("the old table is its own card area, at today's depth line", () => {
+    expect(cardTable(old)).toEqual({ area: old, line: 160 });
+  });
+
+  it("on the large set the old area lies in the middle of the top, at the set's bottom edge", () => {
+    expect(cardTable(large)).toEqual({ area: { x: 128, y: 144, w: 96, h: 64 }, line: 256 });
+  });
+
+  it("every card box of a full round lies inside the table top, and is not behind the set's own picture", () => {
+    for (const finished of [false, true]) {
+      const occluders = cardOccluders(scene(6, 5, finished), large);
+      expect(occluders).toHaveLength(7);
+      for (const o of occluders) {
+        expect(o.baseY).toBe(large.y + large.h);
+        const b = o.op as { x: number; y: number; w: number; h: number };
+        expect(b.x).toBeGreaterThanOrEqual(top.x);
+        expect(b.y).toBeGreaterThanOrEqual(top.y);
+        expect(b.x + b.w).toBeLessThanOrEqual(top.x + top.w);
+        expect(b.y + b.h).toBeLessThanOrEqual(top.y + top.h);
+      }
+      // The set's sprite has its depth line at its bottom edge: it masks nothing above itself.
+      expect(masksFor(occluders, large.y + large.h, large)).toEqual([]);
+    }
   });
 });

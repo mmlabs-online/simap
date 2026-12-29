@@ -240,6 +240,7 @@ export function BusyRoomDemo({
             <XidachCards
               scene={cards}
               table={table}
+              line={table.y + table.h}
               bounds={list.bounds}
               zoom={zoom}
               atlas={atlas}

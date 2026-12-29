@@ -183,12 +183,36 @@ describe("tables (db)", () => {
     await pool.query("update rooms set disabled_at = now(), disabled_by = 'x' where id = $1", [
       disabled,
     ]);
-    const enabled = { roomCode: "C401", roomName: "Room C401", roomDisabled: false };
-    const all = [{ roomCode: "C210", roomName: "Room C210", roomDisabled: true }, enabled];
+    const enabled = { roomCode: "C401", roomName: "Room C401", roomDisabled: false, small: true };
+    const all = [
+      { roomCode: "C210", roomName: "Room C210", roomDisabled: true, small: true },
+      enabled,
+    ];
     expect(await listXidachTables(pool, o.scope, "admin")).toEqual(all);
     expect(await listXidachTables(pool, o.scope, "manager")).toEqual(all);
     expect(await listXidachTables(pool, o.scope, "user")).toEqual([enabled]);
     expect((await readXidachSettingsView(pool, o.scope, "user")).tables).toEqual([enabled]);
+  });
+});
+
+describe("tables, old and large (SIM-302, db)", () => {
+  it("`small` marks the rooms with the old table; a room is listed once", async () => {
+    const o = newOrg();
+    await roomWith(o, "C302", "table.xidach");
+    await roomWith(o, "C401", "table.xidach.large");
+    // A room with both, stored before the limit counted them together.
+    const both = await roomWith(o, "C501", "table.xidach");
+    await pool.query(
+      `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+       values ($1, $2, null, 4, 0, 0, 'table.xidach.large')`,
+      [o.orgId, both],
+    );
+    const tables = await listXidachTables(pool, o.scope, "admin");
+    expect(tables.map((t) => [t.roomCode, t.small])).toEqual([
+      ["C302", true],
+      ["C401", false],
+      ["C501", true],
+    ]);
   });
 });
 

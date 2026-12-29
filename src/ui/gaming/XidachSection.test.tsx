@@ -14,16 +14,18 @@ const view = (over: Partial<XidachSettingsView> = {}): XidachSettingsView => ({
   tables: [],
   ...over,
 });
-const table = (roomCode: string, roomDisabled = false): XidachTable => ({
+const table = (roomCode: string, roomDisabled = false, small = false): XidachTable => ({
   roomCode,
   roomName: `Room ${roomCode}`,
   roomDisabled,
+  small,
 });
-const render = (form: XidachForm) =>
+const render = (form: XidachForm, offered?: string) =>
   renderToStaticMarkup(
-    <XidachSection form={form} onChange={() => {}} onSave={() => {}} />,
+    <XidachSection form={form} onChange={() => {}} onSave={() => {}} offered={offered} />,
   ).replaceAll("&#x27;", "'");
 const attr = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+const count = (html: string, text: string) => html.split(text).length - 1;
 const sw = (html: string) => /<input[^>]*>/.exec(html)![0];
 /** The texts of the elements the switch is described by. */
 const described = (html: string) =>
@@ -68,6 +70,20 @@ describe("XidachSection", () => {
       const html = render(initialForm(view({ eventRunning: true, enabled })));
       expect(described(html)).toEqual([copy.enabled.hint, copy.eventRunning]);
     }
+  });
+
+  it("small table hint: one line per small room, only when the large table is offered", () => {
+    const tables = [table("C210", true, true), table("C302", false, true), table("C401")];
+    const form = initialForm(view({ tables }));
+    const hint = "Small table without chairs. Replace it with the new one to sit around it.";
+    for (const shipped of [render(form), render(form, "table.xidach")]) {
+      expect(shipped).not.toContain(hint);
+    }
+    const flipped = render(form, "table.xidach.large");
+    expect(count(flipped, hint)).toBe(2);
+    expect(flipped).toContain(`C210: ${hint}`);
+    expect(flipped).toContain(`C302: ${hint}`);
+    expect(flipped).not.toContain(`C401: ${hint}`);
   });
 
   it("saving, saved and error", () => {

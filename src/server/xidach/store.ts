@@ -1,5 +1,5 @@
 import "server-only";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEYS } from "@/lib/sprites/xidach";
 import type { Card, Result } from "@/lib/xidach/rules";
 import {
   roundViewFor,
@@ -89,7 +89,7 @@ export async function roundGate(
   if (!available || !(await readXidachEnabled(c, scope)))
     return { ok: false, status: 409, code: "xidach_off" };
   if (points.eventRankingOn) return { ok: false, status: 409, code: "event_running" };
-  const table = await findRoomFixture(c, scope, roomId, XIDACH_TABLE_KEY);
+  const table = await findRoomFixture(c, scope, roomId, XIDACH_TABLE_KEYS);
   if (!table || table.roomDisabled) return { ok: false, status: 409, code: "no_table" };
   return { ok: true, table };
 }

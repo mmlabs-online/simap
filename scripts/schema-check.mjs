@@ -1709,21 +1709,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 105 map items",
-    (await itemCount(oldMemberOrg)) === 105 &&
-      (await itemCount(oldRoomOrg)) === 105 &&
-      (await itemCount(stage2Org)) === 104 &&
+    "11 orgs seeded before SIM-042 get 106 map items",
+    (await itemCount(oldMemberOrg)) === 106 &&
+      (await itemCount(oldRoomOrg)) === 106 &&
+      (await itemCount(stage2Org)) === 105 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 105 map items on first member",
-    (await itemCount(itemOrg)) === 105 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 106 map items on first member",
+    (await itemCount(itemOrg)) === 106 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 105);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 106);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1741,7 +1741,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 104);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 105);
 
   check(
     "11 SIM-297: an org seeded before the migration has scene.tet named 'Tết corner' (3x2)",
@@ -1784,7 +1784,7 @@ try {
     "'decor.tet.dao','decor.tet.goat','decor.tet.mai','decor.tet.mam','decor.tet.phao','decor.tet.quat'";
   const sim2551Keys =
     "'decor.tet.banhchung','decor.tet.caudoi','decor.tet.lantern','floor.tet.blossom','floor.tet.red'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet','table.xidach','machine.tug','scene.tet','scene.tet.bench',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet','table.xidach','table.xidach.large','machine.tug','scene.tet','scene.tet.bench',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1995,6 +1995,41 @@ try {
     "11 size 0 and 5 refused (23514 map_items_size_check)",
     refused(await tx(insItem("x.size", "Size 0", "prop", 0, 1)), "23514", "map_items_size_check") &&
       refused(await tx(insItem("x.size", "Size 5", "prop", 1, 5)), "23514", "map_items_size_check"),
+  );
+  check(
+    "11 SIM-302: only table.xidach.large may be 7x5, at no other size (23514 map_items_size_check)",
+    refused(
+      await tx(insItem("x.size", "Size 7x5", "prop", 7, 5)),
+      "23514",
+      "map_items_size_check",
+    ) &&
+      refused(
+        await tx(insItem("x.size", "Size 5x4", "prop", 5, 4)),
+        "23514",
+        "map_items_size_check",
+      ) &&
+      refused(
+        await tx(
+          q(
+            "update map_items set w = 3, h = 3 where org_id = $1 and builtin_key = 'table.xidach.large'",
+            [itemOrg],
+          ),
+        ),
+        "23514",
+        "map_items_size_check",
+      ),
+  );
+  check(
+    "11 SIM-302: an org seeded before the migration has table.xidach.large (games, 7x5, shown)",
+    JSON.stringify(
+      await rows(
+        "select name, group_name, w, h, hidden from map_items where org_id = $1 and builtin_key = 'table.xidach.large'",
+        [oldRoomOrg],
+      ),
+    ) ===
+      JSON.stringify([
+        { name: "table xidach large", group_name: "games", w: 7, h: 5, hidden: false },
+      ]),
   );
   check(
     "11 blank and 61-char name refused (23514 map_items_name_check)",
@@ -7286,7 +7321,7 @@ try {
       JSON.stringify(
         await rows(
           `select builtin_key, name, w, h, hidden from map_items
-            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet', 'table.xidach', 'machine.tug', 'scene.tet', 'scene.tet.bench')
+            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet', 'table.xidach', 'table.xidach.large', 'machine.tug', 'scene.tet', 'scene.tet.bench')
               and builtin_key not like 'decor.xmas.%' and builtin_key not like 'decor.tet.%' and builtin_key not like 'floor.tet.%'
             order by builtin_key`,
           [wideOverlapOrg],

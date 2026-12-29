@@ -5,6 +5,7 @@ import { footprintOfSpec, type ItemSpecLookup } from "./item-spec";
 import { seatParts } from "./seat-parts";
 import { sitSpotsOf, type SitSpot } from "./sit-spots";
 import type { Direction } from "./types";
+import { footprintBlocks } from "./xidach";
 
 export type Tile = { x: number; y: number };
 
@@ -57,10 +58,11 @@ export function walkGrid(
   const sitSpots: WalkGrid["sitSpots"] = {};
   const doorTiles: Tile[] = [];
 
-  const fill = (x: number, y: number, fw: number, fd: number, into?: Tile[]) => {
+  const fill = (x: number, y: number, fw: number, fd: number, into?: Tile[], sprite = "") => {
     for (let dy = 0; dy < fd; dy++) {
       for (let dx = 0; dx < fw; dx++) {
-        if (!inRoom({ w, h }, x + dx, y + dy)) continue;
+        // The large xì dách set has open floor inside its footprint (GAM-13).
+        if (!inRoom({ w, h }, x + dx, y + dy) || !footprintBlocks(sprite, dx, dy)) continue;
         blocked[(y + dy) * w + x + dx] = 1;
         into?.push({ x: x + dx, y: y + dy });
       }
@@ -72,7 +74,9 @@ export function walkGrid(
     if (spec === null || !spec.rotations.includes(fx.rotation)) continue;
     const fp = footprintOfSpec(spec, fx.rotation);
     const isDoor = fx.sprite === "door";
-    if (spec.blocks || isDoor) fill(fx.x, fx.y, fp[0], fp[1], isDoor ? doorTiles : undefined);
+    if (spec.blocks || isDoor) {
+      fill(fx.x, fx.y, fp[0], fp[1], isDoor ? doorTiles : undefined, fx.sprite);
+    }
     for (const s of sitSpotsOf(spec.libraryKey, fx.x, fx.y, fp[0], fp[1], fx.rotation)) {
       if (!inRoom({ w, h }, s.x, s.y)) continue;
       sitSpots[`${s.x},${s.y}`] = s;

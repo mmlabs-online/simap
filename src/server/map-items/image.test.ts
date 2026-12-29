@@ -189,6 +189,19 @@ describe("setMapItemImage", () => {
     expect(h.sql).toEqual([]);
   });
 
+  it("the large xì dách set: upload and removal give 422 not_allowed, no db call and no upload (SIM-302)", async () => {
+    const h = harness();
+    const refused = { ok: false, status: 422, code: "not_allowed" };
+    const key = "table.xidach.large";
+    expect(await setMapItemImage(h.db, h.getDrive, scope, SUB, key, "s", bytes, FIT)).toEqual(
+      refused,
+    );
+    expect(await removeMapItemImage(h.db, h.getDrive, scope, SUB, key, "s")).toEqual(refused);
+    expect(h.sql).toEqual([]);
+    expect(h.uploads).toEqual([]);
+    expect(h.getDrive).not.toHaveBeenCalled();
+  });
+
   it("bad size: exactly one select (org_id = $1), no Drive call, no update, no audit, 422 image_bad_size", async () => {
     const h = harness();
     const r = await setMapItemImage(h.db, h.getDrive, scope, SUB, "door", "e", bytes, {

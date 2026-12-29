@@ -26,6 +26,7 @@ import {
   code,
   deal,
   dealDeck,
+  enlargeTable,
   lapse,
   open,
   opened,
@@ -838,5 +839,43 @@ describe("org scope (db)", () => {
     await refused(mine.w, () => bet(mine.banker, id), { status: 404, code: "not_found" });
     await refused(mine.w, () => cancel(mine.banker, id), { status: 404, code: "not_found" });
     expect(await xidachCounts(theirs.w)).toEqual(before);
+  });
+});
+
+describe("at the 7 x 5 set (SIM-302, db)", () => {
+  async function atSet() {
+    const w = await xidachWorld(pool);
+    await enlargeTable(w);
+    return { w, banker: await addPlayer(w, { balance: 200 }) };
+  }
+
+  it.each([
+    [3, 3],
+    [13, 11],
+    [8, 11],
+    [13, 7],
+  ])("opens and bets from 2 tiles away, at (%i, %i)", async (x, y) => {
+    const { w, banker } = await atSet();
+    await standAt(banker, x, y);
+    const id = await opened(banker);
+    const player = await addPlayer(w);
+    await standAt(player, x, y);
+    expect(code(await bet(player, id))).toBe(201);
+  });
+
+  it.each([
+    [2, 5],
+    [14, 11],
+    [5, 2],
+    [8, 12],
+  ])("refuses open and bet from 3 tiles away, at (%i, %i)", async (x, y) => {
+    const { w, banker } = await atSet();
+    await standAt(banker, x, y);
+    expect(await open(banker)).toMatchObject({ ok: false, code: "too_far" });
+    await standAt(banker, 3, 5);
+    const id = await opened(banker);
+    const player = await addPlayer(w);
+    await standAt(player, x, y);
+    expect(await bet(player, id)).toMatchObject({ ok: false, code: "too_far" });
   });
 });

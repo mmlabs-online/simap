@@ -43,7 +43,7 @@ import type { Occluder } from "@/lib/sprites/depth";
 import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
 import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
 import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
-import { cardOccluders } from "@/lib/xidach/table-art";
+import { cardOccluders, cardTable } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
 import { useXidachScene } from "./useXidachScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
@@ -875,10 +875,11 @@ export function RoomMap({
     ...(tablePlacesShown?.button && xidach?.button ? [tablePlacesShown.button] : []),
   ];
   // While a round is on the table, no tag is moved onto its cards.
+  const cards = table && cardTable(table);
   let cardsBox: Box | null = null;
-  if (table && tableScene) {
+  if (cards && tableScene) {
     const r = screenRect(
-      { ...table, y: table.y - XIDACH_HEADROOM, h: table.h + XIDACH_HEADROOM },
+      { ...cards.area, y: cards.area.y - XIDACH_HEADROOM, h: cards.area.h + XIDACH_HEADROOM },
       list.bounds,
       effective,
     );
@@ -991,10 +992,11 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {table && tableScene && (
+          {cards && tableScene && (
             <XidachCards
               scene={tableScene}
-              table={table}
+              table={cards.area}
+              line={cards.line}
               bounds={list.bounds}
               zoom={effective}
               atlas={atlas}

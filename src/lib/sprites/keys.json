@@ -4599,6 +4599,14 @@
     "blocks": true,
     "shadow": true
   },
+  "table.xidach.large": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [7, 5],
+    "blocks": true,
+    "shadow": false
+  },
   "kiosk.lottery": {
     "group": "games",
     "dir": null,

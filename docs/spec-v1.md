@@ -893,7 +893,8 @@ Creating new item kinds is Phase 3 below (D151).
   table top with 7 chairs), not directional, fixed size, never placed by the LAY-08 AI generator. The table top and chairs
   block; the rest of the 7 × 5 is walkable floor kept free of other items. Its chairs are sit spots only for the people in
   the round (GAM-16). At most **one per room**, counting the old table (422 `xidach_table_limit`). Only this built-in item may be
-  larger than 4 × 4 tiles; every other item, Admin-made ones included, keeps that limit. The old 3 × 2 `table.xidach`
+  larger than 4 × 4 tiles; every other item, Admin-made ones included, keeps that limit. It takes no custom art, because
+  its parts are drawn both behind and in front of people. The old 3 × 2 `table.xidach`
   leaves the palette and stays playable, without chairs, where it is already placed (OQ-394, default). Removing
   either, disabling or deleting its room: GAM-13 *Stopping*.
 - [ ] **Tug-of-war machine** (GAM-18, D256). `machine.tug` is seeded like `arena.pet`: group "games", 2 × 1, blocking, not
@@ -4235,7 +4236,8 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   | Player seat 6 | (4, 4) | north, back to the viewer |
 
   The seat number is the order of the bets (GAM-15), so nobody chooses a chair. The table top and the chairs block
-  walking; the other 13 tiles are open floor that anyone may walk on, but no other fixture or seat may stand there.
+  walking; the other 13 tiles are open floor that anyone may walk on, but no other fixture or seat may stand there
+  (rugs and wall decor included; floor zones are allowed).
 - [ ] **Room behind the banker** (OQ-397, default). The banker's chair is reached only through a free tile directly above columns
   2, 3 or 4 of the set. When a layout has none (for example the set against the top wall), the editor warns "The banker
   cannot reach their chair. Leave a free row above the table." and still saves; play works, the banker just does not sit.
@@ -6345,6 +6347,7 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |

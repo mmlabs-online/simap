@@ -356,6 +356,86 @@ describe("map-items (db)", () => {
     }
   });
 
+  it("SIM-302: a new org lists table.xidach.large (games, 7x5, shown, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "table.xidach.large")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "table xidach large",
+      "games",
+      7,
+      5,
+      false,
+      "fixture",
+      false,
+      true,
+    ]);
+  });
+
+  it("SIM-302 backfill adds the row once, gives a name clash (built-in) and leaves it shown when the old table is hidden", async () => {
+    const migration = readFileSync(
+      "db/migrations/20261229140000_map_items_xidach_large.sql",
+      "utf8",
+    );
+    const from = migration.indexOf("insert into map_items", migration.indexOf("-- 3."));
+    const backfill = migration.slice(from, migration.indexOf(";", from));
+    const o = await seeded();
+    const c = await pool.connect();
+    const del = () =>
+      c.query("delete from map_items where org_id = $1 and builtin_key = 'table.xidach.large'", [
+        o.orgId,
+      ]);
+    const rows = async () =>
+      (
+        await c.query(
+          "select name, hidden from map_items where org_id = $1 and builtin_key = 'table.xidach.large'",
+          [o.orgId],
+        )
+      ).rows;
+    try {
+      await c.query("begin");
+      await c.query(
+        "update map_items set hidden = true where org_id = $1 and builtin_key = 'table.xidach'",
+        [o.orgId],
+      );
+      await del();
+      await c.query(backfill);
+      await c.query(backfill);
+      expect(await rows()).toEqual([{ name: "table xidach large", hidden: false }]);
+      await del();
+      await c.query(
+        "update map_items set name = ' Table Xidach  Large ' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      await c.query(backfill);
+      expect(await rows()).toEqual([{ name: "table xidach large (built-in)", hidden: false }]);
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
+  it("SIM-302: only the large table may be 7x5 and it has no other size (23514 map_items_size_check)", async () => {
+    const o = await seeded();
+    const size = (key: string, w: number, h: number) =>
+      pool.query("update map_items set w = $3, h = $4 where org_id = $1 and builtin_key = $2", [
+        o.orgId,
+        key,
+        w,
+        h,
+      ]);
+    const refused = { code: "23514", constraint: "map_items_size_check" };
+    await expect(size("plant.large", 5, 4)).rejects.toMatchObject(refused);
+    await expect(size("plant.large", 7, 5)).rejects.toMatchObject(refused);
+    await expect(size("table.xidach.large", 3, 3)).rejects.toMatchObject(refused);
+    await expect(
+      pool.query(
+        `insert into map_items (org_id, builtin_key, name, group_name, w, h, origin, kind, blocks,
+           directional, created_by)
+         values ($1, 'custom.1', 'Big thing', 'prop', 5, 5, 'custom', 'furniture', true, false, gen_random_uuid())`,
+        [o.orgId],
+      ),
+    ).rejects.toMatchObject(refused);
+  });
+
   it("SIM-297: a new org lists scene.tet as Tết corner (decor, 3x2, not hidden, fixture, not directional, fixed size)", async () => {
     const i = (await list(await seeded())).find((x) => x.builtinKey === "scene.tet")!;
     expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
@@ -838,8 +918,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(87);
-      expect(after.rows).toHaveLength(105);
+      expect(before).toBe(88);
+      expect(after.rows).toHaveLength(106);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );

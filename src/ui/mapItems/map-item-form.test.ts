@@ -21,6 +21,16 @@ describe("formFromItem", () => {
   });
 });
 
+describe("patchFrom, a fixed size above 4 (SIM-302)", () => {
+  it("renaming sends no size", () => {
+    const item = dto("table.xidach.large");
+    expect(patchFrom(item, { ...formFromItem(item), name: "Bàn lớn" })).toEqual({
+      kind: "patch",
+      value: { name: "Bàn lớn" },
+    });
+  });
+});
+
 describe("patchFrom", () => {
   const item = dto("table.meeting", { name: "Cây lớn" });
   const form = formFromItem(item);

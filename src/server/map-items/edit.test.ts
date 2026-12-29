@@ -125,4 +125,14 @@ describe("map item edits (mocked db)", () => {
     ).toMatchObject({ status: 422, code: "sprite_not_allowed" });
     noWrite(f.sql);
   });
+
+  it("the large xì dách set takes no package sprite: 422 not_allowed with zero db calls (SIM-302)", async () => {
+    const f = fake(row({ builtin_key: "table.xidach.large", w: 7, h: 5 }));
+    for (const sprite of ["table.meeting.n", null]) {
+      expect(
+        await setMapItemArt(f.pool, scope, SUB, "table.xidach.large", "s", sprite),
+      ).toMatchObject({ status: 422, code: "not_allowed" });
+    }
+    expect(f.sql).toEqual([]);
+  });
 });

@@ -1,5 +1,5 @@
 import "server-only";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEYS } from "@/lib/sprites/xidach";
 import type { TxClient, TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { dbNow } from "@/server/pet-battle/store";
@@ -23,7 +23,7 @@ type Pool = TxPool & Db;
 export type XidachWait = "all" | { sub: string; roomId?: string; roundId?: string };
 
 /**
- * Due rounds: `r` is `xidach_rounds`, `$1` the org, `$2` the table's sprite key. The status list is the predicate of
+ * Due rounds: `r` is `xidach_rounds`, `$1` the org, `$2` the tables' sprite keys. The status list is the predicate of
  * `xidach_rounds_org_room_live_key`, spelled out so the planner can use it. Only `exists` checks: a round whose room is
  * deleted still returns its bank. A stopped game changes nothing for a round with a bet.
  */
@@ -35,7 +35,7 @@ const DUE_SQL = `r.org_id = $1 and r.status in ('betting', 'players', 'banker') 
       or not exists(select 1 from xidach_settings s where s.org_id = r.org_id and s.enabled)
       or not exists(select 1 from rooms o where o.org_id = r.org_id and o.id = r.room_id and o.disabled_at is null)
       or not exists(select 1 from layout_fixtures f
-            where f.org_id = r.org_id and f.room_id = r.room_id and f.sprite_key = $2))))`;
+            where f.org_id = r.org_id and f.room_id = r.room_id and f.sprite_key = any($2::text[])))))`;
 
 /** Is the member with this sub (`$n`) in the round, as banker or player? */
 const takesPart = (n: string) => `exists(select 1 from xidach_participants x
@@ -89,7 +89,13 @@ export async function settleXidachDue(
          or ${takesPart("$5::uuid")},
          false) as blocking
      from xidach_rounds r where ${DUE_SQL} order by r.id`,
-    [XIDACH_TABLE_KEY, own?.roundId ?? null, own?.roomId ?? null, own?.sub ?? null, wait === "all"],
+    [
+      XIDACH_TABLE_KEYS,
+      own?.roundId ?? null,
+      own?.roomId ?? null,
+      own?.sub ?? null,
+      wait === "all",
+    ],
   );
   for (const { id, blocking } of rows) {
     await settleOne(pool, scope, id, blocking ? "wait" : "skip");
@@ -102,7 +108,7 @@ async function settleOwnXidach(pool: Pool, scope: OrgScope, sub: string): Promis
     pool,
     scope,
     `select r.id from xidach_rounds r where ${DUE_SQL} and ${takesPart("$3::uuid")}`,
-    [XIDACH_TABLE_KEY, sub],
+    [XIDACH_TABLE_KEYS, sub],
   );
   if (rows[0]) await settleOne(pool, scope, rows[0].id, "skip");
 }

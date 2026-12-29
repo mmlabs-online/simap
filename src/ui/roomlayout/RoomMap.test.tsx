@@ -869,6 +869,26 @@ describe("RoomMap xì dách (GAM-16)", () => {
     expect(out).not.toContain('data-map-xidach=""');
   });
 
+  it("on the 7 x 5 set the cards canvas covers the old 3 x 2 area in the middle of the top (SIM-302)", () => {
+    const large: RoomLayout = {
+      ...layout,
+      fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 1, rotation: 0 }],
+    };
+    const canvasOf = (markup: string) =>
+      /<canvas[^>]*data-map-xidach-cards=""[^>]*style="([^"]*)"/.exec(markup)![1]!;
+    const size = (style: string) =>
+      [/width:(\d+)px/, /height:(\d+)px/].map((r) => r.exec(style)![1]);
+    const pos = (style: string) =>
+      [/left:(\d+)px/, /top:(\d+)px/].map((r) => Number(r.exec(style)![1]));
+    const old = canvasOf(html(xidach(null)));
+    const set = canvasOf(html(xidach(null), large));
+    expect(size(set)).toEqual(size(old));
+    // Old table at tile (4, 3); the set's card area starts 2 tiles right of and 1.5 tiles below tile (2, 1).
+    const [ox, oy] = pos(old);
+    const [sx, sy] = pos(set);
+    expect([sx! - ox!, sy! - oy!]).toEqual([0, (1 + 1.5 - 3) * 32 * 2]);
+  });
+
   it("marks the map frame for the focus", () => {
     expect(html(xidach(null))).toMatch(/role="region"[^>]*data-map-frame/);
   });

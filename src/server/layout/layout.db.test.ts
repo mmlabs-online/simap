@@ -21,6 +21,8 @@ import { readLookOptions } from "@/server/character-options/look-options";
 import { updateSeatSet } from "@/server/seat-sets/edit";
 import { getRoomLayout } from "./layout";
 import { saveRoomLayout } from "./save";
+import { addPlayer, bet, deal, opened, roundOf, xidachWorld } from "@/test/db/xidach";
+import { settleXidachDue } from "@/server/xidach/settle";
 import type { Playback } from "@/lib/music/playback";
 import { getPlayback } from "@/server/music/playback-store";
 
@@ -935,6 +937,85 @@ describe("catalog footprints and hidden items (db)", () => {
     const { rows } = await run("select layout_version from rooms where id = $1", [roomB]);
     const fixed = val({ baseVersion: rows[0].layout_version, fixtures: [two[0]!] });
     expect((await save(o, fixed, roomB)).ok).toBe(true);
+  });
+
+  describe.each([
+    ["shipped: the old table offered", "table.xidach", "table.xidach.large"],
+    ["flipped: the large set offered", "table.xidach.large", "table.xidach"],
+  ])("SIM-302, %s", (_name, offered, retired) => {
+    const saveAt = (o: O, v: LayoutSaveValue) =>
+      saveRoomLayout(pool as never, o.scope, randomUUID(), o.roomId, v, offered);
+
+    it("the other table is refused as a new place; a stored one is saved and moved", async () => {
+      const o = await room();
+      const before = await snapshotOf(o.orgId);
+      expect(await saveAt(o, val({ fixtures: [fx(retired, 0, 0)] }))).toEqual(
+        refused("layout_item_hidden"),
+      );
+      expect(await snapshotOf(o.orgId)).toBe(before);
+      await addFixture(o.orgId, o.roomId, retired, 0, 0);
+      expect((await saveAt(o, val({ fixtures: [fx(retired, 0, 0)] }))).ok).toBe(true);
+      expect((await saveAt(o, val({ baseVersion: 1, fixtures: [fx(retired, 2, 1)] }))).ok).toBe(
+        true,
+      );
+      // Both kinds in one room are two tables.
+      expect(
+        await saveAt(o, val({ baseVersion: 2, fixtures: [fx(retired, 8, 6), fx(offered, 0, 0)] })),
+      ).toEqual(refused("xidach_table_limit"));
+      // The swap in one save.
+      expect((await saveAt(o, val({ baseVersion: 2, fixtures: [fx(offered, 0, 0)] }))).ok).toBe(
+        true,
+      );
+    });
+  });
+
+  it("SIM-302: by default the large set cannot be placed yet", async () => {
+    const o = await room();
+    expect(await save(o, val({ fixtures: [fx("table.xidach.large", 0, 0)] }))).toEqual(
+      refused("layout_item_hidden"),
+    );
+  });
+
+  it("SIM-302: swapping the old table for the large set during a round keeps the round and its bets", async () => {
+    const w = await xidachWorld(pool);
+    const banker = await addPlayer(w, { balance: 200 });
+    const id = await opened(banker);
+    const player = await addPlayer(w);
+    roundOf(await bet(player, id, 10));
+    await run("update rooms set grid_w = 14, grid_h = 12, layout_version = 1 where id = $1", [
+      w.room,
+    ]);
+    const { rows: seats } = await run("select id from seats where room_id = $1 order by seq", [
+      w.room,
+    ]);
+    const stored = () =>
+      one("select status, bet_total, deadline_at from xidach_rounds where id = $1", [id]);
+    const before = await stored();
+    const saved = await saveRoomLayout(
+      pool as never,
+      w.scope,
+      randomUUID(),
+      w.room,
+      {
+        baseVersion: 1,
+        w: 14,
+        h: 12,
+        floors: [],
+        seats: seats.map((s, i) => ({
+          id: s.id,
+          sprite: "desk.single",
+          x: i * 3,
+          y: 0,
+          rotation: 0,
+        })),
+        fixtures: [{ sprite: "table.xidach.large", x: 4, y: 4, rotation: 0 }],
+      },
+      "table.xidach.large",
+    );
+    expect(saved.ok).toBe(true);
+    await settleXidachDue(pool, w.scope);
+    expect(await stored()).toEqual(before);
+    expect(roundOf(await deal(banker, id)).status).toMatch(/players|finished/);
   });
 
   it("SIM-250: a figure on a tree tile is refused layout_overlap; a layout with the tree and the three figures saves and reads back", async () => {
