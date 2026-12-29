@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-29T15:10:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/639 |
 
 ## Report
 SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `main`.
@@ -55,3 +55,9 @@ SIM-229.3 impl-log (2026-12-17): `/dev/roommap` (`RoomMapDemo`) returns 500 on `
 - Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 47k, implementer×1 41k, reviewer×1 sonnet (not reported yet when written)
+- Done: stub `ApiFetchProvider` on the demo page, regression test; review PASS on attempt 1.
+- In progress / next: merge under the batch rule once CI is green.
+- Gotchas: none.
