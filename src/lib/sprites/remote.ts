@@ -98,7 +98,14 @@ export function reconcile(
         r.outcome.reason === "unreachable" && g.ok && g.kind === (t.sit ? "sit" : "free")
           ? {
               ...atHome(start),
-              rest: { kind: t.sit ? "sit" : "stand", tile, dir: g.dir ?? "s" },
+              rest: t.sit
+                ? {
+                    kind: "sit",
+                    tile,
+                    dir: g.dir ?? "s",
+                    ...(g.pose === "stand" ? { pose: "stand" } : {}),
+                  }
+                : { kind: "stand", tile, dir: "s" },
             }
           : null;
     }

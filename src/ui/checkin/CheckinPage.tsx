@@ -94,6 +94,7 @@ import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
+import { positionAnswers } from "./position-answers";
 import { createJukeboxApi } from "../music/jukebox-api";
 import { createLoungeApi } from "../music/lounge-api";
 import { createPointsMemberApi } from "../points/points-member-api";
@@ -126,6 +127,10 @@ import { useRoomXidach } from "../xidach/useRoomXidach";
 import { useXidach } from "../xidach/useXidach";
 import { XidachHost } from "../xidach/XidachHost";
 import { XidachTableList } from "./XidachTableList";
+import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
+import { TUG_AVAILABLE } from "@/lib/tug/settings";
+import { createRoomTugApi } from "../tug/room-api";
+import { useRoomTug } from "../tug/useRoomTug";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -232,6 +237,7 @@ function CheckinPageInner() {
     lottery: () => {},
     battle: () => {},
     xidach: () => {},
+    tug: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
@@ -242,6 +248,7 @@ function CheckinPageInner() {
     onLottery: () => refetch.current.lottery(),
     onBattle: () => refetch.current.battle(),
     onXidach: () => refetch.current.xidach(),
+    onTug: () => refetch.current.tug(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
@@ -251,6 +258,7 @@ function CheckinPageInner() {
       refetch.current.lottery();
       refetch.current.battle();
       refetch.current.xidach();
+      refetch.current.tug();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -305,6 +313,7 @@ function CheckinPageInner() {
         roomXidach.refresh();
         xidach.refresh();
       },
+      tug: () => roomTug.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -421,12 +430,7 @@ function CheckinPageInner() {
   // `usePositions` re-reads the positions after any refusal.
   const positions = usePositions(positionsApi, roomId, {
     live: events.live,
-    onRefused: (code, w) => {
-      if (code === "spot_taken" && w.kind === "move")
-        moveHandle.current?.spotTaken({ x: w.x, y: w.y });
-      battleRef.current?.refused(w);
-    },
-    onWritten: (w) => battleRef.current?.written(w),
+    ...positionAnswers({ map: () => moveHandle.current, battle: () => battleRef.current }),
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -511,6 +515,10 @@ function CheckinPageInner() {
   const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote ?? {})), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
+  // PRE-17: check-out, check-in and another seat send the character home: an ask still waiting must not move it.
+  const homeKey = steer && my ? `${my.roomId}/${my.seatId}` : "";
+  const interruptPositions = positions.interrupt;
+  useEffect(() => interruptPositions(), [interruptPositions, homeKey]);
   // Emotes (PRE-11): the palette shows only while checked in to the shown room (`steer`); everyone draws the live ones.
   const emotesApi = useMemo(() => createEmotesApi(apiFetch), [apiFetch]);
   const emotes = useEmotes(emotesApi, roomId);
@@ -653,6 +661,17 @@ function CheckinPageInner() {
     }),
     refreshRoom: roomXidach.refresh,
   });
+  // GAM-21: read only for a room with a machine, and not before the game is available.
+  const tugHere =
+    TUG_AVAILABLE &&
+    map.roomId === roomId &&
+    !!mapView?.layout.fixtures.some((f) => f.sprite === TUG_MACHINE_KEY);
+  const tugApi = useMemo(() => createRoomTugApi(apiFetch), [apiFetch]);
+  const roomTug = useRoomTug(tugApi, roomId, {
+    active: tugHere,
+    live: events.live,
+    layoutVersion: mapView?.version ?? null,
+  });
   // One dialog and its chip, placed in each of the page's three returns.
   const xidachHost = <XidachHost xidach={xidach} />;
   const [away, setAway] = useState(false);
@@ -748,6 +767,7 @@ function CheckinPageInner() {
           xidach: xidachTable
             ? { button: xidach.button, onPress: xidach.press, snapshot: roomXidach.snapshot }
             : undefined,
+          tug: tugHere ? { snapshot: roomTug.snapshot } : undefined,
           move:
             steer && my
               ? {
@@ -759,6 +779,9 @@ function CheckinPageInner() {
                     battleRef.current?.moved(w);
                     positions.write(w);
                   },
+                  onStay: positions.stay,
+                  onAsk: (t: { x: number; y: number }, any: boolean) =>
+                    positions.write({ kind: "move", ...t, sit: true, ask: any ? "any" : "spot" }),
                   ownRemote,
                   ownRemoteInstant,
                   onListenerTile: (t: { x: number; y: number } | null) => {

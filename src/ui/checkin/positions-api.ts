@@ -43,6 +43,17 @@ function positionsOf(b: unknown): PositionsResult<RoomPositionsResponse> {
     : fail("internal");
 }
 
+type Stored = { x: number; y: number } | null;
+
+/** The stored tile of a write's answer. A write that asked for a place needs one. */
+function storedOf(b: unknown, asked: boolean): PositionsResult<Stored> {
+  const p = isObject(b) ? b.position : undefined;
+  if (isObject(p) && typeof p.x === "number" && typeof p.y === "number") {
+    return { ok: true, value: { x: p.x, y: p.y } };
+  }
+  return asked ? fail("internal") : { ok: true, value: null };
+}
+
 /**
  * Room position calls through the one bearer `apiFetch`. Every method resolves to a result and never throws; none
  * retries itself. The write is not idempotent; the single `apiFetch` re-send on 401/403 is safe only because the
@@ -75,16 +86,18 @@ export function createPositionsApi(fetcher: ApiFetch) {
     read: (roomId: string) =>
       call(`/api/rooms/${encodeURIComponent(roomId)}/positions`, { method: "GET" }, positionsOf),
     write: (roomId: string, w: PositionWrite) =>
-      call<null>(
+      call<Stored>(
         `/api/rooms/${encodeURIComponent(roomId)}/position`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(
-            w.kind === "reset" ? { reset: true } : { x: w.x, y: w.y, sit: w.sit },
+            w.kind === "reset"
+              ? { reset: true }
+              : { x: w.x, y: w.y, sit: w.sit, ...(w.ask === "any" ? { anySpot: true } : {}) },
           ),
         },
-        () => ({ ok: true, value: null }),
+        (body) => storedOf(body, w.kind === "move" && w.ask !== undefined),
       ),
   };
 }

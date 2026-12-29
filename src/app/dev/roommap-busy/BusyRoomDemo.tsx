@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { arenaBoardRect } from "@/lib/sprites/arena-board";
+import { tugBoxes, tugPlaces, tugScreenKey, tugScreensOf } from "@/lib/sprites/tug-board";
+import { tugMapCopy } from "@/ui/copy/tug";
+import { TugMachines } from "@/ui/roomlayout/TugMachines";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { cardOccluders } from "@/lib/xidach/table-art";
 import { XidachCards } from "@/ui/roomlayout/XidachCards";
@@ -22,6 +25,7 @@ import {
   BAR_MS,
   BUSY_TABLE,
   busyBattle,
+  busyTug,
   busyXidach,
   busyLayout,
   busyViews,
@@ -37,13 +41,16 @@ const STEPS = 10;
 export function BusyRoomDemo({
   battle = false,
   xidach = false,
+  tug = false,
 }: {
   battle?: boolean;
   xidach?: boolean;
+  tug?: boolean;
 }) {
   const { atlas } = useAtlas();
   const [zoom, setZoom] = useState(1);
-  const layout = useMemo(() => busyLayout(battle, xidach), [battle, xidach]);
+  const layout = useMemo(() => busyLayout(battle, xidach, tug), [battle, xidach, tug]);
+  const tugScene = useMemo(() => (tug ? busyTug(Date.now()) : null), [tug]);
   const grid = useMemo(() => walkGrid(layout, registrySpecs), [layout]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -57,8 +64,9 @@ export function BusyRoomDemo({
       pets: true,
       depth: true,
       arena: battle ? true : undefined,
+      tugScreens: tugScreensOf(tugScreenKey(tugScene)),
     });
-  }, [atlas, layout, battle]);
+  }, [atlas, layout, battle, tugScene]);
 
   const spots = useMemo(() => {
     const out: Tile[] = [];
@@ -182,6 +190,21 @@ export function BusyRoomDemo({
     [list, cards, table],
   );
 
+  const tugShown = useMemo(
+    () =>
+      tugScene && list
+        ? tugPlaces({
+            machines: tugBoxes(layout.fixtures, registrySpecs),
+            scene: tugScene,
+            bounds: list.bounds,
+            zoom,
+            labelText: (e) => tugMapCopy.label(e.name),
+            winText: (w) => tugMapCopy.won(w.name, w.opponent),
+          })
+        : null,
+    [tugScene, list, layout, zoom],
+  );
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !atlas || !list) return;
@@ -277,6 +300,7 @@ export function BusyRoomDemo({
             arena={stage}
             hiddenPets={hiddenPets}
           />
+          {tugScene && tugShown && <TugMachines scene={tugScene} places={tugShown} />}
           {scene && board && <ArenaBoard scene={scene} at={board} reveal={stage?.reveal} />}
         </div>
       )}

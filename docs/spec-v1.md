@@ -2698,6 +2698,8 @@ Every other detail is an accepted default of OQ-389 to OQ-393 (D262, same day). 
 *Second scene (D264).* The Tết bamboo bench (LAY-07 *Scene items*) has sit spots instead of standing spots: members sit
 on it by the PRE-09 sit rules as soon as it ships. Every rule below holds for both scenes, with "stands" read as "sits",
 the scene's own name in the texts, and the pet resting as beside any sit spot (VIS-08) instead of at the owner's feet.
+The bench's texts are "Sit on the Tết bamboo bench", "The Tết bamboo bench is full" and "Check in to this room to sit
+down". The names in the texts of both scenes stay fixed when an Admin renames the item.
 
 *Problem.* Offices put up a Tết corner so colleagues can take pictures together. The Tết decor on the map (LAY-07) can
 only be looked at: a member cannot stand in it or take away a memory of it.
@@ -2715,8 +2717,9 @@ only be looked at: a member cannot stand in it or take away a memory of it.
 - [ ] **Holding a spot** (OQ-393). A member who has held a spot for more than 10 minutes keeps it only until someone
   else wants it: when no spot is free, the next member takes the longest-held such spot and the earlier holder's position
   is cleared. Under 10 minutes a spot is never taken over.
-- [ ] The pet comes along and sits at its owner's feet, on the owner's tile and drawn in front (there is no free tile
-  behind); the Butterfly circles as usual (VIS-08). The browser computes it, no server call.
+- [ ] The pet comes along and sits at its owner's feet, on the owner's tile (there is no free tile behind), half a step
+  to the side. A small pet is drawn in front; a big one (its sitting frame taller than half a tile) partly behind its
+  owner, so it does not hide them. The Butterfly circles as usual (VIS-08). The browser computes it, no server call.
 - [ ] Characters and pets are drawn in front of the backdrop; a character behind the scene is hidden by it (PRE-09
   *Drawing*).
 - [ ] **Leaving.** Walking elsewhere, "Back to my seat", check-out and every other PRE-09 rule that clears a position
@@ -6349,6 +6352,7 @@ New questions get the next free number (OQ-398).
 |---|---|
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
+| 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |
 | 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |

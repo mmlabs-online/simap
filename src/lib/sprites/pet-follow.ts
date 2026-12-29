@@ -5,13 +5,23 @@ import { petBridge, petNode, seatRestTile, walkProgress, type ActiveWalk } from 
 import type { Tile, WalkGrid } from "./walk-path";
 
 /** A tile a pet stands on plus a pixel offset `dx` (the 8 px overlap beside its owner); absent `dx` is 0. */
-export type PetTile = Tile & { dx?: number };
+export type PetTile = Tile & { dx?: number; front?: true };
 
 /** The rest tile of every occupied seat that has a pet, by seat id (`DrawList.petRests`). */
 export type PetRests = Readonly<Record<string, PetRest>>;
 
 /** A pet's drawn state at one instant (GAME-041): tile units (fractional while walking), pixel offset, pose and opacity. */
-export type PetFrame = { x: number; y: number; dx: number; pose: PetPose; alpha: number };
+export type PetFrame = {
+  x: number;
+  y: number;
+  dx: number;
+  pose: PetPose;
+  alpha: number;
+  front?: true;
+};
+
+/** The pet's offset from the middle of its owner's tile on a standing spot (PRE-17): half a step aside. */
+export const STAND_PET_DX = 8;
 
 /** What the allocator needs of an owner: who (seed, pet) and where the character ends up (a destination, never walk state). */
 export type PetOwner = Pick<Motion, "who" | "rest"> & Partial<Pick<Motion, "seatId" | "spawn">>;
@@ -43,8 +53,13 @@ export function offSeatRests(
   const reserved = new Set<string>();
   for (const r of Object.values(rests ?? {}))
     if (r.dx === 0 && !isFlyingPet(r.prefix)) reserved.add(`${r.tileX},${r.tileY}`);
+  const out: Record<string, PetRest> = {};
+  // PRE-17: on a standing spot the pet sits at its owner's feet and takes no tile.
+  const atFeet = new Set(
+    placed.filter((o) => o.rest.kind === "sit" && o.rest.pose === "stand").map((o) => o.who.seed),
+  );
   const stood = new Set(placed.filter((o) => o.rest.kind === "stand").map((o) => o.who.seed));
-  const anchors = placed.map((o) => ({
+  const all = placed.map((o) => ({
     seatId: o.who.seed,
     memberId: o.who.seed,
     prefix: o.pet,
@@ -52,6 +67,12 @@ export function offSeatRests(
     y: o.rest.tile.y,
     dir: o.rest.dir,
   }));
+  const anchors = all.filter((a) => !atFeet.has(a.seatId));
+  for (const a of all) {
+    if (!atFeet.has(a.seatId)) continue;
+    const at = { tileX: a.x, tileY: a.y, dx: STAND_PET_DX, front: true as const };
+    out[a.seatId] = { ...a, seatId: `scene:${a.x},${a.y}`, ...at };
+  }
   const tiles = restTiles(anchors, (x, y) => grid.free[y * grid.w + x] === 1, grid, {
     reserved,
     order: (a) => {
@@ -59,7 +80,6 @@ export function offSeatRests(
       return stood.has(a.seatId) ? [s[2], s[0], s[1]] : s;
     },
   });
-  const out: Record<string, PetRest> = {};
   for (const a of anchors) {
     const t = tiles[a.seatId];
     const spot = `${stood.has(a.seatId) ? "stand" : "spot"}:${a.x},${a.y}`;
@@ -75,7 +95,7 @@ export function offSeatSleepers(
 ): PetRest[] {
   return motions.flatMap((m) => {
     const r =
-      m.rest.kind === "sit" && m.walk === null && !isFlyingPet(m.who.pet)
+      m.rest.kind === "sit" && m.rest.pose !== "stand" && m.walk === null && !isFlyingPet(m.who.pet)
         ? offSeat[m.who.seed]
         : undefined;
     return r ? [r] : [];
@@ -109,7 +129,7 @@ export function petRestTile(
   if (petRestOf(m).kind === "seat") return m.seatId === null ? null : seatRestTile(rests, m.seatId);
   const others = (owners ?? []).filter((o) => o.who.seed !== m.who.seed);
   const r = offSeatRests([...others, m], grid, rests)[m.who.seed];
-  return r ? { x: r.tileX, y: r.tileY, dx: r.dx } : null;
+  return r ? { x: r.tileX, y: r.tileY, dx: r.dx, ...(r.front ? { front: true } : {}) } : null;
 }
 
 /** The pet of a standing or sitting owner as a static `sit` frame facing the owner's way, on its allocated rest. */
@@ -122,6 +142,7 @@ export function petRestFrame(m: Motion, rest: PetRest | undefined): PetFrame | n
     dx: rest.dx,
     pose: { anim: "sit", dir: own.dir, frame: 0 },
     alpha: 1,
+    ...(rest.front ? { front: true } : {}),
   };
 }
 
@@ -167,6 +188,7 @@ export function petFrame(w: ActiveWalk, now: number): PetFrame | null {
       dx: at.dx ?? 0,
       pose: { anim: "sit", dir: w.endPose?.dir ?? "s", frame: 0 },
       alpha: w.mode === "in" ? p : 1 - p,
+      ...(at.front ? { front: true } : {}),
     };
   }
   const segs = w.path.length - 1;
@@ -192,5 +214,7 @@ export function petFrame(w: ActiveWalk, now: number): PetFrame | null {
       ? { anim: "sit", dir: w.endPose?.dir ?? ownerDir, frame: 0 }
       : { anim: "walk", dir, frame: moving ? Math.floor(k * 4 + 0.5) % 4 : 0 },
     alpha: w.mode === "out" && done ? 0 : 1,
+    // The walk's last step onto a standing spot already sorts as the rest does.
+    ...(to.front && a === last - 1 ? { front: true } : {}),
   };
 }

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, ui, ux, security |
 | Gate | plan-approval |
 | Depends on | SIM-297 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/628 |
 
 ## Goal
 A checked-in member steps into the Tết corner and stands there facing the viewer, with their pet, next to colleagues.
@@ -46,4 +46,17 @@ A checked-in member steps into the Tết corner and stands there facing the view
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-298", D268; defaults G1–G4).
+
 ## Handoff
+### 2026-12-29 — claude — DONE
+- Agent calls: 9 in total, about 1351k tokens (api-platform-engineer ×1 99k, frontend-developer ×1 156k, planner ×1 217k, implementer ×2 467k, reviewer ×2 260k, security-ai-generated-code-auditor ×2 152k; default models)
+- Done: attempt 2, review PASS after one rework, security review without 🔴/🟡, all checks green; PR https://github.com/mmlabs-online/simap/pull/628.
+- In progress / next: Ming merges and checks with real accounts. Then SIM-299 (the picture, both scenes).
+- Gotchas: SIM-295 edits the same map files; whichever merges second needs `main` merged in and its checks run again.
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (api-platform-engineer ×1 99k tokens, frontend-developer ×1 156k, planner ×1, not reported when this was written; default models)
+- Done: consult (api, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G4), then `/run SIM-298` implements it.
+- Gotchas: do not build beside SIM-295 (same map files).

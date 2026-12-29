@@ -59,14 +59,28 @@ describe("sitSpotsOf", () => {
       expect(sitSpotsOf("chair.public", 4, 2, 1, 1, r)).toEqual([{ x: 4, y: 2, dir }]);
   });
   it("SIM-300: scene.tet.bench at (3,4) has three spots on its front row, all facing s", () => {
+    const bench = { dir: "s", scene: true };
     expect(sitSpotsOf("scene.tet.bench", 3, 4, 3, 2, 0)).toEqual([
-      { x: 3, y: 5, dir: "s" },
-      { x: 4, y: 5, dir: "s" },
-      { x: 5, y: 5, dir: "s" },
+      { x: 3, y: 5, ...bench },
+      { x: 4, y: 5, ...bench },
+      { x: 5, y: 5, ...bench },
     ]);
   });
-  it("only chair.public, sofa and the Tết bamboo bench have sit rules, and both are library keys (LAY-07)", () => {
-    expect(Object.keys(SIT_RULES).sort()).toEqual(["chair.public", "scene.tet.bench", "sofa"]);
+  it("SIM-298: scene.tet has three standing spots on its front row, facing s", () => {
+    const stand = { dir: "s", pose: "stand", scene: true };
+    expect(sitSpotsOf("scene.tet", 3, 4, 3, 2, 0)).toEqual([
+      { x: 3, y: 5, ...stand },
+      { x: 4, y: 5, ...stand },
+      { x: 5, y: 5, ...stand },
+    ]);
+  });
+  it("only chair.public, sofa and the two Tết scenes have sit rules, all library keys (LAY-07)", () => {
+    expect(Object.keys(SIT_RULES).sort()).toEqual([
+      "chair.public",
+      "scene.tet",
+      "scene.tet.bench",
+      "sofa",
+    ]);
     const lib = new Set(LIBRARY_ITEMS.map((i) => i.builtinKey));
     for (const k of Object.keys(SIT_RULES)) expect(lib.has(k)).toBe(true);
   });

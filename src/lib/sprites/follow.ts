@@ -12,7 +12,14 @@ import { screenEdge } from "./zoom";
  */
 export type Follower = { seatId: string; who: Who; frame: WalkFrame };
 /** Where a follower's head top is, in stage px (the canvas of the room bounds at the zoom). */
-export type FollowPoint = { seatId: string; x: number; y: number };
+export type FollowPoint = {
+  seatId: string;
+  x: number;
+  y: number;
+  /** Asked for in a room with tug-of-war machines: the head top without the step bob, and the feet. */
+  still?: number;
+  feet?: number;
+};
 
 /** Gap between the head and the tag, and between the tag and the bubble (px). */
 export const FOLLOW_GAP = 2;
@@ -23,17 +30,22 @@ export function followPoints(
   manifest: SpriteManifest,
   bounds: { x: number; y: number },
   zoom: Zoom,
+  forMachines = false,
 ): FollowPoint[] {
   return followers.flatMap(({ seatId, who, frame }) => {
     const ops = walkerOps(manifest, who, frame.pose, frame.x, frame.y, frame.bob);
     if (ops.length === 0) return [];
-    return [
-      {
-        seatId,
-        x: screenEdge(frame.x * TILE + TILE / 2, bounds.x, zoom),
-        y: screenEdge(Math.min(...ops.map((o) => o.y)), bounds.y, zoom),
-      },
-    ];
+    const top = Math.min(...ops.map((o) => o.y));
+    const point: FollowPoint = {
+      seatId,
+      x: screenEdge(frame.x * TILE + TILE / 2, bounds.x, zoom),
+      y: screenEdge(top, bounds.y, zoom),
+    };
+    if (forMachines) {
+      point.still = screenEdge(top + frame.bob, bounds.y, zoom);
+      point.feet = screenEdge((frame.y + 1) * TILE, bounds.y, zoom);
+    }
+    return [point];
   });
 }
 
@@ -71,20 +83,59 @@ const centreInside = (centre: number, areaW: number) =>
 /**
  * What a follow tag gives way to (GAM-16): a tag (with its pill) that would lie on one of `boxes` is lifted to just
  * above it. A lifted tag also clears `over` (the cards), which alone never lifts one.
+ * `screens` (GAM-21): the busy tug-of-war machines. A tag is lifted off them too and, with no room to lift it, goes
+ * below the character's feet.
  */
-export type FollowAvoid = { boxes: readonly Rect[]; over?: readonly Rect[] };
+export type FollowAvoid = {
+  boxes: readonly Rect[];
+  over?: readonly Rect[];
+  screens?: readonly Rect[];
+};
+
+const meets = (x: number, w: number, h: number, bottom: number) => (b: Rect) =>
+  x < b.x + b.w && b.x < x + w && bottom - h < b.y + b.h && b.y < bottom;
+
+/** The bottom of a tag moved up from `from` past everything in `all`; it may be above the map. */
+function liftedBottom(from: number, x: number, w: number, h: number, all: readonly Rect[]): number {
+  let bottom = from;
+  for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
+    bottom = hit.y - FOLLOW_GAP;
+  }
+  return bottom;
+}
 
 /** The bottom of the tag: just above the head, or lifted; where it was when there is no room to lift it. */
 function tagBottom(y: number, x: number, w: number, h: number, avoid: FollowAvoid): number {
-  const meets = (bottom: number) => (b: Rect) =>
-    x < b.x + b.w && b.x < x + w && bottom - h < b.y + b.h && b.y < bottom;
-  if (!avoid.boxes.some(meets(y))) return y;
-  const all = [...avoid.boxes, ...(avoid.over ?? [])];
-  let bottom = y;
-  for (let hit = all.find(meets(bottom)); hit; hit = all.find(meets(bottom))) {
-    bottom = hit.y - FOLLOW_GAP;
-  }
+  if (!avoid.boxes.some(meets(x, w, h, y))) return y;
+  const all = [...avoid.boxes, ...(avoid.screens ?? []), ...(avoid.over ?? [])];
+  const bottom = liftedBottom(y, x, w, h, all);
   return bottom - h >= 0 ? bottom : y;
+}
+
+/**
+ * The bottom of a tag at a busy machine's screen, or null for any other tag. It is judged without the step bob, so it
+ * does not jump back and forth while the character walks; `w` is the wider of the tag and its pill.
+ */
+function screenTagBottom(
+  p: FollowPoint,
+  w: number,
+  h: number,
+  area: { w: number; h: number },
+  avoid: FollowAvoid,
+): number | null {
+  const screens = avoid.screens ?? [];
+  const x = leftInside(p.x, w, area.w);
+  const rest = (p.still ?? p.y) - FOLLOW_GAP;
+  if (!screens.some(meets(x, w, h, rest))) return null;
+  const all = [...avoid.boxes, ...screens, ...(avoid.over ?? [])];
+  const up = liftedBottom(rest, x, w, h, all);
+  if (up - h >= 0) return up;
+  if (p.feet === undefined) return null;
+  let bottom = p.feet + FOLLOW_GAP + h;
+  for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
+    bottom = hit.y + hit.h + FOLLOW_GAP + h;
+  }
+  return bottom <= area.h ? bottom : null;
 }
 
 /**
@@ -114,7 +165,11 @@ export function applyFollow(
     const tagX = leftInside(p.x, e.tagW, area.w);
     const headTop = p.y - FOLLOW_GAP;
     const blockH = TAG_H + (e.pill ? FOLLOW_GAP + PILL_H : 0);
-    const tagY = avoid ? tagBottom(headTop, tagX, e.tagW, blockH, avoid) : headTop;
+    const wide = Math.max(e.tagW, e.pill ? (e.pillW ?? 0) : 0);
+    const tagY = avoid
+      ? (screenTagBottom(p, wide, blockH, area, avoid) ??
+        tagBottom(headTop, tagX, e.tagW, blockH, avoid))
+      : headTop;
     put(e.tag, centreInside(p.x, area.w), tagY);
     const pillBottom = tagY - TAG_H - FOLLOW_GAP;
     let pillRect: Rect | null = null;
@@ -127,7 +182,9 @@ export function applyFollow(
     let bubbleRect: Rect | null = null;
     if (e.bubble) {
       const left = leftInside(p.x, e.bubbleW, area.w);
-      const bottom = Math.max(0, pillRect ? pillRect.y - FOLLOW_GAP : pillBottom);
+      // A tag moved below the feet leaves the bubble above the head.
+      const over = tagY - blockH > p.y ? headTop : pillRect ? pillRect.y - FOLLOW_GAP : pillBottom;
+      const bottom = Math.max(0, over);
       put(e.bubble, left, bottom);
       bubbleRect = { x: left, y: bottom - e.bubbleH, w: e.bubbleW, h: e.bubbleH };
     }

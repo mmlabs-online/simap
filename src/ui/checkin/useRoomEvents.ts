@@ -21,6 +21,8 @@ type Handlers = {
   onBattle?: () => void;
   /** The room's xì dách table changed (GAM-16): re-read it. */
   onXidach?: () => void;
+  /** A tug-of-war play of the room started or ended (GAM-21): re-read the machines. */
+  onTug?: () => void;
   /** Every time the stream becomes live: refetch once to cover signals missed while it was down. */
   onReady: () => void;
 };
@@ -44,6 +46,7 @@ export function dispatchSignal(kind: RoomSignalKind, h: Handlers) {
   else if (kind === "lottery") h.onLottery?.();
   else if (kind === "battle") h.onBattle?.();
   else if (kind === "xidach") h.onXidach?.();
+  else if (kind === "tug") h.onTug?.();
 }
 
 /**

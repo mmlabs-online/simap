@@ -55,6 +55,16 @@ afterEach(() => {
 });
 
 describe("POST /api/rooms/[id]/position", () => {
+  it("SIM-298: anySpot reaches the service", async () => {
+    expect((await post(ID, { x: 1, y: 2, sit: true, anySpot: true })).status).toBe(200);
+    expect(setOwnPosition.mock.calls[0]?.[6]).toEqual({
+      kind: "move",
+      x: 1,
+      y: 2,
+      sit: true,
+      anySpot: true,
+    });
+  });
   it("a non-uuid id is 404 without a service call", async () => {
     expect((await post("nope", { x: 1, y: 1 })).status).toBe(404);
     expect(setOwnPosition).not.toHaveBeenCalled();

@@ -46,11 +46,23 @@ import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
 import { cardOccluders, cardTable } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
 import { useXidachScene } from "./useXidachScene";
+import {
+  tugBoxes,
+  tugFacing,
+  tugKeepOut,
+  tugPlaces,
+  tugScreenKey,
+  tugScreensOf,
+  type TugPlaces,
+} from "@/lib/sprites/tug-board";
+import { tugMapCopy } from "../copy/tug";
+import type { RoomTugSnapshot } from "../tug/useRoomTug";
+import { TugMachines } from "./TugMachines";
+import { useTugScene } from "./useTugScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
 import { XidachOverlay } from "./XidachOverlay";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
-import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence, type Who } from "@/lib/sprites/walk";
@@ -75,10 +87,10 @@ import {
   isZoomLimited,
 } from "@/lib/sprites/zoom";
 import { Button } from "../Button";
-import { movementCopy } from "../copy/movement";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
+import { createSceneMove, stageTarget, walkStart, type SceneWorld } from "./sceneMove";
 import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
@@ -89,6 +101,9 @@ import { useArenaScene, useArenaStage, type ArenaSnapshot } from "./useArenaScen
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
+import { SceneOverlay } from "./SceneOverlay";
+import { sceneCopy } from "../copy/scene";
+import { sceneOf } from "@/lib/sprites/scene-spots";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
 import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
@@ -107,6 +122,8 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
+/** How long a scene's message (PRE-17) stays. */
+const SCENE_MESSAGE_MS = 3000;
 /** How long the click-move marker stays (its animation runs 660 ms). */
 const MARKER_MS = 700;
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
@@ -139,6 +156,10 @@ export type MoveInputProps = {
   onAwayChange: (away: boolean) => void;
   /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
   onDestination?: (w: PositionWrite) => void;
+  /** A move that changes nothing (PRE-17): the page drops an ask still waiting. */
+  onStay?: (w: PositionWrite) => void;
+  /** Asks the server for a scene place (PRE-17); the walk starts with `handle.sceneAccepted`. */
+  onAsk?: (tile: Tile, any: boolean) => void;
   /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
   ownRemote?: PositionWrite | null;
   /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
@@ -217,6 +238,8 @@ export type PresenceMapProps = {
     onPress: () => void;
     snapshot: RoomXidachSnapshot | null;
   };
+  /** The tug-of-war read of the shown room (GAM-21): who is on its machines and who just won. */
+  tug?: { snapshot: RoomTugSnapshot | null };
 };
 
 type Props = {
@@ -261,6 +284,7 @@ type Props = {
 };
 
 const NO_OCCLUDERS: readonly Occluder[] = [];
+const NO_TUG_PLACES: TugPlaces = { labels: [], wins: [] };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
 export function RoomMap({
@@ -329,6 +353,13 @@ export function RoomMap({
     [layout, specs, seatShapes, presenceView !== undefined],
   );
   const move = presenceView?.move;
+  // PRE-17: the room's scene item, on the check-in map only.
+  const place = useMemo(
+    () => (presenceView ? sceneOf(layout.fixtures, specs) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layout, specs, presenceView !== undefined],
+  );
+  const sceneText = place ? sceneCopy[place.key] : undefined;
   // PRE-16: the lobby members by member id; none before the catalog items are read (no spawn from a different grid).
   const lobbyKey = JSON.stringify((lobby ?? []).map((m) => [m.memberId, m.who]));
   const lobbyMap = useMemo(
@@ -352,6 +383,7 @@ export function RoomMap({
   const own = useOwnMove(
     (away) => presenceView?.move?.onAwayChange(away),
     (w) => presenceView?.move?.onDestination?.(w),
+    (w) => presenceView?.move?.onStay?.(w),
   );
   const ownMotion = own.snap.motion;
   // The own character's rest tile (or seat spot) reaches the jukebox volume on mount, settle and layout revalidation.
@@ -451,54 +483,65 @@ export function RoomMap({
     getPetRests,
     getPetOwners,
   });
+  const [sceneMessage, setSceneMessage] = useState<{ text: string; n: number } | null>(null);
+  const saySceneText = useCallback(
+    (text: string) => setSceneMessage((m) => ({ text, n: (m?.n ?? 0) + 1 })),
+    [],
+  );
+  useEffect(() => {
+    if (!sceneMessage) return;
+    const t = setTimeout(() => setSceneMessage(null), SCENE_MESSAGE_MS);
+    return () => clearTimeout(t);
+  }, [sceneMessage]);
   const handle = move?.handle;
-  // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
-  const refusal = useRef({
-    grid,
-    ownMotion,
-    taken: move?.takenSitSpots,
-    ownSeatId: move?.ownSeatId,
-  });
-  refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
   const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
   // The destination marker of an accepted click move; `n` restarts its animation on a repeated click.
   const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
+  // PRE-17: the scene flow reads the latest map through this ref, so the handle is not re-filled on every redraw.
+  const sceneWorld = useRef<SceneWorld>({ grid: null, canMove: false, ownSeatId: null });
+  sceneWorld.current = {
+    grid,
+    canMove: move !== undefined,
+    ownSeatId: move?.ownSeatId ?? null,
+    taken: move?.takenSitSpots,
+    onAsk: move?.onAsk,
+    onStay: move?.onStay,
+    text: sceneText,
+  };
+  const sceneMove = useMemo(
+    () =>
+      createSceneMove({
+        read: () => sceneWorld.current,
+        store: own.store,
+        now: () => performance.now(),
+        cue: (tile, label) => setCue((c) => ({ tile, n: (c?.n ?? 0) + 1, label })),
+        say: saySceneText,
+      }),
+    [own.store, saySceneText],
+  );
   useEffect(() => {
     if (!handle) return;
-    // The tile a new walk is judged from: where the current one starts, else where the character rests.
-    const walkStart = (r: typeof refusal.current) => {
-      const m = r.ownMotion;
-      const seat = r.ownSeatId ? r.grid?.spots[r.ownSeatId] : undefined;
-      return m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : (m?.spawn ?? seat));
-    };
     handle.current = {
       intent: own.store.intent,
       goNear: (rect, avoid) => {
-        const r = refusal.current;
-        const from = walkStart(r);
-        if (!r.grid || !from) return { ok: false, reason: "not_ready" };
-        const who = { ownSeatId: r.ownSeatId, takenSitSpots: r.taken };
-        const tile = arenaStandTile(r.grid, rect, from, avoid, who);
+        const w = sceneWorld.current;
+        const from = walkStart(w, own.store);
+        if (!w.grid || !from) return { ok: false, reason: "not_ready" };
+        const who = { ownSeatId: w.ownSeatId, takenSitSpots: w.taken };
+        const tile = arenaStandTile(w.grid, rect, from, avoid, who);
         if (!tile) return { ok: false, reason: "no_spot" };
         return own.store.intent({ kind: "goto", tile }).ok
           ? { ok: true, tile }
           : { ok: false, reason: "not_ready" };
       },
-      // GAME-033: the sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
-      spotTaken: (spot) => {
-        const r = refusal.current;
-        if (!r.grid) return;
-        const from = walkStart(r) ?? spot;
-        const tile = fallbackTile(r.grid, spot, from, r.taken);
-        const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
-        if (!out.ok) own.store.intent({ kind: "seat" });
-        setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1, label: movementCopy.spotTaken }));
-      },
+      spotTaken: sceneMove.spotTaken,
+      sceneAccepted: sceneMove.sceneAccepted,
+      sceneRefused: sceneMove.sceneRefused,
     };
     return () => {
       handle.current = null;
     };
-  }, [handle, own.store]);
+  }, [handle, own.store, sceneMove]);
   // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
   // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
   // changes nothing for the static layer does not rebuild the draw list.
@@ -624,6 +667,17 @@ export function RoomMap({
     xidach?.snapshot && xidach.snapshot.roomId === presenceView?.roomId ? xidach.snapshot : null;
   const tableScene = useXidachScene(tableRead);
   const tableOn = xidach !== undefined;
+  // GAM-21: the machines of this room; a read of another room is never drawn.
+  const tug = presenceView?.tug;
+  const tugRead = tug?.snapshot?.roomId === presenceView?.roomId ? (tug?.snapshot ?? null) : null;
+  const tugScene = useTugScene(tugRead);
+  const tugKey = tugScreenKey(tugScene);
+  const tugScreens = useMemo(() => tugScreensOf(tugKey), [tugKey]);
+  const tugOn = tug !== undefined;
+  const machines = useMemo(
+    () => (tugOn ? tugBoxes(layout.fixtures, specs) : []),
+    [layout, specs, tugOn],
+  );
   const tablePx = useMemo(() => {
     const t = tableOn ? xidachTableRect(layout.fixtures, specs) : null;
     return t && { x: t.tileX * TILE, y: t.tileY * TILE, w: t.w * TILE, h: t.h * TILE };
@@ -648,6 +702,7 @@ export function RoomMap({
             seatArt,
             setImage: catalogImages?.sizeOf,
             waving,
+            tugScreens,
           })
         : null,
     [
@@ -667,6 +722,7 @@ export function RoomMap({
       arenaOn,
       staticHidden,
       waving,
+      tugScreens,
       catalogImages?.version,
     ],
   );
@@ -678,6 +734,15 @@ export function RoomMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petRestKey]);
   const pets = useMemo(() => restingPets(list?.pets, sleepers), [list?.pets, sleepers]);
+  // A player near their machine is drawn facing it; the stores keep where and how they stand.
+  const ownFaced = useMemo(
+    () => ownMotion && tugFacing(ownMotion, tugScene, machines),
+    [ownMotion, tugScene, machines],
+  );
+  const remoteFaced = useMemo(
+    () => remoteList.map((m) => tugFacing(m, tugScene, machines)),
+    [remoteList, tugScene, machines],
+  );
   // A character walking behind the table is cut at the cards too.
   const occluders = useMemo(
     () =>
@@ -828,7 +893,8 @@ export function RoomMap({
   // GAM-16: the table's label and button give way to the arena, the kiosk's Buy button and the jukebox.
   const table = tablePx && tableRead ? tablePx : null;
   const avoid: Box[] = [];
-  if (table) {
+  const tugShows = tugScene !== null && tugScene.busy.length + tugScene.wins.length > 0;
+  if (table || tugShows) {
     avoid.push(...(boardRects ?? []));
     if (arenaPx && list.arena) {
       const art = screenRect(
@@ -862,6 +928,19 @@ export function RoomMap({
       avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
     }
   }
+  const tugShown = tugShows
+    ? tugPlaces({
+        machines,
+        scene: tugScene,
+        bounds: list.bounds,
+        zoom: effective,
+        labelText: (e) => tugMapCopy.label(e.name),
+        winText: (w) => tugMapCopy.won(w.name, w.opponent),
+        avoid,
+      })
+    : NO_TUG_PLACES;
+  const tugLabels = [...tugShown.labels, ...tugShown.wins].map((p) => p.box);
+  avoid.push(...tugLabels);
   const tablePlacesShown = table
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
@@ -886,12 +965,20 @@ export function RoomMap({
     cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
   }
   // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
-  const tableObstacles = cardsBox ? [...tableBoxes, cardsBox] : [];
-  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
-  followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
+  // GAM-21: no name tag over the screen of a busy machine; a seat tag may go below its head for that too.
+  const screens = tugShows
+    ? tugKeepOut(machines, tugShown.labels, tugScene, list.bounds, effective)
+    : [];
+  const tableObstacles = [...(cardsBox ? [...tableBoxes, cardsBox] : []), ...screens];
+  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes), ...tugLabels];
+  followStore.current.avoid = {
+    boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box)],
+    over: cardsBox ? [cardsBox] : [],
+    screens,
+  };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!move || !grid) return;
+    if (!grid) return;
     const r = e.currentTarget.getBoundingClientRect();
     const tile = tileAtPoint(
       { x: e.clientX - r.left, y: e.clientY - r.top },
@@ -899,11 +986,15 @@ export function RoomMap({
       list.bounds,
       effective,
     );
+    const insideControl = (e.target as Element).closest("button, a, [role=button]") !== null;
+    const target = stageTarget({ insideControl, scene: place, tile, canMove: move !== undefined });
+    if (target === "scene") return sceneMove.activate(tile);
+    if (!move || target === "none") return;
     const a = clickAction({
       grid,
       tile,
       who: { ownSeatId: move.ownSeatId, takenSitSpots: move.takenSitSpots },
-      insideControl: (e.target as Element).closest("button, a, [role=button]") !== null,
+      insideControl,
     });
     if (a.kind === "cue") setCue({ tile: a.tile, n: (cue?.n ?? 0) + 1 });
     else if (a.kind === "intent") {
@@ -931,6 +1022,7 @@ export function RoomMap({
       atlas.manifest,
       list.bounds,
       effective,
+      machines.length > 0,
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };
@@ -984,7 +1076,7 @@ export function RoomMap({
           ref={stageRef}
           className="relative"
           style={{ width, height }}
-          onClick={move ? onStageClick : undefined}
+          onClick={move || place ? onStageClick : undefined}
         >
           <canvas
             ref={canvasRef}
@@ -1015,10 +1107,10 @@ export function RoomMap({
             <WalkLayer
               atlas={atlas}
               walks={walks}
-              own={ownMotion}
+              own={ownFaced}
               onOwnSettle={(skip) => (skip ? own.store.skip() : own.store.settle())}
               onOwnFrame={followOwn}
-              remote={remoteList}
+              remote={remoteFaced}
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
               pets={pets}
@@ -1115,6 +1207,19 @@ export function RoomMap({
               key={`xidach:${presenceView.roomId}`}
               scene={tableScene}
               loaded={tableRead !== null}
+            />
+          )}
+          {tugScene && tugRead?.state.enabled && (
+            <TugMachines key={`tug:${presenceView!.roomId}`} scene={tugScene} places={tugShown} />
+          )}
+          {/* After the machines' words: the scene's short message stays on top of them. */}
+          {place && sceneText && (
+            <SceneOverlay
+              rect={screenRect(place, list.bounds, effective)}
+              mapWidth={width}
+              label={sceneText.label}
+              message={sceneMessage}
+              onActivate={() => sceneMove.activate(null)}
             />
           )}
           <SeatOverlay

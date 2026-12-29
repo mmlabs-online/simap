@@ -604,3 +604,51 @@ describe("createOwnMove in a lobby (PRE-16)", () => {
     expect(s.motion()!.walk!.path[0]).toEqual({ x: 5, y: 2 });
   });
 });
+
+describe("enter a given scene place (SIM-298)", () => {
+  const scene = { id: "t", sprite: "scene.tet", x: 3, y: 3, rotation: 0 as const };
+  const big = { ...layout, h: 7, fixtures: [...layout.fixtures, scene] };
+  const tet = walkGrid(big, registrySpecs);
+  const rest = { kind: "sit", tile: { x: 4, y: 4 }, dir: "s", pose: "stand" };
+
+  it("walks once without writing, even while the old holder still shows there", () => {
+    const s = setup({ grid: tet, takenSitSpots: new Set(["4,4"]) });
+    s.store.enter({ x: 4, y: 4 });
+    expect(s.motion()!.rest).toEqual(rest);
+    expect(s.motion()!.walk).not.toBeNull();
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.writes).toEqual([]);
+    expect(s.store.get().said).toBe("You are in the room");
+  });
+
+  it("with no path there the character is placed at once; reduced motion has no walk", () => {
+    const boxed = walkGrid(
+      {
+        ...big,
+        fixtures: [
+          ...big.fixtures,
+          ...[3, 4, 5].map((x) => ({
+            id: `b${x}`,
+            sprite: "bin.trash",
+            x,
+            y: 5,
+            rotation: 0 as const,
+          })),
+          { id: "w", sprite: "bin.trash", x: 2, y: 4, rotation: 0 },
+          { id: "e", sprite: "bin.trash", x: 6, y: 4, rotation: 0 },
+        ],
+      },
+      registrySpecs,
+    );
+    for (const [grid, reduced] of [
+      [boxed, false],
+      [tet, true],
+    ] as const) {
+      const s = setup({ grid, reduced });
+      s.store.enter({ x: 4, y: 4 });
+      expect(s.motion()).toMatchObject({ walk: null, rest });
+      expect(s.writes).toEqual([]);
+    }
+  });
+});

@@ -2,6 +2,7 @@ import type { TugMode } from "@/lib/tug/match";
 import { TUG_FEE, type TugEventKind, type TugOpponentId } from "@/lib/tug/rules";
 import { cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
+import { roomlayoutCopy } from "./roomlayout";
 
 /** The five tug-of-war opponents (GAM-19). */
 export const tugOpponentNames: Record<TugOpponentId, string> = {
@@ -186,4 +187,14 @@ export const tugDemoCopy = {
   warnings: (answered: number, warnings: number, napsUsed: number, naps: number): string =>
     `Warnings answered in time ${answered} of ${warnings}` +
     `${naps > 0 ? `, naps used ${napsUsed} of ${naps}` : ""}.`,
+};
+
+/** The machines on the room map (GAM-21). A member without a name shows the unnamed word. */
+export const tugMapCopy = {
+  label: (name: string): string => name || roomlayoutCopy.presence.unnamed,
+  /** After the winner's name, which is cut first. */
+  beat: (id: TugOpponentId): string => ` beat ${the(id)}!`,
+  won: (name: string, id: TugOpponentId): string => `${tugMapCopy.label(name)} beat ${the(id)}!`,
+  playing: (name: string, id: TugOpponentId): string =>
+    `Tug-of-war machine: ${tugMapCopy.label(name)} is playing ${the(id)}.`,
 };

@@ -494,3 +494,23 @@ describe("Tết bamboo bench walk grid (SIM-300)", () => {
       expect(pathTo(g, [{ x: 6, y: 4 }], s).path?.at(-1)).toEqual(s);
   });
 });
+
+describe("scene standing spots (SIM-298)", () => {
+  const g = grid(room({ w: 10, h: 8, fixtures: [fx("t", "scene.tet", 3, 3)] }));
+
+  it("gives the standing pose per spot; the back row is blocked", () => {
+    for (const x of [3, 4, 5])
+      expect(walkTarget(g, { x, y: 4 })).toEqual({
+        ok: true,
+        kind: "sit",
+        dir: "s",
+        pose: "stand",
+      });
+    expect(walkTarget(g, { x: 4, y: 3 })).toEqual({ ok: false, reason: "blocked" });
+  });
+
+  it("the middle spot is reached from the front only", () => {
+    const r = pathTo(g, [{ x: 0, y: 4 }], { x: 4, y: 4 });
+    expect(r.path?.at(-2)).toEqual({ x: 4, y: 5 });
+  });
+});

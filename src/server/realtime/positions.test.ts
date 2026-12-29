@@ -32,6 +32,7 @@ const entry = (memberId: string, over: Partial<PositionEntry> = {}): PositionEnt
   gridKey: "1|",
   presence: { id: "p", roomId: "r", seatId: "s", checkedInAt: "2026-12-01T01:00:00Z" },
   updatedAt: T0,
+  heldSince: T0,
   ...over,
 });
 
