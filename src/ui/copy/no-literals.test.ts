@@ -61,6 +61,14 @@ const XIDACH_STRINGS: Record<string, string[]> = {
   ],
 };
 
+// PRE-17 (G1, D268): the texts of the two Tết scenes keep "Tết", as the spec spells them; only in scene.ts.
+const SCENE_STRINGS = [
+  "Step into the Tết corner",
+  "The Tết corner is full",
+  "Sit on the Tết bamboo bench",
+  "The Tết bamboo bench is full",
+];
+
 describe("copy rules", () => {
   it("components contain no user-facing literals", () => {
     expect(findLiterals("<p>Hello</p>")).toEqual(["Hello"]);
@@ -90,6 +98,7 @@ describe("copy rules", () => {
       if (f === "points.ts") for (const t of XIDACH_LABELS) s = s.replaceAll(t, "");
       // Whole string literals only, with their quotes.
       for (const t of XIDACH_STRINGS[f] ?? []) s = s.replaceAll(`"${t}"`, "");
+      if (f === "scene.ts") for (const t of SCENE_STRINGS) s = s.replaceAll(`"${t}"`, "");
       expect(s.normalize("NFD"), f).not.toMatch(/[̀-ͯ]|[đĐ]/);
     }
   });
@@ -109,6 +118,11 @@ describe("copy rules", () => {
       const s = readFileSync(join(ROOT, "src/ui/copy", f), "utf8");
       for (const t of strings) expect(s, f).toContain(`"${t}"`);
     }
+  });
+
+  it("scene.ts still contains the Tết scene texts (the exemption cannot go stale)", () => {
+    const s = readFileSync(join(ROOT, "src/ui/copy/scene.ts"), "utf8");
+    for (const t of SCENE_STRINGS) expect(s).toContain(`"${t}"`);
   });
 
   it("root layout declares lang en", () => {

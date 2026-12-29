@@ -23,6 +23,10 @@ export type MoveHandle = {
   intent: (i: MoveIntent) => MoveOutcome;
   /** The server refused a sit write with `spot_taken` (GAME-033): walk to a free tile next to the spot, show the cue. */
   spotTaken: (spot: Tile) => void;
+  /** The server gave a scene place (PRE-17): walk there without writing it again. */
+  sceneAccepted: (tile: Tile) => void;
+  /** An ask for a scene place was refused; `any`: it asked for any place of the scene. */
+  sceneRefused: (spot: Tile, any: boolean, code: string) => void;
   /** Walks to a free tile by the arena, preferring one outside `avoid` (GAM-09, D245). */
   goNear: (rect: ArenaRect, avoid: ReadonlySet<string>) => GoNear;
 };

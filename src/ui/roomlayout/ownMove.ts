@@ -19,10 +19,11 @@ import {
   settle,
   skip,
   type Motion,
+  type Rest,
 } from "@/lib/sprites/move";
 import type { PetOwner, PetRests } from "@/lib/sprites/pet-follow";
 import type { ActiveWalk, Intent, Who } from "@/lib/sprites/walk";
-import type { WalkGrid } from "@/lib/sprites/walk-path";
+import { walkTarget, type Tile, type WalkGrid } from "@/lib/sprites/walk-path";
 import { movementCopy } from "../copy/movement";
 
 export type OwnSnap = {
@@ -94,6 +95,8 @@ export function createOwnMove(o: {
   onAway: (away: boolean) => void;
   /** One call per walk start of the member (GAME-032): the new destination; never for presence walks. */
   onDestination?: (w: PositionWrite) => void;
+  /** A move of the member that changes nothing ("be where I already am"): PRE-17, it replaces a waiting ask. */
+  onStay?: (w: PositionWrite) => void;
 }) {
   let s: OwnSync | null = null;
   let roomId: string | null = null;
@@ -127,14 +130,12 @@ export function createOwnMove(o: {
     }
   };
   // The destination the server holds for the own character: the rest of the motion (null and a seat rest: cleared).
+  const destOf = ({ rest: a }: Motion): PositionWrite =>
+    a.kind === "seat"
+      ? { kind: "reset" }
+      : { kind: "move", x: a.tile.x, y: a.tile.y, sit: a.kind === "sit" };
   const write = (before: Motion | null, after: Motion) => {
-    if (destKey(before) === destKey(after)) return;
-    const a = after.rest;
-    o.onDestination?.(
-      a.kind === "seat"
-        ? { kind: "reset" }
-        : { kind: "move", x: a.tile.x, y: a.tile.y, sit: a.kind === "sit" },
-    );
+    if (destKey(before) !== destKey(after)) o.onDestination?.(destOf(after));
   };
   const say = (m: Motion) => {
     const l = restLabel(m);
@@ -258,6 +259,9 @@ export function createOwnMove(o: {
       const c = ctx();
       if (!motion || !c) return { ok: false, reason: "invalid" };
       const r = moveTo(motion, i, c);
+      // A step always moves; one that changes nothing is a held key repeating, not a new wish.
+      if (r.outcome.ok && i.kind !== "step" && destKey(motion) === destKey(r.motion))
+        o.onStay?.(destOf(r.motion));
       if (r.motion !== motion) {
         said = null;
         announce = true;
@@ -270,6 +274,34 @@ export function createOwnMove(o: {
         }
       }
       return r.outcome;
+    },
+    /**
+     * Walks to a place the server has given (PRE-17), without writing it. The old holder may still show on it for a
+     * moment, so taken spots are ignored; with no path there, the character is placed at once.
+     */
+    enter(tile: Tile) {
+      queuedRemote = null;
+      queuedInstant = false;
+      const c = ctx();
+      if (!motion || !c || motion.walk?.mode === "out") return;
+      const r = moveTo(motion, { kind: "sit", spot: tile }, { ...c, takenSitSpots: undefined });
+      let next = r.motion;
+      if (!r.outcome.ok) {
+        const t = walkTarget(c.grid, tile);
+        if (!t.ok || t.kind !== "sit") return;
+        const rest: Rest = {
+          kind: "sit",
+          tile,
+          dir: t.dir ?? "s",
+          ...(t.pose === "stand" ? { pose: "stand" } : {}),
+        };
+        next = { ...atHome(motion), rest };
+      }
+      if (next === motion) return;
+      said = null;
+      announce = true;
+      set(next);
+      if (!next.walk) say(next);
     },
     release() {
       if (!motion) return;
@@ -347,14 +379,16 @@ export type OwnMove = ReturnType<typeof createOwnMove>;
 export function useOwnMove(
   onAway: (away: boolean) => void,
   onDestination?: (w: PositionWrite) => void,
+  onStay?: (w: PositionWrite) => void,
 ) {
-  const latest = useRef({ onAway, onDestination });
-  latest.current = { onAway, onDestination };
+  const latest = useRef({ onAway, onDestination, onStay });
+  latest.current = { onAway, onDestination, onStay };
   const [store] = useState(() =>
     createOwnMove({
       now: () => performance.now(),
       onAway: (a) => latest.current.onAway(a),
       onDestination: (w) => latest.current.onDestination?.(w),
+      onStay: (w) => latest.current.onStay?.(w),
     }),
   );
   const snap = useSyncExternalStore(store.subscribe, store.get, store.get);

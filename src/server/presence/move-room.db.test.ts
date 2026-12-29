@@ -114,6 +114,7 @@ const entry = (memberId: string): PositionEntry => ({
   gridKey: "k",
   presence: {} as never,
   updatedAt: Date.now(),
+  heldSince: Date.now(),
 });
 
 const move = (w: W, sub: string, room: string, deps?: Positions) =>

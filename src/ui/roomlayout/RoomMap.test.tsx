@@ -948,3 +948,38 @@ describe("RoomMap xì dách (GAM-16)", () => {
     expect(html(xidach("join"))).toContain('data-map-xidach=""');
   });
 });
+
+describe("RoomMap scene control (SIM-298)", () => {
+  const room = (sprite: string): RoomLayout => ({
+    w: 8,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [{ id: "t", sprite, x: 2, y: 3, rotation: 0 }],
+  });
+  const view: PresenceMapProps = {
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+  };
+  const html = (layout: RoomLayout, presenceView?: PresenceMapProps) => {
+    loaded.on = true;
+    return renderToStaticMarkup(
+      <RoomMap layout={layout} seatViews={{}} items={[]} zoom={1} presenceView={presenceView} />,
+    );
+  };
+
+  it("is on the check-in map of a room with a scene, named per scene, also when not checked in", () => {
+    expect(html(room("scene.tet"), view)).toContain('aria-label="Step into the Tết corner"');
+    expect(html(room("scene.tet.bench"), view)).toContain(
+      'aria-label="Sit on the Tết bamboo bench"',
+    );
+  });
+
+  it("is not on the room page or without a scene", () => {
+    expect(html(room("scene.tet"))).not.toContain("Tết corner");
+    expect(html(room("bin.trash"), view)).not.toContain("Tết");
+  });
+});

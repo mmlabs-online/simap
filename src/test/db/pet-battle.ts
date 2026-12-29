@@ -122,6 +122,7 @@ export async function standAt(f: Fighter, x: number, y: number): Promise<void> {
     gridKey: "k",
     presence: { id: p.id, roomId: p.room_id, seatId: f.seat, checkedInAt: p.at },
     updatedAt: Date.now(),
+    heldSince: Date.now(),
   });
 }
 
