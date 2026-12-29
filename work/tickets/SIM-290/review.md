@@ -48,3 +48,45 @@ None recorded by this reviewer; see `security-review.md`.
 ### Ming verification after merge
 - Before the production deploy: take the pre-release backup and run the name-clash query from the migration header (expected: no org listed). Deploy at a quiet time.
 - Confirm the release order (D258): SIM-290 and SIM-293 are live one release before SIM-296.
+
+## Attempt 1b — 2026-12-29
+Verdict: PASS
+
+Scope: commit `7b9c2e1e` only (`tug_plays` refuses delete and truncate; finding 1 of `security-review.md` and the nit of
+attempt 1). Database: PostgreSQL 16.16, UTF8, own scratch databases; production and CI use 17.
+
+### Checks (run by reviewer)
+- format: `pnpm format:check` — exit 0
+- typecheck / layers: `pnpm typecheck` exit 0; `pnpm check:layers` exit 0, no violations
+- test: `pnpm test` — exit 0; 11944 passed, 7 skipped
+- build: `pnpm build` — exit 0, compiled successfully
+- `pnpm migrate` + `pnpm schema:check` — exit 0; 785 pass, 0 FAIL
+- db integration: `pnpm test:db` — exit 0; 108 files, 1871 passed (one new test)
+- `pnpm migrate:smoke` — not re-run; it passed in attempt 1 and in impl-log 1b
+
+### Finding 1 closed (probe on a freshly migrated scratch database)
+- [x] Delete refused — evidence: won, lost, unfinished and running plays, and an unfiltered delete, each 55000 `tug_plays_fixed`
+- [x] Truncate refused — evidence: `truncate tug_plays`, also with `cascade`: 55000 `tug_plays_fixed`
+- [x] `truncate members cascade` refused — evidence: `points_ledger_append_only` refuses it first. With every other no-truncate trigger disabled in a rolled-back transaction, `tug_plays_fixed` refuses it.
+- [x] Normal use still works — evidence: start, then won (paid), lost and unfinished updates accepted
+- [x] Setup and ended plays still fixed — evidence: probe of `fee`, `seed`, `opponent` and a change after the end, each 55000; `schema.db.test.ts` › "guard" covers every setup column
+- [x] The rule it protects holds — evidence: after the refused deletes, a second paid win for the same opponent and week gives 23505 `tug_plays_org_member_week_paid_key`
+- [x] Matches the existing guards (`lottery_tickets`, `points_ledger`, `kudos`) — evidence: refuses both operations with 55000, separate `before truncate` statement trigger, org purge note. The delete and truncate branch comes first, so `old` and `new` are not read for TRUNCATE. The row trigger is `after`, not `before`; the refusal still rolls the statement back.
+
+The acceptance criteria of attempt 1 still hold: the seed, backfill and ledger sections are untouched. The upgrade and previous-build runs were not repeated, because the commit only adds refusals on a table the previous image never uses.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R2: the file is edited before it is applied to any shared database (it is not on `main`). R4: the commit goes beyond the SQL in the approved plan, but it is a security-review fix in planned files.
+
+### Blockers from review agents
+None recorded by this reviewer; see `security-review.md`.
+
+### Nits (do not block)
+- 💭 `db/migrations/README.md`: the edited `tug_plays` line is much longer than its neighbours and the last lines break early; re-wrap when next touched.
+
+### Follow-ups (out of scope)
+- `xidach_rounds` and `xidach_hands` have no delete or truncate guard either; consider a later migration before xì dách is switched on (also in `security-review.md`).
+- PR body: say that the delete and truncate guard was added after Ming approved the plan (High path).

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -28,12 +28,12 @@ The database can store plays safely and pays at most one win per member, opponen
 - Service, API, settings page, art, showing the game.
 
 ## Acceptance criteria
-- [ ] The database refuses a second paid win for the same member, opponent and week, and a second running play of one member.
-- [ ] `tug_play` rows are negative and `tug_reward` rows positive; neither can be reversed.
-- [ ] Neither source counts as earned or in Top Hoa Hậu; the fee counts in Kẻ hủy diệt cookie and the reward is not subtracted.
-- [ ] The xì dách sources and map item from SIM-280 still work after the migration.
-- [ ] `machine.tug` is 2 × 1, blocking, group "games", in every org, and the AI generator never places it.
-- [ ] The previous image keeps working on the new schema (R2).
+- [x] The database refuses a second paid win for the same member, opponent and week, and a second running play of one member.
+- [x] `tug_play` rows are negative and `tug_reward` rows positive; neither can be reversed.
+- [x] Neither source counts as earned or in Top Hoa Hậu; the fee counts in Kẻ hủy diệt cookie and the reward is not subtracted.
+- [x] The xì dách sources and map item from SIM-280 still work after the migration.
+- [x] `machine.tug` is 2 × 1, blocking, group "games", in every org, and the AI generator never places it.
+- [x] The previous image keeps working on the new schema (R2).
 
 ## Technical notes
 - **Never build in parallel with SIM-280.** Both replace the ledger checks, the reversal trigger and the whole `map_items_seed` body; this migration must contain the values of both.

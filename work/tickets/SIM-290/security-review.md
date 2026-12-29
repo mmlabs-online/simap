@@ -58,3 +58,21 @@ This review is from reading only. I had no shell, so I did not run any SQL, test
 ## Follow-ups (out of scope)
 - `xidach_rounds` and `xidach_hands` have no delete or truncate guard either. Consider adding one in a later migration before xì dách is switched on.
 - Until SIM-292 ships, nothing limits machines per room (accepted in plan question 4).
+
+## Attempt 1b
+
+**Finding 1: closed.** I confirmed this by reading only; I ran no SQL or tests.
+
+- **Guard:** `db/migrations/20261229110000_tug.sql:98-100` refuses `DELETE` and `TRUNCATE` first, before `new` or `old` is read, with 55000 `tug_plays_fixed`. The insert and update rules are unchanged.
+- **Triggers:** Line 117 adds `or delete` to the row trigger. Lines 119-120 add the `before truncate` statement trigger. The delete check runs after the row is removed, but the exception rolls the statement back.
+- **Tests:** `src/server/tug/schema.db.test.ts:357-380` refuses deleting a paid win and a running play, refuses truncate, and checks that both rows remain.
+- **Header:** The trigger count and the rollback note are updated. The comment at lines 94-95 says a future org purge must drop or disable the guard.
+
+**New issues from the change:** none.
+- No app code or script I searched deletes or truncates `tug_plays`.
+- Deleting a member who has plays was already refused by `tug_plays_member_fkey`, so that behaviour is the same.
+- `now()` handling and the unique indexes are untouched.
+
+💭 Optional: section 53 of `scripts/schema-check.mjs` has a check for changed setup (line 8654), but my search found none for delete or truncate there. The DB test covers both, so this does not block.
+
+Notes 2 to 5 of my first report stand as guidance for SIM-293. No blocker or should-fix remains from my review.
