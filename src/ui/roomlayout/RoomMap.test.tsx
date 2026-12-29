@@ -9,6 +9,10 @@ import { ZoomStepper } from "./ZoomControl";
 import { MoveCue } from "./MoveCue";
 import { MoveMarker } from "./MoveMarker";
 import { buildDrawList } from "@/lib/sprites/placement";
+import { layoutTags } from "@/lib/sprites/tag-layout";
+import { xidachPlaces } from "@/lib/sprites/xidach-board";
+import { KIOSK_KEY } from "@/lib/sprites/kiosk";
+import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { lotteryState } from "@/ui/gaming/lottery-fixtures";
@@ -36,6 +40,14 @@ vi.mock("./useAtlas", () => ({
 vi.mock("@/lib/sprites/placement", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/lib/sprites/placement")>();
   return { ...m, buildDrawList: vi.fn(m.buildDrawList) };
+});
+vi.mock("@/lib/sprites/tag-layout", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/tag-layout")>();
+  return { ...m, layoutTags: vi.fn(m.layoutTags) };
+});
+vi.mock("@/lib/sprites/xidach-board", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/xidach-board")>();
+  return { ...m, xidachPlaces: vi.fn(m.xidachPlaces) };
 });
 vi.mock("@/lib/sprites/walk-path", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/lib/sprites/walk-path")>();
@@ -855,6 +867,81 @@ describe("RoomMap xì dách (GAM-16)", () => {
     expect(out).toContain("data-map-xidach-state");
     expect(out).toContain("data-map-arena");
     expect(out).not.toContain('data-map-xidach=""');
+  });
+
+  it("marks the map frame for the focus", () => {
+    expect(html(xidach(null))).toMatch(/role="region"[^>]*data-map-frame/);
+  });
+
+  it("keeps the tags off the cards and the label while a round is on the table", () => {
+    // A seat right under the table, with its name tag.
+    const seated: RoomLayout = {
+      ...layout,
+      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 4, y: 5, rotation: 0 }],
+    };
+    loaded.on = true;
+    const obstacles = (table?: PresenceMapProps["xidach"]) => {
+      vi.mocked(layoutTags).mockClear();
+      renderToStaticMarkup(
+        <RoomMap
+          layout={seated}
+          seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
+          items={[]}
+          zoom={2}
+          presenceView={{ ...view(table), presence: { s: "present" } }}
+        />,
+      );
+      return vi.mocked(layoutTags).mock.calls.at(-1)![0].obstacles!;
+    };
+    const art = { w: 3 * 32 * 2, h: (2 * 32 + 16) * 2 };
+    const without = obstacles();
+    expect(without).not.toContainEqual(expect.objectContaining(art));
+    const withRound = obstacles(xidach(null));
+    expect(withRound).toContainEqual(expect.objectContaining(art));
+    // The label too.
+    expect(withRound).toContainEqual(expect.objectContaining({ w: 200, h: 36 }));
+  });
+
+  it("keeps the label and the button off the jukebox and the lifted Buy button", () => {
+    loaded.on = true;
+    const furnished: RoomLayout = {
+      ...layout,
+      fixtures: [
+        ...layout.fixtures,
+        { id: "j", sprite: JUKEBOX_KEY, x: 1, y: 3, rotation: 0 },
+        { id: "k", sprite: KIOSK_KEY, x: 10, y: 5, rotation: 0 },
+      ],
+    };
+    const avoided = (lifted: boolean) => {
+      vi.mocked(xidachPlaces).mockClear();
+      renderToStaticMarkup(
+        <RoomMap
+          layout={furnished}
+          seatViews={{}}
+          items={[]}
+          zoom={2}
+          presenceView={{
+            ...view(xidach("join")),
+            arena: undefined,
+            jukebox: { playing: false, onOpen: () => {} },
+            kiosk: { onOpen: () => {}, buy: { onBuy: () => {}, lifted } },
+          }}
+        />,
+      );
+      return vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!.avoid!;
+    };
+    const buy = (lifted: boolean) => avoided(lifted).find((b) => b.w === 64 && b.h === 44)!;
+    expect(buy(true).y).toBeLessThan(buy(false).y);
+    // The jukebox's own button: its footprint on screen.
+    const manifest = JSON.parse(
+      readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+    );
+    const jukebox = buildDrawList(furnished, {}, manifest, {}, () => false, {
+      jukebox: { playing: false },
+    }).jukebox!;
+    expect(avoided(false)).toContainEqual(
+      expect.objectContaining({ w: jukebox.w * 2, h: jukebox.h * 2 }),
+    );
   });
 
   it("shows the button only when there is one", () => {

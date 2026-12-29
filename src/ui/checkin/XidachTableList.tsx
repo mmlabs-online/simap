@@ -2,7 +2,13 @@
 
 import { useId, useState } from "react";
 import { evaluateHand } from "@/lib/xidach/rules";
-import { listOpen, type ListChoice, type SceneHand, type ScenePlayer } from "@/lib/xidach/scene";
+import {
+  bindChoice,
+  listOpen,
+  type ListChoice,
+  type SceneHand,
+  type ScenePlayer,
+} from "@/lib/xidach/scene";
 import { Button } from "../Button";
 import { cardName, handText, xidachMapCopy, xidachPlayCopy } from "../copy/xidach";
 import { useXidachScene } from "../roomlayout/useXidachScene";
@@ -63,9 +69,12 @@ export function XidachTableList({
   const desktop = useIsDesktop() === true;
   const [choice, setChoice] = useState<ListChoice | null>(null);
   const panel = useId();
+  const bound = bindChoice(choice, scene?.roundId ?? null);
+  // Set while rendering, so the choice is never shown against the wrong round.
+  if (bound !== choice) setChoice(bound);
   if (!read || !(read.state.enabled || scene)) return null;
   const roundId = scene?.roundId ?? null;
-  const open = listOpen(choice, {
+  const open = listOpen(bound, {
     roundId,
     phase: scene?.phase ?? null,
     you: scene?.you ?? null,

@@ -206,3 +206,55 @@ describe("applyFollow", () => {
     expect(pill.style.visibility).toBe("hidden");
   });
 });
+
+describe("applyFollow and the xì dách table (GAM-16)", () => {
+  const area = { w: 600, h: 600 };
+  const el = (): FollowEl => ({ style: { transform: "", visibility: "" } });
+  const label = { x: 200, y: 200, w: 200, h: 36 };
+  const button = { x: 250, y: 152, w: 104, h: 44 };
+  const cards = { x: 250, y: 240, w: 96, h: 80 };
+  /** The bottom edge the tag of a head at (x, y) gets, with its pill and bubble. */
+  const at = (x: number, y: number, boxes = [label, button], pill = false) => {
+    const e: FollowEls = {
+      tag: el(),
+      bubble: el(),
+      bubbleW: 80,
+      bubbleH: 30,
+      tagW: 60,
+      pill: pill ? el() : null,
+      pillW: 40,
+    };
+    applyFollow(new Map([["m", e]]), [{ seatId: "m", x, y }], area, { boxes, over: [cards] });
+    const bottom = (f: FollowEl) => Number(/, (-?[\d.]+)px, 0\)$/.exec(f.style.transform)![1]);
+    return { tag: bottom(e.tag), bubble: bottom(e.bubble!) };
+  };
+
+  it("lifts a tag on the label above the button too, its bubble with it", () => {
+    const { tag, bubble } = at(300, 232);
+    expect(tag).toBe(button.y - FOLLOW_GAP);
+    expect(bubble).toBe(tag - TAG_H - FOLLOW_GAP);
+  });
+
+  it("lifts for the pill alone", () => {
+    const y = label.y + label.h + TAG_H + 8;
+    expect(at(300, y).tag).toBe(y - FOLLOW_GAP);
+    expect(at(300, y, [label], true).tag).toBeLessThan(label.y);
+  });
+
+  it("stays where it is beside the boxes, on the cards alone, or without room above", () => {
+    expect(at(100, 232).tag).toBe(232 - FOLLOW_GAP);
+    expect(at(300, 300).tag).toBe(300 - FOLLOW_GAP);
+    expect(at(300, 40, [{ x: 200, y: 0, w: 200, h: 36 }]).tag).toBe(40 - FOLLOW_GAP);
+  });
+
+  it("clears the cards once the label under the table has lifted it", () => {
+    const under = { x: 200, y: 324, w: 200, h: 36 };
+    expect(at(300, 350, [under]).tag).toBe(cards.y - FOLLOW_GAP);
+  });
+
+  it("holds one height while a walk passes under the boxes", () => {
+    const along = [100, 220, 260, 300, 340, 380, 500].map((x) => at(x, 232).tag);
+    // Off the boxes, up to the label, above the button while it is in the way, and back down: no other change.
+    expect(along).toEqual([230, 198, 150, 150, 150, 150, 230]);
+  });
+});

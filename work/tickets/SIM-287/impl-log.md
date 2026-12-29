@@ -76,3 +76,47 @@ None. (`no-literals.test.ts` was in the plan and did not need a change.)
 ### Scope self-check
 - Could the diff be smaller? No: it follows the plan's parts.
 - Diff size: modified files +463 / -20; new files about 1,070 production and demo lines and 750 test lines.
+
+## Rework 1 (review attempt 1)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/gaming/LotteryDialog.tsx` | finding 1: `focusTarget`; `fallbackFocus` also takes an ordered list (a string behaves as before) |
+| `src/ui/xidach/XidachHost.tsx` | finding 1: button, then chip, then map frame |
+| `src/ui/roomlayout/RoomMap.tsx` | findings 1-3 and nits: `data-map-frame`; follow-tag boxes; the table's art as a tag obstacle during a round; jukebox and lifted Buy button in `avoid` |
+| `src/lib/sprites/follow.ts`, `src/ui/roomlayout/FollowTags.tsx` | finding 2: a follow tag that meets the label or button is lifted above it |
+| `src/lib/sprites/tag-layout.ts` | finding 3: with the art as an obstacle, a seat tag could still be forced onto it; when obstacles alone fill every row above, it goes below |
+| `src/lib/xidach/scene.ts`, `src/ui/checkin/XidachTableList.tsx` | finding 4: a choice made with no round binds to the next round only |
+| `src/ui/roomlayout/KioskOverlay.tsx` | nit: `kioskBuyLift` shared with `avoid` |
+| `screenshots/reveal-arena-people.png` | retaken (the only one that changed visibly) |
+
+### Tests added
+`LotteryDialog.test.ts` (focus order), `follow.test.ts` (lift, pill, cards, one height along a walk),
+`tag-layout.test.ts` (goes below), `scene.test.ts` (two rounds), `RoomMap.test.tsx` (frame attribute, obstacles with a seat
+below, jukebox and lifted Buy button), `XidachCards.test.tsx` (`eraseMask` wiring).
+The CheckinPage wiring has no test: there is no harness for that page.
+
+### Checks
+typecheck exit 0; check:layers 2920 files, no violations; format:check 3079 files correct;
+test 1142 files passed, 1 skipped, 12458 tests passed, 7 skipped; build exit 0. `test:db` not run (no DB change).
+
+### Browser (temporary dev page, removed)
+- Focus: open form Escape -> button; table removed -> map frame; "Round closed" -> map frame; play sheet -> chip;
+  result closed in the reveal -> map frame (arrow keys walk); waiting sheet -> chip.
+- Walking tags: they rise onto and drop off the boxes once each way, no jump per step.
+- List: a closed choice made while idle held for round 1 only; rounds 2 and 3 opened at the reveal.
+- `/dev/roommap-busy`, 1x: p95 16.7-16.8 ms with and without the table.
+
+### Out-of-plan files
+`src/ui/gaming/LotteryDialog.tsx` (finding 1), `src/lib/sprites/tag-layout.ts` (finding 3; affects any map where obstacles
+fill all rows above a head), `src/ui/roomlayout/KioskOverlay.tsx` (nit).
+
+### Follow-ups
+- At x0.6 with the table against the top wall and a seat two rows below, that seat tag still overlaps the table edge
+  (about 17 px, betting): the label and button leave no free place.
+- A walker in front of the table who meets neither box keeps their tag over the bottom card row.
+- Second tab / device (review follow-up): left for SIM-288.
+
+### Scope self-check
+Only the four findings and the listed nits; no commit, no push.

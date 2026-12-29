@@ -19,6 +19,13 @@ import { waitingView } from "./WaitingView";
 
 const copy = xidachSheetCopy;
 
+/** After the sheet closes: the table's button, the chip, or the map itself, so the arrow keys still walk. */
+export const XIDACH_FOCUS = [
+  "[data-map-xidach]",
+  "[data-xidach-chip]",
+  "[data-map-frame]",
+] as const;
+
 const secondsUntil = (deadlineAt: string | null, now: number | null): number | null =>
   deadlineAt === null || now === null
     ? null
@@ -243,7 +250,7 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           onClose={x.close}
           footer={shown.parts.footer}
           closeLabel={copy.close}
-          fallbackFocus="[data-map-xidach], [data-xidach-chip]"
+          fallbackFocus={XIDACH_FOCUS}
           // A stray tap beside a phone dialog must not cancel a round, or lose the hand or the result from view.
           scrimCloses={!["waiting", "play", "result"].includes(sheet.kind) && x.flow.busy === null}
           // No keys of our own: with a handler, the footer of a short screen scrolls with the body. In play and at the

@@ -69,15 +69,35 @@ const centreInside = (centre: number, areaW: number) =>
   `clamp(50%, ${centre}px, calc(${areaW}px - 50%))`;
 
 /**
+ * What a follow tag gives way to (GAM-16): a tag (with its pill) that would lie on one of `boxes` is lifted to just
+ * above it. A lifted tag also clears `over` (the cards), which alone never lifts one.
+ */
+export type FollowAvoid = { boxes: readonly Rect[]; over?: readonly Rect[] };
+
+/** The bottom of the tag: just above the head, or lifted; where it was when there is no room to lift it. */
+function tagBottom(y: number, x: number, w: number, h: number, avoid: FollowAvoid): number {
+  const meets = (bottom: number) => (b: Rect) =>
+    x < b.x + b.w && b.x < x + w && bottom - h < b.y + b.h && b.y < bottom;
+  if (!avoid.boxes.some(meets(y))) return y;
+  const all = [...avoid.boxes, ...(avoid.over ?? [])];
+  let bottom = y;
+  for (let hit = all.find(meets(bottom)); hit; hit = all.find(meets(bottom))) {
+    bottom = hit.y - FOLLOW_GAP;
+  }
+  return bottom - h >= 0 ? bottom : y;
+}
+
+/**
  * Writes the positions straight to the elements, no React state. The tag is centred (its box carries a -50% / -100%
  * translate) with its bottom just above the head; the status pill sits right above the tag and the bubble above
  * the pill (or the tag). All three are kept inside the area horizontally.
- * Elements without a point are hidden.
+ * Elements without a point are hidden. A tag gives way to `avoid`; the bubble, pill and emote follow the tag.
  */
 export function applyFollow(
   els: ReadonlyMap<string, FollowEls>,
   points: readonly FollowPoint[],
   area: { w: number; h: number },
+  avoid?: FollowAvoid,
 ): void {
   const at = new Map(points.map((p) => [p.seatId, p]));
   for (const [seatId, e] of els) {
@@ -90,10 +110,12 @@ export function applyFollow(
       if (e.confetti) e.confetti.style.visibility = "hidden";
       continue;
     }
-    const tagY = p.y - FOLLOW_GAP;
-    put(e.tag, centreInside(p.x, area.w), tagY);
     // The tag's rect by its estimated width; the pill is centred on it and the emote avoids it.
     const tagX = leftInside(p.x, e.tagW, area.w);
+    const headTop = p.y - FOLLOW_GAP;
+    const blockH = TAG_H + (e.pill ? FOLLOW_GAP + PILL_H : 0);
+    const tagY = avoid ? tagBottom(headTop, tagX, e.tagW, blockH, avoid) : headTop;
+    put(e.tag, centreInside(p.x, area.w), tagY);
     const pillBottom = tagY - TAG_H - FOLLOW_GAP;
     let pillRect: Rect | null = null;
     if (e.pill) {

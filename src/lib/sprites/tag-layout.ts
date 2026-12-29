@@ -65,7 +65,8 @@ export function openTagRect(
  * A seat with a status pill places a block: the pill is centred on its tag, `GAP` above it. The full pill is tried
  * first, then the icon-only pill, before the tag gives up its row.
  * The first that hits no placed tag or pill, no obstacle and no minimum slot reserved for a later seat wins (else the
- * first that hits no placed tag and no obstacle). In an impossibly dense layout the truncated candidate with
+ * first that hits no placed tag and no obstacle). When obstacles alone block every row above, it goes down instead.
+ * In an impossibly dense layout the truncated candidate with
  * the least overlap is used, so a tag never loses its text.
  */
 export function layoutTags({
@@ -135,6 +136,12 @@ export function layoutTags({
     let r =
       candidates.find((c) => hits(c, taken) === 0 && hits(c, reserved) === 0) ??
       candidates.find((c) => hits(c, taken) === 0);
+    if (!r && candidates.every((c) => hits(c, obstacles) > 0)) {
+      // Obstacles fill every row above the head (a board, the xì dách cards): the first free place further down.
+      r = [-1, -2, -3]
+        .flatMap((row) => [full.width, short].flatMap((w) => at(row, w, false)))
+        .find((c) => hits(c, taken) === 0);
+    }
     if (!r) {
       const forced = candidates.filter((c) => c.tag.w === short && (!c.pill || c.compact));
       r = forced.reduce((best, c) => (hits(c, taken) < hits(best, taken) ? c : best), forced[0]);

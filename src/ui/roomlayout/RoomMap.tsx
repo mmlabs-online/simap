@@ -41,7 +41,7 @@ import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { ARENA_HEADROOM, arenaRect, arenaStandTile } from "@/lib/sprites/arena";
 import type { Occluder } from "@/lib/sprites/depth";
 import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
-import { xidachTableRect } from "@/lib/sprites/xidach";
+import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
 import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
 import { cardOccluders } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
@@ -87,7 +87,7 @@ import { ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./ArenaBoard";
 import { ArenaOverlay } from "./ArenaOverlay";
 import { useArenaScene, useArenaStage, type ArenaSnapshot } from "./useArenaScene";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
-import { KioskOverlay } from "./KioskOverlay";
+import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
@@ -825,7 +825,7 @@ export function RoomMap({
       ...ARENA_HEARTS,
     })),
   ];
-  // GAM-16: the table's label and button give way to the arena and the kiosk's Buy button.
+  // GAM-16: the table's label and button give way to the arena, the kiosk's Buy button and the jukebox.
   const table = tablePx && tableRead ? tablePx : null;
   const avoid: Box[] = [];
   if (table) {
@@ -853,9 +853,13 @@ export function RoomMap({
         width: 64,
         height: 44,
         gap: 4,
-        lift: 0,
+        lift: kioskBuyLift(presenceView.kiosk.buy.lifted, effective),
       });
       avoid.push({ x: at.left, y: at.top, w: 64, h: 44 });
+    }
+    if (presenceView?.jukebox && list.jukebox) {
+      const at = screenRect(list.jukebox, list.bounds, effective);
+      avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
     }
   }
   const tablePlacesShown = table
@@ -866,11 +870,22 @@ export function RoomMap({
         avoid,
       })
     : null;
-  const obstacles = [
-    ...(boardRects ?? []),
+  const tableBoxes = [
     ...(tablePlacesShown?.label ? [tablePlacesShown.label] : []),
     ...(tablePlacesShown?.button && xidach?.button ? [tablePlacesShown.button] : []),
   ];
+  // While a round is on the table, no tag is moved onto its cards.
+  let cardsBox: Box | null = null;
+  if (table && tableScene) {
+    const r = screenRect(
+      { ...table, y: table.y - XIDACH_HEADROOM, h: table.h + XIDACH_HEADROOM },
+      list.bounds,
+      effective,
+    );
+    cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
+  const obstacles = [...(boardRects ?? []), ...tableBoxes, ...(cardsBox ? [cardsBox] : [])];
+  followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!move || !grid) return;
@@ -914,7 +929,7 @@ export function RoomMap({
       list.bounds,
       effective,
     );
-    applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
+    applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };
   // GAME-042: the clickable pets' boxes go straight to their buttons, like the follow tags.
   // Pets drawn on the static canvas (idle animation off) have no WalkLayer painter, so their boxes come from the
@@ -954,6 +969,7 @@ export function RoomMap({
       ref={scrollRef}
       role="region"
       tabIndex={0}
+      data-map-frame=""
       aria-label={roomlayoutCopy.regionLabel}
       inert={cover ? true : undefined}
       className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"} isolate overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}

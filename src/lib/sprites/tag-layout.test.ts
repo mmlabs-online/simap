@@ -314,3 +314,20 @@ describe("BUG-015 regression", () => {
     },
   );
 });
+
+describe("layoutTags under obstacles (GAM-16)", () => {
+  const area = { w: 400, h: 400 };
+  const seat = { id: "a", ax: 200, ay: 200, text: "Lan" };
+
+  it("goes below the head when obstacles fill every row above it", () => {
+    const wall = { x: 0, y: 0, w: 400, h: 210 };
+    const [tag] = layoutTags({ seats: [seat], area, obstacles: [wall] });
+    expect(tag!.top).toBeGreaterThanOrEqual(wall.y + wall.h);
+  });
+
+  it("stays above while a row there is free", () => {
+    const low = { x: 0, y: 170, w: 400, h: 40 };
+    const [tag] = layoutTags({ seats: [seat], area, obstacles: [low] });
+    expect(tag!.top + TAG_H).toBeLessThanOrEqual(low.y);
+  });
+});

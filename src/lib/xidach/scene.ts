@@ -91,9 +91,14 @@ export function announceRound(
 /** The member's own choice to open or close the list, and the round it was made in. */
 export type ListChoice = { roundId: string | null; open: boolean };
 
+/** A choice made with no round holds for the first round that follows, and only for it. */
+export function bindChoice(choice: ListChoice | null, roundId: string | null): ListChoice | null {
+  return choice && choice.roundId === null && roundId !== null ? { ...choice, roundId } : choice;
+}
+
 /**
- * Whether the list beside the map is open. A choice holds for its round; one made with no round also holds for the
- * next. Without a choice it opens by itself at the reveal, on a wide screen, for a spectator only.
+ * Whether the list beside the map is open. A choice holds for its round (see `bindChoice`). Without one it opens by
+ * itself at the reveal, on a wide screen, for a spectator only.
  */
 export function listOpen(
   choice: ListChoice | null,
@@ -104,6 +109,6 @@ export function listOpen(
     desktop: boolean;
   },
 ): boolean {
-  if (choice && (choice.roundId === null || choice.roundId === o.roundId)) return choice.open;
+  if (choice && choice.roundId === o.roundId) return choice.open;
   return o.phase === "finished" && o.desktop && o.you === "spectator";
 }

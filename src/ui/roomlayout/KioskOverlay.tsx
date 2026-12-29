@@ -48,10 +48,14 @@ export function KioskOverlay({ list, zoom, onOpen, buy }: Props) {
   );
 }
 
+/** How far the Buy button moves up during a draw moment, clear of the rolling board and the result bubble. */
+export const kioskBuyLift = (lifted: boolean, zoom: Zoom): number =>
+  lifted ? Math.max(BUBBLE_H + 2, (KIOSK_BOARD.h + KIOSK_BOARD.gap) * zoom) : 0;
+
 /** The pixel Buy button floating above the kiosk art (GAM-04 *Buy button*). Does not open the panel or start a walk. */
 export function KioskBuyButton({ list, zoom, buy }: { list: DrawList; zoom: Zoom; buy: Buy }) {
   if (!list.kiosk) return null;
-  const lift = buy.lifted ? Math.max(BUBBLE_H + 2, (KIOSK_BOARD.h + KIOSK_BOARD.gap) * zoom) : 0;
+  const lift = kioskBuyLift(buy.lifted, zoom);
   const at = kioskBuyAnchor(list.kiosk, list.bounds, zoom, {
     width: BUY_W,
     height: BUY_H,

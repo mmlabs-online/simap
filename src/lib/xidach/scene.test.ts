@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announceRound, listOpen, xidachScene, type AnnounceMemory } from "./scene";
+import { announceRound, bindChoice, listOpen, xidachScene, type AnnounceMemory } from "./scene";
 import { settle, type Card } from "./rules";
 import { roundViewFor, type RoomXidachState, type RoundRecord } from "./view";
 
@@ -199,7 +199,18 @@ describe("listOpen", () => {
     expect(listOpen({ roundId: "old", open: false }, at)).toBe(true);
   });
 
-  it("carries a choice made with no round into the next", () => {
-    expect(listOpen({ roundId: null, open: true }, { ...at, phase: "betting" })).toBe(true);
+  it("binds a choice made with no round to the next round only", () => {
+    for (const open of [false, true]) {
+      let choice = bindChoice({ roundId: null, open }, null);
+      const shown = (roundId: string | null) => {
+        choice = bindChoice(choice, roundId);
+        return listOpen(choice, { ...at, roundId });
+      };
+      expect(shown(null)).toBe(open);
+      expect(shown("first")).toBe(open);
+      // Between the rounds it is closed, and the next reveal opens by itself again.
+      expect(listOpen(choice, { ...at, roundId: null, phase: null, you: null })).toBe(false);
+      expect(shown("second")).toBe(true);
+    }
   });
 });
