@@ -2029,6 +2029,23 @@ describe("SIM-297 Tết corner drawing", () => {
   });
 });
 
+describe("SIM-300 Tết bamboo bench drawing", () => {
+  it("at (3,4) draws scene.tet.bench 96x128 from y 4*32-64, with no shadow; its occluder line is 6*32", () => {
+    const list = buildDrawList(
+      room({ fixtures: [place("t", "scene.tet.bench", 3, 4)] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      { depth: true },
+    );
+    const op = list.ops.find((o) => o.type === "frame" && o.key === "scene.tet.bench");
+    expect(op).toMatchObject({ layer: "furniture", x: 96, y: 4 * 32 - 64, w: 96, h: 128 });
+    expect(list.ops.find((o) => o.type === "shadow")).toBeUndefined();
+    expect(list.occluders!.map((o) => o.baseY)).toEqual([6 * 32]);
+  });
+});
+
 describe("pets at rest (GAME-040)", () => {
   const seat = { ...place("s1", "desk.single", 4, 3), code: "A1" };
   const peopleViews = (pet?: string): Record<string, SeatView> => ({
@@ -2353,6 +2370,13 @@ describe("BUG-046 seated characters behind tall items", () => {
     expectCovered(
       room({ seats: [seatAt("s1", 5, 3)], fixtures: [place("t", "scene.tet", 5, 5)] }),
       "scene.tet",
+    );
+  });
+
+  it("scene.tet.bench one row in front hides the seated member", () => {
+    expectCovered(
+      room({ seats: [seatAt("s1", 5, 3)], fixtures: [place("t", "scene.tet.bench", 5, 5)] }),
+      "scene.tet.bench",
     );
   });
 

@@ -657,3 +657,9 @@ The app never migrates.
   it only after rollout. Run the name-clash query in the header before a production deploy. Rollback note: rolling the
   app back loses placed scenes at the next save of their rooms; forward-only, a later migration deletes the placed
   fixtures, then the rows, and restores the seed. Later seed changes keep this entry.
+- `20261229130000_map_items_scene_tet_bench.sql` (SIM-300, LAY-07, D264): a replaced `map_items_seed` (105 rows) and one
+  `scene.tet.bench` ("Tết bamboo bench", decor, 3 x 2) row per seeded org; no table change. Expand-only: the previous
+  image ignores the unknown catalog key; a bench it finds on a map is dropped on read and deleted at that room's next
+  save, so place it only after rollout. Run the name-clash query in the header before a production deploy. Rollback
+  note: rolling the app back loses placed benches at the next save of their rooms; forward-only, a later migration
+  deletes the placed fixtures, then the rows, and restores the seed. Later seed changes keep this entry.

@@ -388,4 +388,59 @@ describe("positions (db)", () => {
       expect(r.ok && r.value.positions.map((p) => p.memberId)).toEqual([w.y]);
     });
   });
+
+  describe("three on the Tết bamboo bench (SIM-300)", () => {
+    /** R1 with the bench at (3,4) and a free row in front; members x, y and v are checked in there. */
+    async function benchWorld() {
+      const w = await world();
+      const v = await addMember(pool, w.scope.orgId);
+      const s4 = await addSeat(pool, w.scope.orgId, w.r1, "R1", 3, { occupantId: v });
+      await checkIn(w.scope.orgId, v, s4);
+      const seat = (id: string, x: number) => ({ id, sprite: "desk.single", x, y: 1, rotation: 0 });
+      const save = async (baseVersion: number, fixtures: unknown[]) => {
+        const parsed = parseLayoutSave(
+          {
+            baseVersion,
+            w: 10,
+            h: 8,
+            floors: [],
+            seats: [seat(w.s1, 0), seat(w.s2, 3), seat(s4, 6)],
+            fixtures,
+          },
+          registrySpecs,
+          { defer: isCustomKey },
+        );
+        if (!parsed.ok) throw new Error(`invalid save: ${parsed.code}`);
+        const r = await saveRoomLayout(pool, w.scope, w.xSub, w.r1, parsed.value);
+        if (!r.ok) throw new Error(`save refused: ${r.code}`);
+      };
+      await save(0, [{ sprite: "scene.tet.bench", x: 3, y: 4, rotation: 0 }]);
+      return { w, save, v, vSub: await subOf(v) };
+    }
+
+    it("three members sit at once; a held spot is 409, a back tile 422; moving frees the old spot; removing the bench drops all", async () => {
+      const { w, save, v, vSub } = await benchWorld();
+      const d = newDeps();
+      expect(await set(w, d, w.xSub, 3, 5)).toMatchObject({ ok: true });
+      expect(await set(w, d, w.ySub, 4, 5)).toMatchObject({ ok: true });
+      expect(await set(w, d, vSub, 4, 5)).toEqual({ ok: false, status: 409, code: "spot_taken" });
+      expect(await set(w, d, vSub, 4, 4)).toMatchObject({ ok: false, status: 422 });
+      expect(await set(w, d, vSub, 5, 5)).toMatchObject({ ok: true });
+      let r = await list(w, d);
+      expect(r.ok && r.value.positions.filter((p) => p.sit).map((p) => p.memberId)).toEqual(
+        expect.arrayContaining([w.x, w.y, v]),
+      );
+      expect(r.ok && r.value.positions.filter((p) => p.sit)).toHaveLength(3);
+      // v leaves its place for the floor; y takes it
+      clock += 1000;
+      expect(await set(w, d, vSub, 1, 6)).toMatchObject({ ok: true });
+      expect(await set(w, d, w.ySub, 5, 5)).toMatchObject({ ok: true });
+      clock += 1000;
+      expect(await set(w, d, vSub, 4, 5)).toMatchObject({ ok: true });
+      await save(1, []);
+      r = await list(w, d);
+      expect(r.ok && r.value.positions).toEqual([]);
+      clock = NOW.getTime();
+    });
+  });
 });

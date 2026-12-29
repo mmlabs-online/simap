@@ -25,6 +25,7 @@
     "sprites:xmas": "node scripts/sprites/xmas.mjs",
     "sprites:tet": "node scripts/sprites/tet.mjs",
     "sprites:tet-scene": "node scripts/sprites/tet-scene.mjs",
+    "sprites:tet-bench": "node scripts/sprites/tet-bench.mjs",
     "sprites:sofa-vertical": "node scripts/sprites/sofa-vertical.mjs",
     "sprites:arena": "node scripts/sprites/arena.mjs",
     "sprites:xidach": "node scripts/sprites/xidach.mjs",

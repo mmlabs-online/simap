@@ -474,3 +474,16 @@ describe("compilePlan: Tết corner (SIM-297)", () => {
     expect(ruleCode({ ok: false, code: "scene_limit" })).toBe("limit");
   });
 });
+
+describe("compilePlan: Tết bamboo bench (SIM-300)", () => {
+  const benchRow = row("scene.tet.bench", "Tết bamboo bench", "decor", 3, 2, { fixedSize: true });
+  const withBench = () => ctx({ items: [...COMPILE_CATALOG, benchRow] });
+
+  it("a plan naming scene.tet.bench in furniture or decor places no bench", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("x", "scene.tet.bench", 3, 3)] }), withBench());
+      expect(errs(r)).toContain("x:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "scene.tet.bench")).toBe(false);
+    }
+  });
+});

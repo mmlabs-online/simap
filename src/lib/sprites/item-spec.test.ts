@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 104 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(104);
+  it("registrySpecs matches the library for all 105 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(105);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -162,6 +162,20 @@ describe("registrySpecs", () => {
       h: 2,
     });
     expect(REGISTRY["scene.tet"]!.shadow).toBe(false);
+  });
+
+  it("SIM-300 specs: scene.tet.bench is a blocking 3x2 fixture, not directional; no shadow", () => {
+    expect(registrySpecs("scene.tet.bench")).toMatchObject({
+      kind: "fixture",
+      group: "decor",
+      directional: false,
+      blocks: true,
+      layer: "furniture",
+      rotations: [0],
+      w: 3,
+      h: 2,
+    });
+    expect(REGISTRY["scene.tet.bench"]!.shadow).toBe(false);
   });
 
   it("SIM-255.1 specs: banhchung blocks; lantern and caudoi do not and take [0,90,180,270]; the floors are kind floor", () => {
