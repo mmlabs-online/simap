@@ -71,6 +71,8 @@ const SIM_218_KEYS = ["kiosk.lottery"];
 const SIM_260_KEYS = ["arena.pet"];
 // SIM-280 adds the xì dách table placeholder frame.
 const SIM_280_KEYS = ["table.xidach"];
+// SIM-290 adds the tug-of-war machine placeholder frame.
+const SIM_290_KEYS = ["machine.tug"];
 // SIM-252 adds the vertical sofa export frames (art from sofa-vertical.mjs).
 const SIM_252_KEYS = ["sofa.e", "sofa.w"];
 // SIM-255 adds the six Tết decor export frames (art from tet.mjs).
@@ -113,6 +115,7 @@ const LATER_KEYS = [
   ...SIM_255_1_KEYS,
   ...GAME_057_KEYS,
   ...SIM_280_KEYS,
+  ...SIM_290_KEYS,
 ];
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -967,7 +970,13 @@ describe("committed atlas", () => {
         .filter(
           (k) =>
             !(k in before) &&
-            ![...SIM_260_KEYS, ...SIM_255_1_KEYS, ...GAME_057_KEYS, ...SIM_280_KEYS].includes(k),
+            ![
+              ...SIM_260_KEYS,
+              ...SIM_255_1_KEYS,
+              ...GAME_057_KEYS,
+              ...SIM_280_KEYS,
+              ...SIM_290_KEYS,
+            ].includes(k),
         )
         .sort(),
     ).toEqual(SIM_255_KEYS);
@@ -1248,7 +1257,10 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(741);
     expect(
       Object.keys(json.frames)
-        .filter((k) => ![...SIM_255_1_KEYS, ...GAME_057_KEYS, ...SIM_280_KEYS].includes(k))
+        .filter(
+          (k) =>
+            ![...SIM_255_1_KEYS, ...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS].includes(k),
+        )
         .sort(),
     ).toEqual(Object.keys(before).sort());
     for (const [key, b] of Object.entries(before)) {
@@ -1290,7 +1302,10 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before) && ![...GAME_057_KEYS, ...SIM_280_KEYS].includes(k))
+        .filter(
+          (k) =>
+            !(k in before) && ![...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS].includes(k),
+        )
         .sort(),
     ).toEqual(SIM_255_1_KEYS);
   });
@@ -1318,7 +1333,7 @@ describe("committed atlas", () => {
     }
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before) && !SIM_280_KEYS.includes(k))
+        .filter((k) => !(k in before) && ![...SIM_280_KEYS, ...SIM_290_KEYS].includes(k))
         .sort(),
     ).toEqual([...GAME_057_KEYS].sort());
   });
