@@ -33,6 +33,8 @@ Players and the banker can draw, stand and see clearly who won what.
 - [ ] The reveal shows all hands, each result by name and the viewer's own cookies won, lost or returned.
 - [ ] Reduced motion shows cards without dealing or flipping; new own cards and the result are each read once by a screen reader.
 - [ ] The sheet works by keyboard and at 390 px with seven people.
+- [ ] (SIM-285 review) A sheet reopened while its request is unanswered shows the numbers that were sent, also in "You can lose up to".
+- [ ] (SIM-285 review) A locked request appears and can be sent again only in the room and round it belongs to.
 
 ## Technical notes
 - From the SIM-285 review: the repeated `/me` read after a lost answer also runs in a hidden tab and after a permanent access refusal, every 10 s; stop it there.

@@ -124,3 +124,54 @@ None.
 
 ### Follow-ups (out of scope)
 - As attempt 1.
+
+## Attempt 3 — 2026-12-29
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, 2865 files, no violations
+- `pnpm format:check` — exit 0
+- `pnpm test` — exit 0; 1118 files passed, 1 skipped; 12241 tests passed, 7 skipped (matches impl-log)
+- `pnpm build` (after typecheck) — exit 0
+- Throwaway harness (real hooks and host, scripted server with a round per room, Chromium; removed afterwards): 30 cases. In none was there a second hold, a cancel of a round the member had come back to, or a request as another organization.
+
+### Attempt 2 blocker
+- [x] Fixed — `src/ui/xidach/round-flow.ts` `reset()` clears `closeRequested`; test "does not cancel a round opened after the sheet was closed during the read". In the browser the reopened sheet shows the locked first request (bank 100), and a second round (bank 150) opened over the repeated reads stays.
+
+### Neighbours tried, each for an open and for a bet
+- Close and reopen with the request in flight, answer ok / lost but held / never arrived; with the read in flight; after the lock, with a second request over the repeats: the held round or the locked request is shown, with the server's numbers.
+- Reopen, then close again: an empty round is cancelled once; a bet stays and shows the chip.
+- Room switch in flight, reopened in the other room: the found round is shown. Not reopened: the empty round is cancelled, the bet shows the chip. Switched back while the round is held: no table button, as intended (the harness case ended there).
+- Organization switch, also after reopening: nothing sent afterwards; the one cancel at unmount uses the old token.
+- Lost answer with the sheet closed, back online: cancelled once, or the chip.
+
+### Acceptance criteria
+- [x] All six met. Evidence as in attempts 1 and 2; the open case of attempt 2 is closed above.
+
+### Issues (should-fix, not blocking: brief, no wrong hold, and nothing is mounted for users before SIM-287)
+#### Issue 1 — 🟡 should-fix before SIM-287 — a sheet reopened during a request shows other numbers than those sent
+- **Where**: `src/ui/xidach/XidachHost.tsx:81` and `:104` (only `locked` carries the sent body)
+- **Actual**: bet 20, close, reopen before the answer: field 5, "You can lose up to 10 cookies", "Betting…", while the bet in flight can lose 40. An open of 100 shows 60 the same way. The answer or the next read corrects it. Present since attempt 1; not found then.
+- **Fix instruction**: keep the body of the request in flight in `FlowState` and show it while busy, as for a locked request.
+
+#### Issue 2 — 🟡 should-fix before SIM-287 — a locked request shows in another room's sheet
+- **Where**: `XidachHost.tsx:81`, `:104`; the lock is not compared with the sheet's room or round. Reachable since rework 2.
+- **Actual**: a bet of 20 is lost, its reads fail too, and the member reopens in another room (bets 1 to 8): the sheet shows 20, "Try again", but sends a new bet to that room's round. The server allows one round per member, so nothing is held twice; an out-of-range bet is refused, one in range is placed.
+- **Fix instruction**: treat a locked or in-flight request as this sheet's only when its `roomId` or `roundId` matches; otherwise show a fresh form.
+
+### Flag list in impl-log judged
+Correct for `abandoned`, `findTimer`, `findTries`, `disposed`, `withdrawn`, `attempt` and the `dispose()` / `attach()` pair. Incomplete for `locked`: "only when nothing is in flight, as intended" misses that a request in flight at `reset()` can lock a sheet for another room afterwards (Issue 2).
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- None new.
+
+### Follow-ups (out of scope)
+- Issues 1 and 2 belong in SIM-286, which edits the same files, and at the latest before SIM-287 mounts the sheet.
+- The hidden-tab repeat of the read is already noted in the SIM-286 ticket.
