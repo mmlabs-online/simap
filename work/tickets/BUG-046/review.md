@@ -114,3 +114,63 @@ None (no trigger matched).
 
 ### Follow-ups (out of scope)
 - Unchanged from attempt 1 (neighbour's desk and PRE-09 wording for Ming; sitter order in rooms where nothing is covered).
+
+## Attempt 3 — 2026-12-29
+Verdict: REWORK
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, all files formatted
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 2888 files, no violations
+- `pnpm test` — exit 0, 12310 passed, 7 skipped (matches impl-log)
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run (CI-only, no DB change)
+- One-off painted-pixel comparison with `origin/main` (new harness and seed, not committed), idle off, all seats occupied, Monitor + PC, every room passes `checkLayoutRules`:
+  - `sparse`: 5000 rooms 9x10, 23165 seats, 10 item kinds
+  - `dense`: 8000 rooms 7x9, 39694 seats, all 78 library fixtures
+  - `rows`: 6000 rooms 13x11, 83796 seats, desks in straight rows 2 or 3 tiles apart, all fixtures
+  - Plus one fixture at every allowed place and rotation in 8 ordinary desk arrangements (about 105,000 rooms).
+- With idle on, the static draw list equals `main` in all 1900 rooms sampled.
+
+### Attempt 2, Issue 1: fixed
+- A and B: the only pixels that change against `main` are the plant over the person behind it (159 and 27 px). C is identical to `main`.
+- No desk over its own devices, chair over its own sitter, neighbour's desk over a person, or item behind over a person in the three random runs.
+
+### Leftovers named in impl-log, judged
+| Case | Verdict | Evidence | How likely |
+|---|---|---|---|
+| `screen.projector` hides a neighbour's chair (up to 576 px) | **Acceptable, not a blocker** | In the cases viewed the screen stands on that chair's own tile (allowed, the screen does not block), so there is no correct depth order. `main` already draws it both ways: with one seat facing the viewer and one screen, most of the chair is hidden (372 of 948 px left) when the screen's left tile is the chair's, and it is fully visible when its right tile is. The person behind is covered correctly. | Low. 20 of 6000 `rows` rooms, 11 of 8000 `dense` (7 of them 50 px or more), 0 `sparse`. With one screen it needs back-to-back desks with the chairs one row apart (6 placements); the other 7 arrangements have none of 50 px or more. Idle off only. |
+| `window.double` over the chair, desk or devices of a seat it stands in front of | **Correct** for things on a row behind it: a wall in front hides them (PRE-09, plan step 6); `main` was wrong. **Acceptable** for a PC on its own row (up to 158 px): in the case viewed the window stands on the PC's tile, a tie. | Images viewed: the window covers the shadow, feet and chair base of the person above it | Chair: 13 of 8000 `dense`, 9 of 6000 `rows` (under 50 px). PC on its row: 8 of 8000 `dense`, 0 `rows`. A window right below a chair is plausible and looks right; a window on a PC's tile is not a normal room. |
+| Other same-row swaps (e.g. `kiosk.lottery` and a projector side by side) | Acceptable | Ties; one room per pair when 50 px or more. Desk edges: 39 px at most. | Very low |
+
+### Acceptance criteria
+- [x] Regression test fails before, passes after — evidence: as in attempt 1, still passing; the attempt 3 tests are shown failing first in impl-log
+- [x] Partly hidden by a tall item in front, idle on and off, four facings; an item behind does not cover — evidence: tests and the comparison above
+- [ ] Own chair and desk, vertical sofa and side-by-side seats look as before — FAILED: a person behind their own desk can lose their hair, see Issue 1
+- [x] VIS-05 bar holds — evidence: attempt 2 measurements; no new per-frame work
+- [x] Checks pass; before/after screenshots of `/dev/tet-decor` exist (the PR body is still to be written)
+
+### Issues
+#### Issue 1 — 🔴 blocker — correctness (regression, idle animation off)
+- **Where**: `src/lib/sprites/placement.ts`, the `behindDesk.push` line, with `keepOrder` in `src/lib/sprites/seated-cover.ts`
+- **Expected**: a character's own layers keep their order: shadow, body, shirt, head, hair.
+- **Actual**: the order is reversed, so the head is painted over the hair and the person looks bald. Repro (passes `checkLayoutRules`, both occupied, no `idle`): a `desk.single` (3,5) rot 180; b `desk.single` (5,3) rot 270; `screen.projector` (3,4) rot 0. `main`: `shadow, body, shirt, head, hair`. Branch: `hair, head, shirt, body, shadow`. 130 px change; seen in the rendered image.
+- **Cause**: the layers of a person behind a desk share one depth line and are pushed without `item`, so `oneSeat` is false and they count as ties. When an item jumps over them, `keepOrder` puts each layer right after that item, one by one, which reverses them.
+- **Not new in attempt 3**: attempt 2 has it too (4 `dense` rooms) and I missed it then. It is not one of the leftovers in impl-log.
+- **How likely**: low. 3 of 8000 `dense` rooms (1 of 50 px or more), 0 in `sparse` and `rows`. `cabinet.filing`, `plant.small` and `chair.public` can also change the layer order, but only the projector put the head over the hair in a search over two seats and one item. It blocks by the attempt 2 standard (chair over its sitter, 1 room in 13000): it is plainly wrong, `main` is right, and unlike the projector case there is no trade-off.
+- **Fix instruction** (prototyped):
+  1. `behindDesk.push({ op, baseY: chairBase.get(group!)! + 1, item });` — `item` belongs to the same seat, so `oneSeat` keeps the layers in order. No other change.
+  2. Result: 0 rooms with a changed layer order in all three runs, no pixel changed in rooms where the defect is not visible, and the 174 `placement*` tests pass.
+  3. Add the repro as a test: a's avatar ops are in the same relative order as with a alone in the room. In the generated-rooms test, also fail when the avatar ops of one seat change their relative order. The random rooms may not hit the case; the repro test must fail without the fix.
+
+### Rules (CLAUDE.md)
+No violations found. No High path, no new out-of-plan file.
+
+### Blockers from review agents
+None (no trigger matched).
+
+### Nits (do not block)
+- `Ordered` in `seated-cover.ts`: the comment should say that a character behind its desk carries an item of its seat.
+
+### Follow-ups (out of scope)
+- Unchanged (neighbour's desk and PRE-09 wording for Ming; sitter order in rooms where nothing is covered).
+- A projector on a chair's tile could be refused or warned about in the editor instead of solved by draw order.

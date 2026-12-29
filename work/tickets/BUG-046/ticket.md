@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | ESCALATED |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-23 |
-| Claimed by | claude@2026-12-29T07:37:40Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -73,3 +73,9 @@ Same layout by script: a desk at (1,1) with a seated member and `decor.xmas.tree
 
 ## Handoff
 - 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577
+
+### 2026-12-29 — claude — ESCALATED
+- Agent calls: 7, tokens about 813k plus the last review, not reported yet (planner ×1 sonnet 145k; implementer ×3 225k, 78k, 121k; reviewer ×3 131k, 112k, last not reported; in/out split not reported)
+- Done: the reported bug is fixed and checks are green; three blockers found in review, two fixed.
+- In progress / next: Ming picks an option in escalation.md; recommended is one more attempt with the one-line fix in the attempt 3 section of review.md.
+- Gotchas: every blocker was with idle animation off. Compare painted pixels against `main`, not bounding boxes.
