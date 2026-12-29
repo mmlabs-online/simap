@@ -125,3 +125,38 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No. +39 / -6 lines before this log.
+
+## Attempt 1c — 2026-12-29
+
+SIM-281 (#606) merged first and PR #607 conflicted. Merged `origin/main` (c60b9aeb) into the branch (no rebase: the commit
+ids are cited in the reviews). No migration or behaviour change. Newest migration on `main` is still
+`20261229100000_xidach.sql`.
+
+### Conflicts
+| File | Resolution |
+|---|---|
+| `public/sprites/office.png`, `office.json` | Took `main`'s, then `pnpm sprites:pack --keep-atlas` (888 frames: 332 export, 465 map, 91 placeholder) |
+| `src/ui/announcements/officeScene.ts` | Took `main`'s, then version `3c4fec7c37b1` and the same three frame positions as attempt 1 |
+
+`scripts/sprites/committed-atlas.test.ts` merged without conflict; the one further edit is that `main`'s "every
+pre-SIM-281 frame except table.xidach is unchanged" now leaves `SIM_290_KEYS` out of its key list. SIM-281's and
+SIM-290's keys, filters and the `atlas-before-sim-281.json` fixture all stay.
+
+### Pixel check against `main`'s atlas
+Scratch script, `frameDigest` of every frame plus its metadata (position excluded) and source.
+- `main` 887 frames, branch 888; added `['machine.tug']`, removed none, differing none
+- `table.xidach`: source `export`, pixels identical to `main`
+- Playing cards are drawn from code (`src/lib/xidach/card-art.ts`), not from atlas frames; that file is `main`'s
+
+### Checks (actual output summary)
+Local PostgreSQL 16 on port 5433, UTF8 (production and CI use 17).
+
+- typecheck: `pnpm typecheck && pnpm check:layers` exit 0; `check-layers: 2780 files, no violations`
+- format:check: exit 0; `All matched files use the correct format.`
+- test: `Test Files 1092 passed | 1 skipped (1093)`, `Tests 11963 passed | 7 skipped (11970)`
+- build: exit 0; `Compiled successfully`
+- schema:check: exit 0; 785 `pass`, 0 `FAIL`, `schema check ok`
+- test:db: `Test Files 108 passed (108)`, `Tests 1871 passed (1871)`
+
+### Out-of-plan files
+None.

@@ -32,6 +32,7 @@ import {
 import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { drawArena } from "./arena.mjs";
+import { drawXidachTable } from "./xidach.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { TET_KEYS } from "./tet.mjs";
 import { SOFA_VERTICAL_KEYS } from "./sofa-vertical.mjs";
@@ -69,7 +70,7 @@ const GAME_055_KEYS = PET_KEYS.filter((k) =>
 const SIM_218_KEYS = ["kiosk.lottery"];
 // SIM-260 adds the pet arena placeholder frame.
 const SIM_260_KEYS = ["arena.pet"];
-// SIM-280 adds the xì dách table placeholder frame.
+// SIM-280 adds the xì dách table placeholder frame; SIM-281 replaced it with the drawn export.
 const SIM_280_KEYS = ["table.xidach"];
 // SIM-290 adds the tug-of-war machine placeholder frame.
 const SIM_290_KEYS = ["machine.tug"];
@@ -1246,6 +1247,41 @@ describe("committed atlas", () => {
     expect([f.w, f.h, f.anchor, f.tiles, f.blocks]).toEqual([96, 80, [0, -16], [3, 2], true]);
     expect(json.meta.sources["arena.pet"]).toBe("export");
     expect([...cut("arena.pet").data]).toEqual([...drawArena().data]);
+  });
+
+  it("table.xidach is the export frame: 96x80, anchor [0,-16], tiles [3,2], blocks; pixels equal xidach.mjs", () => {
+    const f = json.frames["table.xidach"];
+    expect([f.w, f.h, f.anchor, f.tiles, f.blocks]).toEqual([96, 80, [0, -16], [3, 2], true]);
+    expect(json.meta.sources["table.xidach"]).toBe("export");
+    expect([...cut("table.xidach").data]).toEqual([...drawXidachTable().data]);
+  });
+
+  // Fixture generated once from the committed atlas before SIM-281 (887 frames) with `frameDigest` of pack.mjs.
+  // SIM-281 replaces the table.xidach placeholder and nothing else.
+  it("every pre-SIM-281 frame except table.xidach is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-281.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(887);
+    expect(
+      Object.keys(json.frames)
+        .filter((k) => !SIM_290_KEYS.includes(k))
+        .sort(),
+    ).toEqual(Object.keys(before).sort());
+    for (const [key, b] of Object.entries(before)) {
+      if (key === "table.xidach") continue;
+      const f = json.frames[key];
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
   });
 
   // Fixture generated once from the committed atlas before SIM-262 (741 frames) with `frameDigest` of pack.mjs.

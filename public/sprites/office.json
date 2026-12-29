@@ -13489,7 +13489,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "f5ef46e76acb",
+    "version": "3c4fec7c37b1",
     "sources": {
       "arena.pet": "export",
       "avatar.body.back": "placeholder",
@@ -14350,7 +14350,7 @@
       "table.meeting.n": "map",
       "table.meeting.s": "map",
       "table.meeting.w": "map",
-      "table.xidach": "placeholder",
+      "table.xidach": "export",
       "wall.base": "placeholder",
       "wall.corner.ne": "map",
       "wall.corner.ne.face": "map",

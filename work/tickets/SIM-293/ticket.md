@@ -42,6 +42,7 @@ A play charges once, the server alone decides the result, and a first win of the
 - Reuse `src/server/lottery/near.ts`, `src/server/pet-battle/{tx,in-flight,store}.ts` and the lock order of SIM-264. The arena lookup takes one per room; machines need a lookup by room and tile.
 - The weekly limit is the real protection against scripts (D257); the input checks stop only crude cheating.
 - From SIM-289: the result request carries `hold: boolean`, because the server needs the mode to replay. `tugReplay` throws on a bad opponent or seed, so check them first.
+- From the SIM-290 security review: end the play with `where status = 'running'` and write the reward only from the row that update returned with `reward_paid = true`, in the same transaction; use the database `now()` for `ended_at`; test that every paid play has exactly one matching reward row and no reward row lacks a play.
 
 ## Test plan
 - Unit: input validator, refusal order. DB: every case listed in GAM-20 *DB tests*, late result, event hold during a play, org scope.
