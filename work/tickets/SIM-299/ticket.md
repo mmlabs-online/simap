@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T13:10:40Z |
 | PR | — |
 
 ## Goal
@@ -47,7 +47,7 @@ Members standing in the Tết corner take a group picture of their characters an
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
-Waiting for Ming: plan approval (P1 gate; no High path)
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-299", D270; defaults G1–G4).
 
 ## Handoff
 ### 2026-12-29 — claude — BLOCKED (plan approval)
