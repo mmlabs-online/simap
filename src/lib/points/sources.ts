@@ -24,6 +24,8 @@ export const POINTS_SOURCES = [
   "event_return",
   "xidach_hold",
   "xidach_return",
+  "tug_play",
+  "tug_reward",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -35,7 +37,7 @@ export function isWorkDateSource(source: string): boolean {
   return (WORK_DATE_SOURCES as readonly string[]).includes(source);
 }
 
-/** Negative spend rows (PTS-09 shop, PTS-12 music, GAM-03 SiLoteri ticket, PTS-16 cookie gift sent). */
+/** Negative spend rows (PTS-09 shop, PTS-12 music, GAM-03 SiLoteri ticket, PTS-16 cookie gift sent, GAM-22 tug-of-war fee). */
 export const SPEND_SOURCES: readonly PointsSource[] = [
   "purchase",
   "music_upload",
@@ -43,13 +45,14 @@ export const SPEND_SOURCES: readonly PointsSource[] = [
   "music_skip",
   "lottery_ticket",
   "gift_sent",
+  "tug_play",
 ];
 
 /**
  * Rows that never count as earned or on the earners board: spends, their refunds, the SiLoteri prize, the three pet
- * battle sources, the two event hold sources and the two xì dách sources (PTS-01, PTS-12 Not earnings, OQ-272, GAM-12
- * Not earned, D242, GAM-17 Ledger). The battle, hold and xì dách sources are not in SPEND_SOURCES, so they are not on
- * the spenders board either.
+ * battle sources, the two event hold sources, the two xì dách sources and the tug-of-war reward (PTS-01, PTS-12 Not
+ * earnings, OQ-272, GAM-12 Not earned, D242, GAM-17 Ledger, GAM-22 Ledger). The battle, hold and xì dách sources and
+ * the tug-of-war reward are not in SPEND_SOURCES, so they are not on the spenders board either.
  */
 export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
   ...SPEND_SOURCES,
@@ -62,6 +65,7 @@ export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
   "event_return",
   "xidach_hold",
   "xidach_return",
+  "tug_reward",
 ];
 
 /** Negative rows (`points_ledger_sign_check`). */

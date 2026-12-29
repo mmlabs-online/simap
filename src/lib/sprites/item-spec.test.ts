@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 102 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(102);
+  it("registrySpecs matches the library for all 103 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(103);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -87,6 +87,17 @@ describe("registrySpecs", () => {
       group: "games",
       w: 3,
       h: 2,
+      blocks: true,
+      directional: false,
+    });
+  });
+
+  it("SIM-290 specs: machine.tug fixture, 2 x 1, blocking, not directional", () => {
+    expect(registrySpecs("machine.tug")).toMatchObject({
+      kind: "fixture",
+      group: "games",
+      w: 2,
+      h: 1,
       blocks: true,
       directional: false,
     });

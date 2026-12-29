@@ -418,6 +418,28 @@ describe("xì dách rows on the boards (db, GAM-17)", () => {
   });
 });
 
+describe("tug-of-war rows on the boards (db, GAM-22)", () => {
+  it("richest includes both; spenders counts the fee without the reward; earners do not count them", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 60);
+    await earn(s.orgId, a.id, -50, { source: "tug_play" });
+    await earn(s.orgId, a.id, 100, { source: "tug_reward" });
+    const points = async (v: typeof s, board: Parameters<typeof read>[2], me = a) =>
+      (await read(v, me, board)).items.map((i) => [i.displayName, i.points]);
+    expect(await points(s, "richest")).toEqual([["A", 110]]);
+    expect(await points(s, "spenders")).toEqual([["A", 50]]);
+    expect(await points(s, "earners")).toEqual([]);
+
+    const e = await setup(true, true);
+    const c = await member(e.orgId, "C");
+    await earn(e.orgId, c.id, -50, { source: "tug_play", at: IN_EVENT });
+    await earn(e.orgId, c.id, 100, { source: "tug_reward", at: IN_EVENT });
+    expect(await points(e, "eventRichest", c)).toEqual([["C", 50]]);
+    expect(await points(e, "eventEarners", c)).toEqual([]);
+  });
+});
+
 describe("spenders board (db)", () => {
   it("purchase and music/lottery spends are summed as positive; music_refund this week is subtracted; lottery_prize and grants are ignored", async () => {
     const s = await setup();

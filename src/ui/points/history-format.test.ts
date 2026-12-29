@@ -194,6 +194,15 @@ describe("entryLabel xì dách (GAM-17)", () => {
   });
 });
 
+describe("entryLabel tug-of-war (GAM-22)", () => {
+  it.each([
+    ["tug_play", "Tug-of-war play"],
+    ["tug_reward", "Tug-of-war won"],
+  ] as const)("%s shows its source label", (source, label) => {
+    expect(entryLabel({ source, actor: null })).toBe(label);
+  });
+});
+
 describe("entryLabel pet battle (GAM-12)", () => {
   const rows = [
     ["battle_stake", "Pet battle stake", -10],

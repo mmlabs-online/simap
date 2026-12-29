@@ -265,6 +265,13 @@ describe("xì dách table in the palette (SIM-280)", () => {
   });
 });
 
+describe("tug-of-war machine in the palette (SIM-290)", () => {
+  it("the games group lists machine.tug", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "machine.tug");
+    expect(entry?.group).toBe("games");
+  });
+});
+
 describe("jukebox in the palette (SIM-156)", () => {
   it("the music group lists jukebox", () => {
     const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");

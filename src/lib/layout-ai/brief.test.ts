@@ -54,6 +54,14 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("table.xidach");
   });
 
+  it("machine.tug is never offered, even when shown in the palette (SIM-290)", () => {
+    const machine = row("machine.tug", "machine tug", "games", 2, 1, { fixedSize: true });
+    const b = buildBrief({ items: [...CATALOG, machine], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("machine.tug");
+    expect(itemRole("machine.tug", registrySpecs("machine.tug")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("machine.tug");
+  });
+
   it("decor.xmas.* items are never offered, even when shown in the palette (SIM-250)", () => {
     const xmas = ["santa", "snowman", "snowqueen", "tree"].map((k) =>
       row(
