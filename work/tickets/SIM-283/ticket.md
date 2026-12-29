@@ -37,8 +37,8 @@ Through the API a member can open a round as its banker and up to six others can
 - [ ] A player's bet is visible only to that player and the banker, the bank only to the banker.
 
 ## Technical notes
-- Do not release before SIM-280 is live in production. Nobody can open a round until the switch is shown (SIM-282, SIM-288).
-- A round with a bet needs SIM-284 to finish: do not release this ticket without it.
+- SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist.
+- A round with a bet needs SIM-284 to finish.
 - Plan approval although no High path is expected: this moves cookies between members without a cap (SIM-264 precedent).
 - Reuse: `src/server/lottery/near.ts`, `src/server/pet-battle/{tx,in-flight,store}.ts`, `src/server/points/`. Lock order: see the SIM-264 notes on `src/server/identity/sync.ts`.
 
@@ -49,5 +49,9 @@ Through the API a member can open a round as its banker and up to six others can
 Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
 ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
 cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+- 2026-12-29 — Ming: "Duyệt hết, cho merge" (the five plans, both questions with their defaults, merge of SIM-279, SIM-282 and SIM-283).
+- Plan approved (2026-12-29, batch 2026-12-29-1)
+- Merge approved (2026-12-29, batch 2026-12-29-1)
 
 ## Handoff

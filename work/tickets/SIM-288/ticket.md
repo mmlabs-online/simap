@@ -36,6 +36,7 @@ Members and Admins can read what each round did to their cookies, and Admins can
 ## Technical notes
 - Showing the switch means setting `XIDACH_AVAILABLE` to true (`src/lib/xidach/settings.ts`, SIM-282), which also lifts the server's refusal; the tests that expect the refusal change with it.
 - `pnpm dev:prod` writes to production: with this checkout it could switch the game on there before the release.
+- SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist. Once rounds exist, never roll back below that release.
 - Last ticket: before merging, check that every other xì dách ticket is on `main`.
 - The plan checks how the history reads the other member's name without exposing hidden data of a running round.
 

@@ -5,7 +5,7 @@ Status: READY
 **For plan approval (High path: `db/migrations/**`).** To confirm:
 1. Four new tables. `xidach_participants` and the column `bet_total` are not in spec §4: they are technical (one round per member; the bank covers the bets).
 2. The spec's "whether the banker has ended" is not a column: `status = 'finished'` says it.
-3. This must be live in production one release before SIM-283 is merged into a release.
+3. SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist.
 
 ## Scope summary
 `docs/spec-v1.md`:
@@ -31,7 +31,7 @@ D254, D255; rules R2, R6, D3.
 
 ## Ming verification after merge
 - Before the production deploy: take the pre-release backup and run the name-clash query from the migration header (expected: no org listed).
-- Cut a release with SIM-280 and confirm it is live **before SIM-283 is merged**.
+- Cut a release with SIM-280 and confirm it is live **one release before SIM-288**.
 
 ## Files to create / modify
 | File | Change | Required because | High path? |

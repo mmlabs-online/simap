@@ -520,7 +520,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
-| SIM-279 | Xì dách rules library and banker simulation (GAM-14) | PLANNING | P2 | S | architecture | — | none | 0 | 2026-12-29 |
+| SIM-279 | Xì dách rules library and banker simulation (GAM-14) | IN_PROGRESS | P2 | S | architecture | — | none | 0 | 2026-12-29 |
 | SIM-280 | Xì dách schema, ledger sources and table item (GAM-13, GAM-15, GAM-17) | PLANNING | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-29 |
 | SIM-281 | Draw the xì dách table and cards (GAM-13, GAM-16) | PLANNING | P2 | S | ui | SIM-279, SIM-280 | none | 0 | 2026-12-29 |
 | SIM-282 | Xì dách settings and table placement (GAM-13) | PLANNING | P2 | M | api, ui, ux, security | SIM-280, SIM-281 | none | 0 | 2026-12-29 |
@@ -559,4 +559,4 @@ SIM-258 and SIM-259 are cookie gifts between members (spec PTS-16, D233): server
 
 SIM-260…SIM-267 are pet battles (spec GAM-08 to GAM-12, D236), after SIM-255: SIM-260 must be live in production one release before SIM-264, and battles stay off in every org until SIM-265, SIM-266 and SIM-267 are live.
 
-SIM-279…SIM-288 are xì dách (spec GAM-13 to GAM-17, D254, D255): SIM-280 must be live in production one release before SIM-283, SIM-283 is released together with SIM-284, and the Admin switch stays hidden until SIM-288.
+SIM-279…SIM-288 are xì dách (spec GAM-13 to GAM-17, D254, D255): SIM-280 and SIM-284 must be live in production one release before SIM-288, which lets Admins switch the game on.
