@@ -108,11 +108,22 @@ export type SeedOptions = {
   resultUntil?: Date;
 };
 
+/** This week's Monday 00:00 (UTC+7). */
+const WEEK_START = `date_trunc('week', clock_timestamp() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'`;
+
+/** A "this week" play must be older than its match (18 s), so a run just after Monday 00:00 UTC+7 waits first. */
+export async function awayFromMonday(pool: pg.Pool): Promise<void> {
+  const { rows } = await pool.query(
+    `select extract(epoch from clock_timestamp() - ${WEEK_START}) * 1000 as ms`,
+  );
+  const wait = 20_000 - Number(rows[0].ms);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+}
+
 /** The later of this week's Monday 00:00 (UTC+7) and 30 s ago. */
 async function recentStart(pool: pg.Pool): Promise<Date> {
   const { rows } = await pool.query(
-    `select date_trunc('milliseconds', greatest(clock_timestamp() - interval '30 seconds',
-       date_trunc('week', clock_timestamp() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh')) as t`,
+    `select date_trunc('milliseconds', greatest(clock_timestamp() - interval '30 seconds', ${WEEK_START})) as t`,
   );
   return rows[0].t;
 }

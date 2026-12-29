@@ -220,7 +220,7 @@ export const apiCopy = {
     round_closed: "This round is closed.",
     too_many_battle_requests: "Too many battle requests at once. Try again in a moment.",
     xidach_off: "Xì dách is not turned on for this organization.",
-    event_running: "Games are paused while the event ranking is on.",
+    event_running: "This game is paused while the event ranking is on.",
     no_table: "There is no xì dách table in this room.",
     invalid_range:
       "Check the numbers: a bet of at least 1, a highest bet not below the lowest, and a bank of at most 1,000,000,000.",
@@ -245,7 +245,7 @@ export const apiCopy = {
     tug_off: "Tug-of-war is not turned on for this organization.",
     no_machine: "There is no tug-of-war machine here.",
     machine_busy: "This machine is busy. Wait for the match to end.",
-    opponent_locked: "Beat the opponent before this one first.",
+    opponent_locked: "Beat the previous opponent this week first.",
     play_closed: "This match is closed, so its result no longer counts.",
     invalid_timeline: "The result of this match could not be accepted.",
     tug_rules_changed: "The game has been updated. Reload the page and try again.",

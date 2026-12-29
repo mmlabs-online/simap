@@ -18,6 +18,7 @@ import {
 import {
   addMachineRoom,
   addPlayer,
+  awayFromMonday,
   code,
   holdMachine,
   holdMember,
@@ -48,6 +49,7 @@ let pool: pg.Pool;
 beforeAll(async () => {
   pool = testPool();
   await assertTestDb(pool);
+  await awayFromMonday(pool);
 });
 afterAll(async () => {
   await pool.end();

@@ -70,3 +70,37 @@ the two strings the plan makes neutral are removed from that list.
 - Could the diff be smaller? No: every file is in the plan's list except the one above; routes build their own
   `no-store` answers instead of adding a `respond.ts`.
 - Diff size: see `git diff --stat` of the commit (production about +950, tests about +1500, docs +1 / -1).
+
+## Attempt 1b — 2026-12-29
+
+Three small fixes from the review of attempt 1 (PASS). No product logic changed.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/test/db/tug.ts`, `src/server/tug/plays.db.test.ts`, `src/server/tug/read.db.test.ts` | review issue 1: `awayFromMonday` waits in `beforeAll` until the week is 20 s old; no wait at any other time (`hookTimeout` is 60 s). This closes the first follow-up of attempt 1 |
+| `src/ui/copy/api.ts` | `event_running`: "This game is paused while the event ranking is on."; `opponent_locked`: "Beat the previous opponent this week first." |
+
+No test pinned either text.
+
+### Simulated first seconds of the week
+The fixture's `WEEK_START` was replaced for the run by the moment the fixture loads (test code only, then restored).
+
+| Run | `plays.db.test.ts` | `read.db.test.ts` |
+|---|---|---|
+| without the wait | 8 failed / 21 passed | 1 failed / 4 passed |
+| with the wait | 29 passed (21.65 s) | 5 passed (20.72 s) |
+
+### Checks (actual output summary)
+- typecheck: exit 0
+- check:layers: exit 0, "check-layers: 2861 files, no violations"
+- format:check: exit 0, "All matched files use the correct format."
+- `node scripts/test-db.mjs src/server/tug src/server/xidach`: exit 0, "Test Files 10 passed (10)", "Tests 203 passed (203)"
+- test: exit 0, "Tests 12118 passed | 7 skipped (12125)"
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+- Could the diff be smaller? No.
+

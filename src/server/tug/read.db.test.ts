@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assertTestDb, testPool } from "@/test/db/fixtures";
 import { enablePoints } from "@/test/db/lottery";
 import { disableRoom, type Fighter, type World } from "@/test/db/pet-battle";
-import { addPlayer, placeMachine, seedPaidWin, seedPlay, tugWorld } from "@/test/db/tug";
+import {
+  addPlayer,
+  awayFromMonday,
+  placeMachine,
+  seedPaidWin,
+  seedPlay,
+  tugWorld,
+} from "@/test/db/tug";
 import { readMyTug, readRoomTug } from "./read";
 
 // SIM-293: the machines of a room and the own ladder.
@@ -13,6 +20,7 @@ let pool: pg.Pool;
 beforeAll(async () => {
   pool = testPool();
   await assertTestDb(pool);
+  await awayFromMonday(pool);
 });
 afterAll(async () => {
   await pool.end();
