@@ -100,3 +100,88 @@ Nothing now (the game is off). After SIM-296, the device checks listed in plan.m
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-29 (commit 62bb5aa0)
+Verdict: PASS
+
+One should-fix is left (Issue 3). It does not block: the game is off, nothing opens by mistake, and zooming in shows the
+button. It is a one-line change that I tried, so it is best made before the merge, or at the latest before SIM-296.
+
+### Checks (run by reviewer)
+- `pnpm format:check`, `pnpm typecheck`, `pnpm check:layers`: exit 0
+- `pnpm test` (alone): 1182 files passed, 1 skipped; 13066 tests passed, 7 skipped
+- `pnpm build`: exit 0; `check:dev-bundle`: no dev-token strings
+- `pnpm demo:tug`: exit 0
+- `pnpm test:db`: not run (`src/server` untouched)
+- Merged with the current `origin/main` (SIM-302, xì dách table): `git merge-tree` finds no conflict; on the merged tree
+  typecheck is clean and 13109 tests pass. One fails there only because it calls `git ls-files` and my copy was not a
+  repository; `main` alone fails the same way in such a copy.
+
+**Method.** As in Attempt 1: the real `CheckinPage` in a copy outside the repo, game on, stubbed API, Chromium.
+
+### Issues of attempt 1
+- [x] **Issue 1 (Buy, Battle)**: closed. In the worst layout Buy is now fully reachable (176 of 176 points) and a tap opens it.
+- [x] **Issue 2 (Tết corner)**: closed, 0 % covered in every layout below.
+
+Twelve layouts, each at 390 px in a room 16 wide (fit 0.6) and 12 wide (0.8), and at 1280 px (1.6, one at 1.4): the three
+of attempt 1; the corner; the table; kiosk + arena at the top and mid room; kiosk + corner; kiosk + corner + arena; two
+stacked machines with a kiosk; three side by side with a kiosk; two stacked with a corner.
+- Play covers 0 % of Buy, the kiosk, Battle, the table button and the corner in all 36. (Battle was measured in the four
+  layouts that have an arena.)
+- A tap in the middle of Buy, Battle, the table button and Play opens that one, except Play in one layout (Issue 3).
+- In a few layouts Buy or Battle itself lies over the middle of the kiosk or the corner. That is not from this ticket.
+
+### Acceptance criteria
+- [x] All five still hold; repeated on the new code: a match won by touch at 390 px, one lost by keyboard at 1280 px, one
+  left; the button moving along three machines, moving when its machine is taken, going when all are busy, with the focus
+  going to the map.
+- [x] `CheckinPage` wiring again: a match survived a changed session, a room change, a check-out, failing reads and the
+  way back; the start body is unchanged; a pet battle that ended meanwhile showed its result after the sheet closed.
+
+### Issues
+#### Issue 3 — 🟡 should-fix — on a phone **Play** can go behind the zoom control
+- **Where**: `src/lib/sprites/tug-board.ts`, order of `places` in `tugButtonAt`.
+- **Expected**: Play is visible at the fit zoom when there is a free place beside the usual one.
+- **Actual**: all rows are tried in the usual column first, so "under the art" wins over a place 28 px to the side at the
+  usual height. On a small map that lies behind the zoom control at the bottom left. Kiosk (1,5) with a machine (3,5) in a
+  16 x 10 room at 390 px: Play at 45,117, 32 of 176 points reachable, the word hidden, and a tap in its middle does
+  nothing. 0.7: 96 points; 0.8: 144; from 0.9 all. In row 4: 112 of 176.
+- **Fix instruction**: go through the rows first and the columns inside them:
+  `...[usual.y, ...rows].flatMap((y) => columns.map((cx) => at(cx, y)))`. Tried in my copy: 176 of 176 points for the kiosk
+  beside a machine in rows 4, 5 and 10 and at 0.8, still 0 % of every neighbour in the twelve layouts at 0.6, and Play stays
+  off the member in front more often. The "creeps past" unit test then sees 4 places instead of 3; allow 4, and add this
+  layout. A machine under a corner in row 6 stays behind the control (41 of 176); the machine itself is
+  half behind it there, so leave that.
+
+### The implementer's choices
+- **Play over the arena's picture**: fine. The picture is not pressed, and Battle stays free.
+- **Kiosk art only where there is room**: fine. It was kept clear in all 36 cases.
+- **Distance limit**: good. Play always touched its machine's column and never sat nearer to a neighbour.
+- **Pointer up**: a player can tell. Play is directly under the machine and points at it. It is weakest where the member
+  stands in between and their name tag covers the machine at 0.6 (the tag did that before too).
+- **Own character and walking**: with Play under the machine, a tap on the tiles it covers opens the sheet instead of
+  walking there; the free tiles I tried walk, and so do the arrows. With Issue 3 fixed this is rarer.
+- **Steady**: dragging the map does not move it. Walking moved it once, by 6 px, when Buy went out of reach; people
+  are not among the boxes it avoids. With the zoom buttons it goes from under the machine to the usual place once
+  (at x0.9 or x1.0) and stays; no flicker.
+- **Without neighbours**: the same place as before in 20000 random layouts, except a stacked machine in the bottom
+  row, where the button used to reach 15 px below the map and is now inside it.
+- **Cost**: about 0.02 ms a call with ten machines and eight boxes.
+
+### Rules (CLAUDE.md)
+No violations found. No file outside the plan's list, no High path.
+
+### Blockers from review agents
+None.
+
+### Not verified
+As in Attempt 1; also a draw moment at the kiosk and a match board at the arena beside a machine.
+
+### Ming verification after merge
+Nothing now (the game is off). After SIM-296, the device checks listed in plan.md.
+
+### Nits (do not block)
+- `tug-board.ts`: one line of the comment on `tugButtonAt` is much longer than the rest.
+
+### Follow-ups (out of scope)
+- The zoom control covers the bottom left of a small map on a phone, with whatever stands there.
