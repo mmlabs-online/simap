@@ -51,7 +51,7 @@ defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 ## Handoff
 
 ### 2026-12-29 — claude — DONE
-- Agent calls: 3 (planner×1 sonnet 71k tokens, implementer×1 sonnet 61k, reviewer×1 opus, usage not reported here)
+- Agent calls: 3 (planner×1 sonnet 71k tokens, implementer×1 sonnet 61k, reviewer×1 opus 58k)
 - Done: match rules, opponents, ladder and balance simulation in `src/lib/tug/`; review PASS on attempt 1; PR open.
 - In progress / next: Ming merges. SIM-290 waits for SIM-280.
 - Gotchas: the elephant is beaten by steady tapping without bracing (Ming to decide); count at most one tap per tick before release; SIM-290 needs `rules_version` and a `bigint` seed; SIM-293 needs `hold`.
