@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -53,3 +53,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 
 ## Handoff
 - 2026-12-29 07:39 — built and reviewed in batch 2026-12-29-2: REWORK once, then PASS. One rare wrong text is an acceptance criterion of SIM-288. Next: SIM-287.
+- 2026-12-29 07:49 — merged by the agent as [#617](https://github.com/mmlabs-online/simap/pull/617) (CI green, review PASS, Ming: "Duyệt hết, cho merge").
