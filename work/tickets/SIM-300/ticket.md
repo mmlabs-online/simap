@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T09:29:41Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,4 +49,11 @@ An Admin can place a second Tết scene, a bamboo bench where up to three checke
 ## Notes / answers from Ming
 Ming 2026-12-29 (D264): "thêm loại này" with a picture (yellow wall, red couplet scrolls, mai tree with red lanterns, round mirror, bamboo bench with a mat and bánh chưng), then, to the proposal of a second scene where three people sit: "Thêm cảnh chõng tre".
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (database-optimizer ×1 107k tokens, frontend-developer ×1 170k, planner ×1, not reported when this was written; default models)
+- Done: consult (db, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G3), then `/run SIM-300` implements it.
+- Gotchas: BUG-046 is merged, so the technical note about it is stale. Do not build beside another ticket that re-packs the atlas or replaces `map_items_seed`.
