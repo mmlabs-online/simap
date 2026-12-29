@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T04:52:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -53,4 +53,12 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
+Waiting for Ming: plan approval (this ticket creates cookies; no High path). The five decisions are at the top of `plan.md`.
+
 ## Handoff
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3, tokens as reported: api-platform-engineer 108k, database-optimizer 126k, planner 231k
+- Done: two consults and a READY plan; no code, no migration needed.
+- In progress / next: Ming answers the five decisions or approves the defaults, then implement.
+- Gotchas: decision 3 also changes one line of `docs/spec-v1.md`; estimated 600 production and 800 test lines.
