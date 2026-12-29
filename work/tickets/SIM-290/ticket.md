@@ -40,6 +40,7 @@ The database can store plays safely and pays at most one win per member, opponen
 - Must be live in production one release before SIM-293: an older image counts unknown sources as earned.
 - A layout save deletes and re-inserts fixtures (`src/server/layout/save.ts`), so a play stores room and tile, not a fixture id.
 - Before planning, check how the migrator treats migrations that arrive out of order.
+- From SIM-289: the play row also stores the rules version (small integer) and the seed as `bigint` (it is a uint32).
 
 ## Test plan
 - Unit: source lists in sync with SQL. DB: `pnpm schema:check`, both unique rules, signs, reversal refused, seed for old and new orgs, boards.

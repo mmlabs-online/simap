@@ -40,6 +40,7 @@ A play charges once, the server alone decides the result, and a first win of the
 - Plan approval although no High path is expected: this creates cookies.
 - Reuse `src/server/lottery/near.ts`, `src/server/pet-battle/{tx,in-flight,store}.ts` and the lock order of SIM-264. The arena lookup takes one per room; machines need a lookup by room and tile.
 - The weekly limit is the real protection against scripts (D257); the input checks stop only crude cheating.
+- From SIM-289: the result request carries `hold: boolean`, because the server needs the mode to replay. `tugReplay` throws on a bad opponent or seed, so check them first.
 
 ## Test plan
 - Unit: input validator, refusal order. DB: every case listed in GAM-20 *DB tests*, late result, event hold during a play, org scope.
