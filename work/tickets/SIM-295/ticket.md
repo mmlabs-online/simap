@@ -36,6 +36,7 @@ Members find a free machine on the map, and colleagues see who is playing and wh
 ## Technical notes
 - The arena and kiosk code in `src/lib/sprites/placement.ts`, `RoomMap.tsx` and `CheckinPage.tsx` handles one box per room; machines need a list.
 - Edits the same map code as SIM-287: do not build both at once.
+- From SIM-293 (D261): a win shows for 5 seconds, also when it pays nothing; a match that ends without a win is not shown as a loss (GAM-21). No signal is sent when a match time runs out, so use the end time in the answer.
 
 ## Test plan
 - Unit: nearest free machine, several machines, signal handling. Manual: screenshots, performance check on the demo map.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -64,3 +64,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 
 ## Handoff
 - 2026-12-29 05:30 — planned, built and reviewed in batch 2026-12-29-2: review PASS; security findings 1 and 2 fixed; the rest is in SIM-288. Next: release SIM-280 and SIM-284, SIM-285 can start.
+- 2026-12-29 05:39 — merged by the agent as [#612](https://github.com/mmlabs-online/simap/pull/612) (CI green, review PASS, Ming: "Duyệt hết, cho merge").

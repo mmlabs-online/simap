@@ -40,6 +40,7 @@ A member can pick an opponent, pay and play the match with the keyboard, a finge
 - Ming tries the feel on the demo page in this PR, before the switch is shown (OQ-383). Changing the numbers means changing SIM-289 code and its golden cases.
 - Words in `src/ui/copy/tug.ts` (D36). Drawing may smooth between steps but must not change the result.
 - From SIM-291: this ticket draws the warning icons and words (GAM-19). The poses come from `tugPose()` in `src/lib/sprites/tug.ts`; the member is on the left, the opponent on the right.
+- From SIM-293 (D261): offer no new start while a result is still being sent; retry the same result body on a network error, 429 and 5xx, and stop on 404, 409 `play_closed` and 422; send the client's rules version with a start and ask for a reload on 409 `tug_rules_changed`; lock Hold to play during a match.
 
 ## Test plan
 - Unit: input capture, sheet states, re-send, Hold to play. Manual: Playwright on the demo page with desktop and phone screenshots and a GIF.
