@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | IN_PROGRESS |
+| State | REVIEW |
 | Severity | S4 |
 | Priority | P3 |
 | Size | XS |
