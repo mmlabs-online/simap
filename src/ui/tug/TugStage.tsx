@@ -6,6 +6,7 @@ import {
   TUG_POSE_SIZE,
   TUG_POSES,
   TUG_ROPE_COLOURS,
+  TUG_ROPE_FLOOR_ROWS,
   TUG_ROPE_ROWS,
   TUG_SHEET_URL,
   tugPoseRect,
@@ -30,6 +31,8 @@ const OPPONENT_Y = GROUND - POSE;
 /** The middle and the thickness of the rope where it enters the opponent's frame. */
 const ROPE_Y = OPPONENT_Y + ((TUG_ROPE_ROWS[0] + TUG_ROPE_ROWS[1] + 1) / 2) * ZOOM;
 const ROPE_W = (TUG_ROPE_ROWS[1] - TUG_ROPE_ROWS[0] + 1) * ZOOM;
+/** The middle of the slack rope in the win and lose frames. */
+const LAID_Y = OPPONENT_Y + ((TUG_ROPE_FLOOR_ROWS[0] + TUG_ROPE_FLOOR_ROWS[1] + 1) / 2) * ZOOM;
 /** Left edge of the member's 32 px cell and where its hands are, in the cell's art pixels. */
 const MEMBER_X = 12;
 const MEMBER_Y = GROUND - MEMBER_GROUND * ZOOM;
@@ -148,7 +151,7 @@ export function TugStage(p: {
   member: MemberPose;
   /** The rope, positive towards the member. */
   pos: number;
-  /** The match is over: the rope lies on the floor. */
+  /** The match is over: the rope is slack. It lies on the floor if the pose is "win" or "lose". */
   slack?: boolean;
   /** Both sides stay where they are. */
   still?: boolean;
@@ -160,6 +163,7 @@ export function TugStage(p: {
   const clamped = Math.max(-TUG_LINE, Math.min(TUG_LINE, p.pos));
   const slide = p.still || p.slack ? 0 : (-clamped / TUG_LINE) * SLIDE;
   const floor = GROUND - ROPE_W / 2;
+  const laid = p.slack && (p.pose === "win" || p.pose === "lose");
   return (
     <div
       className={`relative flex-none overflow-hidden rounded-xl border-4 tight:[zoom:0.5] ${p.frame ?? "border-transparent"}`}
@@ -187,7 +191,9 @@ export function TugStage(p: {
           }}
         >
           <Layer>
-            {p.slack ? (
+            {laid ? (
+              <Rope d={`M${MEMBER_X - 8},${LAID_Y} H${OPPONENT_X + 4}`} />
+            ) : p.slack ? (
               <Rope
                 d={`M${MEMBER_X - 8},${floor} H48 C100,${floor} 96,${ROPE_Y} ${OPPONENT_X},${ROPE_Y} h4`}
               />
