@@ -17,8 +17,14 @@ export function tugMachineBusyKey(opponent: TugOpponentId): string {
 /** Side of a pose frame on the sheet, px. */
 export const TUG_POSE_SIZE = 64;
 
-/** Rows of a pose frame where the rope meets its left edge, top and bottom inclusive, outline included. */
+/**
+ * Rows of a pose frame where the rope meets its left edge, top and bottom inclusive, outline included: every frame but
+ * win and lose.
+ */
 export const TUG_ROPE_ROWS: readonly [number, number] = [32, 37];
+
+/** The same rows in the win and lose frames, where the rope lies on the floor. */
+export const TUG_ROPE_FLOOR_ROWS: readonly [number, number] = [56, 61];
 
 /** The colours of the rope on the sheet, to draw on to the member's side. */
 export const TUG_ROPE_COLOURS = { edge: "#2a3140", cord: "#cdb995", twist: "#a5805c" } as const;
@@ -36,7 +42,7 @@ export const TUG_POSES: Readonly<Record<TugOpponentId, readonly string[]>> = {
 };
 
 /** First 12 hex of the sha256 of public/sprites/tug.png (a test checks it). */
-export const TUG_SHEET_VERSION = "1d8794d66692";
+export const TUG_SHEET_VERSION = "679db6fb71af";
 
 export const TUG_SHEET_URL = `/sprites/tug.png?v=${TUG_SHEET_VERSION}`;
 

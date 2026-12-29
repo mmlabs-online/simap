@@ -239,8 +239,8 @@ About 45 sprites plus frames. Estimate for Ming (M-5): 3–4 days at 32 px.
   dragon), one column per pose; unused cells are transparent.
 - Side view facing left, towards the member. Transparent background, no baked shadow, no text.
 - Baseline: the lowest opaque row is y = 61 in every frame.
-- Rope: leaves the left edge on rows 32 to 37 (outline included) in every frame, so the sheet can continue it.
-  Otherwise columns 0 and 63 are empty.
+- Rope: leaves the left edge on rows 32 to 37 (outline included), so the sheet can continue it; in the win and lose
+  frames it is slack and lies on rows 56 to 61. Otherwise columns 0 and 63 are empty.
 - A warning pose differs from the pull poses in silhouette, not only in colour.
 
 ## 8b. Sprite map (phase 1)

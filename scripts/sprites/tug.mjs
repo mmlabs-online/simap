@@ -18,6 +18,8 @@ export const OUTLINE = "#2a3140";
 export const POSE_SIZE = 64;
 /** Rows where the rope meets the left edge of every frame, outline included; mirrors `TUG_ROPE_ROWS`. */
 export const ROPE_ROWS = /** @type {const} */ ([32, 37]);
+/** The same rows in the win and lose frames, where the rope lies on the floor; mirrors `TUG_ROPE_FLOOR_ROWS`. */
+export const FLOOR_ROWS = /** @type {const} */ ([56, 61]);
 /** Columns of the sheet. */
 export const SHEET_COLS = 8;
 
@@ -142,12 +144,12 @@ function frame() {
   };
 
   /**
-   * The rope: 4 px thick, from the left edge (flat on rows 33 to 36, so the sheet can continue it) through `pts`,
-   * which give the x and the top row of the rope.
-   * @param {Pt[]} pts
+   * The rope: 4 px thick, from the left edge (flat there, so the sheet can continue it) through `pts`, which give the
+   * x and the top row of the rope.
+   * @param {number} start the top row of the rope at the left edge @param {Pt[]} pts
    */
-  const rope = (...pts) => {
-    const all = /** @type {Pt[]} */ ([[0, ROPE_ROWS[0] + 1], [3, ROPE_ROWS[0] + 1], ...pts]);
+  const ropeFrom = (start, pts) => {
+    const all = /** @type {Pt[]} */ ([[0, start], [3, start], ...pts]);
     for (let i = 1; i < all.length; i++) {
       const [ax, ay] = all[i - 1];
       const [bx, by] = all[i];
@@ -161,7 +163,12 @@ function frame() {
     }
   };
 
-  return { img, part, mark, dots, rope, set };
+  /** The taut rope of a match. @param {Pt[]} pts */
+  const rope = (...pts) => ropeFrom(ROPE_ROWS[0] + 1, pts);
+  /** The slack rope of a finished match. @param {Pt[]} pts */
+  const floorRope = (...pts) => ropeFrom(FLOOR_ROWS[0] + 1, pts);
+
+  return { img, part, mark, dots, rope, floorRope, set };
 }
 
 /** Colours of the hand-drawn rows. */
@@ -499,7 +506,7 @@ function catWin(/** @type {Frame} */ f) {
     [58, 46],
     [58, 17],
   ]);
-  f.rope([6, 36], [10, 44], [13, 52], [18, 56], [24, 57]);
+  f.floorRope([24, 57]);
   f.part(
     CAT,
     T(
@@ -576,7 +583,7 @@ function catLose(/** @type {Frame} */ f) {
     ),
   );
   f.part(CREAM, E(17, 54.5, 2.6, 3.8));
-  f.rope([7, 36], [12, 44], [17, 49], [28, 50], [36, 48]);
+  f.floorRope([22, 57]);
   f.part(CAT, E(41, 50, 9, 10));
   f.mark(CREAM.m, E(38, 50, 4.5, 8));
   f.part(
@@ -845,7 +852,7 @@ function eleWin(/** @type {Frame} */ f) {
     [48, 42],
     [46, 57],
   ]);
-  f.rope([6, 36], [10, 44], [13, 52], [18, 56], [26, 57]);
+  f.floorRope([26, 57]);
   f.part(ELE, E(42, 36, 18, 14.5));
   eleLeg(f, ELE, [
     [30, 42],
@@ -920,11 +927,11 @@ function eleLose(/** @type {Frame} */ f) {
       1.4,
     ),
   );
+  f.floorRope([22, 57]);
   eleLeg(f, ELE_FAR, [
     [36, 46],
     [24, 57],
   ]);
-  f.rope([6, 36], [11, 45], [13, 54], [17, 57]);
   f.part(ELE, E(45, 44, 13.5, 15, 25));
   eleLeg(f, ELE, [
     [34, 40],
@@ -1206,7 +1213,7 @@ function bufWin(/** @type {Frame} */ f) {
     [45, 46],
     [41, 57],
   ]);
-  f.rope([6, 36], [11, 45], [13, 54], [19, 57], [26, 57]);
+  f.floorRope([26, 57]);
   bufLeg(f, BUF_FAR, [
     [34, 35],
     [21, 35],
@@ -1269,7 +1276,7 @@ function bufLose(/** @type {Frame} */ f) {
     [50, 38],
     [47, 57],
   ]);
-  f.rope([6, 36], [10, 41], [16, 43], [27, 46]);
+  f.floorRope([30, 57]);
   f.part(BUF, E(48, 34, 11.5, 12.5), E(36, 42, 14, 12, 30));
   bufLeg(f, BUF, [
     [52, 38],
@@ -1496,7 +1503,7 @@ function monkeyWin(/** @type {Frame} */ f) {
     [56, 23],
     [60, 24],
   ]);
-  f.rope([5, 36], [9, 45], [12, 53], [16, 57], [23, 57]);
+  f.floorRope([23, 57]);
   monkeyLimb(
     f,
     MONKEY,
@@ -1561,7 +1568,7 @@ function monkeyLose(/** @type {Frame} */ f) {
     [52, 41],
     [50, 45],
   ]);
-  f.rope([5, 36], [9, 43], [14, 46], [23, 47], [30, 46]);
+  f.floorRope([10, 57]);
   monkeyLimb(
     f,
     MONKEY_FAR,
@@ -2098,7 +2105,7 @@ function dragonWin(/** @type {Frame} */ f) {
       [61, 46],
     ],
   );
-  f.rope([6, 36], [10, 45], [13, 53], [18, 57], [26, 57]);
+  f.floorRope([26, 57]);
   dragonLeg(f, DRAGON_FAR, [
     [40, 48],
     [35, 53],
@@ -2195,7 +2202,7 @@ function dragonLose(/** @type {Frame} */ f) {
       [31, 60],
     ]),
   );
-  f.rope([6, 36], [11, 42], [14, 46], [26, 47]);
+  f.floorRope([24, 57]);
   f.part(DRAGON, E(43, 50, 13, 9));
   f.part(BELLY, E(43, 46.5, 12, 5.5));
   for (const x of [39, 44, 49])
