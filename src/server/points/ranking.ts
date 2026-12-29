@@ -62,7 +62,7 @@ export const EARNERS_SQL = `with x as (
         group by l.member_id having sum(l.amount) > 0)
      ${SELECT} ${EARNERS_FILTER}`;
 
-/** Top spenders: spends minus `music_refund` in the week (`lottery_prize` is not subtracted). Params: from, to. */
+/** Top spenders: spends minus `music_refund` in the week (`lottery_prize` and `tug_reward` are not subtracted). Params: from, to. */
 export const SPENDERS_SQL = `with x as (
        select member_id, ${clampInt("-sum(amount)")} as points from points_ledger
         where org_id = $1 and source in (${SPEND_SQL}, 'music_refund')

@@ -641,3 +641,12 @@ The app never migrates.
   rolling the app back below this file is safe only while no round row exists (an older image counts returns as earned);
   after that, roll forward. SIM-280 and SIM-284 must be live one release before SIM-288. Later seed and ledger changes
   keep these entries.
+- `20261229110000_tug.sql` (SIM-290, GAM-18, GAM-20, GAM-22, LAY-07, D256, D257, D258): tables `tug_settings` and
+  `tug_plays` (guard trigger; one running play and one paid win per member, week and opponent by unique index), the
+  ledger sources `tug_play` and `tug_reward`, a replaced `map_items_seed` (103 rows) and one `machine.tug` row per seeded
+  org. One player per machine is a lock in SIM-293 (contract in the header), not a database rule. Expand-only: the
+  previous image ignores the tables and the unknown catalog key and never writes the new sources; a machine it finds on a
+  map is dropped on read and deleted at that room's next save. Run the name-clash query in the header before a production
+  deploy. Rollback note: rolling the app back below this file is safe only while no tug-of-war ledger row exists (an older
+  image counts rewards as earned); after that, roll forward. SIM-290 and SIM-293 must be live one release before SIM-296
+  (D258). Later seed and ledger changes keep these entries.

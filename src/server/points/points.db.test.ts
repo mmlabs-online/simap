@@ -591,6 +591,50 @@ describe("xidach sources (db)", () => {
   });
 });
 
+describe("tug sources (db)", () => {
+  const TUG = ["tug_play", "tug_reward"] as const;
+
+  it("right sign inserts, wrong sign -> points_ledger_sign_check, one per play, no reversal", async () => {
+    const { orgId, memberId } = await fresh();
+    const ref = randomUUID();
+    // Both sources share one ref, the play id.
+    for (const source of TUG) {
+      const amount = source === "tug_play" ? -50 : 100;
+      const id = await insert({ orgId, memberId, source, amount, ref });
+      await expectRefused(
+        insert({ orgId, memberId, source, amount: -amount }),
+        "23514",
+        "points_ledger_sign_check",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source, amount, ref }),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      );
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+  });
+
+  it("tug rows: spend changes, earned does not", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    for (const [source, amount] of [
+      ["grant", 60],
+      ["tug_play", -50],
+      ["tug_reward", 100],
+    ] as [PointsSource, number][]) {
+      await insert({ orgId, memberId, source, amount, createdAt: at });
+    }
+    expect(
+      await readMemberBalance(pool, scope, memberId, new Date("2026-12-09T00:00:00Z")),
+    ).toEqual({ spend: 110, earnedAllTime: 60, earnedThisMonth: 60 });
+  });
+});
+
 describe("event hold sources (db)", () => {
   const HOLD = ["event_hold", "event_return"] as const;
 

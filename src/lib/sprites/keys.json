@@ -4589,6 +4589,14 @@
     "blocks": true,
     "shadow": true
   },
+  "machine.tug": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true
+  },
   "label.sign": {
     "group": "label",
     "dir": null,

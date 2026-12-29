@@ -392,6 +392,16 @@ describe("xì dách table (SIM-280)", () => {
   });
 });
 
+describe("tug-of-war machine (SIM-290)", () => {
+  it("a tug-of-war machine blocks its 2 x 1 tiles and adds no sit spot", () => {
+    const g = grid(room({ fixtures: [fx("a", "machine.tug", 3, 2)] }));
+    for (const x of [3, 4]) expect(isBlocked(g, { x, y: 2 }), `${x},2`).toBe(true);
+    expect(isBlocked(g, { x: 5, y: 2 })).toBe(false);
+    expect(isBlocked(g, { x: 3, y: 3 })).toBe(false);
+    expect(Object.keys(g.sitSpots)).toEqual([]);
+  });
+});
+
 describe("SIM-178 rug", () => {
   it("a rug never blocks the walk grid (path crosses both rug tiles)", () => {
     const layout = room({
