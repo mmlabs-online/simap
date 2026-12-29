@@ -915,7 +915,7 @@ Creating new item kinds is Phase 3 below (D151).
   `floor.tet.red` and `floor.tet.blossom` (group "floor", 1 × 1, not blocking; OQ-342). No behaviour; seeded per org like the other decor by an expand-only migration (R2, High
   path). Like the Christmas decor they stay on the map until an Admin removes them (no season auto-show or hide,
   OQ-337), and the LAY-08 AI generator never places them.
-- [ ] **Scene items: Tết corner** (PRE-17; Ming, 2026-12-29: "Làm góc Tết trước"; details proposed, OQ-391, OQ-392).
+- [ ] **Scene items: Tết corner** (PRE-17; Ming, 2026-12-29: "Làm góc Tết trước"; details OQ-391, OQ-392, D262).
   `scene.tet` is a new library key seeded as a fixture row per org by an expand-only migration (R2, High path; like
   `decor.tet.mai`): default name "Tết corner", shown in palette, group "decor", 3 × 2, blocking, not directional (it
   always faces the viewer), not sittable, fixed size. The tall backdrop stands on the back row and overhangs upward; the
@@ -2674,7 +2674,7 @@ taking a seat. It is not hot-desking or booking: no seat exists in a lobby and n
 chụp hình", then "Làm góc Tết trước"; P1 for Tết)
 
 *Status.* Decided by Ming: a scene item members can enter to take a picture, and the Tết corner (Góc Tết) comes first.
-Everything else here is a **proposed default** until Ming accepts it (OQ-389 to OQ-393). Target: on `main` by about
+Every other detail is an accepted default of OQ-389 to OQ-393 (D262, same day). Target: on `main` by about
 2027-01-22, like the other Tết tickets (D229).
 
 *Problem.* Offices put up a Tết corner so colleagues can take pictures together. The Tết decor on the map (LAY-07) can
@@ -6210,7 +6210,8 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
 - **OQ-388 For whom, and the name.** Default: off in every org until its Admin turns it on; every active member may play, Admins included;
   the UI name is "Tug-of-war". Alternative: Admins cannot play. *Blocks: the service and settings tickets.*
 
-**Scenes: the Tết corner (PRE-17, LAY-07 *Scene items*; opened 2026-12-29 with PM defaults, not answered yet)**
+**Scenes: the Tết corner (PRE-17, LAY-07 *Scene items*; opened 2026-12-29 with PM defaults; every default accepted the same day, D262, Ming:
+"Duyệt & tạo ticket"; the alternatives are not taken)**
 
 - **OQ-389 Who is in the picture, and are names shown?** Default: everyone standing in the scene at the flash, nobody else in the
   room; names off, with a switch that shows the names of everyone in the picture. Alternatives: no names at all; or only the
@@ -6234,6 +6235,7 @@ New questions get the next free number (OQ-394).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |
 | 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |
 | 2026-12-29 | D260 (Ming: "Mặc định, chạy tiếp"): GAM-15: the highest bet the bank still covers goes only to a near member who is in no round, and at most 5 (was 10) opened rounds without a bet in 10 minutes. |
 | 2026-12-29 | D257 (Ming: "Duyệt & tạo 8 ticket"): every tug-of-war default is accepted and OQ-377 to OQ-388 are closed. GAM-18 to GAM-22 are decided text; no rule changed. |
