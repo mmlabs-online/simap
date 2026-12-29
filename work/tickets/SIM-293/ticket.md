@@ -43,6 +43,7 @@ A play charges once, the server alone decides the result, and a first win of the
 - The weekly limit is the real protection against scripts (D257); the input checks stop only crude cheating.
 - From SIM-289: the result request carries `hold: boolean`, because the server needs the mode to replay. `tugReplay` throws on a bad opponent or seed, so check them first.
 - From the SIM-290 security review: end the play with `where status = 'running'` and write the reward only from the row that update returned with `reward_paid = true`, in the same transaction; use the database `now()` for `ended_at`; test that every paid play has exactly one matching reward row and no reward row lacks a play.
+- From SIM-292: `TUG_AVAILABLE` guards only the switch from off to on. The start transaction must itself require `TUG_AVAILABLE`, the switch, points on and the event ranking off; an Admin may turn points off at the same moment. Read the switch with the function in `src/server/tug/settings.ts`.
 
 ## Test plan
 - Unit: input validator, refusal order. DB: every case listed in GAM-20 *DB tests*, late result, event hold during a play, org scope.
