@@ -56,6 +56,14 @@ describe("buildRoomSignal", () => {
     });
   });
 
+  it("accepts xidach: exactly {org, room, kind}", () => {
+    expect(JSON.parse(buildRoomSignal("o", "r", "xidach"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "xidach",
+    });
+  });
+
   it("rejects an unknown kind", () => {
     expect(() => buildRoomSignal("o", "r", "other" as never)).toThrow(RangeError);
   });

@@ -4,6 +4,7 @@ import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
 import { readJson } from "@/server/request/read-json";
 import { readXidachSettingsView, saveXidachSettings } from "@/server/xidach/settings";
+import { settleXidachQuietly } from "@/server/xidach/settle";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    await settleXidachQuietly(pool, ctx.scope);
     return Response.json(await readXidachSettingsView(pool, ctx.scope, ctx.tier), {
       headers: NO_STORE,
     });
@@ -32,6 +34,8 @@ export const PUT = withAuth(
     if (!pool) return apiError(503, "unavailable");
     const saved = await saveXidachSettings(pool, ctx.scope, ctx.sub, v.enabled);
     if (!saved.ok) return apiError(409, saved.code);
+    // GAM-13 *Stopping*: a save that stops the game returns the bank of a round with no bet at once.
+    await settleXidachQuietly(pool, ctx.scope);
     return Response.json(await readXidachSettingsView(pool, ctx.scope, ctx.tier), {
       headers: NO_STORE,
     });

@@ -218,6 +218,22 @@ export const apiCopy = {
     already_picked: "You already chose a move for this round.",
     round_closed: "This round is closed.",
     too_many_battle_requests: "Too many battle requests at once. Try again in a moment.",
+    xidach_off: "Xì dách is not turned on for this organization.",
+    event_running: "Xì dách is paused while the event ranking is on.",
+    no_table: "There is no xì dách table in this room.",
+    invalid_range:
+      "Check the numbers: a bet of at least 1, a highest bet not below the lowest, and a bank of at most 1,000,000,000.",
+    bank_too_small: "The bank must be at least twice the highest bet.",
+    table_busy: "This table is busy. Wait for the round to end.",
+    already_playing: "You are already in a xì dách round.",
+    too_many_rounds: "Too many rounds without a bet in a short time. Wait a while and try again.",
+    round_gone: "This round is no longer open.",
+    round_started: "Betting is closed for this round.",
+    table_full: "This table is full.",
+    bet_out_of_range: "This bet is outside the range of the round.",
+    bank_limit: "The bank cannot cover this bet.",
+    round_has_bets: "A round with a bet cannot be cancelled.",
+    too_many_xidach_requests: "Too many xì dách requests at once. Try again in a moment.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

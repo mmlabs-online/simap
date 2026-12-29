@@ -201,6 +201,21 @@ export const API_ERROR_CODES = [
   "already_picked",
   "round_closed",
   "too_many_battle_requests",
+  "xidach_off",
+  "event_running",
+  "no_table",
+  "invalid_range",
+  "bank_too_small",
+  "table_busy",
+  "already_playing",
+  "too_many_rounds",
+  "round_gone",
+  "round_started",
+  "table_full",
+  "bet_out_of_range",
+  "bank_limit",
+  "round_has_bets",
+  "too_many_xidach_requests",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -221,7 +236,8 @@ export type ApiErrorBody = {
     } | null;
     /**
      * grant_limit / kudos_budget / kudos_pair_limit / ticket_cap: which limit refused, its cap and the remaining
-     * budget (null = no budget). stake_limit sends `cap` (highest stake); daily_stake_limit sends `remaining`.
+     * budget (null = no budget). stake_limit sends `cap` (highest stake); daily_stake_limit sends `remaining`; bank_limit
+     * sends `cap` (the highest bet the bank still covers, 0 when none).
      */
     limit?: "per_grant" | "weekly" | "monthly";
     cap?: number;

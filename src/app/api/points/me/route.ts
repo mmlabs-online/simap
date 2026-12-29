@@ -4,6 +4,7 @@ import { withAuth } from "@/server/http/with-auth";
 import { settleDueQuietly } from "@/server/lottery/settle";
 import { settleOwnBattleQuietly } from "@/server/pet-battle/settle";
 import { readOwnBalance } from "@/server/points/history";
+import { settleOwnXidachQuietly } from "@/server/xidach/settle";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export const GET = withAuth(
     settleDueQuietly(pool, ctx.scope);
     // GAM-10: an overdue own match pays before the balance is read; it never fails the read.
     if (ctx.access !== "super_admin") await settleOwnBattleQuietly(pool, ctx.scope, ctx.sub);
+    // GAM-15: likewise an overdue own xì dách round returns its bank first.
+    if (ctx.access !== "super_admin") await settleOwnXidachQuietly(pool, ctx.scope, ctx.sub);
     const r = await readOwnBalance(pool, ctx.scope, ctx.sub, ctx.access);
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json(r.value, { headers: NO_STORE });
