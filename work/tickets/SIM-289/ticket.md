@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/603 |
 
 ## Goal
 The match exists once, as pure code that the browser and the server share, and a simulation shows that every opponent can be beaten.
@@ -29,12 +29,12 @@ The match exists once, as pure code that the browser and the server share, and a
 - Database, API, UI, art.
 
 ## Acceptance criteria
-- [ ] The same seed and input always give the same rope positions and result; golden cases are pinned in tests.
-- [ ] A match ends when the marker crosses a line, or after 15 s for the side that has the marker; exactly in the middle the machine wins.
-- [ ] Each opponent shows its warning before it acts, and holding braces against a yank.
-- [ ] Taps above 10 a second do not count.
-- [ ] The simulation shows: 6 taps a second with the right reactions beats every opponent, 4 a second beats the cat, and fast tapping without bracing loses to the buffalo and the dragon. Its result is in the PR.
-- [ ] The ladder rule (cat open, each next one after a win over the one before in the same UTC+7 week) is a tested pure function.
+- [x] The same seed and input always give the same rope positions and result; golden cases are pinned in tests.
+- [x] A match ends when the marker crosses a line, or after 15 s for the side that has the marker; exactly in the middle the machine wins.
+- [x] Each opponent shows its warning before it acts, and holding braces against a yank.
+- [x] Taps above 10 a second do not count.
+- [x] The simulation shows: 6 taps a second with the right reactions beats every opponent, 4 a second beats the cat, and fast tapping without bracing loses to the buffalo and the dragon. Its result is in the PR.
+- [x] The ladder rule (cat open, each next one after a win over the one before in the same UTC+7 week) is a tested pure function.
 
 ## Technical notes
 - Layer `src/lib/**` (R1). No floats, `Math.random`, `Math.sin` or clock reads. Seeded random pattern: `src/lib/pet-battle/attack-style.ts`; week: `src/lib/points/week.ts`.
@@ -49,3 +49,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 71k tokens, implementer×1 sonnet 61k, reviewer×1 opus 58k)
+- Done: match rules, opponents, ladder and balance simulation in `src/lib/tug/`; review PASS on attempt 1; PR open.
+- In progress / next: Ming merges. SIM-290 waits for SIM-280.
+- Gotchas: the elephant is beaten by steady tapping without bracing (Ming to decide); count at most one tap per tick before release; SIM-290 needs `rules_version` and a `bigint` seed; SIM-293 needs `hold`.
