@@ -43,6 +43,7 @@ const XIDACH_STRINGS: Record<string, string[]> = {
     "There is no xì dách table in this room.",
     "You are already in a xì dách round.",
     "Too many xì dách requests at once. Try again in a moment.",
+    "A xì dách round is open or running. Turn xì dách off and try again in about two minutes.",
   ],
   "roomlayout.ts": ["A room can have only one xì dách table."],
   "xidach.ts": [

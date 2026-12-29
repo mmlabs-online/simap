@@ -46,18 +46,23 @@ describe("betCap and betRefusal", () => {
 describe("emptyRoundsWaitS", () => {
   const now = Date.UTC(2026, 11, 29);
   const ago = (...seconds: number[]) => seconds.map((s) => new Date(now - s * 1000));
-  const nine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const four = [1, 2, 3, 4];
 
-  it("waits for the tenth newest to leave the window", () => {
-    expect(emptyRoundsWaitS(ago(...nine), now)).toBeNull();
-    expect(emptyRoundsWaitS(ago(500, ...nine), now)).toBe(100);
-    // Eleven, in any order: the tenth newest counts, not the oldest.
-    expect(emptyRoundsWaitS(ago(550, 500, ...nine), now)).toBe(100);
+  it("waits for the fifth newest to leave the window", () => {
+    expect(EMPTY_ROUNDS.max).toBe(5);
+    expect(emptyRoundsWaitS(ago(...four), now)).toBeNull();
+    expect(emptyRoundsWaitS(ago(500, ...four), now)).toBe(100);
+    // Six, in any order: the fifth newest counts, not the oldest.
+    expect(emptyRoundsWaitS(ago(550, 500, ...four), now)).toBe(100);
+  });
+
+  it("five rounds opened 60 s apart: the sixth waits 300 s", () => {
+    expect(emptyRoundsWaitS(ago(60, 120, 180, 240, 300), now)).toBe(300);
   });
 
   it("at the window edge", () => {
     const edge = EMPTY_ROUNDS.windowMs / 1000;
-    expect(emptyRoundsWaitS(ago(edge, ...nine), now)).toBeNull();
-    expect(emptyRoundsWaitS(ago(edge - 0.001, ...nine), now)).toBe(1);
+    expect(emptyRoundsWaitS(ago(edge, ...four), now)).toBeNull();
+    expect(emptyRoundsWaitS(ago(edge - 0.001, ...four), now)).toBe(1);
   });
 });

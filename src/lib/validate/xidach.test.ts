@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateOpenRound, validatePlaceBet } from "./xidach";
+import { validateDraw, validateOpenRound, validatePlaceBet } from "./xidach";
 
 const ID = "aaaaaaaa-1111-4111-8111-111111111111";
 const OPEN = { requestId: ID, roomId: ID, minBet: 1, maxBet: 10, bank: 100 };
@@ -27,6 +27,18 @@ describe("xì dách bodies", () => {
       expect(validateOpenRound({ ...OPEN, requestId: bad }).ok).toBe(false);
       expect(validateOpenRound({ ...OPEN, roomId: bad }).ok).toBe(false);
       expect(validatePlaceBet({ ...BET, requestId: bad }).ok).toBe(false);
+    }
+  });
+
+  it("draw: the card count of a hand, 2 to 5, and nothing else", () => {
+    for (const cardCount of [2, 3, 4, 5]) {
+      expect(validateDraw({ cardCount })).toEqual({ ok: true, value: { cardCount } });
+    }
+    for (const cardCount of [0, 1, 6, 2.5, "2", null, -2]) {
+      expect(validateDraw({ cardCount }).ok, String(cardCount)).toBe(false);
+    }
+    for (const body of [{}, { cardCount: 2, seat: 1 }, [2], 2, null]) {
+      expect(validateDraw(body).ok).toBe(false);
     }
   });
 

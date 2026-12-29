@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | |
 | PR | — |
 
 ## Goal
@@ -23,24 +23,26 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 ## Scope
 - Shuffle and deal, both drawing phases, reveal, settlement, timeouts resolved on the next request.
 - The rule that no event hold starts while a round is open or running.
+- The two changes of D260 to the read and the opening limit (SIM-283 code).
 
 ## Out of scope
 - Any UI, notifications, one-by-one checking of hands.
 
 ## Acceptance criteria
-- [ ] The server shuffles with a cryptographic generator after betting closes, stores the order and never reshuffles.
-- [ ] Before the reveal an answer holds the caller's own cards and only card counts for everyone else, the banker included; it never tells whether a hand is over 21, special, ended or played by the server. Tests cover banker, player, spectator, Manager and Admin.
-- [ ] No deck, undealt or hidden card is in a signal, log, error or audit row.
-- [ ] Players draw together for 40 s, then the banker for 30 s; a banker with xì bàng or xì dách goes straight to the reveal.
-- [ ] A re-sent draw never gives a second card.
-- [ ] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
-- [ ] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
-- [ ] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
+- [x] The server shuffles with a cryptographic generator after betting closes, stores the order and never reshuffles.
+- [x] Before the reveal an answer holds the caller's own cards and only card counts for everyone else, the banker included; it never tells whether a hand is over 21, special, ended or played by the server. Tests cover banker, player, spectator, Manager and Admin.
+- [x] No deck, undealt or hidden card is in a signal, log, error or audit row.
+- [x] Players draw together for 40 s, then the banker for 30 s; a banker with xì bàng or xì dách goes straight to the reveal.
+- [x] A re-sent draw never gives a second card.
+- [x] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
+- [x] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
+- [x] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
+- [x] Only a near member who is in no round receives the highest bet still covered; the sixth opened round without a bet in 10 minutes is refused with `too_many_rounds` (D260).
 
 ## Technical notes
 - From the SIM-283 reviews, to close here or before SIM-288:
-  - Needs Ming's answer: `betCap` reveals exact bets and nearly the exact bank to anyone who can see the room, more than the "roughly" Ming accepted on 2026-12-29. Default: send it only to a member near the table who is in no round, and accept the rest.
-  - Needs Ming's answer: ten empty rounds of 60 s never reach the limit of 10 in 10 minutes, so one member can hold a table. Default: 5 empty rounds in 10 minutes.
+  - D260: send `betCap` only to a member near the table (the *Where* rule) who is in no round; the rest is accepted. 422 `bank_limit` keeps its number.
+  - D260: at most 5 opened rounds without a bet in 10 minutes (`EMPTY_ROUNDS.max`); test rounds opened 60 s apart.
   - The event hold check also changes the SIM-283 test that pins today's behaviour (`rounds.db.test.ts`, "event hold").
   - `src/server/identity/sync.ts` still has no deadlock retry (SIM-264 follow-up).
 - From the SIM-280 reviews (the database does not enforce these): write all hand results and ledger rows before setting `finished`, and throw if a hand has no result; check the round status before writing a hand; validate cards before each write, because a failed check prints the row with the deck in the Postgres log; take the ledger ref from the locked row; test that all dealt cards are distinct across hands and equal the start of the deck.
@@ -58,4 +60,7 @@ Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2
 ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
 cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
 
+2026-12-29, Ming: "Duyệt hết, cho merge". Plan approved (2026-12-29, batch 2026-12-29-2), every default accepted. Merge approved (2026-12-29, batch 2026-12-29-2).
+
 ## Handoff
+- 2026-12-29 05:30 — planned, built and reviewed in batch 2026-12-29-2: review PASS; security findings 1 and 2 fixed; the rest is in SIM-288. Next: release SIM-280 and SIM-284, SIM-285 can start.

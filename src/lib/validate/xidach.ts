@@ -1,4 +1,5 @@
 /** Bodies of the xì dách endpoints (GAM-15): exact keys, canonical uuids, safe whole numbers from 0. */
+import { MAX_HAND_CARDS } from "@/lib/xidach/rules";
 import { isCanonicalUuid } from "./uuid";
 
 export type OpenRoundInput = {
@@ -9,6 +10,7 @@ export type OpenRoundInput = {
   bank: number;
 };
 export type PlaceBetInput = { requestId: string; bet: number };
+export type DrawInput = { cardCount: number };
 
 type Result<T> = { ok: true; value: T } | { ok: false };
 const BAD = { ok: false } as const;
@@ -35,4 +37,12 @@ export function validatePlaceBet(body: unknown): Result<PlaceBetInput> {
   const o = exact(body, ["requestId", "bet"]);
   if (!o || !isCanonicalUuid(o.requestId) || !whole(o.bet)) return BAD;
   return { ok: true, value: { requestId: o.requestId, bet: o.bet } };
+}
+
+/** The number of cards the caller's hand holds now (D168): a hand that can be asked about has 2 to 5. */
+export function validateDraw(body: unknown): Result<DrawInput> {
+  const o = exact(body, ["cardCount"]);
+  if (!o || !whole(o.cardCount)) return BAD;
+  if (o.cardCount < 2 || o.cardCount > MAX_HAND_CARDS) return BAD;
+  return { ok: true, value: { cardCount: o.cardCount } };
 }

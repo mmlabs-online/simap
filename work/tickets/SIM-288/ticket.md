@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T04:29:21Z |
 | PR | — |
 
 ## Goal
@@ -34,7 +34,8 @@ Members and Admins can read what each round did to their cookies, and Admins can
 - [ ] The switch is visible in Configurations → Gaming.
 
 ## Technical notes
-- Do not switch the game on before both questions for Ming in SIM-284 (bet cap, empty rounds) are answered and built, and the event hold check is in.
+- From the SIM-284 security review, before the switch is shown: (a) each round that fails the table check is logged at most once a minute, with a short repair runbook; (b) add the xì dách deck to the Postgres logging check in `work/ming-todo.md` (bind values must not be logged) and to the release checklist; (c) `GET /api/xidach` for a member without a stored position builds a walk grid each time during betting: limit or cache it. Finding 6 (Admin sees held bets) was accepted by Ming on 2026-12-29.
+- Do not switch the game on before the D260 changes and the event hold check of SIM-284 are in.
 - From SIM-282: pass `false` explicitly in the "not available" DB test, and change the `GamingSettingsPage` test to expect the section.
 - Showing the switch means setting `XIDACH_AVAILABLE` to true (`src/lib/xidach/settings.ts`, SIM-282), which also lifts the server's refusal; the tests that expect the refusal change with it.
 - `pnpm dev:prod` writes to production: with this checkout it could switch the game on there before the release.
@@ -49,5 +50,7 @@ Members and Admins can read what each round did to their cookies, and Admins can
 Ming 2026-12-28: "thêm idea làm game xì dách". 2026-12-29 (D254): "1. Làm 2. Cho cho người chọ user làm cái người mở đầu
 ván game sẽ làm cái. Tối đa 7 người chơi cho 1 ván bao gồm cái 3. có. ngũ linh ăn gấp đôi 4. không tối đa cược. Rank cược
 cho cái quy định". Same day (D255), all defaults accepted and these tickets approved: "Duyệt & tạo 10 ticket".
+
+2026-12-29, Ming: "Duyệt hết, cho merge". Plan approved (2026-12-29, batch 2026-12-29-2), every default accepted. Merge approved (2026-12-29, batch 2026-12-29-2). Condition: merge only after Ming reports that SIM-280 and SIM-284 are live in production.
 
 ## Handoff

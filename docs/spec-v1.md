@@ -4165,7 +4165,9 @@ its players: it never creates or destroys any, and there is no house fee.
   balance. It is held at once (OQ-373).
 - [ ] **Bet.** Up to 6 members each place one bet within the range. simap holds **2 × the bet**, the most the player can lose, and
   the sheet says so before they confirm. A bet is accepted only while the bank covers 2 × all bets, so every result can always be paid;
-  otherwise 422 `bank_limit` with the highest bet that still fits. A bet is final.
+  otherwise 422 `bank_limit` with the highest bet that still fits. A bet is final. Before betting, that highest bet is
+  sent only to a member within reach of the table (*Where*) who is in no round, because it lets a reader work out exact
+  bets and nearly the whole bank (D260).
 - [ ] **Start** (OQ-375). Betting lasts at most 60 s. The banker may deal earlier once there is a bet, and cards are dealt at once when the sixth player has
   bet. With no bet the round is cancelled and the bank returned. The banker may cancel only before the first
   bet; closing the waiting sheet then cancels too.
@@ -4198,7 +4200,7 @@ its players: it never creates or destroys any, and there is no house fee.
   `invalid_range`, `bank_too_small`, `bet_out_of_range`, `bank_limit`, `not_enough_points`, `under_16`, `cannot_draw` (five
   cards, over 21 or a special hand), `not_allowed` (D86
   grant accounts, which have no member row). 429: `too_many_xidach_requests`, one write at a time per member with a short
-  queue (as GAM-09 *Requests at once*), and `too_many_rounds`, 10 opened rounds without a bet in 10 minutes. Another org's
+  queue (as GAM-09 *Requests at once*), and `too_many_rounds`, 5 opened rounds without a bet in 10 minutes (D260). Another org's
   table or round is 404 (R6).
 - [ ] **Number size.** A bank is at most 1,000,000,000 so that every ledger row fits its 32-bit `integer`. This is a technical ceiling,
   not a game limit.
@@ -6136,6 +6138,7 @@ New questions get the next free number (OQ-389).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D260 (Ming: "Mặc định, chạy tiếp"): GAM-15: the highest bet the bank still covers goes only to a near member who is in no round, and at most 5 (was 10) opened rounds without a bet in 10 minutes. |
 | 2026-12-29 | D257 (Ming: "Duyệt & tạo 8 ticket"): every tug-of-war default is accepted and OQ-377 to OQ-388 are closed. GAM-18 to GAM-22 are decided text; no rule changed. |
 | 2026-12-29 | D256 (Ming): a tug-of-war machine for one member against the machine, the fourth game. Decided: no prototype, rewards 50 / 100 / 200 / 300 / 500, 50 cookies a play, several machines in a lobby. New GAM-18 to GAM-22, LAY-07 *Tug-of-war machine*, §4 TugSettings and TugPlay, ledger sources `tug_play` and `tug_reward`, map item `machine.tug`. PTS constraints, PTS-01, PTS-02, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, GAM-02 *Off* and §10 amended. Everything not decided is a PM default: OQ-377 to OQ-388 opened. |
 | 2026-12-29 | D255 (Ming: "Duyệt & tạo 10 ticket"): every xì dách default is accepted and OQ-358 to OQ-376 are closed. GAM-13 to GAM-17 are decided text. New §4 XidachSettings, XidachRound and XidachHand, ledger sources `xidach_hold` and `xidach_return`, map item `table.xidach`; LAY-07 *Xì dách table*; PTS constraints, PTS-01, PTS-02 (no new round during the event ranking, no event hold during a round), PTS-03, PTS-05, PTS-08, PTS-13, PTS-14 and GAM-02 *Off* amended. |

@@ -15,6 +15,8 @@ import type { EventHold, EventHoldDto } from "@/lib/points/event-hold";
  *  1. the per-org advisory lock, so one hold or return runs at a time;
  *  2. hold only: every member row `for no key update`, in id order. Spends take the same lock before they read the
  *     balance, so each one is either included in the hold or sees what is left after it.
+ * A hold is refused while a xì dách round of the org is open or running: opening holds the shared side of key 1 until
+ * it commits, so a round opened at the same moment is either seen here or finds the emptied balance.
  * Awards and reversals do not wait: one committing after the sum stays in the balance.
  */
 
@@ -23,7 +25,7 @@ type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 export type HoldResult =
   | ({ ok: true; status: 201 | 200 } & EventHoldDto)
   | PointsOff
-  | { ok: false; status: 409; code: "not_allowed" };
+  | { ok: false; status: 409; code: "not_allowed" | "xidach_running" };
 
 export type ReturnResult = ({ ok: true; status: 200 } & EventHoldDto) | PointsOff | PointsNotFound;
 
@@ -104,6 +106,14 @@ export async function holdAllCookies(
       return { ok: true, status: 200, hold: await readEventHold(c, scope) };
     }
     if (await readEventHold(c, scope)) return { ok: false, status: 409, code: "not_allowed" };
+    // A statement after the key: it sees every round whose open committed before the key was given.
+    const live = await orgQuery(
+      c,
+      scope,
+      `select 1 from xidach_rounds
+       where org_id = $1 and status in ('betting', 'players', 'banker') limit 1`,
+    );
+    if (live.rows.length > 0) return { ok: false, status: 409, code: "xidach_running" };
     const members = await orgQuery<{ id: string }>(
       c,
       scope,

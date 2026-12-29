@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
+import { dealRound, drawRound, standRound } from "@/server/xidach/actions";
 import { readMyXidach, readRoomXidach } from "@/server/xidach/read";
 import { cancelRound, openRound, placeBet } from "@/server/xidach/rounds";
 import { settleXidachQuietly } from "@/server/xidach/settle";
@@ -9,12 +10,20 @@ import { GET as MINE } from "./me/route";
 import { POST as OPEN } from "./rounds/route";
 import { POST as BET } from "./rounds/[id]/bets/route";
 import { POST as CANCEL } from "./rounds/[id]/cancel/route";
+import { POST as DEAL } from "./rounds/[id]/deal/route";
+import { POST as DRAW } from "./rounds/[id]/draw/route";
+import { POST as STAND } from "./rounds/[id]/stand/route";
 
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
 vi.mock("@/server/xidach/rounds", () => ({
   openRound: vi.fn(),
   placeBet: vi.fn(),
   cancelRound: vi.fn(),
+}));
+vi.mock("@/server/xidach/actions", () => ({
+  dealRound: vi.fn(),
+  drawRound: vi.fn(),
+  standRound: vi.fn(),
 }));
 vi.mock("@/server/xidach/read", () => ({ readRoomXidach: vi.fn(), readMyXidach: vi.fn() }));
 vi.mock("@/server/xidach/settle", () => ({ settleXidachQuietly: vi.fn() }));
@@ -102,6 +111,27 @@ const ROUTES: Route[] = [
     wait: { sub: "s1" },
     call: (r, id) => CANCEL(r ?? post(), at(id)),
   },
+  {
+    name: "deal",
+    handler: DEAL,
+    service: dealRound,
+    wait: { sub: "s1", roundId: ID },
+    call: (r, id) => DEAL(r ?? post(), at(id)),
+  },
+  {
+    name: "draw",
+    handler: DRAW,
+    service: drawRound,
+    wait: { sub: "s1", roundId: ID },
+    call: (r, id) => DRAW(r ?? post({ cardCount: 2 }), at(id)),
+  },
+  {
+    name: "stand",
+    handler: STAND,
+    service: standRound,
+    wait: { sub: "s1", roundId: ID },
+    call: (r, id) => STAND(r ?? post(), at(id)),
+  },
 ];
 const WRITES = ROUTES.slice(2);
 const service = (r: Route) => vi.mocked(r.service as (...a: unknown[]) => unknown);
@@ -165,6 +195,9 @@ describe("/api/xidach", () => {
     expect(vi.mocked(openRound).mock.calls[0]!.slice(3)).toEqual([OPEN_BODY]);
     expect(vi.mocked(placeBet).mock.calls[0]!.slice(3)).toEqual([ID, { requestId: REQ, bet: 5 }]);
     expect(vi.mocked(cancelRound).mock.calls[0]!.slice(3)).toEqual([ID]);
+    expect(vi.mocked(dealRound).mock.calls[0]!.slice(3)).toEqual([ID]);
+    expect(vi.mocked(drawRound).mock.calls[0]!.slice(3)).toEqual([ID, { cardCount: 2 }]);
+    expect(vi.mocked(standRound).mock.calls[0]!.slice(3)).toEqual([ID]);
   });
 
   it("201 for a new round or bet, 200 for a re-send", async () => {
@@ -199,6 +232,15 @@ describe("/api/xidach", () => {
     expect((await ROUTES[0]!.call()).status).toBe(404);
   });
 
+  it("a lock given up on is 503 unavailable with Retry-After", async () => {
+    ready([], { ok: false, status: 503, code: "unavailable" });
+    for (const r of WRITES.slice(1)) {
+      const res = await r.call();
+      expect([res.status, res.headers.get("retry-after")], r.name).toEqual([503, "1"]);
+      expect(await res.json()).toEqual({ error: { code: "unavailable" } });
+    }
+  });
+
   it("too many rounds is 429 with Retry-After", async () => {
     ready([], { ok: false, status: 429, code: "too_many_rounds", retryAfterS: 240 });
     const res = await WRITES[0]!.call();
@@ -218,7 +260,7 @@ describe("/api/xidach", () => {
       });
     }
     // One member's one budget over all writes: 1 runs, 4 wait, the sixth is refused.
-    const sent = [...WRITES, ...WRITES].map((r) => r.call());
+    const sent = WRITES.map((r) => r.call());
     const refused = await Promise.race(sent);
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toBe("1");
@@ -241,6 +283,9 @@ describe("/api/xidach", () => {
       OPEN(post("{"), none),
       BET(post({ requestId: REQ }), at()),
       BET(post("{"), at()),
+      DRAW(post({ cardCount: 6 }), at()),
+      DRAW(post({ cardCount: 2, deck: [] }), at()),
+      DRAW(post("{"), at()),
     ];
     for (const res of await Promise.all(bad)) {
       expect(res.status).toBe(400);

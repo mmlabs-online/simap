@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { newDeck } from "@/lib/xidach/rules";
+import { newDeck, type Card } from "@/lib/xidach/rules";
 import {
   createGridCache,
   createMoveLimiter,
   createPositionStore,
 } from "@/server/realtime/positions";
+import { dealRound, drawRound, standRound } from "@/server/xidach/actions";
 import { cancelRound, openRound, placeBet, type XidachResult } from "@/server/xidach/rounds";
 import type { OpenRoundInput } from "@/lib/validate/xidach";
 import { addRoom, newOrg } from "./fixtures";
@@ -89,6 +90,42 @@ export const bet = (
 export const cancel = (f: Fighter, id: string): Promise<XidachResult> =>
   cancelRound(f.w.pool, f.w.scope, f.caller, id);
 
+export const deal = (f: Fighter, id: string): Promise<XidachResult> =>
+  dealRound(f.w.pool, f.w.scope, f.caller, id);
+
+export const draw = (f: Fighter, id: string, cardCount = 2): Promise<XidachResult> =>
+  drawRound(f.w.pool, f.w.scope, f.caller, id, { cardCount });
+
+export const stand = (f: Fighter, id: string): Promise<XidachResult> =>
+  standRound(f.w.pool, f.w.scope, f.caller, id);
+
+/** A deck that starts with the given cards; the rest of `newDeck()` follows. */
+export function stackDeck(first: Card[]): Card[] {
+  return [...first, ...newDeck().filter((card) => !first.includes(card))];
+}
+
+/** A deck that deals these two-card hands (in seat order) and the banker's, then `next`. */
+export function dealDeck(hands: Card[][], banker: Card[], next: Card[] = []): Card[] {
+  return stackDeck([
+    ...hands.map((h) => h[0]!),
+    banker[0]!,
+    ...hands.map((h) => h[1]!),
+    banker[1]!,
+    ...next,
+  ]);
+}
+
+/** Moves every stored time of a live round that many seconds into the past; an ended round never changes. */
+export async function age(w: World, id: string, seconds: number): Promise<void> {
+  await w.pool.query(
+    `update xidach_rounds set opened_at = opened_at - $3::int * interval '1 second',
+       dealt_at = dealt_at - $3::int * interval '1 second',
+       deadline_at = deadline_at - $3::int * interval '1 second'
+     where org_id = $1 and id = $2 and status in ('betting', 'players', 'banker')`,
+    [w.orgId, id, seconds],
+  );
+}
+
 export function roundOf(r: XidachResult) {
   if (!r.ok) throw new Error(`refused: ${JSON.stringify(r)}`);
   return r.value.round;
@@ -158,7 +195,7 @@ export async function addEmptyRound(f: Fighter, secondsAgo: number): Promise<voi
   );
 }
 
-/** A finished round with one bet, written as SIM-284 will leave it; no ledger rows. */
+/** A finished round with one bet and a tie; no ledger rows. */
 export async function addFinishedRound(
   banker: Fighter,
   player: Fighter,
@@ -181,7 +218,11 @@ export async function addFinishedRound(
   await pool.query(
     `update xidach_rounds set status = 'players', deck = $2::text[], dealt_at = now(), banker_cards = $3::text[]
      where id = $1`,
-    [id, deck, deck.slice(0, 2)],
+    [id, deck, [deck[1], deck[3]]],
+  );
+  await pool.query(
+    `update xidach_hands set cards = $2::text[], ended = true, result = 'tie', amount = 0 where round_id = $1`,
+    [id, [deck[0], deck[2]]],
   );
   await pool.query(
     `update xidach_rounds set status = 'finished', deadline_at = null,

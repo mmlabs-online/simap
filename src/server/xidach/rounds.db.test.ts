@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { buildRoomSignal, ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
-import { holdAllCookies } from "@/server/points/event-hold";
+import { holdAllCookies, returnHeldCookies } from "@/server/points/event-hold";
 import { sendGift } from "@/server/points/gifts";
 import { assertTestDb, testPool, waitForLockWait } from "@/test/db/fixtures";
 import { enablePoints } from "@/test/db/lottery";
@@ -19,16 +19,20 @@ import {
   addEmptyRound,
   addFinishedRound,
   addPlayer,
+  age,
   addTable,
   bet,
   cancel,
   code,
+  deal,
+  dealDeck,
   lapse,
   open,
   opened,
   roundOf,
   roundRow,
   spend,
+  stand,
   TERMS,
   xidachCounts,
   xidachLedger,
@@ -37,8 +41,28 @@ import {
 } from "@/test/db/xidach";
 import { openRound, placeBet, type XidachResult } from "./rounds";
 import { saveXidachSettings } from "./settings";
+import { settleXidachQuietly } from "./settle";
+import { shuffledDeck } from "./shuffle";
 
-// SIM-283: GAM-15 open, bet and cancel against a real database.
+// SIM-283: GAM-15 open, bet and cancel against a real database. SIM-284: the sixth bet deals, the event hold.
+
+vi.mock("./shuffle", async (original) => {
+  const real = await original<typeof import("./shuffle")>();
+  return { shuffledDeck: vi.fn(real.shuffledDeck) };
+});
+
+/** Seventeens against an 18, so a sixth bet never goes straight to the reveal. */
+const PLAIN_DECK = dealDeck(
+  [
+    ["KS", "7S"],
+    ["KD", "7D"],
+    ["KC", "7C"],
+    ["QS", "7H"],
+    ["9S", "8S"],
+    ["9D", "8D"],
+  ],
+  ["KH", "8H"],
+);
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -47,6 +71,9 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await pool.end();
+});
+afterEach(() => {
+  vi.mocked(shuffledDeck).mockReset();
 });
 
 const codes = (rs: XidachResult[]) => rs.map(code).sort();
@@ -69,7 +96,7 @@ const eventOn = (w: World) =>
 const removeTable = (w: World) =>
   pool.query("delete from layout_fixtures where org_id = $1 and room_id = $2", [w.orgId, w.room]);
 const tooMany = async (f: Fighter) => {
-  for (let s = 1; s <= 10; s++) await addEmptyRound(f, s * 30);
+  for (let s = 1; s <= 5; s++) await addEmptyRound(f, s * 60);
 };
 
 /** Waits until `n` backends of the test database wait on a lock. */
@@ -287,12 +314,6 @@ const BET_BREAKERS: Breaker[] = [
       await moveTo(f, w.room);
     },
   ],
-  [
-    "table_full",
-    async ({ w, id }) => {
-      for (let i = 0; i < 6; i++) roundOf(await bet(await addPlayer(w), id, 1));
-    },
-  ],
   ["bet_out_of_range", async () => {}],
   ["bank_limit", async ({ w, id }) => roundOf(await bet(await addPlayer(w), id, 45))],
   ["not_enough_points", async ({ f }) => spend(f, (await balanceOf(f)) - 1)],
@@ -418,9 +439,9 @@ describe("refusal order (db)", () => {
       return c;
     };
     const at = (n: string) => rest.findIndex((b) => b[0] === n);
-    await pairs(rest.slice(0, at("table_full") + 1), setup, (c) => bet(c.f, c.id, 10));
-    // table_full before the range; the range before the bank; the bank before the balance.
-    await pairs(rest.slice(at("table_full"), at("bet_out_of_range") + 1), setup, (c) =>
+    await pairs(rest.slice(0, at("already_playing") + 1), setup, (c) => bet(c.f, c.id, 10));
+    // Already playing before the range; the range before the bank; the bank before the balance.
+    await pairs(rest.slice(at("already_playing"), at("bet_out_of_range") + 1), setup, (c) =>
       bet(c.f, c.id, 51),
     );
     const c = await setup();
@@ -519,13 +540,18 @@ describe("two openers at one table (db)", () => {
 });
 
 describe("last place; last of the bank (db)", () => {
-  it("five hands and two bets: one seat, one table_full", async () => {
+  it("five hands and two bets: one seat, the sixth bet deals and the loser is late", async () => {
+    vi.mocked(shuffledDeck).mockReturnValue(PLAIN_DECK);
     for (let i = 0; i < 3; i++) {
       const { w, banker } = await world();
       const id = await opened(banker);
       for (let n = 0; n < 5; n++) roundOf(await bet(await addPlayer(w), id, 1));
       const [a, b] = [await addPlayer(w), await addPlayer(w)];
-      expect(codes(await Promise.all([bet(a, id, 1), bet(b, id, 1)]))).toEqual([201, "table_full"]);
+      expect(codes(await Promise.all([bet(a, id, 1), bet(b, id, 1)]))).toEqual([
+        201,
+        "round_started",
+      ]);
+      expect((await roundRow(w, id)).status).toBe("players");
       const seats = await pool.query(
         "select seat from xidach_hands where round_id = $1 order by seat",
         [id],
@@ -656,7 +682,7 @@ describe("cancel (db)", () => {
 });
 
 describe("too many rounds (db)", () => {
-  it("the eleventh empty round is refused with the wait", async () => {
+  it("the sixth empty round opened 60 s apart is refused with the wait", async () => {
     const { w, banker } = await world();
     await tooMany(banker);
     const before = await xidachCounts(w);
@@ -670,7 +696,7 @@ describe("too many rounds (db)", () => {
 
   it("a round with a bet and a round outside the window do not count", async () => {
     const { w, banker } = await world();
-    for (let s = 1; s <= 9; s++) await addEmptyRound(banker, s * 30);
+    for (let s = 1; s <= 4; s++) await addEmptyRound(banker, s * 60);
     await addEmptyRound(banker, 700);
     await addFinishedRound(banker, await addPlayer(w), w.room, 20_000);
     expect(code(await open(banker))).toBe(201);
@@ -715,7 +741,16 @@ describe("event hold (db)", () => {
     expect(await balanceOf(banker)).toBe(0);
   });
 
-  it("a hold waits for an open; no deadlock", async () => {
+  const heldRows = async (w: World) =>
+    (
+      await pool.query(
+        "select count(*)::int as n from points_ledger where org_id = $1 and source = 'event_hold'",
+        [w.orgId],
+      )
+    ).rows[0].n;
+  const running = { ok: false, status: 409, code: "xidach_running" };
+
+  it("a hold waits for an open and is then refused; nothing held, no deadlock", async () => {
     const { w, banker } = await world();
     await withHolder(async (holder) => {
       await holder.query("select 1 from members where id = $1 for no key update", [banker.id]);
@@ -725,9 +760,70 @@ describe("event hold (db)", () => {
       await waiting(2);
       await holder.query("rollback");
       expect(code(await pending)).toBe(201);
-      expect(await held).toMatchObject({ ok: true, status: 201 });
+      expect(await held).toEqual(running);
     });
-    expect(await balanceOf(banker)).toBe(0);
+    expect(await heldRows(w)).toBe(0);
+    expect(await balanceOf(banker)).toBe(100);
+  });
+
+  it("refused while betting, players or banker; allowed in the reveal", async () => {
+    vi.mocked(shuffledDeck).mockReturnValue(PLAIN_DECK);
+    const { w, banker } = await world();
+    const player = await addPlayer(w);
+    const id = await opened(banker);
+    expect(await hold(w)).toEqual(running);
+    roundOf(await bet(player, id));
+    expect(await hold(w)).toEqual(running);
+    roundOf(await deal(banker, id));
+    expect(await hold(w)).toEqual(running);
+    roundOf(await stand(player, id));
+    expect((await roundRow(w, id)).status).toBe("banker");
+    expect(await hold(w)).toEqual(running);
+    expect(await heldRows(w)).toBe(0);
+    roundOf(await stand(banker, id));
+    expect(await hold(w)).toMatchObject({ ok: true, status: 201 });
+    expect([await balanceOf(banker), await balanceOf(player)]).toEqual([0, 0]);
+  });
+
+  it("an overdue round is resolved first and its returns are in the hold", async () => {
+    const { w, banker } = await world();
+    const player = await addPlayer(w);
+    const id = await opened(banker);
+    roundOf(await bet(player, id));
+    await age(w, id, 3600);
+    // As the route does it.
+    await settleXidachQuietly(pool, w.scope, "all");
+    expect((await roundRow(w, id)).status).toBe("finished");
+    expect(await hold(w)).toMatchObject({ ok: true, status: 201 });
+    expect([await balanceOf(banker), await balanceOf(player)]).toEqual([0, 0]);
+    const { rows } = await pool.query(
+      "select sum(amount)::int as total from points_ledger where org_id = $1 and source = 'event_hold'",
+      [w.orgId],
+    );
+    expect(rows[0].total).toBe(-300);
+  });
+
+  it("a re-sent hold still answers 200 and a return works during a round", async () => {
+    const { w, banker } = await world();
+    const sub = randomUUID();
+    const requestId = randomUUID();
+    expect(await holdAllCookies(pool, w.scope, { sub }, requestId)).toMatchObject({ status: 201 });
+    const rich = await addPlayer(w, { balance: 200 });
+    const id = await opened(rich);
+    expect(await holdAllCookies(pool, w.scope, { sub }, requestId)).toMatchObject({
+      ok: true,
+      status: 200,
+    });
+    expect(await returnHeldCookies(pool, w.scope, { sub }, requestId)).toMatchObject({ ok: true });
+    expect(await balanceOf(banker)).toBe(200);
+    expect((await roundRow(w, id)).status).toBe("betting");
+  });
+
+  it("another org's round does not matter", async () => {
+    const theirs = await world();
+    await opened(theirs.banker);
+    const mine = await world();
+    expect(await hold(mine.w)).toMatchObject({ ok: true, status: 201 });
   });
 });
 
