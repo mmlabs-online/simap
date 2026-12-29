@@ -363,9 +363,9 @@ describe("tugButtonAt", () => {
           const place = b.x === usual.x && b.y === usual.y ? "usual" : `x${b.x}`;
           if (seen.at(-1) !== place) seen.push(place);
         }
-        // It leaves once and comes back once.
+        // It leaves once and comes back once, by way of at most two other places.
         expect(seen.filter((p) => p === "usual").length).toBeLessThanOrEqual(2);
-        expect(seen.length).toBeLessThanOrEqual(3);
+        expect(seen.length).toBeLessThanOrEqual(4);
       }
     },
   );

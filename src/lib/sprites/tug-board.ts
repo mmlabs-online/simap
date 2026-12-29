@@ -130,10 +130,11 @@ const covered = (box: Box, boxes: readonly Box[]): number =>
 /**
  * Where **Play** floats: above the machine's art, or on the machine's own cabinet when another one stands in the row
  * above. Where that covers a box of `avoid` (other buttons and what comes before them) or of `soft` (press areas that
- * give way only to those), the first free place of these: lifted over what is in the way, on the cabinet, under the art,
- * under a box, or beside one. A place must stay at its own machine: touching its column, at most one button above its
- * usual place or half a button below its place under the art, and nearer to it than to any other machine. With none free, the one that covers least of
- * `avoid`, then of `soft`. It is always inside the map. `under`: it is below the art, so it points up.
+ * give way only to those), the first free place of these: lifted over what is in the way, then row by row (the usual
+ * one, on the cabinet, under the art, under a box), in each the machine's column before beside a box. A place must stay
+ * at its own machine: touching its column, at most one button above its usual place or half a button below its place
+ * under the art, and nearer to it than to any other machine. With none free, the one that covers least of `avoid`, then
+ * of `soft`. It is always inside the map. `under`: it is below the art, so it points up.
  */
 export function tugButtonAt(i: {
   machine: { x: number; y: number };
@@ -182,7 +183,7 @@ export function tugButtonAt(i: {
   const places = [
     usual,
     liftAbove({ ...usual }, avoid),
-    ...columns.flatMap((cx) => [usual.y, ...rows].map((y) => at(cx, y))),
+    ...[usual.y, ...rows].flatMap((y) => columns.map((cx) => at(cx, y))),
   ].filter((b, n) => n === 0 || own(b));
   let best = usual;
   let cost = [covered(usual, avoid), covered(usual, soft)] as const;

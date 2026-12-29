@@ -156,3 +156,30 @@ As in Attempt 1. Also:
 
 ### Scope self-check
 - Could the diff be smaller? No sensible cut found.
+
+## Attempt 2b (review attempt 2, Issue 3) — 2026-12-29
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/tug-board.ts` | Issue 3: rows first, columns inside them; the comment says so (its long line reflowed) |
+| `src/lib/sprites/tug-board.test.ts` | The changed expectation the review names: the creeping box sees up to 4 places |
+| `src/ui/roomlayout/RoomMap.tug.test.tsx` | The layout: kiosk beside the machine, rows 4 and 5, zoom 0.6 (fails without the fix) |
+| `screenshots/phone-kiosk-beside.png` | Retaken: Play is now beside the machine at its usual height |
+
+### Checks
+- format:check, typecheck, build: exit 0; check:layers: `3003 files, no violations`; check:dev-bundle: `no dev-token strings`
+- test (alone): `Test Files 1182 passed | 1 skipped (1183)`, `Tests 13112 passed | 7 skipped (13119)`
+
+### Playwright (390 px, touch, zoom 0.6, 16 x 10 room, zoom control in the corner as on the check-in page)
+The demo draws no zoom control, so for this run it was given `onZoom` and `zoomPlacement="corner"`, and 16 x 10 tiles
+in place of 16 x 9; reverted afterwards, not committed.
+- Kiosk beside the machine, rows 4 and 5: Play reachable at 176 of 176 points; a tap in its middle opens the sheet.
+- Kiosk above, kiosk (row 1), arena, table, Tet corner: 0 % of every neighbour; Buy, Battle, the table button, the
+  corner and Play each open their own thing. Play reachable 176 of 176, except kiosk above: 161.
+- No page or console error.
+
+### Left as it is
+In a 16 x 9 room (the demo's own height) the kiosk-above layout has Play under the art, half behind the zoom control
+(86 of 176 points; a tap in its middle misses). There is no free place beside the usual one there, so this change does
+not move it. Zooming in shows the button.

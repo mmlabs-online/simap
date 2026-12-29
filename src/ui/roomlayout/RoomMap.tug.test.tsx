@@ -467,6 +467,19 @@ describe("RoomMap tug-of-war Play among other buttons (SIM-295.1)", () => {
     },
   );
 
+  // Under the art it would go behind the zoom control of a small map on a phone.
+  it.each([4, 5])("row %i, the kiosk beside: moves aside before it goes under the art", (y) => {
+    const c: Case = {
+      name: "",
+      machine: [3, y],
+      member: [3, y + 1],
+      fixtures: [fixture("kiosk.lottery", 1, y)],
+    };
+    const { play, others } = show(c, 0.6);
+    expect(play.y + play.h).toBeLessThanOrEqual((y + 1) * 32 * 0.6);
+    for (const o of Object.values(others)) if (o) expect(share(play, o)).toBe(0);
+  });
+
   it("finds every other button that the cases mean to have", () => {
     const has = cases.map((c) =>
       Object.entries(show(c, 0.6).others)
