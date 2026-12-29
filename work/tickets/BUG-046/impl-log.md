@@ -147,3 +147,76 @@ No new ones.
 
 ### Scope self-check
 Only Issue 1, its tests and the two nits.
+
+## Attempt 3 — 2026-12-29
+
+Fixes review attempt 2, Issue 1, with both of the reviewer's code changes. The deviation from plan step 3 is unchanged.
+
+### Regression tests before the fix
+Run on the attempt 2 product code (`seated-cover.ts` at HEAD), `npx vitest run src/lib/sprites/placement`:
+
+```
+layout A  AssertionError: b: expected 23 to be less than 11   (b's desk after its monitor)
+layout B  AssertionError: a: expected 26 to be greater than 33   (a's chair over a)
+layout C  AssertionError: b: expected 23 to be less than 22
+generated rooms   room 528: desk.single.w over device.monitor.w
+Tests  4 failed | 170 passed (174)
+```
+With both changes: 174 passed. With the tie rule alone (`GRAZE = 0`), B and C still fail.
+
+### Fix
+`seated-cover.ts` only. `placeSitters` ignores a box overlap under 4 px (`GRAZE`) for covering things and for the seat
+things a sitter overlaps; the idle-on call is unchanged. `keepOrder` also keeps the order of two things of one seat on
+one depth line. No early exit added.
+
+### Tests
+- `layout A/B/C: desks stay under their devices and chairs under their sitters`. "Desk under its devices" is asserted on
+  the monitor: the PC is drawn before its desk on `main` too. The rooms are 12x10 so that all three can be saved.
+- The generated-rooms test now keeps only rooms that pass `checkLayoutRules` (300 of them) and also fails when two
+  overlapping things of one seat swap.
+
+### Painted-pixel comparison against `origin/main` (f13f6bb4, idle off; temporary harness and worktree removed)
+Topmost furniture, wall or avatar pixel from the atlas alpha; every room passes `checkLayoutRules`; all seats occupied,
+`desk.single`, Monitor plus random PC, Laptop and second Monitor.
+- Run 1: 5000 rooms 9x10, 20444 occupied seats (rotations 0/90/180/270: 5061/5074/5123/5186).
+- Run 2: 8000 rooms 7x9, all library fixtures, 36560 occupied seats (9152/9174/9169/9065).
+
+| Rooms (run 1 / run 2) | Attempt 2 | Attempt 3 |
+|---|---|---|
+| Desk hides its own devices | 2 / 18 | **0 / 0** |
+| Neighbour's desk cuts a sitter | 0 / 4 | **0 / 0** |
+| Chair hides its own sitter | 0 / 0 | **0 / 0** |
+| Own desk or neighbour's chair over a sitter | 0 / 0 | 0 / 0 |
+| Item behind, or on the chair row, over a sitter | 0 / 0 | 0 / 0 |
+| Item in front over a sitter (the fix) | 416 / 917 | 416 / 895 |
+
+Other differences left in attempt 3, all also present in attempt 2:
+- `screen.projector` hides a neighbour seat's chair on its own row (up to 572 px): 3 rooms of run 2 (7 in attempt 2).
+  Visible: that neighbour sits in front of the screen with no chair. The screen is covering a sitter further back and,
+  being on one line with the chair (a tie), jumps over it. Tried keeping the chair over it in `keepOrder`: the chair came
+  back, but in 2 rooms it then cut the covered sitter down to hair (181 px), so the change was reverted. Painter order
+  cannot do both.
+- `window.double` in front of a seat is drawn over its chair, desk or monitor (up to 240 px; run 2: chair 19 rooms, desk 1, monitor 1): walls are lifted
+  to cover sitters (plan step 6).
+- Same-row items against a desk edge: 36 px at most. Neighbour's monitor over a sitter: 12 px (2 rooms). Sitters
+  overlapping each other: 57 px at most.
+
+### Screenshots
+Not retaken: the draw lists of both `/dev/tet-decor` rooms, both `/dev/tet-scene` rooms and the default layout with a mai
+or Christmas tree on every tile (196 lists) are identical to attempt 2.
+
+### Checks (actual output summary)
+- format:check: all matched files use the correct format
+- typecheck: exit 0; check:layers: 2888 files, no violations
+- test: 12310 passed, 7 skipped
+- build: exit 0
+- db integration: not run (CI-only, no DB change)
+
+### Out-of-plan files
+None new.
+
+### Follow-ups
+- The projector-over-chair case above needs art-aware masking; decide with the neighbour-desk follow-up.
+
+### Scope self-check
+Only Issue 1 and its tests.

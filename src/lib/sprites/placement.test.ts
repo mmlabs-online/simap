@@ -27,6 +27,7 @@ import { footprintOf, registrySpecs } from "./item-spec";
 import { walkGrid } from "./walk-path";
 import { masksFor } from "./depth";
 import { defaultLayout } from "./default-layout";
+import { checkLayoutRules } from "@/lib/validate/layout";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -2588,6 +2589,62 @@ describe("BUG-046 seated characters behind tall items", () => {
     expect(avatarsOf(layout, off, "b").first).toBeGreaterThan(chair);
   });
 
+  // Art overhangs its tile by 1-3 px; such a graze must not move anything (review attempt 2).
+  it.each([
+    {
+      name: "A",
+      seats: [seatAt("a", 0, 0), seatAt("b", 1, 2, 90)],
+      plant: ["plant.large", 0, 2],
+      under: "a",
+    },
+    {
+      name: "B",
+      seats: [seatAt("a", 3, 8), seatAt("b", 2, 6), seatAt("c", 1, 8, 270)],
+      plant: ["plant.tall", 2, 8],
+      under: "b",
+    },
+    {
+      name: "C",
+      seats: [seatAt("a", 5, 5), seatAt("b", 5, 7, 90)],
+      plant: ["plant.small", 4, 7],
+      under: null,
+    },
+  ] as const)(
+    "layout $name: desks stay under their devices and chairs under their sitters",
+    ({ name, seats, plant: [sprite, x, y], under }) => {
+      const layout = room({ h: 10, seats: [...seats], fixtures: [place("t", sprite, x, y)] });
+      expect(checkLayoutRules(layout)).toEqual({ ok: true });
+      const devices = Object.fromEntries(
+        seats.map((s) => [s.id, [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[]]),
+      );
+      const { off } = both(layout, {}, devices);
+      /** Where the seat's own things with this key prefix are in `off`. */
+      const own = (id: string, prefix: string) => {
+        const alone = { ...layout, fixtures: [], seats: layout.seats.filter((s) => s.id === id) };
+        const found = buildDrawList(alone, {}, manifest, devices)
+          .ops.filter(keyed(prefix))
+          .map((a) => off.ops.findIndex((o) => JSON.stringify(o) === JSON.stringify(a)));
+        expect(found.length, `${id} ${prefix}`).toBeGreaterThan(0);
+        expect(found, `${id} ${prefix}`).not.toContain(-1);
+        return found;
+      };
+      for (const { id } of seats) {
+        expect(Math.max(...own(id, "desk.")), id).toBeLessThan(
+          Math.min(...own(id, "device.monitor")),
+        );
+        expect(avatarsOf(layout, off, id).first, id).toBeGreaterThan(
+          Math.max(...own(id, "chair.")),
+        );
+      }
+      if (name === "C") {
+        expect(avatarsOf(layout, off, "a").first).toBeGreaterThan(Math.max(...own("b", "desk.")));
+      }
+      if (under) {
+        expect(indexOfKey(off, sprite)).toBeGreaterThan(avatarsOf(layout, off, under).last);
+      }
+    },
+  );
+
   it("generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)", () => {
     let seed = 1;
     const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -2607,7 +2664,8 @@ describe("BUG-046 seated characters behind tall items", () => {
     };
     const swaps: string[] = [];
     let moved = 0;
-    for (let n = 0; n < 300; n++) {
+    let rooms = 0;
+    for (let n = 0; rooms < 300 && n < 3000; n++) {
       const taken = new Set<string>();
       const layout = room({ w: 9, h: 10 });
       for (let k = 0; k < 16; k++) {
@@ -2626,6 +2684,9 @@ describe("BUG-046 seated characters behind tall items", () => {
         if (seat) layout.seats.push({ ...at, code: at.id });
         else layout.fixtures.push(at);
       }
+      // Only rooms an Admin can save.
+      if (!checkLayoutRules(layout).ok) continue;
+      rooms++;
       const devices = Object.fromEntries(
         layout.seats.map((s) => [s.id, [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[]]),
       );
@@ -2636,15 +2697,25 @@ describe("BUG-046 seated characters behind tall items", () => {
       const now = off.ops.filter(isThing).map((o) => JSON.stringify(o));
       const before = empty.ops.filter(isThing);
       if (before.some((o, i) => JSON.stringify(o) !== now[i])) moved++;
+      const seatOf = new Map(
+        layout.seats.flatMap((s) =>
+          buildDrawList({ ...layout, fixtures: [], seats: [s] }, {}, manifest, devices).ops.map(
+            (o) => [JSON.stringify(o), s.id] as const,
+          ),
+        ),
+      );
       before.forEach((b, i) => {
         for (const a of before.slice(0, i)) {
           const [ka, kb] = [JSON.stringify(a), JSON.stringify(b)];
-          if (line.get(ka)! < line.get(kb)! && meets(a, b) && now.indexOf(ka) > now.indexOf(kb)) {
+          const oneSeat = seatOf.has(ka) && seatOf.get(ka) === seatOf.get(kb);
+          const ordered = line.get(ka)! < line.get(kb)! || oneSeat;
+          if (ordered && meets(a, b) && now.indexOf(ka) > now.indexOf(kb)) {
             swaps.push(`room ${n}: ${ka} over ${kb}`);
           }
         }
       });
     }
+    expect(rooms).toBe(300);
     expect(moved).toBeGreaterThan(0);
     expect(swaps).toEqual([]);
   });

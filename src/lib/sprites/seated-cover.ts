@@ -78,6 +78,9 @@ export function coveringOps(
   return meeting(inFront(others, s, tile), character, grow);
 }
 
+/** Art overhangs its tile by 1-3 px: a box that only grazes a static sitter by less than this moves nothing. */
+const GRAZE = 4;
+
 /** A character drawn by the static layer. `at` = the index of its last op when it is already placed behind its desk. */
 export type StaticSitter = { seat: CoverSeat; ops: readonly DrawOp[]; at: number | null };
 
@@ -96,7 +99,7 @@ export function placeSitters(
 ): Map<DrawOp, Placed> {
   const covered = sitters.map((s) => ({
     ...s,
-    covering: coveringOps(others, s.seat, tile, s.ops),
+    covering: coveringOps(others, s.seat, tile, s.ops, -GRAZE),
   }));
   // A sitter that is not behind its own desk is painted after all furniture: if one is covered, all of those take their
   // place by row, so a sitter in front of another stays in front.
@@ -110,7 +113,7 @@ export function placeSitters(
       const first = Math.min(end, ...inFront(others, seat, tile).map((o) => o.i));
       const under = [
         ...seatThings.filter((o) => isOwn(o.item, seat)),
-        ...meeting(seatThings, ops, 0),
+        ...meeting(seatThings, ops, -GRAZE),
       ];
       key = Math.max(first, ...under.map((o) => o.i + 1)) - 0.5;
       for (const op of ops) placed.set(op, { key, row: seat.chairY });
@@ -128,13 +131,19 @@ export function placeSitters(
 const boxesMeet = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** A furniture or wall op, or a character behind its desk, with its depth line. */
-export type Ordered = { op: DrawOp; baseY: number };
+/** A furniture or wall op, or a character behind its desk, with its depth line and the item that drew it. */
+export type Ordered = { op: DrawOp; baseY: number; item?: StandingOp["item"] };
+
+/** Both drawn by one seat: its desk, chair and devices. */
+const oneSeat = (a: Ordered, b: Ordered) =>
+  a.item !== undefined &&
+  b.item !== undefined &&
+  a.item.id.split(":")[0] === b.item.id.split(":")[0];
 
 /**
  * Moving things for a sitter must not put one of them over an overlapping thing that stands in front of it (things on
- * one line are a tie). `chain` holds them in the order they had before the move; each one that now sorts under an
- * earlier one behind it is moved to just after it, in `sorted` itself.
+ * one line are a tie, except two things of one seat, which keep their order). `chain` holds them in the order they had
+ * before the move; each one that now sorts under an earlier one behind it is moved to just after it, in `sorted` itself.
  */
 export function keepOrder(sorted: DrawOp[], chain: readonly Ordered[]): void {
   for (let b = 1; b < chain.length; b++) {
@@ -142,7 +151,9 @@ export function keepOrder(sorted: DrawOp[], chain: readonly Ordered[]): void {
     const at = sorted.indexOf(op);
     let last = at;
     for (let a = 0; a < b; a++) {
-      if (chain[a].baseY < baseY && boxesMeet(chain[a].op, op)) {
+      const behind =
+        chain[a].baseY < baseY || (chain[a].baseY === baseY && oneSeat(chain[a], chain[b]));
+      if (behind && boxesMeet(chain[a].op, op)) {
         last = Math.max(last, sorted.indexOf(chain[a].op));
       }
     }
