@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T13:02:30Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,4 +47,11 @@ Members standing in the Tết corner take a group picture of their characters an
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
+Waiting for Ming: plan approval (P1 gate; no High path)
+
 ## Handoff
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (frontend-developer ×1 140k tokens, ux-architect ×1 72k, planner ×1, not reported when this was written; default models)
+- Done: consult (ui, ux) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G4), then `/run SIM-299` implements it.
+- Gotchas: SIM-302.1 and SIM-295.1 edit `RoomMap.tsx` too (SIM-295.1 also `CheckinPage.tsx`); the plan keeps the edits there small.
