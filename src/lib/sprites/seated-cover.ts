@@ -1,6 +1,6 @@
 /**
  * What hides a seated character (BUG-046, PRE-09): every furniture, wall or static pet op in front of its chair row
- * covers it, except its own seat's things. Type-only imports: `depth.ts` imports `placement`, which imports this.
+ * covers it, except the desk, chair, devices and desk goods of any seat. Type-only imports: `depth.ts` imports `placement`, which imports this.
  */
 import type { DrawOp, Rect } from "./placement";
 
@@ -123,4 +123,31 @@ export function placeSitters(
     }
   }
   return placed;
+}
+
+const boxesMeet = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** A furniture or wall op, or a character behind its desk, with its depth line. */
+export type Ordered = { op: DrawOp; baseY: number };
+
+/**
+ * Moving things for a sitter must not put one of them over an overlapping thing that stands in front of it (things on
+ * one line are a tie). `chain` holds them in the order they had before the move; each one that now sorts under an
+ * earlier one behind it is moved to just after it, in `sorted` itself.
+ */
+export function keepOrder(sorted: DrawOp[], chain: readonly Ordered[]): void {
+  for (let b = 1; b < chain.length; b++) {
+    const { op, baseY } = chain[b];
+    const at = sorted.indexOf(op);
+    let last = at;
+    for (let a = 0; a < b; a++) {
+      if (chain[a].baseY < baseY && boxesMeet(chain[a].op, op)) {
+        last = Math.max(last, sorted.indexOf(chain[a].op));
+      }
+    }
+    if (last === at) continue;
+    sorted.splice(last + 1, 0, op);
+    sorted.splice(at, 1);
+  }
 }

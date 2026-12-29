@@ -7,6 +7,8 @@ import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import {
   coveringOps,
+  keepOrder,
+  type Ordered,
   placeSitters,
   splitStanding,
   type StandingOp,
@@ -356,6 +358,8 @@ export function buildDrawList(
   const furnitureRank = new Set<DrawOp>();
   /** What may hide a seated character (BUG-046), with or without `art.depth`. */
   const standing: StandingOp[] = [];
+  /** The characters behind their desks: just in front of their own chair row. */
+  const behindDesk: Ordered[] = [];
   const lookup = (sprite: string, rotation: Rotation) => {
     const key = resolveFrameKey(sprite, rotation);
     const frame = key ? manifest.frames[key] : undefined;
@@ -961,6 +965,7 @@ export function buildDrawList(
       for (const op of behind) {
         emit(op);
         furnitureRank.add(op);
+        behindDesk.push({ op, baseY: chairBase.get(group!)! + 1 });
       }
       occludeSeated(group!, behind);
       pendingBehind.delete(group!);
@@ -1085,6 +1090,16 @@ export function buildDrawList(
     .map((op, i) => ({ op, i, key: placed.get(op)?.key ?? i, row: placed.get(op)?.row ?? 0 }))
     .sort((a, b) => rank(a.op) - rank(b.op) || a.key - b.key || a.row - b.row || a.i - b.i)
     .map((e) => e.op);
+  if (placed.size > 0) {
+    // Furniture, walls and the characters behind their desks, in the order they had without `placed`.
+    const tier = (op: DrawOp) =>
+      furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
+    const at = new Map(ops.map((op, i) => [op, i]));
+    const chain = [...standing, ...behindDesk].sort(
+      (a, b) => tier(a.op) - tier(b.op) || at.get(a.op)! - at.get(b.op)!,
+    );
+    keepOrder(sorted, chain);
+  }
 
   return {
     ops: sorted,

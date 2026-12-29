@@ -23,7 +23,7 @@ import {
   type DrawOp,
 } from "./placement";
 import { withArtFallbacks } from "./art-fallback";
-import { registrySpecs } from "./item-spec";
+import { footprintOf, registrySpecs } from "./item-spec";
 import { walkGrid } from "./walk-path";
 import { masksFor } from "./depth";
 import { defaultLayout } from "./default-layout";
@@ -2572,6 +2572,81 @@ describe("BUG-046 seated characters behind tall items", () => {
         expect(on.idle!.find((i) => i.seatId === id)!.mask.filter(isSeatOp), id).toEqual([]);
       }
     }
+  });
+
+  it("a covering item that moves does not jump over the furniture in front of it", () => {
+    // c's sideways desk pushes a's place past the row of b's chair, which stands in front of the plant.
+    const layout = room({
+      seats: [seatAt("a", 4, 3), seatAt("b", 4, 7, 180), seatAt("c", 5, 5, 90)],
+      fixtures: [place("t", "plant.large", 4, 5)],
+    });
+    const { off } = both(layout);
+    const plant = indexOfKey(off, "plant.large");
+    const chair = indexOfKey(off, "chair.office.s");
+    expect(plant).toBeGreaterThan(avatarsOf(layout, off, "a").last);
+    expect(plant).toBeLessThan(chair);
+    expect(avatarsOf(layout, off, "b").first).toBeGreaterThan(chair);
+  });
+
+  it("generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)", () => {
+    let seed = 1;
+    const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const KINDS = [
+      "plant.large",
+      "plant.tall",
+      "decor.tet.mai",
+      "decor.tet.dao",
+      "decor.xmas.tree",
+      "scene.tet",
+      "sofa",
+    ];
+    const isThing = (o: DrawOp) => o.layer === "furniture";
+    const meets = (a: DrawOp, b: DrawOp) => {
+      const [p, q] = [a, b] as Extract<DrawOp, { type: "frame" }>[];
+      return p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+    };
+    const swaps: string[] = [];
+    let moved = 0;
+    for (let n = 0; n < 300; n++) {
+      const taken = new Set<string>();
+      const layout = room({ w: 9, h: 10 });
+      for (let k = 0; k < 16; k++) {
+        const seat = k < 6;
+        const sprite = seat ? "desk.single" : KINDS[rnd(KINDS.length)];
+        const rotation = (seat || sprite === "sofa" ? rnd(4) * 90 : 0) as Placement["rotation"];
+        const [x, y] = [1 + rnd(6), 1 + rnd(7)];
+        const [w, h] = footprintOf(sprite, rotation)!;
+        const cells = Array.from(
+          { length: w * h },
+          (_, c) => `${x + (c % w)},${y + ((c / w) | 0)}`,
+        );
+        if (cells.some((c) => taken.has(c))) continue;
+        cells.forEach((c) => taken.add(c));
+        const at = place(`i${k}`, sprite, x, y, rotation);
+        if (seat) layout.seats.push({ ...at, code: at.id });
+        else layout.fixtures.push(at);
+      }
+      const devices = Object.fromEntries(
+        layout.seats.map((s) => [s.id, [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[]]),
+      );
+      // Nobody seated: the order of the things by themselves, with their depth lines.
+      const empty = buildDrawList(layout, {}, manifest, devices, undefined, { depth: true });
+      const line = new Map(empty.occluders!.map((o) => [JSON.stringify(o.op), o.baseY]));
+      const { off } = both(layout, {}, devices);
+      const now = off.ops.filter(isThing).map((o) => JSON.stringify(o));
+      const before = empty.ops.filter(isThing);
+      if (before.some((o, i) => JSON.stringify(o) !== now[i])) moved++;
+      before.forEach((b, i) => {
+        for (const a of before.slice(0, i)) {
+          const [ka, kb] = [JSON.stringify(a), JSON.stringify(b)];
+          if (line.get(ka)! < line.get(kb)! && meets(a, b) && now.indexOf(ka) > now.indexOf(kb)) {
+            swaps.push(`room ${n}: ${ka} over ${kb}`);
+          }
+        }
+      });
+    }
+    expect(moved).toBeGreaterThan(0);
+    expect(swaps).toEqual([]);
   });
 
   it("a room with nothing in front keeps the old order and empty masks", () => {

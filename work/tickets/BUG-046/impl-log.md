@@ -76,3 +76,74 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: one new helper file, small edits in `placement.ts`, tests.
 - Diff size: see `git show --stat` of the `BUG-046` commit.
+
+## Attempt 2 — 2026-12-29
+
+Fixes review attempt 1: Issue 1 and the two nits. The deviation from plan step 3 is unchanged.
+
+### Regression test before the fix
+`placement.test.ts` › `a covering item that moves does not jump over the furniture in front of it` (the reviewer's
+repro), run on the unchanged attempt 1 product code:
+
+```
+AssertionError: expected 17 to be less than 10
+Tests  1 failed | 153 skipped (154)
+```
+
+### Fix
+`keepOrder` (`seated-cover.ts`), run only when a sitter moved something: over the furniture, walls and behind-desk
+characters in their old order, anything now under an overlapping thing that is behind it (higher up) is moved to just
+after that thing. It differs from the reviewer's prototype in that it runs once on the sorted list, so it also covers
+chains, lifted walls, resting pets and a south-facing sitter who has to follow their moved chair.
+
+Things on one depth line are a tie and may still swap. Keeping their order too put an east-facing sitter's own desk
+over them (existing test `an east-facing sitter is over its desk and under a tall item below its chair` failed).
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/seated-cover.ts` | `keepOrder`; header comment (nit) |
+| `src/lib/sprites/placement.ts` | Depth line of behind-desk characters; calls `keepOrder` |
+| `src/lib/sprites/idle.ts` | `idlePainters` comment (nit) |
+| `src/lib/sprites/placement.test.ts` | Tests |
+
+### Tests added
+- The repro above.
+- `generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)`: 300 seeded rooms (desks
+  in all rotations, plants, mai, đào, Christmas tree, `scene.tet`, sofas), idle off. It fails with `keepOrder` disabled
+  (8 swaps).
+
+### One-off run (temporary test, removed): 5000 seeded rooms, idle off, bounding boxes
+| Count | `origin/main` | attempt 1 | attempt 2 |
+|---|---|---|---|
+| Overlapping furniture on different rows that swapped | 0 | 119 | 0 |
+| Item in front drawn under a sitter | 3550 | 0 | 0 |
+| Item behind drawn over a sitter | 0 | 0 | 0 |
+| Item on the chair row drawn over a sitter | 0 | 19 | 4 |
+| Overlapping furniture on one row that swapped | 0 | 518 | 557 |
+| Own desk or chair drawn over a non-south sitter | 107 | 107 | 120 |
+| Sitters on different rows in the wrong order | 646 | 398 | 396 |
+
+The 13 added own-desk cases are all a sideways sitter's desk over 64 px² of them: the desk stands a row in front of an
+item that was moved over the sitter, so it moves with it (the reviewer accepted up to 84 px² of this). None of the
+attempt 2 wrong sitter orders is new against `main`.
+
+### Screenshots
+Not retaken: `keepOrder` moves nothing on `/dev/tet-decor`, `/dev/tet-scene` (temporary console log) or in the default
+layout with a mai or Christmas tree on any tile.
+
+### Checks (actual output summary)
+- format:check: all matched files use the correct format
+- typecheck: exit 0; check:layers: 2888 files, no violations
+- test: 12307 passed, 7 skipped
+- build: exit 0
+- db integration: not run (CI-only, no DB change)
+
+### Out-of-plan files
+`src/lib/sprites/idle.ts` (comment only, review nit).
+
+### Follow-ups
+No new ones.
+
+### Scope self-check
+Only Issue 1, its tests and the two nits.
