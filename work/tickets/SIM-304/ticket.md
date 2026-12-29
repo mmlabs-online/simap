@@ -18,7 +18,7 @@
 Opening a round or betting walks the member's character to its own chair, so everyone sees who is playing around the table.
 
 ## Scope reference
-`docs/spec-v1.md`: GAM-16 *Sitting at the table* (all but the server rule); PRE-06 tags, PRE-09, VIS-08 *Resting*. D268.
+`docs/spec-v1.md`: GAM-16 *Sitting at the table* (all but the server rule); PRE-06 tags, PRE-09, VIS-08 *Resting*. D269.
 
 ## Scope
 - The automatic walk, sitting poses in three directions, walking away and coming back.
@@ -47,6 +47,6 @@ Opening a round or betting walks the member's character to its own chair, so eve
 - Manual: screenshots and a GIF of the walk, a seven-person table, phone and desktop, two browsers at the first release.
 
 ## Notes / answers from Ming
-2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D268), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
 
 ## Handoff

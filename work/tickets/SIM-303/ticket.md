@@ -18,7 +18,7 @@
 The server lets only the right participant sit on each chair, so a member who bets always has a chair.
 
 ## Scope reference
-`docs/spec-v1.md`: GAM-16 *One owner per chair*, *When the round ends or is cancelled*, *Check-out and layout changes*; PRE-09 destinations and occupancy; R6, R7. D268; OQ-395 (default).
+`docs/spec-v1.md`: GAM-16 *One owner per chair*, *When the round ends or is cancelled*, *Check-out and layout changes*; PRE-09 destinations and occupancy; R6, R7. D269; OQ-395 (default).
 
 ## Scope
 - Chair ownership in the position rules: the banker chair 0, player seats 1 to 6 their own chairs.
@@ -46,6 +46,6 @@ The server lets only the right participant sit on each chair, so a member who be
 - DB: two parallel bets, a new round over old sitters, table moved and removed, another org.
 
 ## Notes / answers from Ming
-2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D268), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
 
 ## Handoff

@@ -539,10 +539,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | MERGED | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 1 | 2026-12-29 |
 | SIM-294.1 | Tug-of-war sheet on the real server: re-send, leaving and refusals (GAM-20, GAM-21) | MERGED | P2 | S | ui, ux | SIM-294 | none | 1 | 2026-12-29 |
 | SIM-295 | The tug-of-war machine on the room map (GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294.1 | none | 0 | 2026-12-29 |
-| SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | PLANNING | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
+| SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | DONE | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
 | SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295, SIM-301 | none | 0 | 2026-12-29 |
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
-| SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BLOCKED | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
+| SIM-298 | Standing spots: step into the Tết corner (PRE-17) | IN_PROGRESS | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
 | SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
 | SIM-302 | Bigger xì dách table with chairs: item, art and placement (GAM-13, LAY-07) | BACKLOG | P2 | M | db, ui, ux, security | SIM-288, SIM-300 | plan-approval | 0 | 2026-12-29 |
@@ -583,4 +583,4 @@ SIM-289…SIM-296 are the tug-of-war machine (spec GAM-18 to GAM-22, D256 to D25
 
 SIM-297…SIM-299 are the Tết corner (spec PRE-17, LAY-07 *Scene items*, D262): item, then standing spots, then the picture; all on `main` by about 2027-01-22. SIM-298 and SIM-299 edit the same map code as SIM-287 and SIM-295: never build them at once. SIM-300 is a second Tết scene (D264), after SIM-297.
 
-SIM-302…SIM-304 are the bigger xì dách table with chairs (spec GAM-13, GAM-16, D268): item, then who may sit, then the walk. Best released together, before an Admin turns the game on. SIM-303 and SIM-304 come after SIM-298; one map ticket at a time.
+SIM-302…SIM-304 are the bigger xì dách table with chairs (spec GAM-13, GAM-16, D269): item, then who may sit, then the walk. Best released together, before an Admin turns the game on. SIM-303 and SIM-304 come after SIM-298; one map ticket at a time.

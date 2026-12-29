@@ -18,7 +18,7 @@
 An Admin can place a 7 × 5 xì dách table with seven chairs, and a round played at it shows each person's cards and name at their place.
 
 ## Scope reference
-`docs/spec-v1.md`: GAM-13 *Fixture*, *Chairs*, *Room behind the banker*, *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 *Cards and names*; LAY-07 *Xì dách table*. D268; OQ-394, OQ-396, OQ-397 (defaults).
+`docs/spec-v1.md`: GAM-13 *Fixture*, *Chairs*, *Room behind the banker*, *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 *Cards and names*; LAY-07 *Xì dách table*. D269; OQ-394, OQ-396, OQ-397 (defaults).
 
 ## Scope
 - New library item `table.xidach.large` with its migration: seed, and the 4 × 4 size check relaxed for this key only.
@@ -52,6 +52,6 @@ An Admin can place a 7 × 5 xì dách table with seven chairs, and a round playe
 - Manual: screenshots of the editor and of a seven-person round, desktop and 390 px; Ming reviews the art (D138).
 
 ## Notes / answers from Ming
-2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D268), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
 
 ## Handoff
