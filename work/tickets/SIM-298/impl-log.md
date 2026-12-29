@@ -138,3 +138,32 @@ None beyond the new modules and tests above (`position-answers.ts`, `sceneMove.t
 ### Scope self-check
 - Could the diff be smaller? No: each rule in the queue is held by a test.
 - Diff size: 1149 insertions, 143 deletions, mostly tests.
+
+## Merge of main (SIM-295) — 2026-12-29
+
+### Resolution
+- One textual conflict, `RoomMap.tsx`: each side added an overlay before `SeatOverlay`. Both are kept: `TugMachines`,
+  then `SceneOverlay`, so the scene's short message is not painted under a machine's name pill. Main's other changes
+  sit on the ticket's version unchanged; the scene flow stays in `sceneMove.ts`.
+- Click order: main has no control on the machine yet. Its name pill and win bubble let the pointer through, so a click
+  on them or on the machine art follows the scene rule (inside the scene's area) or is a normal tile click.
+- Keyboard: `TugMachines` has nothing focusable, so the focus order is as before.
+- Queue: main has no walk-to-machine action yet. A walk to a machine is an ordinary walk, which already replaces a
+  waiting ask; tests now cover it. `usePositions.ts` is unchanged by the merge.
+- The Play button and walking to a machine are SIM-295.1 (BACKLOG): it has to check click order and focus order against
+  the scene when it adds them.
+
+### Files touched beyond main's
+| File | Required because |
+|---|---|
+| `src/ui/roomlayout/RoomMap.tsx` | the conflict |
+| `src/ui/roomlayout/RoomMap.tug.test.tsx` | machine beside a scene: both drawn, no added control, message order, no turning on a scene place |
+| `src/ui/checkin/position-flow.test.ts` | walking to a machine cancels a scene ask; debug `console.log` removed (review nit) |
+
+### Checks (actual output summary)
+- format:check: exit 0. typecheck: exit 0. check:layers: exit 0, "2997 files, no violations".
+- test: exit 0, "Test Files 1178 passed | 1 skipped (1179), Tests 13000 passed | 7 skipped (13007)".
+- build: exit 0.
+- schema:check and test:db (throwaway PostgreSQL 16, C.UTF-8, run as `postgres`, stopped and deleted afterwards; the
+  scripts run with `node` and `DATABASE_URL` set, no env file): "schema check ok"; "Test Files 117 passed (117), Tests
+  2079 passed (2079)".
