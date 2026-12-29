@@ -229,6 +229,35 @@ export function ownHand(
   return round.players.find((h) => h.bet !== undefined) ?? null;
 }
 
+/**
+ * The server played the viewer's hand between two reads: they were to act, cards came, the hand is over and the phase's
+ * time had ended. An own stand before that time never counts.
+ */
+export function playedByServer(before: RoundRead | null, after: RoundRead): boolean {
+  if (!before || before.round.id !== after.round.id || turnOf(before.round) !== "act") return false;
+  const cards = (r: RoundView) => ownHand(r)?.cardCount ?? 0;
+  const end = nextWake(before.round);
+  return (
+    turnOf(after.round) !== "act" &&
+    cards(after.round) > cards(before.round) &&
+    end !== null &&
+    Date.parse(after.serverNow) >= end
+  );
+}
+
+/**
+ * At a moment of `autoOpen`: open the sheet, only tell of it (something else is in the way, or the open form is for
+ * another room), or nothing, as the sheet that is open is this round's or turns into it.
+ */
+export function opening(
+  intent: SheetIntent | null,
+  round: RoundView,
+  busyHere: boolean,
+): "open" | "tell" | "none" {
+  if (!intent) return busyHere ? "tell" : "open";
+  return intent.kind !== "round" && intent.roomId !== round.roomId ? "tell" : "none";
+}
+
 /** What the viewer of a running round does now. */
 export type Turn = "act" | "stood" | "banker_later" | "banker_drawing";
 

@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { announce } from "@/lib/xidach/announce";
-import { openDefaults, turnOf, type OpenFields } from "@/lib/xidach/sheet";
+import { openDefaults, turnOf } from "@/lib/xidach/sheet";
 import { Button } from "../Button";
 import { xidachPlayCopy, xidachSaidText, xidachSheetCopy } from "../copy/xidach";
 import { LotteryDialog } from "../gaming/LotteryDialog";
 import { useServerNow } from "../gaming/useServerNow";
 import type { ViewParts } from "../pet-battle/StakeViews";
 import { betView } from "./BetView";
+import { EMPTY_DRAFT, nextDraft } from "./form-draft";
 import { openView } from "./OpenView";
 import { playView } from "./PlayView";
 import { revealView } from "./RevealView";
@@ -27,13 +28,11 @@ const secondsUntil = (deadlineAt: string | null, now: number | null): number | n
 export function XidachHost({ xidach: x }: { xidach: Xidach }) {
   const { sheet, chip } = x;
   const open = sheet.kind !== "closed";
-  const [typed, setTyped] = useState<Partial<OpenFields>>({});
-  const [bet, setBet] = useState<string | null>(null);
+  const [{ typed, bet }, setDraft] = useState(EMPTY_DRAFT);
+  const { pending: sending } = x.flow;
   useEffect(() => {
-    if (open) return;
-    setTyped({});
-    setBet(null);
-  }, [open]);
+    setDraft((draft) => nextDraft(draft, sheet.kind, sending));
+  }, [sheet.kind, sending]);
 
   const deadlineAt =
     sheet.kind === "bet" ||
@@ -79,16 +78,17 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
   const heard = useRef(new Set<string>());
   const [news, setNews] = useState("");
   const played = sheet.kind === "play" || sheet.kind === "result" ? sheet.round : null;
+  const serverDrew = played !== null && x.play.timedOut === played.id;
   useEffect(() => {
     if (!played) {
       setNews("");
       return;
     }
-    const { events, keys } = announce({ said: heard.current, round: played, seconds });
+    const { events, keys } = announce({ said: heard.current, round: played, seconds, serverDrew });
     if (keys.length === 0) return;
     for (const key of keys) heard.current.add(key);
     setNews(xidachSaidText(events, played));
-  }, [played, seconds]);
+  }, [played, seconds, serverDrew]);
 
   /* The banker hears of each new player once. */
   const [said, setSaid] = useState("");
@@ -125,7 +125,8 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           parts: openView({
             balance: sheet.me.balance,
             fields,
-            onField: (name, text) => setTyped((prev) => ({ ...prev, [name]: text })),
+            onField: (name, text) =>
+              setDraft((draft) => ({ ...draft, typed: { ...draft.typed, [name]: text } })),
             onSubmit: x.submitOpen,
             busy: busy === "open",
             locked: locked !== null || sent !== null,
@@ -144,7 +145,7 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
             balance: sheet.me.balance,
             round: sheet.round,
             value: sent ? String(sent.bet) : (bet ?? String(sheet.round.minBet)),
-            onValue: setBet,
+            onValue: (text) => setDraft((draft) => ({ ...draft, bet: text })),
             onSubmit: x.submitBet,
             busy: busy === "bet",
             locked: locked !== null || sent !== null,

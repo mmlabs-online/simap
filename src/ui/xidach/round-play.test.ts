@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeAnswer } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult } from "../pet-battle/battle-api";
-import { createRoundPlay, IDLE_PLAY, PLAY_TIMEOUT_MS, type PlayState } from "./round-play";
+import {
+  createRoundPlay,
+  IDLE_PLAY,
+  PLAY_TIMEOUT_MS,
+  PRESS_GUARD_MS,
+  type PlayState,
+} from "./round-play";
 import * as fx from "./xidach-fixtures";
 
 const ID = fx.FIXTURE_ROUND_ID;
@@ -18,8 +24,12 @@ const ok = <T>(value: T): BattleResult<T> => ({
   ok: true,
   value: { value, sentAtPerf: 0, receivedAtPerf: 0 },
 });
-const answer = (r: RoundView) => ok<XidachAnswer>({ serverNow: fx.FIXTURE_NOW, round: r });
-const mine = (r: RoundView) => ok<MyXidachState>({ ...fx.myStateFixture, round: r });
+/** The players' time of the fixtures ends 32 s after `FIXTURE_NOW`. */
+const AFTER = "2026-12-29T03:00:33.000Z";
+const answer = (r: RoundView, serverNow = fx.FIXTURE_NOW) =>
+  ok<XidachAnswer>({ serverNow, round: r });
+const mine = (r: RoundView, serverNow = fx.FIXTURE_NOW) =>
+  ok<MyXidachState>({ ...fx.myStateFixture, serverNow, round: r });
 const lost: BattleFailure = { ok: false, code: "unavailable", status: null };
 const busy: BattleFailure = { ok: false, code: "unavailable", status: 503, retryAfterS: 1 };
 const refuse = (code: string): BattleFailure => ({ ok: false, code, status: 409 });
@@ -29,6 +39,7 @@ function setup(shown: RoundView, script: Partial<Record<"draw" | "stand" | "mine
   let current: RoundView | null = shown;
   let state: PlayState = IDLE_PLAY;
   const signals: AbortSignal[] = [];
+  const clock = { ms: 0 };
   const next = (call: "draw" | "stand" | "mine", detail = "") => {
     log.push(detail ? `${call} ${detail}` : call);
     const queue = script[call];
@@ -56,8 +67,9 @@ function setup(shown: RoundView, script: Partial<Record<"draw" | "stand" | "mine
     onChange: (s) => {
       state = s;
     },
+    now: () => clock.ms,
   });
-  return { play, log, signals, state: () => state, current: () => current! };
+  return { clock, play, log, signals, state: () => state, current: () => current! };
 }
 
 function held<T>() {
@@ -114,17 +126,27 @@ describe("draw", () => {
   it.each(["hand_ended", "not_your_turn", "round_gone"])(
     "%s: reads, and says the time was up when the hand is over",
     async (code) => {
-      const t = setup(two, { draw: [refuse(code)], mine: [mine(timedOut)] });
+      const t = setup(two, { draw: [refuse(code)], mine: [mine(timedOut, AFTER)] });
       await t.play.draw(ID, 2);
       expect(t.log).toEqual(["draw 2", "mine"]);
       expect(t.state()).toEqual({ busy: null, failure: null, timedOut: ID });
     },
   );
 
-  it("says so too when the server played the hand and answered 200", async () => {
-    const t = setup(two, { draw: [answer(timedOut)] });
+  it("says so too when the server played the hand: answered 200, or lost and read", async () => {
+    const a = setup(two, { draw: [answer(timedOut, AFTER)] });
+    await a.play.draw(ID, 2);
+    expect(a.state().timedOut).toBe(ID);
+    const b = setup(two, { draw: [lost], mine: [mine(timedOut, AFTER)] });
+    await b.play.draw(ID, 2);
+    expect(b.state().timedOut).toBe(ID);
+  });
+
+  it("an own stand before the time ended is not a time-out", async () => {
+    // A stand that landed unseen, or one on another device.
+    const t = setup(sixteen, { draw: [answer(stood), refuse("hand_ended")], mine: [mine(stood)] });
     await t.play.draw(ID, 2);
-    expect(t.state().timedOut).toBe(ID);
+    expect(t.state().timedOut).toBeNull();
   });
 
   it("a busy table is a refusal and reads nothing", async () => {
@@ -174,5 +196,41 @@ describe("leaving the page", () => {
     await t.play.stand(ID);
     expect(t.log).toEqual(["draw 2"]);
     expect(t.signals[0]!.aborted).toBe(true);
+  });
+});
+
+describe("a press right after the buttons change", () => {
+  it("is dropped after they appear and after a new card, not after the pause", async () => {
+    const t = setup(two, { draw: [answer(three), answer(three)] });
+    t.play.offer("r:players:2");
+    t.clock.ms = PRESS_GUARD_MS - 1;
+    await t.play.draw(ID, 2);
+    await t.play.stand(ID);
+    expect(t.log).toEqual([]);
+    expect(t.state()).toEqual(IDLE_PLAY);
+    t.clock.ms = PRESS_GUARD_MS;
+    await t.play.draw(ID, 2);
+    // The new card is on screen: the second click of a double click.
+    t.play.offer("r:players:3");
+    t.clock.ms += 100;
+    await t.play.draw(ID, 3);
+    await t.play.stand(ID);
+    expect(t.log).toEqual(["draw 2"]);
+    t.clock.ms += PRESS_GUARD_MS;
+    await t.play.draw(ID, 3);
+    expect(t.log).toEqual(["draw 2", "draw 3"]);
+  });
+
+  it("the same buttons offered again start no new pause; gone and back they do", async () => {
+    const t = setup(two, { draw: [answer(three)] });
+    t.play.offer("a");
+    t.clock.ms = PRESS_GUARD_MS;
+    t.play.offer("a");
+    await t.play.draw(ID, 2);
+    expect(t.log).toEqual(["draw 2"]);
+    t.play.offer(null);
+    t.play.offer("a");
+    await t.play.draw(ID, 2);
+    expect(t.log).toEqual(["draw 2"]);
   });
 });

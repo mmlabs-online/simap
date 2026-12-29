@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "@/lib/xidach/rules";
-import { actionsFor, autoOpen, chipRound, followMine, moneyOf, turnOf } from "@/lib/xidach/sheet";
+import {
+  actionsFor,
+  autoOpen,
+  chipRound,
+  followMine,
+  moneyOf,
+  opening,
+  playedByServer,
+  turnOf,
+} from "@/lib/xidach/sheet";
 import type { RoundView } from "@/lib/xidach/view";
 import * as fx from "./xidach-fixtures";
 
@@ -105,5 +114,41 @@ describe("moneyOf", () => {
 
   it("nothing for a running round", () => {
     expect(moneyOf(fx.viewFixture(fx.MINH.memberId, fx.dealtFixture()))).toBeNull();
+  });
+});
+
+describe("playedByServer", () => {
+  const read = (o: Parameters<typeof fx.dealtFixture>[0], serverNow = fx.FIXTURE_NOW) => ({
+    serverNow,
+    round: fx.viewFixture(fx.MINH.memberId, fx.dealtFixture(o)),
+  });
+  const after = "2026-12-29T03:00:33.000Z";
+  const before = read({ mine: ["2S", "3H"] });
+  const more: Card[] = ["2S", "3H", "4D"];
+
+  it("is true when cards came after the time had ended", () => {
+    expect(playedByServer(before, read({ status: "banker", mine: more }, after))).toBe(true);
+    expect(playedByServer(before, read({ status: "finished", mine: more }, after))).toBe(true);
+  });
+
+  it("is false for an own stand before the end, without new cards, or while the hand plays", () => {
+    expect(playedByServer(before, read({ ended: true, mine: more }))).toBe(false);
+    expect(playedByServer(before, read({ status: "banker", mine: ["2S", "3H"] }, after))).toBe(
+      false,
+    );
+    expect(playedByServer(before, read({ mine: more }, after))).toBe(false);
+    expect(playedByServer(null, read({ status: "banker", mine: more }, after))).toBe(false);
+  });
+});
+
+describe("opening", () => {
+  const round = fx.viewFixture(fx.MINH.memberId, fx.dealtFixture());
+
+  it("tells of the moment when a dialog, a field or a form for another room is in the way", () => {
+    expect(opening(null, round, false)).toBe("open");
+    expect(opening(null, round, true)).toBe("tell");
+    expect(opening({ kind: "open", roomId: "another" }, round, true)).toBe("tell");
+    expect(opening({ kind: "open", roomId: round.roomId }, round, true)).toBe("none");
+    expect(opening({ kind: "round", roundId: round.id }, round, true)).toBe("none");
   });
 });

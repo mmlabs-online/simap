@@ -113,23 +113,27 @@ export function revealView(p: {
       </>
     ),
     footer: (
-      <>
-        {p.seconds !== null && p.seconds > 0 && (
-          <p role="timer" className="text-label text-text-secondary">
-            {copy.tableFree(p.seconds)}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="tonal" onClick={p.onClose}>
-            {xidachSheetCopy.close}
-          </Button>
+      // One row on a very short screen, so more of the hands show.
+      <div className="flex flex-col gap-2 tight:flex-row tight:items-center">
+        {/* Keeps its line when the time is up, so nothing below or above it moves. */}
+        <p
+          role="timer"
+          className={`text-label text-text-secondary ${p.seconds !== null && p.seconds > 0 ? "" : "invisible"}`}
+        >
+          {copy.tableFree(p.seconds ?? 0)}
+        </p>
+        {/* Close stays at the end; the button that comes later takes a place where nothing was. */}
+        <div className="flex flex-wrap justify-end gap-2 tight:ml-auto">
           {p.button && (
             <Button variant="pixel" onClick={p.onNext}>
               {p.button === "open" ? copy.newRound : xidachSheetCopy.tableButton.join}
             </Button>
           )}
+          <Button variant="tonal" onClick={p.onClose}>
+            {xidachSheetCopy.close}
+          </Button>
         </div>
-      </>
+      </div>
     ),
   };
 }

@@ -304,7 +304,7 @@ export function xidachResultTitle(round: RoundView): string {
   const net = moneyOf(round)?.net;
   if (net === undefined) return xidachPlayCopy.titles.result;
   const banker = round.you === "banker";
-  if (net === 0) return banker ? "You are even" : "Tie. Nothing moves.";
+  if (net === 0) return banker ? "You are even" : "Tie. You keep your cookies.";
   const moved = `${net > 0 ? "You won" : "You lost"} ${cookies(Math.abs(net))}`;
   return banker ? `${moved} overall` : moved;
 }
@@ -321,7 +321,7 @@ export function xidachSaidText(events: readonly Said[], round: RoundView): strin
         case "dealt":
           return `Cards dealt. ${capital(names(e.cards))}. ${value}${seconds(e.seconds)}`;
         case "drew":
-          return `You drew ${names(e.cards)}. ${value}`;
+          return `${e.byServer ? "Time was up. simap drew" : "You drew"} ${names(e.cards)}. ${value}`;
         case "turn":
           return `Your turn as banker.${seconds(e.seconds)}`;
         case "ten":

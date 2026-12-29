@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Card } from "@/lib/xidach/rules";
-import { playView } from "./PlayView";
+import { dropHeldKey, playView } from "./PlayView";
 import { IDLE_PLAY } from "./round-play";
 import * as fx from "./xidach-fixtures";
 
@@ -94,6 +94,47 @@ describe("play sheet", () => {
     );
     expect(sending).toContain("Drawing…");
     expect(sending.match(/aria-disabled="true"/g)).toHaveLength(2);
+  });
+
+  it("a held Enter or Space presses neither button again", () => {
+    const stopped = (key: string, repeat: boolean) => {
+      let hit = false;
+      dropHeldKey({ key, repeat, preventDefault: () => (hit = true) });
+      return hit;
+    };
+    expect([stopped("Enter", true), stopped(" ", true)]).toEqual([true, true]);
+    expect([stopped("Enter", false), stopped(" ", false), stopped("Tab", true)]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    const { footer } = playView({
+      round: fx.viewFixture(fx.MINH.memberId, fx.dealtFixture()),
+      seconds: 32,
+      play: IDLE_PLAY,
+      onDraw: () => {},
+      onStand: () => {},
+    });
+    // Both buttons carry it.
+    const found: unknown[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      const props = (node as { props?: { onKeyDown?: unknown; children?: unknown } } | null)?.props;
+      if (!props) return;
+      if (props.onKeyDown) found.push(props.onKeyDown);
+      walk(props.children);
+    };
+    walk(footer);
+    expect(found).toEqual([dropHeldKey, dropHeldKey]);
+  });
+
+  it("tells of the auto play only while the own hand is still to be played", () => {
+    const text = "If time runs out";
+    expect(minh()).toContain(text);
+    expect(lan()).toContain(text);
+    expect(lan({ status: "banker" })).toContain(text);
+    expect(minh({ ended: true })).not.toContain(text);
+    expect(minh({ status: "banker" })).not.toContain(text);
   });
 
   it("shows a failure only in the round, phase and hand it was about", () => {

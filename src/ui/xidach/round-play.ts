@@ -7,6 +7,11 @@ import type { XidachApi } from "./table-api";
 
 /** A draw or stand without an answer is aborted after this long. */
 export const PLAY_TIMEOUT_MS = 4000;
+/**
+ * A press this soon after Draw and Stand appeared, or after a new own card, is not meant for them: the second click of
+ * a double click, or the key that sent the bet.
+ */
+export const PRESS_GUARD_MS = 500;
 
 export type PlayState = {
   busy: { kind: "draw" | "stand"; roundId: string } | null;
@@ -17,7 +22,7 @@ export type PlayState = {
     cards: number;
     failure: BattleFailure | "unconfirmed";
   } | null;
-  /** The round in which the server played the hand before the press arrived. */
+  /** The round in which the time had ended before the press arrived. */
   timedOut: string | null;
 };
 
@@ -46,6 +51,7 @@ export function createRoundPlay(o: {
   /** Something changed on the server: read again, which also sets the next wake-up. */
   onStale: () => void;
   onChange: (state: PlayState) => void;
+  now?: () => number;
 }) {
   let state = IDLE_PLAY;
   const set = (patch: Partial<PlayState>) => {
@@ -55,6 +61,10 @@ export function createRoundPlay(o: {
   /** The page was left: nothing more is read or changed, the token may be another organization's by now. */
   let disposed = false;
   let abort: AbortController | null = null;
+  const now = o.now ?? (() => performance.now());
+  /** The buttons on screen, as last offered, and since when. */
+  let offered: string | null = null;
+  let offeredAt = -Infinity;
 
   async function send(
     call: (signal: AbortSignal) => Promise<BattleResult<XidachAnswer>>,
@@ -73,9 +83,12 @@ export function createRoundPlay(o: {
     return r;
   }
 
-  async function readMine(): Promise<void> {
+  /** The server time of the read; null when it failed. */
+  async function readMine(): Promise<string | null> {
     const r = await o.api.mine(AbortSignal.timeout(READ_TIMEOUT_MS));
-    if (r.ok && !disposed) o.onMine(r.value);
+    if (!r.ok || disposed) return null;
+    o.onMine(r.value);
+    return r.value.value.serverNow;
   }
 
   async function run(
@@ -83,7 +96,7 @@ export function createRoundPlay(o: {
     roundId: string,
     call: (signal: AbortSignal) => Promise<BattleResult<XidachAnswer>>,
   ) {
-    if (state.busy || disposed) return;
+    if (state.busy || disposed || now() - offeredAt < PRESS_GUARD_MS) return;
     const pressed = o.current();
     const before = pressed?.id === roundId ? ownCount(pressed) : 0;
     set({ busy: { kind, roundId }, failure: null });
@@ -91,13 +104,20 @@ export function createRoundPlay(o: {
     if (disposed) return;
     const late = !r.ok && LATE.includes(r.code);
     const lost = !r.ok && !late && !isBusyAnswer(r) && submitOutcome(r) === "unknown";
-    if (r.ok) o.onRound(r.value);
-    else if (late || lost) await readMine();
+    /** The server time of the answer or read that shows the round after the press. */
+    let at: string | null = null;
+    if (r.ok) {
+      o.onRound(r.value);
+      at = r.value.value.serverNow;
+    } else if (late || lost) at = await readMine();
     if (disposed) return;
     const round = o.current();
     const found = round?.id === roundId ? round : null;
-    // The answer of an accepted draw never ends the hand, so an ended one was played by the server.
-    if (kind === "draw" && (r.ok || late) && found && handOver(found)) set({ timedOut: roundId });
+    // A draw never ends the hand: one that is over once the phase's time had ended was played by the server. Before
+    // that time it is the member's own stand, here or on another device.
+    const end = pressed?.id === roundId ? pressed.deadlineAt : null;
+    const timeHadEnded = at !== null && end !== null && Date.parse(at) >= Date.parse(end);
+    if (kind === "draw" && timeHadEnded && found && handOver(found)) set({ timedOut: roundId });
     // Said only while the press still has no effect.
     const nothing = found !== null && !handOver(found) && ownCount(found) === before;
     const failure = r.ok || late ? null : lost ? (nothing ? ("unconfirmed" as const) : null) : r;
@@ -115,6 +135,12 @@ export function createRoundPlay(o: {
     draw: (roundId: string, cardCount: number) =>
       run("draw", roundId, (signal) => o.api.draw(roundId, cardCount, signal)),
     stand: (roundId: string) => run("stand", roundId, (signal) => o.api.stand(roundId, signal)),
+    /** The buttons on screen now (round, phase and number of own cards); null = none. */
+    offer(key: string | null) {
+      if (key === offered) return;
+      offered = key;
+      offeredAt = now();
+    },
     attach() {
       disposed = false;
     },

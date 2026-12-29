@@ -88,6 +88,12 @@ describe("open sheet", () => {
     expect(render({ blocked: true })).toContain(">Open round<");
   });
 
+  it("does not offer the last round over an unconfirmed or unanswered request", () => {
+    for (const state of [{ busy: true }, { locked: true }, { blocked: true }]) {
+      expect(render({ onLast: () => {}, ...state })).not.toContain("See your last round");
+    }
+  });
+
   it("a sheet reopened during a request shows what was sent, also in what can be lost", () => {
     const fields = { minBet: "1", maxBet: "10", bank: "100" };
     const html = render({ fields, locked: true, busy: true, balance: 20 });

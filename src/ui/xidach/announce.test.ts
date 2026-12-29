@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { announce, type Said } from "@/lib/xidach/announce";
 import type { RoundView } from "@/lib/xidach/view";
+import { xidachSaidText } from "../copy/xidach";
 import * as fx from "./xidach-fixtures";
 
 const minh = (o: Parameters<typeof fx.dealtFixture>[0] = {}) =>
@@ -36,6 +37,22 @@ describe("announce", () => {
     expect(listener()(minh({ mine: ["2S", "3H", "4D"] }), 12)).toMatchObject([
       { kind: "dealt", cards: ["2S", "3H", "4D"] },
     ]);
+  });
+
+  it("says who drew: simap, once the time had ended", () => {
+    const after = minh({ status: "banker", mine: ["2S", "3H", "4D"] });
+    for (const serverDrew of [true, false]) {
+      const said = new Set([`${after.id}:card:0`, `${after.id}:card:1`]);
+      const { events } = announce({ said, round: after, seconds: 30, serverDrew });
+      expect(events).toEqual([
+        { kind: "drew", cards: ["4D"], ...(serverDrew && { byServer: true }) },
+      ]);
+      expect(xidachSaidText(events, after)).toMatch(
+        serverDrew
+          ? /^Time was up\. simap drew four of diamonds\. /
+          : /^You drew four of diamonds\. /,
+      );
+    }
   });
 
   it("says ten seconds once, and only while the member can act", () => {

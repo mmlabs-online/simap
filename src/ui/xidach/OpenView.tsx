@@ -73,7 +73,8 @@ export function openView(p: {
         {p.balance !== null && (
           <p className="text-body text-text-secondary">{copy.balance(p.balance)}</p>
         )}
-        {p.onLast && (
+        {/* Not over an open that is unconfirmed: leaving this way would drop it without looking for its round. */}
+        {p.onLast && !p.busy && !p.locked && !p.blocked && (
           <Button variant="text" onClick={p.onLast} className="self-start">
             {copy.open.seeLast}
           </Button>

@@ -39,6 +39,11 @@ function reasonText(reason: ActionReason) {
   }
 }
 
+/** A held Enter or Space presses once. */
+export function dropHeldKey(e: { key: string; repeat: boolean; preventDefault: () => void }) {
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+}
+
 /** The hand's name, or its points. */
 export function HandValueText({ cards }: { cards: Parameters<typeof evaluateHand>[0] }) {
   const { kind, total } = evaluateHand(cards);
@@ -95,7 +100,9 @@ export function playView(p: {
               </p>
             )}
           </div>
-          <p className="text-caption text-text-secondary tight:hidden">{copy.auto}</p>
+          {(turn === "act" || turn === "banker_later") && (
+            <p className="text-caption text-text-secondary tight:hidden">{copy.auto}</p>
+          )}
         </div>
         <ul
           aria-label={copy.others}
@@ -155,6 +162,7 @@ export function playView(p: {
                 data-xidach-first={actions.draw ? "" : undefined}
                 aria-disabled={drawOff}
                 aria-describedby={reason ? REASON_ID : undefined}
+                onKeyDown={dropHeldKey}
                 onClick={() => {
                   if (!drawOff) p.onDraw(cards.length);
                 }}
@@ -167,6 +175,7 @@ export function playView(p: {
                 data-xidach-first={actions.draw ? undefined : ""}
                 aria-disabled={standOff}
                 aria-describedby={reason ? REASON_ID : undefined}
+                onKeyDown={dropHeldKey}
                 onClick={() => {
                   if (!standOff) p.onStand();
                 }}

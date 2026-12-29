@@ -74,3 +74,41 @@ Run on the final code.
 ### Scope self-check
 - Could the diff be smaller? no
 - Diff size: tracked files +876 / -75, plus 1135 lines of new source and test files (before this log).
+
+## Rework 1 — 2026-12-29
+
+### Fixed (review attempt 1)
+| Issue | Change | Test that needs it |
+|---|---|---|
+| 1 double press, held key, late Enter | `round-play.ts`: `offer(key)` and `PRESS_GUARD_MS` 500; `useXidach` offers round, phase and own card count while the buttons are on screen (layout effect). `PlayView.tsx`: `dropHeldKey` on both buttons. Looks unchanged | `round-play.test.ts` a press right after the buttons change; `PlayView.test.tsx` held key |
+| 2 "Time was up" after an own stand | Set only when the answer or read showing the ended hand has `serverNow` at or after the pressed round's `deadlineAt`; a lost draw included | `round-play.test.ts` both directions |
+| 3 refusal names other numbers | `form-draft.ts`: what is pending is copied into the draft | `form-draft.test.ts` |
+| 4 old bet in the next round | `form-draft.ts`: leaving the forms empties the draft | `form-draft.test.ts` |
+| 5 new button under Close | Close stays last; the new button comes before it; the timer keeps its line (invisible) so the dialog does not move | `RevealView.test.tsx` |
+| 6 "You drew" for simap's cards | `playedByServer` in `sheet.ts`; the hook remembers it, `announce` says "Time was up. simap drew …" and the line shows | `announce.test.ts`, `sheet-play.test.ts` |
+| 7 last round drops an unconfirmed open | Not offered while busy, locked or blocked | `OpenView.test.tsx` |
+| Nit: tie text | "Tie. You keep your cookies." | `RevealView.test.tsx` |
+| Nit: auto-play line | Only while the own hand is still to be played | `PlayView.test.tsx` |
+| Nit: short landscape reveal | Timer and buttons in one row | screenshot `landscape-reveal.png` |
+| Nit: "cards are dealt" never said | `opening()`: a form for another room counts as something in the way | `sheet-play.test.ts` |
+
+Note on issue 6: the review asked for "new cards and `turnOf` not `act`". That alone would also say "simap drew" when a lost own draw first shows up in the answer to Stand, so the server time condition of issue 2 is applied too.
+
+The wiring inside `useXidach` and `XidachHost` (offering the buttons, remembering a server play, updating the draft) has no unit test (no DOM in Vitest); it was checked in the browser.
+
+### Checks (actual output summary)
+- typecheck: exit 0 (first run failed only on a stale `.next/dev` type file of the removed harness page; rerun after deleting `.next/dev`)
+- check:layers: exit 0, "2877 files, no violations"
+- format:check: exit 0
+- test: exit 0, 1124 files passed, 1 skipped; 12339 tests passed, 7 skipped
+- build: exit 0
+- test:db: not run (no server or schema change)
+
+### Checked in the browser (temporary harness, removed; `next dev`)
+- One draw only for: double click (answer in 5 to 600 ms, gaps 0 to 350 ms), two taps, Enter or Space held 1.5 s, Enter twice 100 ms apart. A press after the pause draws.
+- No draw when the banker's turn starts under a held Enter or Space, with the sheet open or opening by itself; bet by the sixth bettor then Enter or Space again draws nothing. Stand double click sends one.
+- Again after the fixes: draw and stand close and reopen, room switch, organization switch (no write afterwards), answer lost, both lost, no answer for 4 s; deal close, reopen, room and organization switch; bet and open reopened in flight and lost.
+- Refusal and 503 after reopening keep 200 and 20; next round's bet field starts at the lowest bet; Close at the same place before and after the table is free; last round button hidden while an open is in flight or locked; the dealt text is said after a form for another room closes.
+
+### Not checked
+- Production build in the browser, a real screen reader, a real phone, Firefox (its Space activation differs), a real server.

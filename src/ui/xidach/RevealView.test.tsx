@@ -46,7 +46,7 @@ describe("reveal", () => {
   it.each<[Fixture, string, string | null]>([
     [{ mine: ["10S", "KH"] }, "You won 10 cookies", "30 returned to your balance"],
     [{ mine: ["9S", "7H"] }, "You lost 10 cookies", "10 returned to your balance"],
-    [{ mine: ["10S", "8H"] }, "Tie. Nothing moves.", "20 returned to your balance"],
+    [{ mine: ["10S", "8H"] }, "Tie. You keep your cookies.", "20 returned to your balance"],
     [{ mine: ["9S", "7H"], banker: ["AD", "KC"] }, "You lost 20 cookies", null],
   ])("says the player's own cookies (%#)", (o, title, returned) => {
     const html = minh(o);
@@ -79,8 +79,15 @@ describe("reveal", () => {
     expect(minh()).toContain(">Close</button>");
     expect(minh()).not.toContain("Open a new round");
     const free = minh({}, { seconds: 0, button: "open" });
-    expect(free).not.toContain("Table free");
     expect(free).toContain(">Open a new round</button>");
     expect(minh({}, { seconds: 0, button: "join" })).toContain(">Join the round</button>");
+  });
+
+  it("keeps Close where it was when the next button comes", () => {
+    const free = minh({}, { seconds: 0, button: "open" });
+    // Close stays last in its row, and the countdown keeps its line, unseen.
+    expect(free.indexOf(">Open a new round<")).toBeLessThan(free.indexOf(">Close<"));
+    expect(free).toMatch(/role="timer" class="[^"]*invisible"/);
+    expect(minh()).not.toContain("invisible");
   });
 });

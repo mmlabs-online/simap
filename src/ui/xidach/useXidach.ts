@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { clockFrom, type ServerClock } from "@/lib/lottery/clock";
 import type { OpenRoundInput } from "@/lib/validate/xidach";
 import {
@@ -10,8 +10,12 @@ import {
   isLiveRound,
   mergeAnswer,
   nextWake,
+  opening,
+  ownHand,
+  playedByServer,
   sheetFor,
   tableButton,
+  turnOf,
   type SheetIntent,
 } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
@@ -85,25 +89,38 @@ export function useXidach(
   refreshRoom.current = o.refreshRoom;
   const ownRefresh = useRef<() => void>(() => {});
 
-  const applyAnswer = useCallback((t: Timed<XidachAnswer>) => {
-    const clock = clockOf(t);
-    if (!clock) return;
-    const next = { serverNow: t.value.serverNow, round: t.value.round, clock };
-    followedRef.current = mergeAnswer(followedRef.current, next);
-    setFollowed(followedRef.current);
+  /** The round whose own hand the server was seen to play. */
+  const [serverPlayed, setServerPlayed] = useState<string | null>(null);
+  const follow = useCallback((next: Followed | null) => {
+    if (next && playedByServer(followedRef.current, next)) setServerPlayed(next.round.id);
+    followedRef.current = next;
+    setFollowed(next);
   }, []);
-  const applyMine = useCallback((value: MyXidachState, clock: ServerClock) => {
-    setMe(value);
-    mineClock.current = clock;
-    setLoadFailed(false);
-    followedRef.current = followMine(followedRef.current, {
-      serverNow: value.serverNow,
-      clock,
-      round: value.round,
-      last: value.last,
-    });
-    setFollowed(followedRef.current);
-  }, []);
+  const applyAnswer = useCallback(
+    (t: Timed<XidachAnswer>) => {
+      const clock = clockOf(t);
+      if (!clock) return;
+      const next = { serverNow: t.value.serverNow, round: t.value.round, clock };
+      follow(mergeAnswer(followedRef.current, next));
+    },
+    [follow],
+  );
+  const applyMine = useCallback(
+    (value: MyXidachState, clock: ServerClock) => {
+      setMe(value);
+      mineClock.current = clock;
+      setLoadFailed(false);
+      follow(
+        followMine(followedRef.current, {
+          serverNow: value.serverNow,
+          clock,
+          round: value.round,
+          last: value.last,
+        }),
+      );
+    },
+    [follow],
+  );
 
   const own = useMemo(
     () =>
@@ -206,6 +223,12 @@ export function useXidach(
     setPlayState(IDLE_PLAY);
     return () => play.dispose();
   }, [play]);
+  // Draw and Stand as they are on screen: a press just after they change is not meant for them.
+  const buttons =
+    sheet.kind === "play" && turnOf(sheet.round) === "act"
+      ? `${sheet.round.id}:${sheet.round.status}:${ownHand(sheet.round)?.cardCount}`
+      : null;
+  useLayoutEffect(() => play.offer(buttons), [play, buttons]);
   // Leaving the check-in page closes a waiting sheet. Closing the tab sends nothing (GAM-15).
   useEffect(() => {
     flow.attach();
@@ -235,8 +258,9 @@ export function useXidach(
     const key = autoOpen(known, opened.current);
     if (!known || !key) return;
     opened.current.add(key);
-    if (intentRef.current) return;
-    if (isBusyHere()) {
+    const how = opening(intentRef.current, known, isBusyHere());
+    if (how === "none") return;
+    if (how === "tell") {
       const moment = key.slice(key.lastIndexOf(":") + 1) as Missed["moment"];
       setMissed({ roundId: known.id, moment });
       return;
@@ -334,7 +358,15 @@ export function useXidach(
   return {
     sheet,
     flow: shownFlow,
-    play: playState,
+    play: {
+      ...playState,
+      timedOut:
+        sheet.kind === "play" || sheet.kind === "result"
+          ? [playState.timedOut, serverPlayed].includes(sheet.round.id)
+            ? sheet.round.id
+            : null
+          : null,
+    },
     /** The clock of the answer the sheet's round comes from. */
     clock: (sheet.kind === "bet" ? roomRead?.clock : followed?.clock) ?? null,
     /** The last own read failed: a loading sheet offers to try again. */
