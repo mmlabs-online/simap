@@ -1,4 +1,4 @@
-# SIM-302: Bigger xì dách table with chairs: item, art and placement (GAM-13, LAY-07)
+# SIM-302: Bigger xì dách table with chairs: item and placement (GAM-13, LAY-07)
 
 | Field | Value |
 |---|---|
@@ -15,14 +15,14 @@
 | PR | — |
 
 ## Goal
-An Admin can place a 7 × 5 xì dách table with seven chairs, and a round played at it shows each person's cards and name at their place.
+The 7 × 5 xì dách table with seven chairs exists as an item that can be placed and played at; its art and the places of cards and names come with SIM-302.1.
 
 ## Scope reference
-`docs/spec-v1.md`: GAM-13 *Fixture*, *Chairs*, *Room behind the banker*, *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 *Cards and names*; LAY-07 *Xì dách table*. D269; OQ-394, OQ-396, OQ-397 (defaults).
+`docs/spec-v1.md`: GAM-13 *Fixture*, *Chairs*, *Room behind the banker*, *Old 3 × 2 tables*; GAM-15 *Where*; LAY-07 *Xì dách table*. D269; OQ-394, OQ-396, OQ-397 (defaults).
 
 ## Scope
 - New library item `table.xidach.large` with its migration: seed, and the 4 × 4 size check relaxed for this key only.
-- Art: table top, chairs and their draw order. Card, name and button places for seven people.
+- Simple placeholder art; the finished art, cards and names are SIM-302.1.
 - Placement rule, one table per room of either kind, open floor inside the set, the editor warning, the hint for old tables.
 - Every place that looks for the table finds the old and the new one.
 
@@ -36,7 +36,7 @@ An Admin can place a 7 × 5 xì dách table with seven chairs, and a round playe
 - [ ] A room holds one xì dách table, old or new (422 `xidach_table_limit`); swapping old for new in one save counts as moving it and a running round goes on.
 - [ ] A placed 3 × 2 table looks and plays as before and its room can be saved; it is no longer offered in the palette, and the Xì dách section shows the hint to replace it.
 - [ ] With no free tile above columns 2 to 4 the editor shows the GAM-13 warning and still saves.
-- [ ] A full round can be opened, bet on, played and revealed at the new table from up to 2 tiles away; cards and names of seven people, up to five cards each, do not cover each other at any zoom.
+- [ ] A full round can be opened, bet on, played and revealed at the new table from up to 2 tiles away.
 - [ ] With the previous image after a rollback the other fixtures of the room still show; what happens to the new table is written in the migration header.
 
 ## Technical notes
@@ -53,5 +53,7 @@ An Admin can place a 7 × 5 xì dách table with seven chairs, and a round playe
 
 ## Notes / answers from Ming
 2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+
+Split at the plan stage (2026-12-29): art, cards and names are SIM-302.1.
 
 ## Handoff
