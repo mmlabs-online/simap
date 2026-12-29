@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -28,10 +28,10 @@ The machine and its opponents look like the rest of the office map, and each opp
 - The sheet and map behaviour, sounds, a special dragon item.
 
 ## Acceptance criteria
-- [ ] The machine replaces the placeholder on the map and in the layout palette.
-- [ ] Every opponent has all its poses, and its warning pose differs clearly from its pull pose, also without colour.
-- [ ] The art follows the sprite style guide and the generator output is pinned by a test.
-- [ ] The PR shows a review sheet of all poses for Ming.
+- [x] The machine replaces the placeholder on the map and in the layout palette.
+- [x] Every opponent has all its poses, and its warning pose differs clearly from its pull pose, also without colour.
+- [x] The art follows the sprite style guide and the generator output is pinned by a test.
+- [x] The PR shows a review sheet of all poses for Ming.
 
 ## Technical notes
 - Follow the pet battle arena (SIM-262) and pet art tooling; pack with `pnpm sprites:pack --keep-atlas`.
