@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 
 // Dev-only Gaming settings view with fixture data, for screenshots without a sign-in or database (SIM-237).
 // `?h=<hours>&m=<minutes>` types an interval into the draft (SIM-245). Pet battles (SIM-263): `points=off`,
-// `arenas=none|closed`, and `stake` / `cap` to type into the draft.
+// `arenas=none|closed`, and `stake` / `cap` to type into the draft. Xì dách (SIM-282): `tables=none|closed`,
+// `event=on`; `points=off` is shared.
 export default async function DevGamingPage({
   searchParams,
 }: {
@@ -13,13 +14,24 @@ export default async function DevGamingPage({
     arenas?: string;
     stake?: string;
     cap?: string;
+    tables?: string;
+    event?: string;
   }>;
 }) {
   if (process.env.NODE_ENV === "development") {
     const { GamingDemo } = await import("./GamingDemo");
-    const { h, m, points, arenas, stake, cap } = await searchParams;
+    const { h, m, points, arenas, stake, cap, tables, event } = await searchParams;
     return (
-      <GamingDemo hours={h} minutes={m} points={points} arenas={arenas} stake={stake} cap={cap} />
+      <GamingDemo
+        hours={h}
+        minutes={m}
+        points={points}
+        arenas={arenas}
+        stake={stake}
+        cap={cap}
+        tables={tables}
+        event={event}
+      />
     );
   }
   notFound();

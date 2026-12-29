@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:12:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -27,11 +27,11 @@ An Admin can place a table and switch the game on or off.
 - Opening rounds (SIM-283); bet limits: there are none (D254); refusing an event hold during a round (SIM-284).
 
 ## Acceptance criteria
-- [ ] The switch is off by default, only an Admin changes it, each change writes one audit row, and any member may read it (R6).
-- [ ] A second table in a room is refused with 422 `xidach_table_limit`; rooms may each have one.
-- [ ] The section names the rooms with a table or says none is placed, is disabled while points are off, and says so while the event ranking is on.
-- [ ] The switch stays hidden until SIM-286, SIM-287 and SIM-288 are on `main`, so no Admin turns on an unfinished game.
-- [ ] The section works by keyboard, with a screen reader and at 390 px.
+- [x] The switch is off by default, only an Admin changes it, each change writes one audit row, and any member may read it (R6).
+- [x] A second table in a room is refused with 422 `xidach_table_limit`; rooms may each have one.
+- [x] The section names the rooms with a table or says none is placed, is disabled while points are off, and says so while the event ranking is on.
+- [x] The switch stays hidden until SIM-286, SIM-287 and SIM-288 are on `main`, so no Admin turns on an unfinished game.
+- [x] The section works by keyboard, with a screen reader and at 390 px.
 
 ## Technical notes
 - Patterns: SIM-263 (pet battle settings, arena limit).
@@ -50,3 +50,9 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 - Merge approved (2026-12-29, batch 2026-12-29-1)
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 5, tokens as reported: api consult 127k (shared with SIM-283), planner 157k, implementer 111k, reviewer 116k, security 90k
+- Done: settings, section (hidden until SIM-288), one table per room; review PASS on attempt 1, security without blockers.
+- In progress / next: merge when CI is green (Ming approved), then SIM-283.
+- Gotchas: `readXidachEnabled` returns the stored value and does not check `XIDACH_AVAILABLE`. For SIM-288: flip the constant, pass `false` in the "not available" DB test, change the `GamingSettingsPage` test.

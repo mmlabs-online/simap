@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/606 |
 
 ## Goal
 The game has its own table on the map and readable cards in the sheets.
@@ -27,10 +27,10 @@ The game has its own table on the map and readable cards in the sheets.
 - Animation of dealing, map behaviour (SIM-287), sheets (SIM-286).
 
 ## Acceptance criteria
-- [ ] The table fits its 3 × 2 footprint and reads as a card table at map scale.
-- [ ] Every rank and suit is readable at the sheet size at 390 px; suits differ by shape, not colour alone.
-- [ ] The art is original, credited like the other generated art, and passes the sprite checks.
-- [ ] Ming approves the review sheet in the PR before merge.
+- [x] The table fits its 3 × 2 footprint and reads as a card table at map scale.
+- [x] Every rank and suit is readable at the sheet size at 390 px; suits differ by shape, not colour alone.
+- [x] The art is original, credited like the other generated art, and passes the sprite checks.
+- [x] Ming approves the review sheet in the PR before merge.
 
 ## Technical notes
 - Follow the art tooling and style guide used for the pet arena (SIM-262). Cards may be drawn in code instead of sprites if that reads better: the plan decides.

@@ -857,6 +857,27 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
   });
 
+  it("SIM-282: two xì dách tables in one room: 422, nothing changed; one per room saves; a room with two saves with one removed", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const two = [fx("table.xidach", 0, 0), fx("table.xidach", 4, 0)];
+    expect(await save(o, val({ fixtures: two }))).toEqual(refused("xidach_table_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: [two[0]!] }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    expect((await save(o, val({ fixtures: [two[0]!] }), roomB)).ok).toBe(true);
+    // A room placed before the limit existed.
+    await run(
+      `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+       values ($1, $2, null, 4, 0, 0, 'table.xidach')`,
+      [o.orgId, roomB],
+    );
+    const { rows } = await run("select layout_version from rooms where id = $1", [roomB]);
+    const fixed = val({ baseVersion: rows[0].layout_version, fixtures: [two[0]!] });
+    expect((await save(o, fixed, roomB)).ok).toBe(true);
+  });
+
   it("SIM-250: a figure on a tree tile is refused layout_overlap; a layout with the tree and the three figures saves and reads back", async () => {
     const o = await room();
     const before = await snapshotOf(o.orgId);

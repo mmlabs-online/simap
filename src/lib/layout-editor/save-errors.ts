@@ -16,6 +16,7 @@ const INVALID = [
   "jukebox_limit",
   "kiosk_limit",
   "arena_limit",
+  "xidach_table_limit",
   "layout_item_hidden",
   "layout_too_many_seats",
   "invalid_request",

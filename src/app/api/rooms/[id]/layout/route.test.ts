@@ -241,6 +241,15 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).not.toHaveBeenCalled();
   });
 
+  it("PUT with two xì dách tables gives 422 xidach_table_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const t = (x: number) => ({ sprite: "table.xidach", x, y: 0, rotation: 0 });
+    const res = await PUT(put({ ...SAVE, fixtures: [t(0), t(4)] }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "xidach_table_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });

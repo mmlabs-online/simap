@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { LOTTERY_SETTINGS_DEFAULTS } from "@/lib/lottery/settings";
 import { PET_BATTLE_SETTINGS_DEFAULTS, type PetBattleArena } from "@/lib/pet-battle/settings";
+import type { XidachTable } from "@/lib/xidach/settings";
 import { GamingBody, GamingPageFrame } from "@/ui/gaming/GamingSettingsView";
 import { initialForm, setField } from "@/ui/gaming/gaming-state";
 import { PetBattleSection } from "@/ui/gaming/PetBattleSection";
 import * as petBattle from "@/ui/gaming/pet-battle-state";
+import { XidachSection } from "@/ui/gaming/XidachSection";
+import * as xidach from "@/ui/gaming/xidach-state";
 
 const VIEW = {
   settings: { ...LOTTERY_SETTINGS_DEFAULTS, enabled: true },
@@ -26,7 +29,15 @@ const ARENAS: Record<string, PetBattleArena[]> = {
   closed: [arena("C210", true)],
 };
 
+const TABLES: Record<string, XidachTable[]> = {
+  placed: [arena("C302"), arena("C401")],
+  none: [],
+  closed: [arena("C210", true)],
+};
+
 export type GamingDemoProps = {
+  tables?: string;
+  event?: string;
   hours?: string;
   minutes?: string;
   points?: string;
@@ -35,7 +46,8 @@ export type GamingDemoProps = {
   cap?: string;
 };
 
-export function GamingDemo({ hours, minutes, points, arenas, stake, cap }: GamingDemoProps) {
+export function GamingDemo(props: GamingDemoProps) {
+  const { hours, minutes, points, arenas, stake, cap, tables, event } = props;
   const pointsOn = points !== "off";
   const [form, setForm] = useState(() => {
     const f = initialForm({ ...VIEW, pointsOn });
@@ -52,6 +64,14 @@ export function GamingDemo({ hours, minutes, points, arenas, stake, cap }: Gamin
     if (cap !== undefined) f = petBattle.setField(f, "dailyStakeCap", cap);
     return f;
   });
+  const [table, setTable] = useState(() =>
+    xidach.initialForm({
+      enabled: true,
+      pointsOn,
+      eventRunning: event === "on",
+      tables: TABLES[tables ?? "placed"] ?? TABLES.placed!,
+    }),
+  );
   return (
     <main className="p-6">
       <GamingPageFrame>
@@ -64,6 +84,11 @@ export function GamingDemo({ hours, minutes, points, arenas, stake, cap }: Gamin
         <PetBattleSection
           form={battle}
           onChange={(k, v) => setBattle((f) => petBattle.setField(f, k, v))}
+          onSave={() => {}}
+        />
+        <XidachSection
+          form={table}
+          onChange={(v) => setTable((f) => xidach.setEnabled(f, v))}
           onSave={() => {}}
         />
       </GamingPageFrame>

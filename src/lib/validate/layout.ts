@@ -10,6 +10,7 @@ import type {
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
+import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import {
   footprintOfSpec,
   registryFootprints,
@@ -45,6 +46,7 @@ export type LayoutRuleCode = Extract<
   | "jukebox_limit"
   | "kiosk_limit"
   | "arena_limit"
+  | "xidach_table_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -175,6 +177,8 @@ function checkGridSpritesRotations(
     return fail("jukebox_limit");
   if (layout.fixtures.filter((f) => f.sprite === KIOSK_KEY).length > 1) return fail("kiosk_limit");
   if (layout.fixtures.filter((f) => f.sprite === ARENA_KEY).length > 1) return fail("arena_limit");
+  if (layout.fixtures.filter((f) => f.sprite === XIDACH_TABLE_KEY).length > 1)
+    return fail("xidach_table_limit");
   return null;
 }
 
