@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security, architecture |
 | Gate | plan-approval |
 | Depends on | SIM-302, SIM-298 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T13:49:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | [#635](https://github.com/mmlabs-online/simap/pull/635) |
 
 ## Goal
 The server lets only the right participant sit on each chair, so a member who bets always has a chair.
@@ -52,3 +52,9 @@ Plan approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batc
 Defaults taken: someone still on their chair after the round stays there, also when their browser re-sends the position, until a new round needs the chair.
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6 (consults 147k and 94k, planner 67k shared with SIM-304, implementer 160k, reviewer 97k, security review 69k tokens).
+- Done: built, PASS at the first attempt, no security finding to fix.
+- For SIM-304: handle `not_your_chair` in `usePositions.ts` and `position-answers.ts` before the set is offered.
+- Follow-ups, not started: `checkKioskReach` ignores positions of an older layout until the next read (bug); skip entries of a newer layout in the clean-up loop of `setOwnPosition`.
