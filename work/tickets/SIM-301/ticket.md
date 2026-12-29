@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T10:09:04Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/626 |
 
 ## Goal
 When a match ends, the rope lies slack on the floor between the member and the opponent instead of rising in a hump.
@@ -44,3 +44,9 @@ When a match ends, the rope lies slack on the floor between the member and the o
 Ming 2026-12-29: "Tạo ticket sợi dây".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 126k, implementer×1 102k, reviewer×1 96k
+- Done: rope redrawn in the ten win and lose frames, straight rope on a decided result, other frames pinned; review PASS on attempt 1.
+- In progress / next: Ming merges; SIM-295 is next.
+- Gotchas: an unconfirmed or refused result keeps the curved rope (plan default 2).
