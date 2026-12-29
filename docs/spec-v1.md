@@ -146,7 +146,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. `machine.tug` (GAM-18, D256) is seeded the same way; several may be placed per room (OQ-385). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. `machine.tug` (GAM-18, D256) is seeded the same way; several may be placed per room (OQ-385). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. `scene.tet` (PRE-17) is seeded the same way; its standing spots come from the library, and at most one scene is placed per room (proposed, OQ-392). |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -162,7 +162,7 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; empty for an image message, which has no caption in v1, D192; cleared on delete), has image (boolean, D192), request id (image posts only, unique per org and author, D168 precedent; the exact column is a plan choice of SIM-202), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). The body check is relaxed so a row with an image may have an empty body (expand-only migration, R2, D192). |
 | Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
+| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it, and so is a scene's standing spot (one member per spot, PRE-17). |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 2 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (item id, member, track, added at; with PTS-12 also the cookies paid for the queue price and its ledger row) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
@@ -766,7 +766,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
   the sprite registry alone.
 - [ ] (PRE-09) Walking uses the same block rules: a tile is walkable when it is inside the room and no placed item
   blocks it. A sittable item (LAY-07 *Sittable items*) blocks walking through it, but its sit spots are walk
-  destinations. Seat desks, seat chairs and desk-only standing spots are never free tiles.
+  destinations; the same holds for a scene item and its standing spots (PRE-17). Seat desks, seat chairs and desk-only standing spots are never free tiles.
 
 **LAY-02 Desk = seat**
 - [ ] Each desk on the grid is one seat record. Placing a desk creates a seat and its code (ROO-02). Removing a desk
@@ -915,6 +915,15 @@ Creating new item kinds is Phase 3 below (D151).
   `floor.tet.red` and `floor.tet.blossom` (group "floor", 1 × 1, not blocking; OQ-342). No behaviour; seeded per org like the other decor by an expand-only migration (R2, High
   path). Like the Christmas decor they stay on the map until an Admin removes them (no season auto-show or hide,
   OQ-337), and the LAY-08 AI generator never places them.
+- [ ] **Scene items: Tết corner** (PRE-17; Ming, 2026-12-29: "Làm góc Tết trước"; details proposed, OQ-391, OQ-392).
+  `scene.tet` is a new library key seeded as a fixture row per org by an expand-only migration (R2, High path; like
+  `decor.tet.mai`): default name "Tết corner", shown in palette, group "decor", 3 × 2, blocking, not directional (it
+  always faces the viewer), not sittable, fixed size. The tall backdrop stands on the back row and overhangs upward; the
+  front row is open floor with three **standing spots**, one per tile, facing the viewer (a library property like sit
+  spots, not an Admin setting). At most **one scene per room**, lobbies included: a layout save that places a second is
+  refused (422 `scene_limit`); an org may have many. Independent of the season switch, and never placed by the LAY-08 AI
+  generator. Custom art follows the LAY-07 image rules and never changes the spots. Removing or moving it: PRE-17
+  *Leaving*.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
@@ -2661,6 +2670,70 @@ taking a seat. It is not hot-desking or booking: no seat exists in a lobby and n
   schema (it never writes a seatless row). Contract steps (constraints, dropping reads through the seat) follow in a
   later migration (R2).
 
+**PRE-17 Scenes: step in and take a picture** (Ming, 2026-12-29 brainstorm: "1 item dạng tiểu cảnh để user có thể vào
+chụp hình", then "Làm góc Tết trước"; P1 for Tết)
+
+*Status.* Decided by Ming: a scene item members can enter to take a picture, and the Tết corner (Góc Tết) comes first.
+Everything else here is a **proposed default** until Ming accepts it (OQ-389 to OQ-393). Target: on `main` by about
+2027-01-22, like the other Tết tickets (D229).
+
+*Problem.* Offices put up a Tết corner so colleagues can take pictures together. The Tết decor on the map (LAY-07) can
+only be looked at: a member cannot stand in it or take away a memory of it.
+
+*Stepping in* (check-in view; PRE-09 rules unless stated)
+- [ ] An Admin places the scene (LAY-07 *Scene items*). A member checked in to that room clicks or taps it: their
+  character walks to the free standing spot with the shortest path (ties: the leftmost), stands and faces the viewer.
+  Clicking a free spot itself goes to that spot. The scene is also one keyboard-operable, labelled control ("Step into
+  the Tết corner"), and an arrow key steps onto a free spot as onto a sit spot.
+- [ ] A viewer who is not checked in to that room (browsing, another room, the D86 super-admin) sees the scene and who
+  stands in it; activating it only shows "Check in to this room to step in".
+- [ ] A spot holds one member, arbitrated by the server like a sit spot (409 `spot_taken`): the client then tries the
+  next free spot. No free spot: the character does not move and the text "The Tết corner is full" shows. No path to a
+  spot: the PRE-09 "can't reach" cue.
+- [ ] **Holding a spot** (OQ-393). A member who has held a spot for more than 10 minutes keeps it only until someone
+  else wants it: when no spot is free, the next member takes the longest-held such spot and the earlier holder's position
+  is cleared. Under 10 minutes a spot is never taken over.
+- [ ] The pet comes along and sits at its owner's feet, on the owner's tile and drawn in front (there is no free tile
+  behind); the Butterfly circles as usual (VIS-08). The browser computes it, no server call.
+- [ ] Characters and pets are drawn in front of the backdrop; a character behind the scene is hidden by it (PRE-09
+  *Drawing*).
+- [ ] **Leaving.** Walking elsewhere, "Back to my seat", check-out and every other PRE-09 rule that clears a position
+  frees the spot. A layout save that removes or moves the scene clears the positions its new layout makes invalid: those
+  characters return to their seat, or to the spawn tile in a lobby (PRE-16).
+
+*Taking the picture*
+- [ ] A **Take photo** button shows on the member's own screen only, while their character stands on a spot (not while
+  walking to it). The map's Capture button is unchanged.
+- [ ] It starts a 3-2-1 countdown, then a short flash, then opens the preview. Countdown and flash show in that browser
+  only; nothing is sent. Esc or a Cancel control stops the countdown, and so does losing the spot (moved, taken over,
+  scene removed, check-out): no picture is made.
+- [ ] Reduced motion: no flash and no animated numbers; the countdown is plain text. Screen readers hear the
+  countdown and "Picture ready".
+- [ ] **What is in it** (OQ-389). The scene and every character standing on its spots at the flash, with their pets, all
+  in still poses, in a polaroid-style frame with the item's catalog name and the date (UTC+7). Not in it: anyone else in
+  the room, characters still walking to a spot, chat bubbles, statuses, emotes, other furniture, and the time-of-day tint
+  or season effects. Only pixel characters are drawn, never a profile photo (POR-05, LAY-06).
+- [ ] **Names** are off each time the preview opens. A "Show names" switch adds the display names of everyone in the
+  picture (diacritics kept, long names shortened) and redraws it without a new countdown.
+- [ ] The preview is a dialog (focus kept inside, Esc closes) with **Download**, **Copy**, **Retake** and Close. The PNG
+  is scaled by a whole number with sharp pixels, its long edge between 800 and 1,600 px. Closing discards it. An open
+  preview stays usable when the member leaves the scene or the scene is removed; Retake is then disabled.
+- [ ] Download saves `<scene name> <YYYY-MM-DD>.png`, with characters that file names do not allow replaced. Copy is
+  hidden where the browser cannot copy images; when a copy fails, a message points to Download. On phones (390 px) the
+  preview is a normal image, so press and hold also saves or copies it.
+- [ ] If the picture cannot be made (for example the art is not loaded), a message offers to try again. A custom image
+  that cannot be loaded falls back as on the map (LAY-06).
+
+*Data and privacy* (OQ-390)
+- [ ] The picture is made in the browser and never sent to or stored on the server: no upload, table, audit row, log or
+  notification, and no cookies earned. Others in the picture are not told. simap therefore cannot count pictures.
+- [ ] Standing in a scene is a PRE-09 position: server memory only, display-only (D78), org-scoped (R6). Refusals are
+  domain codes (R7). The only schema change is the seed of the catalog row.
+- [ ] Unit tests cover the spot choice, the 10-minute takeover on both sides of the limit, clearing on layout save, who
+  is in the picture, the file name, and that taking a picture makes no request.
+
+*Out of scope:* see §10 *Scene extras*.
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
@@ -2675,6 +2748,7 @@ taking a seat. It is not hot-desking or booking: no seat exists in a lobby and n
   tickets on the board (Ming, 2026-12-08).
 - Lobby (PRE-16, D216): the presence `room` and room lobby migration first, then the server/API (check-in, move room,
   provider, disable/unmark), then the UI entry points. Seats in a lobby are out of phase 1 (OQ-280).
+- Scenes (PRE-17): the Tết corner item and art first, then the standing spots, then the picture.
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
@@ -2890,7 +2964,7 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
   public chair or sofa sit spot), the pet sits on a free tile beside the chair, or overlaps the chair's tile when none
   is free (rule: OQ-253). If the owner stays seated for a while (delay: OQ-254) the pet plays `sleep` with a
   code-drawn "zzz" overlay (VIS-01 overlays); it wakes when the owner stands. At a desk-only seat the pet rests beside
-  the standing spot by the same rule. The Butterfly does not rest on a tile and never sleeps (D221): it keeps circling
+  the standing spot by the same rule. On a scene's standing spot the pet sits at its owner's feet (PRE-17). The Butterfly does not rest on a tile and never sleeps (D221): it keeps circling
   above its owner's head, takes no OQ-253 tile (other pets may use one it used to hold) and shows no "zzz".
 - [ ] **Drawing.** Pets are depth-sorted with characters and furniture by tile row (PRE-09 drawing); name tags,
   bubbles, seat-state overlays and the VIS-05 tint stay above. The Butterfly flies on a flat ellipse around the top of its owner's head, below the name
@@ -4580,6 +4654,10 @@ or across orgs.
   fireworks or a Giao thừa countdown (a new effect kind, OQ-334), a lì xì / red-envelope cookie mechanic beyond the
   PTS-15 bulk grant (OQ-338), Tết hand props on characters (áo dài moved to VIS-06, D251), a Year of the Goat mascot beyond the map
   decor `decor.tet.goat` (D238), banners and sounds.
+- Scene extras beyond PRE-17 (2026-12-29 brainstorm), each needing Ming's go: extra poses, a room album (pictures stored
+  on the server), swappable backdrops, and other scenes (Hội An, street café, beach, podium).
+- More everyday decor items (same brainstorm; Ming asked for more decor, this first batch of six is a proposal and needs
+  his go): aquarium, beanbag, trophy cabinet, green plant divider, flower bicycle, stone tea table set.
 - Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
   sender publishing once to all orgs; not built: OQ-177 chose per-org Admins, and it would need a decision against R6
   and D86), targeting by room, group or tier, scheduled or auto-expiring announcements, severity levels, editing a
@@ -6132,12 +6210,31 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
 - **OQ-388 For whom, and the name.** Default: off in every org until its Admin turns it on; every active member may play, Admins included;
   the UI name is "Tug-of-war". Alternative: Admins cannot play. *Blocks: the service and settings tickets.*
 
-New questions get the next free number (OQ-389).
+**Scenes: the Tết corner (PRE-17, LAY-07 *Scene items*; opened 2026-12-29 with PM defaults, not answered yet)**
+
+- **OQ-389 Who is in the picture, and are names shown?** Default: everyone standing in the scene at the flash, nobody else in the
+  room; names off, with a switch that shows the names of everyone in the picture. Alternatives: no names at all; or only the
+  taker's own name. *Blocks: the picture ticket.*
+- **OQ-390 Is anything stored or rewarded?** Default: no. The picture exists only in the member's browser, others in it are not told,
+  no cookies are earned, and simap cannot count how often the scene is used. Alternative: a room album or a cookie reward; both need
+  server storage or a server record, and an album also needs rules for retention and removal. *Blocks: the picture ticket.*
+- **OQ-391 Look and name of the Tết corner.** Default: 3 × 2 tiles; a tall backdrop with a tiled roof, mai and đào, lanterns and lì xì
+  envelopes; three standing spots; default name "Tết corner", which an Admin can rename (e.g. "Góc Tết") and which prints on the
+  picture. Original code-drawn art; Ming approves the review sheet before merge (as OQ-339). Alternative: a wider scene
+  (4 × 2, four people), which is harder to fit in small rooms. *Blocks: the item ticket.*
+- **OQ-392 Where, and how many?** Default: any room or lobby, at most one scene per room, no limit per org. Alternative: several per
+  room, useful only once there are other scenes. *Blocks: the item ticket.*
+- **OQ-393 How long can someone keep a spot?** A position survives closing the page (D170), so three people who leave their computers
+  could block the scene all day. Default: after 10 minutes a spot can be taken over when the scene is full. Alternative: no
+  limit, as on a sofa. *Blocks: the standing spots ticket.*
+
+New questions get the next free number (OQ-394).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |
 | 2026-12-29 | D260 (Ming: "Mặc định, chạy tiếp"): GAM-15: the highest bet the bank still covers goes only to a near member who is in no round, and at most 5 (was 10) opened rounds without a bet in 10 minutes. |
 | 2026-12-29 | D257 (Ming: "Duyệt & tạo 8 ticket"): every tug-of-war default is accepted and OQ-377 to OQ-388 are closed. GAM-18 to GAM-22 are decided text; no rule changed. |
 | 2026-12-29 | D256 (Ming): a tug-of-war machine for one member against the machine, the fourth game. Decided: no prototype, rewards 50 / 100 / 200 / 300 / 500, 50 cookies a play, several machines in a lobby. New GAM-18 to GAM-22, LAY-07 *Tug-of-war machine*, §4 TugSettings and TugPlay, ledger sources `tug_play` and `tug_reward`, map item `machine.tug`. PTS constraints, PTS-01, PTS-02, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, GAM-02 *Off* and §10 amended. Everything not decided is a PM default: OQ-377 to OQ-388 opened. |
