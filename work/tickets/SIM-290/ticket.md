@@ -1,0 +1,52 @@
+# SIM-290: Tug-of-war schema, ledger sources and machine item (GAM-18, GAM-20, GAM-22)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | db, security, architecture |
+| Gate | plan-approval |
+| Depends on | SIM-280 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+The database can store plays safely and pays at most one win per member, opponent and week.
+
+## Scope reference
+`docs/spec-v1.md`: §4 TugSettings, TugPlay, MapItem, PointsLedger; GAM-18 *Fixture*, GAM-20 *Reward*, GAM-22 *Ledger*; LAY-07 *Tug-of-war machine*. OQ-377, OQ-380; R2, R6, D168. D256, D257.
+
+## Scope
+- Expand-only migration: settings and plays tables, ledger sources `tug_play` and `tug_reward`, `machine.tug` seeded for existing and new orgs.
+- The two sources in `src/lib/points/sources.ts` and the boards; their history labels, because every source needs one.
+
+## Out of scope
+- Service, API, settings page, art, showing the game.
+
+## Acceptance criteria
+- [ ] The database refuses a second paid win for the same member, opponent and week, and a second running play of one member.
+- [ ] `tug_play` rows are negative and `tug_reward` rows positive; neither can be reversed.
+- [ ] Neither source counts as earned or in Top Hoa Hậu; the fee counts in Kẻ hủy diệt cookie and the reward is not subtracted.
+- [ ] The xì dách sources and map item from SIM-280 still work after the migration.
+- [ ] `machine.tug` is 2 × 1, blocking, group "games", in every org, and the AI generator never places it.
+- [ ] The previous image keeps working on the new schema (R2).
+
+## Technical notes
+- **Never build in parallel with SIM-280.** Both replace the ledger checks, the reversal trigger and the whole `map_items_seed` body; this migration must contain the values of both.
+- Must be live in production one release before SIM-293: an older image counts unknown sources as earned.
+- A layout save deletes and re-inserts fixtures (`src/server/layout/save.ts`), so a play stores room and tile, not a fixture id.
+- Before planning, check how the migrator treats migrations that arrive out of order.
+
+## Test plan
+- Unit: source lists in sync with SQL. DB: `pnpm schema:check`, both unique rules, signs, reversal refused, seed for old and new orgs, boards.
+
+## Notes / answers from Ming
+Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k phải 2 đội chơi"; "làm luôn không thử, các mức thưởng sẽ
+lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
+defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
+
+## Handoff

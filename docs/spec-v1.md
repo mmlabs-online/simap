@@ -3565,7 +3565,7 @@ interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from 
 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). Second game 2026-12-23 (D236): pet
 battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day. Third game
 2026-12-29 (D254, D255): xì dách, GAM-13 to GAM-17; OQ-357 to OQ-376 answered or accepted the same day. Fourth game
-2026-12-29 (D256): the tug-of-war machine, GAM-18 to GAM-22; OQ-377 to OQ-388 opened with PM defaults.** A new feature area
+2026-12-29 (D256, D257): the tug-of-war machine, GAM-18 to GAM-22; OQ-377 to OQ-388 accepted the same day.** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map; the second is **pet battles** at an arena on the map; the third is **xì dách**
 at a card table on the map; the fourth is a **tug-of-war machine** for one member. The text up to GAM-07
@@ -4257,7 +4257,7 @@ doubling a bet during a round, split, insurance and side bets; bets by spectator
 streaks and tournaments; chat at the table; sounds; play away from the table or across orgs.
 
 **Tug-of-war machine (GAM-18 to GAM-22)** (2026-12-29 from Ming's idea: "branstorm máy trò chơi đập đập kéo co như ở các
-game center"; the points under *Decided* are D256, everything else is a PM default, open in OQ-377 to OQ-388; needs PRE-09,
+game center"; the points under *Decided* are D256, every other detail is an accepted default of OQ-377 to OQ-388, D257; needs PRE-09,
 PTS-01, GAM-01 and LAY-07)
 
 An arcade machine for one member against the machine: tap fast to pull the rope, hold to brace. It is the fourth game.
@@ -6093,8 +6093,8 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
   Alternative: as SiLoteri and battles, what returns during the hold is kept as event cookies; with no bet limit a member
   could then bring a whole balance into the event. *Blocks: the settings ticket.*
 
-**Tug-of-war machine (GAM-18 to GAM-22; opened 2026-12-29 with PM defaults, none answered yet; the decided points are
-D256)**
+**Tug-of-war machine (GAM-18 to GAM-22; opened 2026-12-29 with PM defaults; every default accepted the same day, D257, Ming:
+"Duyệt & tạo 8 ticket"; the alternatives are not taken; the decided points are D256)**
 
 - **OQ-377 How often does a win pay?** Default: the first win over each opponent per member per week; a replay costs 50 and pays
   nothing. At most 1,150 a week, 900 after fees. Alternatives: once ever per opponent (900 in total, then only a cost); once a
@@ -6136,6 +6136,7 @@ New questions get the next free number (OQ-389).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D257 (Ming: "Duyệt & tạo 8 ticket"): every tug-of-war default is accepted and OQ-377 to OQ-388 are closed. GAM-18 to GAM-22 are decided text; no rule changed. |
 | 2026-12-29 | D256 (Ming): a tug-of-war machine for one member against the machine, the fourth game. Decided: no prototype, rewards 50 / 100 / 200 / 300 / 500, 50 cookies a play, several machines in a lobby. New GAM-18 to GAM-22, LAY-07 *Tug-of-war machine*, §4 TugSettings and TugPlay, ledger sources `tug_play` and `tug_reward`, map item `machine.tug`. PTS constraints, PTS-01, PTS-02, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, GAM-02 *Off* and §10 amended. Everything not decided is a PM default: OQ-377 to OQ-388 opened. |
 | 2026-12-29 | D255 (Ming: "Duyệt & tạo 10 ticket"): every xì dách default is accepted and OQ-358 to OQ-376 are closed. GAM-13 to GAM-17 are decided text. New §4 XidachSettings, XidachRound and XidachHand, ledger sources `xidach_hold` and `xidach_return`, map item `table.xidach`; LAY-07 *Xì dách table*; PTS constraints, PTS-01, PTS-02 (no new round during the event ranking, no event hold during a round), PTS-03, PTS-05, PTS-08, PTS-13, PTS-14 and GAM-02 *Off* amended. |
 | 2026-12-29 | D254 (Ming): xì dách is approved. The member who opens a round is its banker, at most 7 people with the banker, ngũ linh pays double, no maximum bet (the banker sets the range). GAM-13 to GAM-17 rewritten from a house banker to a member banker; the rule on cookies between members (D233, D236) gains a third way in PTS, GAM and §9. OQ-357 and OQ-364 closed, OQ-359, OQ-361 and OQ-368 answered in part, OQ-362, OQ-363 and OQ-365 to OQ-367 rewritten, OQ-371 to OQ-376 opened with PM defaults. |
