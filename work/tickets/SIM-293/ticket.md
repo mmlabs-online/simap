@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -27,13 +27,13 @@ A play charges once, the server alone decides the result, and a first win of the
 - Any UI; detecting auto-clickers.
 
 ## Acceptance criteria
-- [ ] Starting takes 50 cookies and stores the play in one transaction; a refused start charges nothing and the balance never goes below 0.
-- [ ] All GAM-20 refusals of a start come before any write (R7).
-- [ ] The server replays the input and decides; input that is out of order, too long, too large or sent too early is 422 `invalid_timeline`.
-- [ ] Only the first win over an opponent in the week of the start pays, also when two results arrive in parallel; later wins pay nothing.
-- [ ] A machine takes one player and a member one match at a time, also under parallel starts; both are free again as GAM-20 says.
-- [ ] A result is accepted up to 2 minutes after the match, also after a restart, after the member walked away and while the game or points are off; later it is `play_closed`, with no refund.
-- [ ] Re-sent starts and results change nothing and return the first answer; another org's machine or play is 404.
+- [x] Starting takes 50 cookies and stores the play in one transaction; a refused start charges nothing and the balance never goes below 0.
+- [x] All GAM-20 refusals of a start come before any write (R7).
+- [x] The server replays the input and decides; input that is out of order, too long, too large or sent too early is 422 `invalid_timeline`.
+- [x] Only the first win over an opponent in the week of the start pays, also when two results arrive in parallel; later wins pay nothing.
+- [x] A machine takes one player and a member one match at a time, also under parallel starts; both are free again as GAM-20 says.
+- [x] A result is accepted up to 2 minutes after the match, also after a restart, after the member walked away and while the game or points are off; later it is `play_closed`, with no refund.
+- [x] Re-sent starts and results change nothing and return the first answer; another org's machine or play is 404.
 
 ## Technical notes
 - SIM-290 and SIM-293 must both be live in production one release before SIM-296 (D258).
