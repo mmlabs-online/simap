@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -27,11 +27,11 @@ The sheet of SIM-294 plays against the real server, and a bad connection or leav
 - The map button and what others see (SIM-295); changes to the match rules.
 
 ## Acceptance criteria
-- [ ] After a network loss the same input is sent again for up to 2 minutes; the result shown is the one from the server.
-- [ ] A start with a lost answer is sent again with the same request id and is paid once.
-- [ ] Leaving during a match asks first and says that the fee is lost; Escape pressed twice does not close the match.
-- [ ] No new start is offered while a result is still being sent, also when the sheet was closed.
-- [ ] Every refusal of GAM-20 has words that fit the machine; `tug_rules_changed` offers a reload.
+- [x] After a network loss the same input is sent again for up to 2 minutes; the result shown is the one from the server.
+- [x] A start with a lost answer is sent again with the same request id and is paid once.
+- [x] Leaving during a match asks first and says that the fee is lost; Escape pressed twice does not close the match.
+- [x] No new start is offered while a result is still being sent, also when the sheet was closed.
+- [x] Every refusal of GAM-20 has words that fit the machine; `tug_rules_changed` offers a reload.
 
 ## Technical notes
 - Retry the same body on a network error, 429 and 5xx; stop on 404, 409 `play_closed` and 422 (D261).

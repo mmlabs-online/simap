@@ -90,3 +90,70 @@ None.
 - SIM-295: mount one `TugHost` only, and give it a `key` of `owner`, since `useTug` reads its options once.
 - SIM-295: check Android Back, iOS Safari and a screen reader on real devices; not tested here.
 - Keyboard focus falls to the page body while starting and while sending (as before this ticket).
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+Reviewed at a720b346. The blocker of attempt 1 is closed, and the two nits that were taken are right.
+
+### Checks (run by reviewer)
+- format: `pnpm format:check` — exit 0
+- lint / typecheck: `pnpm typecheck` exit 0; `pnpm check:layers` exit 0
+- test: `pnpm test` — first run 1 failed, 12703 passed: a 5 s timeout in `src/app/api/routes-guarded.test.ts` (not in this diff)
+  while the build and my browser runs used the same 4 cores. Second run of the whole suite with nothing beside it: exit 0,
+  `Test Files 1160 passed | 1 skipped (1161)`, `Tests 12704 passed | 7 skipped (12711)`.
+- build: `pnpm build` exit 0; `pnpm check:dev-bundle` exit 0; `pnpm demo:tug` exit 0
+- `pnpm test:db` — not run (CI-only; `src/server` is untouched)
+
+### Acceptance criteria
+- [x] Same input for up to 2 minutes, server's result shown — unchanged since attempt 1.
+- [x] Lost start re-sent with the same request id, paid once — run again in the browser through "Keep trying" and "Try again": 5
+  starts, 1 body, one fee.
+- [x] Leaving asks and names the fee; Escape twice does not close — unchanged; only a label differs.
+- [x] No new start while a result is being sent, also after closing — now also from a second sheet (`play-flow.test.ts`, "starts
+  nothing from a second sheet").
+- [x] Every refusal has fitting words; `tug_rules_changed` offers a reload — Issue 1 closed, see below.
+
+### Issue 1 of attempt 1: closed
+The code before and after the rework, compared in Chromium: 11 states (checking, sending again, three results, six failures) at 12
+sizes, 132 pairs.
+- **Small phones**: the unconfirmed text now ends 8 px above "Play again" at 320x568, 360x560, 360x640 and 375x553 (before: 35, 36,
+  28 and 10 px under it). At 360x740, a size not measured in attempt 1, it was 19 px under and is now clear too.
+  `member_deactivated` at 320x568 went from 13 px under to 8 px above. Every sentence can be read and both buttons are in view.
+- **Larger screens**: 390x844, 844x390, 768x1024 and 1280x800 are pixel for pixel the same in all states. At 375x667, 390x664 and
+  412x732 only "unconfirmed" changed, by 2 to 8 px.
+- **SIM-294's own results** (checking, won, won without cookies, lost): the same except at 320x568, 360x560, 360x640 and 375x553,
+  where lost or won without cookies gained up to 11 px of room for their words. The sheet itself keeps its size.
+
+### The two changes beside it
+- **"Keep trying"**: shown only for an unconfirmed start, has the focus and returns to the stuck or retrying start.
+- **`pay()`**: it returns only while this owner's job has no outcome. A settled result does not block (tested), another owner's
+  job is not looked up, and a re-send goes through `retry()` or `tick()`, never through `pay()`. It runs before a request id is made.
+
+### Rope track under the footer on small phones: acceptable
+The match is over, so the track carries no choice any more, the scene above shows who pulled whom, and the body can still be
+scrolled to it by touch. The words about the fee matter more there. It is more than impl-log says: with "unconfirmed" the
+track is wholly out of view at 320x568, 360x560 and 360x640, and at the first two the bottom of the scene is cut as well.
+Nothing is drawn over anything.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. All changed files are in the plan.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `pay()` returns without a word. Only a second open sheet could show that, and there is none today.
+- From attempt 1, left as is: releasing a held Space or Enter answers the question with "Keep playing". It fails to the safe side.
+
+### Follow-ups (out of scope)
+- **`src/lib/tug/runner.test.ts` can fail CI on a slow or busy runner** (it came with SIM-294, #618). Its "50 seeds" cases took 2 to
+  3 s of the 5 s limit in the full suite here, with nothing beside it. With 12 busy processes on 4 cores, 6 of 10 timed out at
+  about 6 to 10 s. CI runs `pnpm test` as a step of its own, so it should normally pass, but a runner about twice as slow would
+  not. The limit is the only thing that failed, never a comparison. Smallest fix: a timeout of its own on that `it.each`, `},
+  30_000)`; the 50 seeds stay.
+- `src/app/api/routes-guarded.test.ts` has the same weakness under load; it failed once here.
+- The SIM-295 notes of attempt 1 still stand.
