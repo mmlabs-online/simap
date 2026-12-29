@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "./layout";
-import { atLobby, atSeat, type Motion } from "./move";
+import { atLobby, atSeat, moveTo, type Motion } from "./move";
 import { OVERLAP_DX, isAsleep, nextSince, petKey } from "./pet";
 import {
   NO_PET_RESTS,
@@ -690,5 +690,55 @@ describe("SIM-248 lobby home pet rest", () => {
   it("SIM-248 offSeatSleepers never returns a lobby home owner's pet", () => {
     const off = offSeatRests([home], grid, rests);
     expect(offSeatSleepers([home], off)).toEqual([]);
+  });
+});
+
+describe("pet on a standing spot (SIM-298)", () => {
+  const sceneGrid = (sprite: string) =>
+    walkGrid(
+      {
+        w: 10,
+        h: 8,
+        floors: [],
+        seats: [],
+        fixtures: [{ id: "t", sprite, x: 3, y: 3, rotation: 0 }],
+      },
+      registrySpecs,
+    );
+  const g = sceneGrid("scene.tet");
+  const c = { grid: g, now: T, reduced: false, transition: true };
+  const spot = { x: 4, y: 4 };
+  const walking = moveTo(atLobby(who, { x: 1, y: 6 }), { kind: "sit", spot }, c).motion;
+  const there: Motion = { ...walking, walk: null };
+
+  it("sits at its owner's feet, in front, on no tile of its own, and never sleeps", () => {
+    const rests = offSeatRests([there], g, undefined);
+    expect(rests.m1).toMatchObject({ tileX: 4, tileY: 4, dx: 8, front: true });
+    expect(petRestFrame(there, rests.m1)).toMatchObject({ x: 4, y: 4, dx: 8, front: true });
+    expect(offSeatSleepers([there], rests)).toEqual([]);
+    // a standing neighbour's pet is allocated as if this one were not there
+    const other: Motion = {
+      ...atLobby({ seed: "m2", look: null, pet }, { x: 1, y: 6 }),
+      rest: { kind: "stand", tile: { x: 6, y: 5 }, dir: "s" },
+    };
+    expect(offSeatRests([there, other], g, undefined).m2).toEqual(
+      offSeatRests([other], g, undefined).m2,
+    );
+  });
+
+  it("the walk ends on that rest without a jump, sorting in front on the last step only", () => {
+    const w = walking.walk!;
+    expectContinuous(w);
+    expect(petFrame(w, w.t0 + w.duration)).toMatchObject({ x: 4, y: 4, dx: 8, front: true });
+    expect(petFrame(w, w.t0)!.front).toBeUndefined();
+  });
+
+  it("on the bench the sitter's pet is as before", () => {
+    const bench = sceneGrid("scene.tet.bench");
+    const m = moveTo(atLobby(who, { x: 1, y: 6 }), { kind: "sit", spot }, { ...c, grid: bench });
+    const sitting = { ...m.motion, walk: null };
+    const rest = offSeatRests([sitting], bench, undefined).m1;
+    expect(rest.front).toBeUndefined();
+    expect(offSeatSleepers([sitting], { m1: rest })).toEqual([rest]);
   });
 });

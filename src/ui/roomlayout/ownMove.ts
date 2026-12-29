@@ -19,10 +19,11 @@ import {
   settle,
   skip,
   type Motion,
+  type Rest,
 } from "@/lib/sprites/move";
 import type { PetOwner, PetRests } from "@/lib/sprites/pet-follow";
 import type { ActiveWalk, Intent, Who } from "@/lib/sprites/walk";
-import type { WalkGrid } from "@/lib/sprites/walk-path";
+import { walkTarget, type Tile, type WalkGrid } from "@/lib/sprites/walk-path";
 import { movementCopy } from "../copy/movement";
 
 export type OwnSnap = {
@@ -270,6 +271,34 @@ export function createOwnMove(o: {
         }
       }
       return r.outcome;
+    },
+    /**
+     * Walks to a place the server has given (PRE-17), without writing it. The old holder may still show on it for a
+     * moment, so taken spots are ignored; with no path there, the character is placed at once.
+     */
+    enter(tile: Tile) {
+      queuedRemote = null;
+      queuedInstant = false;
+      const c = ctx();
+      if (!motion || !c || motion.walk?.mode === "out") return;
+      const r = moveTo(motion, { kind: "sit", spot: tile }, { ...c, takenSitSpots: undefined });
+      let next = r.motion;
+      if (!r.outcome.ok) {
+        const t = walkTarget(c.grid, tile);
+        if (!t.ok || t.kind !== "sit") return;
+        const rest: Rest = {
+          kind: "sit",
+          tile,
+          dir: t.dir ?? "s",
+          ...(t.pose === "stand" ? { pose: "stand" } : {}),
+        };
+        next = { ...atHome(motion), rest };
+      }
+      if (next === motion) return;
+      said = null;
+      announce = true;
+      set(next);
+      if (!next.walk) say(next);
     },
     release() {
       if (!motion) return;

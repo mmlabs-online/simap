@@ -422,11 +422,18 @@ function CheckinPageInner() {
   const positions = usePositions(positionsApi, roomId, {
     live: events.live,
     onRefused: (code, w) => {
-      if (code === "spot_taken" && w.kind === "move")
+      if (w.kind === "move" && w.ask)
+        moveHandle.current?.sceneRefused({ x: w.x, y: w.y }, w.ask === "any", code);
+      else if (code === "spot_taken" && w.kind === "move")
         moveHandle.current?.spotTaken({ x: w.x, y: w.y });
       battleRef.current?.refused(w);
     },
     onWritten: (w) => battleRef.current?.written(w),
+    onAccepted: (at) => {
+      if (at.kind !== "move") return;
+      moveHandle.current?.sceneAccepted({ x: at.x, y: at.y });
+      battleRef.current?.moved(at, true);
+    },
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -759,6 +766,8 @@ function CheckinPageInner() {
                     battleRef.current?.moved(w);
                     positions.write(w);
                   },
+                  onAsk: (t: { x: number; y: number }, any: boolean) =>
+                    positions.write({ kind: "move", ...t, sit: true, ask: any ? "any" : "spot" }),
                   ownRemote,
                   ownRemoteInstant,
                   onListenerTile: (t: { x: number; y: number } | null) => {

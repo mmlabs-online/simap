@@ -23,6 +23,8 @@ export type PositionEntry = {
   presence: PresenceStamp;
   /** Epoch ms, server clock. */
   updatedAt: number;
+  /** Epoch ms since when this member holds this tile (PRE-17 *Holding a spot*). Never returned or logged. */
+  heldSince: number;
 };
 
 export type PositionStoreDeps = {

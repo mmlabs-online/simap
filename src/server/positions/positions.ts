@@ -3,7 +3,9 @@ import type { Tier } from "@/lib/auth/tier";
 import { samePresence, type PresenceStamp } from "@/lib/presence/stamp";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { OwnPositionResponse, RoomPositionsResponse } from "@/lib/realtime/positions";
+import { decideSceneSpot } from "@/lib/realtime/scene-hold";
 import { decideSit } from "@/lib/realtime/sit-spots";
+import { isScenePlace, scenePlaces } from "@/lib/sprites/scene-spots";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { walkGrid, walkTarget, type WalkGrid } from "@/lib/sprites/walk-path";
 import type { PositionWrite } from "@/lib/validate/position";
@@ -110,7 +112,8 @@ async function activeInRoom(db: Db, scope: OrgScope, roomId: string, today: stri
  * PRE-09: the member's own position. Checks, in order: room visible (404), own active check-in (409), in this room
  * (422), destination valid on the saved layout (422), sit spot free (409 `spot_taken`). Validate, arbitrate and store
  * happen in one synchronous block, so of two writes to one spot the first accepted wins. Occupancy is derived from the
- * stored positions (memory only).
+ * stored positions (memory only). With `anySpot` on a scene place (PRE-17) the server may give another place of the
+ * scene, or take over one held too long, and answers with the tile given.
  */
 export async function setOwnPosition(
   db: Db,
@@ -158,11 +161,17 @@ export async function setOwnPosition(
   // newer than `readAt` and counts as active.
   let fresh: Map<string, PresenceStamp> | null = null;
   let readAt = 0;
+  // With `anySpot` any other holder in the room matters: a member who checked out must not make a scene look full.
   if (
     input.kind === "move" &&
     deps.store
       .list(scope.orgId, roomId)
-      .some((e) => e.memberId !== memberId && e.sit && e.x === input.x && e.y === input.y)
+      .some(
+        (e) =>
+          e.memberId !== memberId &&
+          e.sit &&
+          (input.anySpot || (e.x === input.x && e.y === input.y)),
+      )
   ) {
     readAt = now.getTime();
     fresh = await activeInRoom(db, scope, roomId, workDateUtc7(now));
@@ -185,6 +194,13 @@ export async function setOwnPosition(
   const sit = t.kind === "sit";
   if (input.sit !== undefined && input.sit !== sit)
     return { ok: false, status: 422, code: "position_invalid" };
+  const presence = {
+    id: a.id,
+    roomId: a.room_id,
+    seatId: a.seat_id,
+    checkedInAt: a.checked_in_at,
+  };
+  let { x, y } = input;
   if (sit) {
     // Holders written for an older layout are re-checked against this grid first (a removed or moved item frees them).
     const room = deps.store.list(scope.orgId, roomId);
@@ -195,33 +211,50 @@ export async function setOwnPosition(
         deps.store.set(scope.orgId, roomId, { ...e, layoutVersion: g.version, gridKey: g.key });
       } else deps.store.clear(scope.orgId, roomId, e.memberId);
     }
-    const d = decideSit(
-      deps.store.list(scope.orgId, roomId),
-      { x: input.x, y: input.y, memberId },
-      (e) => {
-        if (fresh === null || e.updatedAt >= readAt) return false;
-        const a = fresh.get(e.memberId);
-        return !a || !samePresence(a, e.presence);
-      },
-    );
-    if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
-    for (const id of d.clear) deps.store.clear(scope.orgId, roomId, id);
+    const entries = deps.store.list(scope.orgId, roomId);
+    const probe = { x, y, memberId };
+    const isStale = (e: PositionEntry) => {
+      if (fresh === null || e.updatedAt >= readAt) return false;
+      const a = fresh.get(e.memberId);
+      return !a || !samePresence(a, e.presence);
+    };
+    let clear: string[];
+    if (input.anySpot && isScenePlace(g.grid, probe)) {
+      const places = scenePlaces(g.grid);
+      const d = decideSceneSpot(entries, probe, places, now.getTime(), isStale);
+      if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
+      ({ x, y, clear } = d);
+    } else {
+      const d = decideSit(entries, probe, isStale);
+      if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
+      clear = d.clear;
+    }
+    for (const id of clear) deps.store.clear(scope.orgId, roomId, id);
   }
+  // The held time runs per place: it restarts with another tile or another check-in, not with a repeated write.
+  const prev = deps.store.get(scope.orgId, roomId, memberId);
+  const kept =
+    prev !== null &&
+    prev.x === x &&
+    prev.y === y &&
+    prev.sit === sit &&
+    samePresence(prev.presence, presence);
   deps.store.set(scope.orgId, roomId, {
     memberId,
-    x: input.x,
-    y: input.y,
+    x,
+    y,
     sit,
     workDate: workDateUtc7(now),
     layoutVersion: g.version,
     gridKey: g.key,
-    presence: { id: a.id, roomId: a.room_id, seatId: a.seat_id, checkedInAt: a.checked_in_at },
+    presence,
     updatedAt: now.getTime(),
+    heldSince: kept ? prev.heldSince : now.getTime(),
   });
   signalRoomLocal(scope.orgId, roomId, "positions");
   return {
     ok: true,
-    value: { position: { x: input.x, y: input.y, sit }, layoutVersion: g.version },
+    value: { position: { x, y, sit }, layoutVersion: g.version },
   };
 }
 

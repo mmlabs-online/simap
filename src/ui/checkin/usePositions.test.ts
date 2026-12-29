@@ -37,6 +37,7 @@ function setup(opts: { visible?: boolean } = {}) {
   const written: PositionWrite[] = [];
   const metas: ({ stable: boolean; ack: PositionWrite | null } | null)[] = [];
   const unstable = { n: 0 };
+  const accepted: PositionWrite[] = [];
   const sync = createPositionsSync({
     api,
     now: () => Date.now(),
@@ -48,8 +49,9 @@ function setup(opts: { visible?: boolean } = {}) {
     onUnstable: () => (unstable.n += 1),
     onRefused: (c) => refused.push(c),
     onWritten: (w) => written.push(w),
+    onAccepted: (at) => accepted.push(at),
   });
-  return { sync, reads, writes, written, snaps, refused, metas, unstable };
+  return { sync, reads, writes, written, accepted, snaps, refused, metas, unstable };
 }
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const ok = <T>(value: T): PositionsResult<T> => ({ ok: true, value });
@@ -288,5 +290,66 @@ describe("createPositionsSync own writes (GAME-035)", () => {
     s.reads[2].d.resolve(ok(snap("r1")));
     await flush();
     expect(s.metas.at(-1)?.ack).toEqual(mv2);
+  });
+});
+
+describe("createPositionsSync asks for a scene place (SIM-298)", () => {
+  const ask: PositionWrite = { kind: "move", x: 3, y: 5, sit: true, ask: "any" };
+  const walk: PositionWrite = { kind: "move", x: 1, y: 1, sit: false };
+  const stored = ok({ x: 5, y: 5 }) as unknown as PositionsResult<null>;
+  const taken = { ok: false, code: "spot_taken" } as const;
+  async function opened() {
+    const s = setup();
+    s.sync.open("r1");
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    return s;
+  }
+
+  it("an accepted ask acknowledges the returned tile", async () => {
+    const s = await opened();
+    s.sync.write(ask);
+    s.writes[0].d.resolve(stored);
+    await flush();
+    const at = { kind: "move", x: 5, y: 5, sit: true };
+    expect(s.accepted).toEqual([at]);
+    expect(s.written).toEqual([]);
+    s.sync.refresh();
+    s.reads.at(-1)!.d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: at });
+  });
+
+  it("a newer move wins over the answer", async () => {
+    const s = await opened();
+    s.sync.write(ask);
+    s.sync.write(walk);
+    s.writes[0].d.resolve(stored);
+    await flush();
+    expect(s.accepted).toEqual([]);
+    expect(s.writes[1].w).toEqual(walk);
+  });
+
+  it("a refused ask sends the destination it replaced, once nothing newer waits", async () => {
+    const s = await opened();
+    s.sync.write({ ...walk, x: 9 });
+    s.sync.write(walk); // queued, never sent before the ask replaces it
+    s.sync.write(ask);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    expect(s.writes[1].w).toEqual(ask);
+    s.writes[1].d.resolve(taken);
+    await flush();
+    expect(s.refused).toEqual(["spot_taken"]);
+    expect(s.writes[2].w).toEqual(walk);
+    expect(s.writes).toHaveLength(3);
+  });
+
+  it("a 429 keeps the ask", async () => {
+    const s = await opened();
+    s.sync.write(ask);
+    s.writes[0].d.resolve({ ok: false, code: "too_many_moves", retryAfterS: 1 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(s.writes.map((w) => w.w)).toEqual([ask, ask]);
   });
 });

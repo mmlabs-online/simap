@@ -89,6 +89,9 @@ import { useArenaScene, useArenaStage, type ArenaSnapshot } from "./useArenaScen
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
+import { SceneOverlay } from "./SceneOverlay";
+import { sceneCopy } from "../copy/scene";
+import { inScene, isScenePlace, sceneAsk, sceneOf } from "@/lib/sprites/scene-spots";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
 import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
@@ -107,6 +110,8 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
+/** How long a scene's message (PRE-17) stays. */
+const SCENE_MESSAGE_MS = 3000;
 /** How long the click-move marker stays (its animation runs 660 ms). */
 const MARKER_MS = 700;
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
@@ -139,6 +144,8 @@ export type MoveInputProps = {
   onAwayChange: (away: boolean) => void;
   /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
   onDestination?: (w: PositionWrite) => void;
+  /** Asks the server for a scene place (PRE-17); the walk starts with `handle.sceneAccepted`. */
+  onAsk?: (tile: Tile, any: boolean) => void;
   /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
   ownRemote?: PositionWrite | null;
   /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
@@ -329,6 +336,13 @@ export function RoomMap({
     [layout, specs, seatShapes, presenceView !== undefined],
   );
   const move = presenceView?.move;
+  // PRE-17: the room's scene item, on the check-in map only.
+  const place = useMemo(
+    () => (presenceView ? sceneOf(layout.fixtures, specs) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [layout, specs, presenceView !== undefined],
+  );
+  const sceneText = place ? sceneCopy[place.key] : undefined;
   // PRE-16: the lobby members by member id; none before the catalog items are read (no spawn from a different grid).
   const lobbyKey = JSON.stringify((lobby ?? []).map((m) => [m.memberId, m.who]));
   const lobbyMap = useMemo(
@@ -451,6 +465,16 @@ export function RoomMap({
     getPetRests,
     getPetOwners,
   });
+  const [sceneMessage, setSceneMessage] = useState<{ text: string; n: number } | null>(null);
+  const saySceneText = useCallback(
+    (text: string) => setSceneMessage((m) => ({ text, n: (m?.n ?? 0) + 1 })),
+    [],
+  );
+  useEffect(() => {
+    if (!sceneMessage) return;
+    const t = setTimeout(() => setSceneMessage(null), SCENE_MESSAGE_MS);
+    return () => clearTimeout(t);
+  }, [sceneMessage]);
   const handle = move?.handle;
   // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
   const refusal = useRef({
@@ -458,11 +482,40 @@ export function RoomMap({
     ownMotion,
     taken: move?.takenSitSpots,
     ownSeatId: move?.ownSeatId,
+    onAsk: move?.onAsk,
+    full: sceneText?.full,
   });
-  refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
+  refusal.current = {
+    grid,
+    ownMotion,
+    taken: move?.takenSitSpots,
+    ownSeatId: move?.ownSeatId,
+    onAsk: move?.onAsk,
+    full: sceneText?.full,
+  };
   const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
   // The destination marker of an accepted click move; `n` restarts its animation on a repeated click.
   const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
+  // PRE-17: asks for a place; nobody walks before the answer. `refused` is the place the server has just refused.
+  const askScene = useCallback(
+    (clicked: Tile | null, refused?: Tile) => {
+      const r = refusal.current;
+      const motion = own.store.get().motion;
+      if (!r.grid || !motion) return;
+      const a = sceneAsk({
+        grid: r.grid,
+        motion,
+        now: performance.now(),
+        ownSeatId: r.ownSeatId ?? null,
+        taken: r.taken,
+        clicked,
+        refused,
+      });
+      if (a.kind === "ask") r.onAsk?.(a.tile, a.any);
+      else if (a.kind === "unreachable") setCue((c) => ({ tile: a.tile, n: (c?.n ?? 0) + 1 }));
+    },
+    [own.store],
+  );
   useEffect(() => {
     if (!handle) return;
     // The tile a new walk is judged from: where the current one starts, else where the character rests.
@@ -493,12 +546,20 @@ export function RoomMap({
         const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
         if (!out.ok) own.store.intent({ kind: "seat" });
         setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1, label: movementCopy.spotTaken }));
+        // PRE-17: an arrow step onto a place held after all, so ask for the next one.
+        if (isScenePlace(r.grid, spot)) askScene(null, spot);
+      },
+      sceneAccepted: (tile) => own.store.enter(tile),
+      sceneRefused: (spot, any, code) => {
+        if (code !== "spot_taken") setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1 }));
+        else if (!any) askScene(null, spot);
+        else if (refusal.current.full) saySceneText(refusal.current.full);
       },
     };
     return () => {
       handle.current = null;
     };
-  }, [handle, own.store]);
+  }, [handle, own.store, askScene, saySceneText]);
   // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
   // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
   // changes nothing for the static layer does not rebuild the draw list.
@@ -889,8 +950,13 @@ export function RoomMap({
   const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
   followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
   const corner = zoomPlacement === "corner";
+  /** A click in the scene's area or on its keyboard control (PRE-17); `clicked` is null from the keyboard. */
+  const onScene = (clicked: Tile | null) => {
+    if (move) askScene(clicked);
+    else if (sceneText) saySceneText(sceneText.checkIn);
+  };
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!move || !grid) return;
+    if (!grid) return;
     const r = e.currentTarget.getBoundingClientRect();
     const tile = tileAtPoint(
       { x: e.clientX - r.left, y: e.clientY - r.top },
@@ -898,11 +964,14 @@ export function RoomMap({
       list.bounds,
       effective,
     );
+    const insideControl = (e.target as Element).closest("button, a, [role=button]") !== null;
+    if (!insideControl && place && inScene(place, tile)) return onScene(tile);
+    if (!move) return;
     const a = clickAction({
       grid,
       tile,
       who: { ownSeatId: move.ownSeatId, takenSitSpots: move.takenSitSpots },
-      insideControl: (e.target as Element).closest("button, a, [role=button]") !== null,
+      insideControl,
     });
     if (a.kind === "cue") setCue({ tile: a.tile, n: (cue?.n ?? 0) + 1 });
     else if (a.kind === "intent") {
@@ -983,7 +1052,7 @@ export function RoomMap({
           ref={stageRef}
           className="relative"
           style={{ width, height }}
-          onClick={move ? onStageClick : undefined}
+          onClick={move || place ? onStageClick : undefined}
         >
           <canvas
             ref={canvasRef}
@@ -1113,6 +1182,15 @@ export function RoomMap({
               key={`xidach:${presenceView.roomId}`}
               scene={tableScene}
               loaded={tableRead !== null}
+            />
+          )}
+          {place && sceneText && (
+            <SceneOverlay
+              rect={screenRect(place, list.bounds, effective)}
+              mapWidth={width}
+              label={sceneText.label}
+              message={sceneMessage}
+              onActivate={() => onScene(null)}
             />
           )}
           <SeatOverlay

@@ -25,6 +25,8 @@ type Room = {
   resync: boolean;
   /** Counts the writes sent: a read that started before one is not proof of the server's state after it. */
   writeSeq: number;
+  /** A destination an ask replaced before it was sent: sent again if the ask is refused (PRE-17). */
+  unsent: PositionWrite | null;
   /** The last write the server accepted, or an adopted one: what this tab last put there (GAME-035). Null: none yet. */
   ack: PositionWrite | null;
 };
@@ -50,6 +52,8 @@ export function createPositionsSync(o: {
   onRefused: (code: string, w: PositionWrite) => void;
   /** The server accepted an own write. */
   onWritten?: (w: PositionWrite) => void;
+  /** The server gave a place for an ask, and no newer write is waiting: the character may walk there. */
+  onAccepted?: (at: PositionWrite) => void;
 }) {
   let room: Room | null = null;
   let poll: ReturnType<typeof setInterval> | null = null;
@@ -97,11 +101,29 @@ export function createPositionsSync(o: {
     o.onUnstable?.();
     void o.api.write(c.id, w).then((r) => {
       if (c !== room) return;
-      if (r.ok) c.ack = w;
+      // An ask is acknowledged with the tile the server gave, which may not be the one asked for.
+      const at: PositionWrite | null =
+        r.ok && w.kind === "move" && w.ask && r.value
+          ? { kind: "move", x: r.value.x, y: r.value.y, sit: w.sit }
+          : null;
+      if (r.ok) c.ack = at ?? w;
       const done = writeDone(c.queue, r, o.now());
       c.queue = done.state;
-      if (r.ok) o.onWritten?.(w);
-      if (done.refused) o.onRefused(done.refused.code, done.refused.write);
+      if (at) {
+        c.unsent = null;
+        if (c.queue.queued === null) o.onAccepted?.(at);
+      } else if (r.ok) o.onWritten?.(w);
+      if (done.refused) {
+        const asked = done.refused.write.kind === "move" && done.refused.write.ask !== undefined;
+        if (!asked) c.unsent = null;
+        o.onRefused(done.refused.code, done.refused.write);
+        // Refused for good: the server must not keep a position older than the last walk.
+        if (asked && c.unsent && c.queue.queued === null && c.queue.inFlight === null) {
+          const last = c.unsent;
+          c.unsent = null;
+          c.queue = queueWrite(c.queue, last);
+        }
+      }
       if (done.limited) c.resync = true;
       else if (c.resync || done.refused) {
         c.resync = false;
@@ -126,6 +148,7 @@ export function createPositionsSync(o: {
         timer: null,
         resync: false,
         writeSeq: 0,
+        unsent: null,
         ack: null,
       };
       room = c;
@@ -134,6 +157,9 @@ export function createPositionsSync(o: {
     refresh,
     write(w: PositionWrite) {
       if (!room) return;
+      const waiting = room.queue.queued;
+      if (w.kind !== "move" || !w.ask) room.unsent = null;
+      else if (waiting && (waiting.kind !== "move" || !waiting.ask)) room.unsent = waiting;
       room.queue = queueWrite(room.queue, w);
       pump(room);
     },
@@ -174,6 +200,7 @@ export function usePositions(
     live: boolean;
     onRefused?: (code: string, w: PositionWrite) => void;
     onWritten?: (w: PositionWrite) => void;
+    onAccepted?: (at: PositionWrite) => void;
   },
 ) {
   const [state, setState] = useState<{
@@ -195,6 +222,7 @@ export function usePositions(
         onAdopt: (w) => setState((p) => ({ ...p, ack: w })),
         onRefused: (code, w) => latest.current.onRefused?.(code, w),
         onWritten: (w) => latest.current.onWritten?.(w),
+        onAccepted: (at) => latest.current.onAccepted?.(at),
       }),
     [api],
   );

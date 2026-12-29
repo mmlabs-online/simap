@@ -35,6 +35,25 @@ describe("positions-api", () => {
     ).toEqual({ ok: false, code: "internal" });
   });
 
+  it("SIM-298: an ask for any place sends anySpot and returns the stored tile; an ask needs one", async () => {
+    const stored = { position: { x: 6, y: 5, sit: true }, layoutVersion: 1 };
+    const a = fake(() => jsonRes(stored));
+    const move = { kind: "move", x: 4, y: 5, sit: true } as const;
+    expect(await a.api.write("r1", { ...move, ask: "any" })).toEqual({
+      ok: true,
+      value: { x: 6, y: 5 },
+    });
+    await a.api.write("r1", { ...move, ask: "spot" });
+    expect(a.calls.map((c) => JSON.parse(String(c[1]?.body)))).toEqual([
+      { x: 4, y: 5, sit: true, anySpot: true },
+      { x: 4, y: 5, sit: true },
+    ]);
+    const bad = fake(() => jsonRes({ position: null, layoutVersion: 1 }));
+    expect(await bad.api.write("r1", { ...move, ask: "any" })).toEqual({
+      ok: false,
+      code: "internal",
+    });
+  });
   it("write sends {x,y,sit} or {reset:true} as a JSON POST", async () => {
     const a = fake(() => jsonRes({ position: null, layoutVersion: 1 }));
     await a.api.write("r1", { kind: "move", x: 4, y: 5, sit: true });

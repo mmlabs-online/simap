@@ -1143,3 +1143,51 @@ describe("lobby home (PRE-16)", () => {
     });
   });
 });
+
+describe("scene standing spots (SIM-298)", () => {
+  const sceneLayout = (sprite: string): RoomLayout => ({
+    w: 10,
+    h: 8,
+    floors: [],
+    seats: [desk("a", 1, 1)],
+    fixtures: [{ id: "t", sprite, x: 3, y: 3, rotation: 0 }],
+  });
+  const tet = walkGrid(sceneLayout("scene.tet"), registrySpecs);
+  const at = ctx(T, { grid: tet });
+  const stand = { kind: "sit", tile: { x: 3, y: 4 }, dir: "s", pose: "stand" };
+  const settled = (m: Motion) => settle(m, ctx(m.walk!.t0 + m.walk!.duration, { grid: tet }))!;
+
+  it("a click ends standing, facing s, with no sit transition", () => {
+    const r = go(atSeat("a", who), { kind: "sit", spot: { x: 3, y: 4 } }, at);
+    const w = r.motion.walk!;
+    expect(w.tailMs).toBe(0);
+    expect(w.endPose).toEqual({ anim: "stand", dir: "s", frame: 0 });
+    expect(r.motion.rest).toEqual(stand);
+    expect(motionFrame(settled(r.motion), T * 2)!.pose).toEqual(w.endPose);
+    // leaving again: standing needs no stand-up lead
+    expect(go(settled(r.motion), goto(6, 5), at).motion.walk!.leadMs).toBe(0);
+  });
+
+  it("an arrow step onto a free spot stands there and latches", () => {
+    const r = go(standAt(3, 5), step("n"), at);
+    expect(r.motion.rest).toEqual(stand);
+    expect(r.motion.latched).toBe("n");
+  });
+
+  it("revalidate: the scene moved or gone goes home; another scene on the same tile changes the pose", () => {
+    const m = settled(go(atSeat("a", who), { kind: "sit", spot: { x: 3, y: 4 } }, at).motion);
+    expect(revalidate(m, tet)).toBe(m);
+    const moved = sceneLayout("scene.tet");
+    moved.fixtures[0].x = 6;
+    expect(revalidate(m, walkGrid(moved, registrySpecs))!.rest).toEqual({ kind: "seat" });
+    const bench = walkGrid(sceneLayout("scene.tet.bench"), registrySpecs);
+    expect(revalidate(m, bench)!.rest).toEqual({ kind: "sit", tile: { x: 3, y: 4 }, dir: "s" });
+  });
+
+  it("a lobby member goes home to the spawn tile when the scene goes", () => {
+    const spawn = spawnTile(tet, who.seed)!;
+    const r = go(atLobby(who, spawn), { kind: "sit", spot: { x: 3, y: 4 } }, at);
+    const gone = walkGrid({ ...sceneLayout("scene.tet"), fixtures: [] }, registrySpecs);
+    expect(revalidate({ ...r.motion, walk: null }, gone)!.rest).toEqual({ kind: "seat" });
+  });
+});
