@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -47,5 +47,7 @@ Split from SIM-304 at the plan stage (2026-12-29); no new scope. Ming approved S
 
 Outline approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge". Stop and ask if the final plan differs from the outline or the tier is high.
 Default taken: the old-table hint adds "It cannot be placed again once removed."
+
+2026-12-29, Ming, after reading the plan: "Duyệt plan SIM-304.1, mặc định, cho merge". Plan approved (2026-12-29, batch 2026-12-29-3), with its differences from the outline and the three choices at their default. Merge approved (2026-12-29, batch 2026-12-29-3), with green CI.
 
 ## Handoff
