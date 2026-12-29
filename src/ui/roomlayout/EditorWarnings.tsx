@@ -10,6 +10,8 @@ export type EditorWarningsProps = {
   hiddenSets?: readonly string[];
   /** A lobby with no usable door (OQ-289). */
   noDoorLobby?: boolean;
+  /** No free tile behind the banker's chair of a xì dách set (GAM-13). */
+  bankerBlocked?: boolean;
 };
 
 /** Non-blocking layout warnings (PRE-07). Renders nothing when there is none. */
@@ -18,6 +20,7 @@ export function EditorWarnings({
   unreachable,
   hiddenSets = [],
   noDoorLobby = false,
+  bankerBlocked = false,
 }: EditorWarningsProps) {
   const blocked =
     hiddenSets.length > 0 ? (
@@ -28,7 +31,7 @@ export function EditorWarnings({
         {copy.hiddenSets(hiddenSets)}
       </div>
     ) : null;
-  if (!noDoor && !noDoorLobby && unreachable.length === 0) return blocked;
+  if (!noDoor && !noDoorLobby && !bankerBlocked && unreachable.length === 0) return blocked;
   return (
     <>
       {blocked}
@@ -41,6 +44,7 @@ export function EditorWarnings({
           {noDoor && <li>{copy.noDoor}</li>}
           {noDoorLobby && <li>{copy.noDoorLobby}</li>}
           {unreachable.length > 0 && <li>{copy.unreachable(unreachable.map((u) => u.code))}</li>}
+          {bankerBlocked && <li>{copy.bankerBlocked}</li>}
         </ul>
       </div>
     </>

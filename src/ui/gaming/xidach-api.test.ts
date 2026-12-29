@@ -6,7 +6,7 @@ const VIEW = {
   enabled: true,
   pointsOn: true,
   eventRunning: false,
-  tables: [{ roomCode: "C302", roomName: "Room C302", roomDisabled: false }],
+  tables: [{ roomCode: "C302", roomName: "Room C302", roomDisabled: false, small: true }],
 };
 const json = (body: unknown, status = 200) =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
@@ -29,6 +29,14 @@ describe("createXidachApi", () => {
     ]) {
       expect(await api(json(bad)).api.get()).toEqual({ ok: false, code: "internal" });
     }
+  });
+
+  it("a table without `small` (an older server) reads as not small", async () => {
+    const old = { ...VIEW, tables: [{ roomCode: "C302", roomName: "A", roomDisabled: false }] };
+    expect(await api(json(old)).api.get()).toEqual({
+      ok: true,
+      value: { ...VIEW, tables: [{ ...old.tables[0], small: false }] },
+    });
   });
 
   it("maps the error code", async () => {

@@ -26,6 +26,13 @@ const render = (item: ReturnType<typeof dto>, p: Partial<DetailsProps> = {}) =>
   );
 
 describe("MapItemEditorDetails", () => {
+  it("a fixed size above 4 lists its own size as the only option (SIM-302)", () => {
+    const html = render(dto("table.xidach.large"));
+    expect([...html.matchAll(/<option value="(\d+)"/g)].map((m) => m[1])).toEqual(["7", "5"]);
+    expect(html).toContain("7 × 5");
+    expect(html).toContain(copy.fixedFootprint);
+  });
+
   it("tokens: legend is a 14 px label, checkboxes are 20 px, the reset confirm is pixel", () => {
     const html = render(dto("table.meeting"));
     const legend = /<legend[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";

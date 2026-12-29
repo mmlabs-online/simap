@@ -301,7 +301,26 @@ const DRAW = {
       [6, h - 8, w - 12, 3, "#e86a5a"],
     ]);
   },
-  games: (img, w, h) => {
+  games: (img, w, h, _d, _t, key) => {
+    // SIM-302: the 5 x 3 table top and 7 chairs of the 7 x 5 xì dách set; the other 13 tiles stay clear (GAM-13).
+    // A 2 px margin keeps the outline inside each tile. SIM-302.1 draws the finished set.
+    if (key === "table.xidach.large") {
+      const y = h - 5 * 32;
+      rects(img, [
+        [34, y + 34, 5 * 32 - 4, 3 * 32 - 4, "#a5805c"],
+        [40, y + 40, 5 * 32 - 16, 3 * 32 - 16, "#337a4d"],
+        ...[
+          [3, 0],
+          [1, 0],
+          [5, 0],
+          [0, 2],
+          [6, 2],
+          [2, 4],
+          [4, 4],
+        ].map(([cx, cy]) => [cx * 32 + 6, y + cy * 32 + 6, 20, 20, "#d64a52"]),
+      ]);
+      return;
+    }
     rects(img, [
       [3, 1, w - 6, h - 2, "#4462b5"],
       [6, 4, w - 12, 12, "#3a4250"],

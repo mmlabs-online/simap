@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { customArtAllowed } from "@/lib/map-items/art";
 import type { MapItemDto } from "@/lib/map-items/types";
 import type { Direction } from "@/lib/sprites/types";
 import { mapItemsCopy } from "../copy/mapItems";
@@ -138,80 +139,88 @@ export function MapItemEditorAppearance(p: AppearanceProps) {
         </p>
       )}
 
-      <Radios
-        label={ed.sourceLabel}
-        value={state.source}
-        disabled={busy}
-        onSelect={p.onSource}
-        className="flex gap-2"
-        options={[
-          { id: "library", label: ed.sourceLibrary },
-          { id: "upload", label: ed.sourceUpload },
-        ]}
-      />
-
-      {state.source === "library" ? (
-        <SpriteBrowser
-          item={pending}
-          dir={dir}
-          selected={eff.source === "sprite" ? eff.spriteKey : null}
-          query={state.query}
-          allTypes={state.allTypes}
-          busy={busy}
-          atlas={p.atlas}
-          onPick={p.onPick}
-          onQuery={p.onQuery}
-          onAllTypes={p.onAllTypes}
-        />
+      {!customArtAllowed(item) ? (
+        <p className="text-caption font-medium text-text-secondary">{copy.fixedArt}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-caption font-medium text-text-secondary">
-            {copy.size(size.w, size.hMin, size.hMax)}
-          </p>
-          <div>
-            <Button
-              variant="tonal"
-              size="sm"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              {ed.choosePng}
-            </Button>
-            <input
-              type="file"
-              accept="image/png"
-              hidden
-              ref={fileRef}
-              disabled={busy}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) p.onUpload(dir, file);
-              }}
+        <>
+          <Radios
+            label={ed.sourceLabel}
+            value={state.source}
+            disabled={busy}
+            onSelect={p.onSource}
+            className="flex gap-2"
+            options={[
+              { id: "library", label: ed.sourceLibrary },
+              { id: "upload", label: ed.sourceUpload },
+            ]}
+          />
+
+          {state.source === "library" ? (
+            <SpriteBrowser
+              item={pending}
+              dir={dir}
+              selected={eff.source === "sprite" ? eff.spriteKey : null}
+              query={state.query}
+              allTypes={state.allTypes}
+              busy={busy}
+              atlas={p.atlas}
+              onPick={p.onPick}
+              onQuery={p.onQuery}
+              onAllTypes={p.onAllTypes}
             />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-caption font-medium text-text-secondary">
+                {copy.size(size.w, size.hMin, size.hMax)}
+              </p>
+              <div>
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {ed.choosePng}
+                </Button>
+                <input
+                  type="file"
+                  accept="image/png"
+                  hidden
+                  ref={fileRef}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) p.onUpload(dir, file);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {state.dirNotes[dir] && (
+            <p role="alert" className="text-label font-semibold text-danger">
+              {state.dirNotes[dir]}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {item.directional && (
+              <p className="text-caption font-medium text-text-secondary">
+                {ed.onlyUpdates(dirLabel)}
+              </p>
+            )}
+            <Button
+              variant="outlined"
+              size="sm"
+              disabled={busy || (eff.source === "library" && !eff.staged)}
+              onClick={() => p.onRestore(dir)}
+            >
+              {ed.restore}
+            </Button>
           </div>
-        </div>
+        </>
       )}
-
-      {state.dirNotes[dir] && (
-        <p role="alert" className="text-label font-semibold text-danger">
-          {state.dirNotes[dir]}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {item.directional && (
-          <p className="text-caption font-medium text-text-secondary">{ed.onlyUpdates(dirLabel)}</p>
-        )}
-        <Button
-          variant="outlined"
-          size="sm"
-          disabled={busy || (eff.source === "library" && !eff.staged)}
-          onClick={() => p.onRestore(dir)}
-        >
-          {ed.restore}
-        </Button>
-      </div>
     </div>
   );
 }

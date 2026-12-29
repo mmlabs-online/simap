@@ -4,7 +4,7 @@ import type { SeatSetDto } from "@/lib/seat-sets/types";
 import { catalogSpecs, type ItemSpec } from "@/lib/sprites/item-spec";
 import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
 import { ARENA_KEY } from "@/lib/sprites/arena";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEYS } from "@/lib/sprites/xidach";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { WALL_RING } from "./frame";
@@ -36,7 +36,7 @@ export function itemRole(key: string, spec: ItemSpec): ItemRole | null {
   if (spec.libraryKey !== null) {
     if (key === KIOSK_KEY) return null; // LAY-07: the AI generator never places the kiosk
     if (key === ARENA_KEY) return null; // LAY-07: nor the pet arena
-    if (key === XIDACH_TABLE_KEY) return null; // GAM-13: nor the xì dách table
+    if (XIDACH_TABLE_KEYS.includes(key)) return null; // GAM-13: nor the xì dách table
     if (key === TUG_MACHINE_KEY) return null; // LAY-07: nor the tug-of-war machine
     // LAY-07: the AI generator never places seasonal decor (SIM-250, SIM-255) or a scene item (SIM-297)
     if (AI_EXCLUDED_PREFIXES.some((p) => key.startsWith(p))) return null;

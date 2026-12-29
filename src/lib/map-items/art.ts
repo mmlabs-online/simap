@@ -1,5 +1,6 @@
 import { REGISTRY, isPlaceableKey } from "@/lib/sprites/registry";
 import { allowedDirs } from "@/lib/sprites/rotations";
+import { XIDACH_LARGE_KEY } from "@/lib/sprites/xidach";
 import type { Direction } from "@/lib/sprites/types";
 import { LIBRARY_ITEMS, type LibraryItem } from "./library";
 import { MAP_ITEM_LIMITS } from "./types";
@@ -15,11 +16,20 @@ export const sizeFor = (dir: Direction, w: number, h: number): [number, number] 
 export const frameTiles = (frameKey: string): [number, number] =>
   REGISTRY[frameKey]?.tiles ?? [1, 1];
 
+/**
+ * False for the large xì dách set: its parts are drawn both behind and in front of people, which one uploaded or
+ * picked picture cannot do (SIM-302).
+ */
+export const customArtAllowed = (item: Pick<LibraryItem, "builtinKey">): boolean =>
+  item.builtinKey !== XIDACH_LARGE_KEY;
+
 /** A non-directional item uses `s` only; clock.wall and screen.projector use `n` and `s` (SIM-049); sofa uses `s`, `e` and `w` (SIM-252). */
 export const artDirAllowed = (
   item: Pick<LibraryItem, "directional" | "builtinKey">,
   dir: Direction,
-): boolean => (item.directional ? allowedDirs(item.builtinKey).includes(dir) : dir === "s");
+): boolean =>
+  customArtAllowed(item) &&
+  (item.directional ? allowedDirs(item.builtinKey).includes(dir) : dir === "s");
 
 /** Group rule: a catalog group frame; floor-group frames only for floor items and only floor-group frames for floors. */
 export function spriteAllowedFor(item: Pick<LibraryItem, "kind">, frameKey: string): boolean {

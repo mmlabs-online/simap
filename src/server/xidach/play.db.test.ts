@@ -6,7 +6,7 @@ import { ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
 import type { RoundView } from "@/lib/xidach/view";
 import { sendGift } from "@/server/points/gifts";
 import { assertTestDb, testPool } from "@/test/db/fixtures";
-import { balanceOf, type Fighter, type World } from "@/test/db/pet-battle";
+import { balanceOf, standAt, type Fighter, type World } from "@/test/db/pet-battle";
 import {
   addPlayer,
   age,
@@ -16,6 +16,7 @@ import {
   deal,
   dealDeck,
   draw,
+  enlargeTable,
   lapse,
   opened,
   roundOf,
@@ -756,5 +757,48 @@ describe("holds and returns (db)", () => {
     expect(after).toMatchObject({ status: "banker", ledger: before.ledger });
     expect(after.hands).toEqual(before.hands);
     expect((await paid(w, id)).returns).toEqual([]);
+  });
+});
+
+describe("a full round at the 7 x 5 set (SIM-302, db)", () => {
+  it("opened, bet on, dealt, played and revealed from 2 tiles away", async () => {
+    stack(dealDeck(SEVENTEENS.slice(0, 2), BANKER_18));
+    const w = await xidachWorld(pool);
+    await enlargeTable(w);
+    const banker = await addPlayer(w, { balance: 200 });
+    await standAt(banker, 3, 3);
+    const id = await opened(banker);
+    const players: Fighter[] = [];
+    for (let i = 0; i < 2; i++) {
+      const p = await addPlayer(w);
+      await standAt(p, 13, 11);
+      roundOf(await bet(p, id, 10));
+      players.push(p);
+    }
+    expect(roundOf(await deal(banker, id)).status).toBe("players");
+    for (const p of players) roundOf(await stand(p, id));
+    const revealed = roundOf(await stand(banker, id));
+    expect(revealed.status).toBe("finished");
+    expect(revealed.banker.cards).toEqual(BANKER_18);
+    expect(revealed.players.map((p) => p.result)).toEqual(["lose", "lose"]);
+    expect(await readRoomXidach(pool, w.scope, banker.caller, w.room, w.deps)).toMatchObject({
+      ok: true,
+      value: { hasTable: true, round: { id, status: "finished" } },
+    });
+    await settled(w, id);
+    expect(await balanceOf(banker)).toBe(220);
+    expect(await balanceOf(players[0]!)).toBe(90);
+  });
+
+  it("after a swap that puts the table out of reach, a player still draws and stands; a new bet is refused", async () => {
+    stack(dealDeck(SEVENTEENS.slice(0, 2), BANKER_18, ["2S"]));
+    const { w, banker, players, id } = await table(2);
+    await enlargeTable(w, 20, 20);
+    const late = await addPlayer(w);
+    await refused(w, id, () => bet(late, id), { code: "too_far" });
+    roundOf(await deal(banker, id));
+    expect(code(await draw(players[0]!, id))).toBe(200);
+    expect(code(await stand(players[0]!, id))).toBe(200);
+    expect(code(await stand(players[1]!, id))).toBe(200);
   });
 });

@@ -138,3 +138,40 @@ None: `security-review.md` attempt 2 has no 🔴 and no 🟡 findings.
 
 ### Ming verification after merge
 - Two real members in a seat room and a lobby; four members, or three who stay 10 minutes; tapping and panning on a phone (plan, *Ming verification after merge*).
+
+## Merge of main (SIM-295) — 2026-12-29
+Verdict: PASS
+
+Scope: merge `84f570d7` and log `81353b76` only. During this review PR #628 was squash-merged into `main` (`b6807695`). Outside `work/`, `main` is identical to the HEAD reviewed here.
+
+### Checks (run by reviewer)
+On HEAD `81353b76`.
+- `pnpm typecheck`, `pnpm check:layers` ("2997 files, no violations"), `pnpm format:check` — exit 0.
+- `pnpm test`, run alone — exit 0, 1178 files passed, 1 skipped; 13000 tests passed, 7 skipped.
+- `build`, `schema:check` and `test:db` not repeated, as instructed; impl-log records them green on the merged code.
+
+### Nothing lost
+- The ticket's diff against `main` (`work/` excluded) was compared line by line with its diff before the merge, and main's changes with the diff the merge brought in. The only differences are the merge's own edits: a comment in `RoomMap.tsx`, the additions to the two test files, and the removed debug `console.log` (nit of attempt 2).
+- `RoomMap.tsx`: both overlays are kept, `TugMachines` then `SceneOverlay`. `CheckinPage.tsx` and the overlay components merged without a manual edit.
+
+### Both features together
+Browser (Chromium, throwaway copy; real `RoomMap`, `usePositions` and `positionAnswers`, fake API answering after 800 ms), with a busy machine directly in front of the scene and a second one showing a win. No page errors.
+- Drawn together: scene, member in it, opponent on the screen, name pill, win bubble, player facing the machine, "The Tết corner is full" text.
+- A click on the name pill over the scene asks for a scene place; a click on the win bubble outside it walks. A click on the machine itself sends nothing.
+- Scene click, then a walk beside the machine before the answer (accepted or refused): the walk is kept, no second ask.
+- Walk to the machine, then Enter on the scene control: one ask, accepted. Full scene: two asks, then the text, no movement.
+
+### Do the new tests test the interplay
+Each mutation was applied alone in a throwaway copy.
+- Caught: scene overlay removed; machine overlay removed; overlay order swapped; pills catching the pointer; a superseded refusal or acceptance reaching the map; `stay` ignored.
+- Not caught: see the first nit.
+
+### Issues
+None.
+
+### Nits (do not block)
+- 💭 `src/ui/roomlayout/RoomMap.tug.test.tsx`, "does not turn a player who stands on a place of the scene": it cannot fail. The machine is south of the member, who already faces south, so turning would change nothing. `tug-board.test.ts` does catch the fault. Put the machine beside the scene to make this test count.
+- 💭 With a machine directly in front of the scene, its name pill can cover part of a member standing there. This depends on the room layout.
+
+### Follow-ups (out of scope)
+- SIM-295.1 must check click order and focus order against the scene when it adds the Play button (already in impl-log).

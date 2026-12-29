@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { artDirAllowed, mapItemImageFits, sizeFor, spriteAllowedFor, spriteFits } from "./art";
+import {
+  artDirAllowed,
+  customArtAllowed,
+  mapItemImageFits,
+  sizeFor,
+  spriteAllowedFor,
+  spriteFits,
+} from "./art";
 import { libraryItem } from "./library";
 
 const item = (k: string) => libraryItem(k)!;
@@ -35,6 +42,15 @@ describe("map item art rules", () => {
   it("artDirAllowed: the sofa allows s, e and w, not n (SIM-252)", () => {
     for (const d of ["s", "e", "w"] as const) expect(artDirAllowed(item("sofa"), d), d).toBe(true);
     expect(artDirAllowed(item("sofa"), "n")).toBe(false);
+  });
+
+  it("the large xì dách set takes no custom art; the old table does (SIM-302)", () => {
+    expect(customArtAllowed(item("table.xidach.large"))).toBe(false);
+    expect(customArtAllowed(item("table.xidach"))).toBe(true);
+    for (const d of ["n", "e", "s", "w"] as const) {
+      expect(artDirAllowed(item("table.xidach.large"), d)).toBe(false);
+    }
+    expect(artDirAllowed(item("table.xidach"), "s")).toBe(true);
   });
 
   it("spriteFits: door.e fits door 1x2 at e; table.meeting.n does not fit a 2x2 item at n; prop.mug (tiles null) fits 1x1", () => {

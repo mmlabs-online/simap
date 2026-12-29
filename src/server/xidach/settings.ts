@@ -1,5 +1,5 @@
 import "server-only";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEY, XIDACH_TABLE_KEYS } from "@/lib/sprites/xidach";
 import { XIDACH_AVAILABLE, type XidachSettingsView, type XidachTable } from "@/lib/xidach/settings";
 import type { Tier } from "@/lib/auth/tier";
 import { writeAudit } from "@/server/audit/write";
@@ -20,23 +20,34 @@ export async function readXidachEnabled(db: Db, scope: OrgScope): Promise<boolea
   return rows[0]?.enabled ?? false;
 }
 
-/** The rooms of the org that have a xì dách table, ordered by code; disabled rooms are flagged and hidden from Users. */
+/** The rooms of the org that have a xì dách table (`small`: the old one without chairs), ordered by code; disabled rooms are flagged and hidden from Users. */
 export async function listXidachTables(
   db: Db,
   scope: OrgScope,
   tier: Tier,
 ): Promise<XidachTable[]> {
-  const { rows } = await orgQuery<{ code: string; name: string; disabled: boolean }>(
+  const { rows } = await orgQuery<{
+    code: string;
+    name: string;
+    disabled: boolean;
+    small: boolean;
+  }>(
     db,
     scope,
-    `select distinct r.code, r.name, r.disabled_at is not null as disabled
+    `select r.code, r.name, r.disabled_at is not null as disabled, bool_or(f.sprite_key = $3) as small
      from layout_fixtures f
      join rooms r on r.org_id = f.org_id and r.id = f.room_id
-     where f.org_id = $1 and f.sprite_key = $2 and ${visibleRoomSql("r", tier)}
+     where f.org_id = $1 and f.sprite_key = any($2::text[]) and ${visibleRoomSql("r", tier)}
+     group by r.code, r.name, r.disabled_at
      order by r.code`,
-    [XIDACH_TABLE_KEY],
+    [XIDACH_TABLE_KEYS, XIDACH_TABLE_KEY],
   );
-  return rows.map((r) => ({ roomCode: r.code, roomName: r.name, roomDisabled: r.disabled }));
+  return rows.map((r) => ({
+    roomCode: r.code,
+    roomName: r.name,
+    roomDisabled: r.disabled,
+    small: r.small,
+  }));
 }
 
 /** GAM-13: the switch, whether cookies and the event ranking are on, and where the tables are. */

@@ -66,6 +66,21 @@ describe("map item library", () => {
     expect(REGISTRY["table.xidach"]!.blocks).toBe(true);
   });
 
+  it("table.xidach.large is a fixed-size 7 x 5 non-directional blocking fixture in group games (SIM-302)", () => {
+    expect(libraryItem("table.xidach.large")).toEqual({
+      builtinKey: "table.xidach.large",
+      name: "table xidach large",
+      group: "games",
+      w: 7,
+      h: 5,
+      kind: "fixture",
+      directional: false,
+      fixedSize: true,
+    });
+    expect(REGISTRY["table.xidach.large"]!.blocks).toBe(true);
+    expect(MAP_ITEM_LIMITS.sizeMax).toBe(4);
+  });
+
   it("machine.tug is a fixed-size 2 x 1 non-directional blocking fixture in group games (SIM-290)", () => {
     expect(libraryItem("machine.tug")).toEqual({
       builtinKey: "machine.tug",
@@ -80,9 +95,9 @@ describe("map item library", () => {
     expect(REGISTRY["machine.tug"]!.blocks).toBe(true);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (105 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(105);
-    expect(new Set(keys).size).toBe(105);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (106 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(106);
+    expect(new Set(keys).size).toBe(106);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -91,7 +106,7 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(79);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(80);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
@@ -304,7 +319,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(105);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(106);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);
@@ -312,11 +327,14 @@ describe("map item library", () => {
     }
   });
 
-  it("size = footprintOf(key, 0) ?? 1x1; n and s frames have the same tiles for every directional item; all sizes 1..4", () => {
+  it("size = footprintOf(key, 0) ?? 1x1; n and s frames have the same tiles for every directional item; all sizes 1..4 but the 7 x 5 xì dách set", () => {
     for (const i of LIBRARY_ITEMS) {
       expect([i.w, i.h]).toEqual(footprintOf(i.builtinKey, 0) ?? [1, 1]);
       expect(i.w).toBeGreaterThanOrEqual(MAP_ITEM_LIMITS.sizeMin);
-      expect(i.h).toBeLessThanOrEqual(MAP_ITEM_LIMITS.sizeMax);
+      if (i.builtinKey !== "table.xidach.large") {
+        expect(i.w).toBeLessThanOrEqual(MAP_ITEM_LIMITS.sizeMax);
+        expect(i.h).toBeLessThanOrEqual(MAP_ITEM_LIMITS.sizeMax);
+      }
       if (i.directional) {
         expect(footprintOf(i.builtinKey, 180)).toEqual(footprintOf(i.builtinKey, 0));
       }

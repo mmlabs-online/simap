@@ -1043,6 +1043,77 @@ describe("xì dách table limit (SIM-282)", () => {
   });
 });
 
+describe("large xì dách set (SIM-302)", () => {
+  const large = fx("table.xidach.large", 1, 1);
+  const open = [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [6, 0],
+    [0, 1],
+    [6, 1],
+    [0, 3],
+    [6, 3],
+    [0, 4],
+    [1, 4],
+    [3, 4],
+    [5, 4],
+    [6, 4],
+  ].map(([dx, dy]) => [1 + dx!, 1 + dy!] as const);
+  const of = (over: Partial<LayoutRulesInput>) => {
+    const r = checkLayoutRules({ w: 14, h: 10, floors: [], seats: [], fixtures: [], ...over });
+    return r.ok ? "ok" : r.code;
+  };
+
+  it("one table per room, whichever kinds", () => {
+    const old = (x: number, y: number) => fx("table.xidach", x, y);
+    const set = (x: number, y: number) => fx("table.xidach.large", x, y);
+    expect(of({ fixtures: [set(0, 0)] })).toBe("ok");
+    expect(of({ fixtures: [old(0, 0), old(4, 0)] })).toBe("xidach_table_limit");
+    expect(of({ fixtures: [set(0, 0), set(7, 0)] })).toBe("xidach_table_limit");
+    expect(of({ fixtures: [old(0, 7), set(0, 0)] })).toBe("xidach_table_limit");
+  });
+
+  it("refuses a rug, wall item, plant and door on every open tile", () => {
+    for (const sprite of ["rug", "picture.wall", "plant.large", "door"]) {
+      for (const [x, y] of open) {
+        expect(of({ fixtures: [large, fx(sprite, x, y)] }), `${sprite} ${x},${y}`).toBe(
+          "layout_overlap",
+        );
+      }
+    }
+  });
+
+  it("refuses a desk and a seat's chair on an open tile", () => {
+    // desk.single at rotation 0 is 2 x 1 with its chair on the row below.
+    expect(of({ fixtures: [large], seats: [seat(1, 0, 5)] })).toBe("layout_overlap");
+    expect(of({ fixtures: [large], seats: [seat(1, 8, 0)] })).toBe("ok");
+    const chairOnly: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    for (const [x, y] of open) {
+      const chair = { ...seat(1, x, y, 0, "chair.office"), shape: chairOnly };
+      expect(of({ fixtures: [large], seats: [chair] }), `${x},${y}`).toBe("layout_overlap");
+    }
+  });
+
+  it("accepts the same items beside the set and a floor zone under it", () => {
+    for (const sprite of ["rug", "picture.wall", "plant.large"]) {
+      expect(of({ fixtures: [large, fx(sprite, 8, 1)] }), sprite).toBe("ok");
+    }
+    expect(
+      of({ fixtures: [large], floors: [{ sprite: "floor.wood", x: 1, y: 1, w: 7, h: 5 }] }),
+    ).toBe("ok");
+  });
+
+  it("an old table still takes a rug under it", () => {
+    expect(of({ fixtures: [fx("table.xidach", 1, 1), fx("rug", 1, 1)] })).toBe("ok");
+  });
+
+  it("must lie inside the room with all 7 x 5 tiles", () => {
+    expect(of({ fixtures: [fx("table.xidach.large", 8, 0)] })).toBe("layout_out_of_bounds");
+    expect(of({ fixtures: [fx("table.xidach.large", 0, 6)] })).toBe("layout_out_of_bounds");
+  });
+});
+
 describe("scene limit (SIM-297)", () => {
   const scene = (x: number, y: number) => fx("scene.tet", x, y);
 

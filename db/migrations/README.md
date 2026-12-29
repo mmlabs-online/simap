@@ -663,3 +663,10 @@ The app never migrates.
   save, so place it only after rollout. Run the name-clash query in the header before a production deploy. Rollback
   note: rolling the app back loses placed benches at the next save of their rooms; forward-only, a later migration
   deletes the placed fixtures, then the rows, and restores the seed. Later seed changes keep this entry.
+- `20261229140000_map_items_xidach_large.sql` (SIM-302, GAM-13, D269): `map_items_size_check` replaced (only
+  `table.xidach.large` may be 7 x 5, and only that size; every other item stays within 4 x 4), a replaced
+  `map_items_seed` (106 rows) and one `table.xidach.large` ("table xidach large", games) row per seeded org. Expand-only:
+  the previous image ignores the unknown catalog key; a table it finds on a map is dropped on read and deleted at that
+  room's next save, and nobody can open or bet at it. Nobody can place it before SIM-304. Run the name-clash query in
+  the header before a production deploy. Rollback note: forward-only, a later migration deletes the placed fixtures, then
+  the rows, then restores the seed and the check. Later seed changes keep this entry.

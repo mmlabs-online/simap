@@ -1,6 +1,6 @@
 import "server-only";
 import type { Tier } from "@/lib/auth/tier";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEYS } from "@/lib/sprites/xidach";
 import { REVEAL_MS } from "@/lib/xidach/round";
 import type { MyXidachState, RoomXidachState } from "@/lib/xidach/view";
 import type { TxClient, TxPool } from "@/server/db/tx";
@@ -75,7 +75,7 @@ export async function readRoomXidach(
     if (!(await findVisibleRoom(c, scope, caller.tier, roomId)))
       return { ok: false, status: 404, code: "not_found" } as const;
     const now = await dbNow(c, scope);
-    const table = await findRoomFixture(c, scope, roomId, XIDACH_TABLE_KEY);
+    const table = await findRoomFixture(c, scope, roomId, XIDACH_TABLE_KEYS);
     const gate = await roundGate(c, scope, roomId, true);
     // Shown even when the table is gone. A live round comes before a reveal.
     const { rows } = await orgQuery<{ id: string }>(

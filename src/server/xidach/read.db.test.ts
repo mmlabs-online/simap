@@ -14,6 +14,7 @@ import {
   cancel,
   deal,
   dealDeck,
+  enlargeTable,
   draw,
   opened,
   roundOf,
@@ -122,6 +123,25 @@ describe("viewers (db)", () => {
       round: { id },
     });
     expect((await mine(banker)).enabled).toBe(true);
+  });
+
+  it("the 7 x 5 set counts as the room's table, with betCap from 2 tiles away (SIM-302)", async () => {
+    const { w, banker } = await table();
+    await enlargeTable(w);
+    // A saved 20 x 20 room, so that the stored positions below are on its walk grid.
+    await pool.query(
+      "update rooms set layout_version = 1, floor_zones = '[]', grid_w = 20, grid_h = 20 where id = $1",
+      [w.room],
+    );
+    const near = await addPlayer(w);
+    await standAt(near, 13, 11);
+    const seen = await value(room(near));
+    expect(seen).toMatchObject({ hasTable: true, round: { betCap: expect.any(Number) } });
+    await standAt(near, 14, 11);
+    const far = await value(room(near));
+    expect(far).toMatchObject({ hasTable: true });
+    expect(far.round!.betCap).toBeUndefined();
+    expect((await value(room(banker))).hasTable).toBe(true);
   });
 
   it("a cancelled round is not shown", async () => {
