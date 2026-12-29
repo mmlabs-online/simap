@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/630 |
 
 ## Goal
 Scripts that call the chat API directly can no longer post in a room's chat: a post is accepted only with a fresh,
