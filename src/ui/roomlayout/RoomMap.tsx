@@ -1129,7 +1129,8 @@ export function RoomMap({
   const chairNames: ChairName[] = [
     // A place name gives way to someone else's tag on the same spot (an upper chair against the top wall).
     ...emptyPlaces
-      .filter((n) => !tags.some((t) => meets(t.box, n.box)))
+      // A raised name would lie over the face of someone sitting on that very chair from an earlier round.
+      .filter((n) => !(n.raised && sitterAt.has(n.seat!)) && !tags.some((t) => meets(t.box, n.box)))
       .map((n) => ({ chair: n.seat ?? 0, name: n.name, box: n.box, grow: n.grow })),
     ...tags.map((t) => ({
       chair: t.chair,

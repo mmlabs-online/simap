@@ -123,6 +123,8 @@ Each break made the named test file fail. The files were restored by the script,
 | Only dealt cards are avoided (attempt 2) | `(dealt ? cardPlaces : [])` -> `cardPlaces` (`RoomMap.tsx`) | `RoomMap.test.tsx` |
 | RoomMap: the viewer on a chair gets a tag (attempt 2) | `ownMotion ? [ownMotion, ...remoteList] : remoteList` -> `remoteList` in the `chairPeople` call (`RoomMap.tsx`) | `RoomMap.test.tsx` |
 | RoomMap: a pill keeps off place names (attempt 2) | `emptyPlaces.map((n) => n.box)` -> `[]` (`RoomMap.tsx`) | `RoomMap.test.tsx` |
+| Away name clear of the side tag (attempt 3) | `if (meets(box, tag))` -> never (`name-places.ts`) | `name-places.test.ts` |
+| Raised name not on a guest (attempt 3) | `!(n.raised && sitterAt.has(n.seat!)) &&` removed (`RoomMap.tsx`) | `RoomMap.test.tsx` |
 
 ### Screenshots (`screenshots/`, deviceScaleFactor 2, real `RoomMap` through the dev demo)
 `seven-2x`, `seven-1x`, `seven-05x`, `seven-390`, `away-2x`, `wall-top-1x`, `wall-top-2x`, `wall-bottom-1x`, `wall-left-1x`,
@@ -170,3 +172,22 @@ Files: `xidach-board.ts`, `RoomMap.tsx`, their tests, `XidachMapDemo.tsx` (`rows
 
 Checks: format:check pass (3215 files); check:layers 3046 files, no violations; typecheck exit 0; build exit 0;
 test: Test Files  1200 passed | 1 skipped (1201); Tests  13374 passed | 7 skipped (13381). `test:db` not re-run (no server or SQL change).
+
+## Attempt 3 — 2026-12-29 (review, after the fixes)
+
+Below zoom 0.86 the side tag of chair 3 (4) lay on the name of seat 1 (2), in the middle and at the side and bottom walls.
+A sweep of every chair's tag against every away name (zoom 0.5 to 1) found no other pair: none at the top wall, none for
+chairs 5 and 6 at the bottom wall, other than a person on that same chair.
+
+- **Fix:** the name of seat 1 or 2 goes up to the top of that side tag (at most 8 px, 0 from zoom 0.86; nothing changes
+  from zoom 1). The tag was not moved out: against the left or right wall it is 16 px wide at zoom 0.5 and would get 9.
+- A raised name is left out while someone from an earlier round sits on that very chair, so it never lies further over
+  their face than before. That is the drop that remains; GAM-16 says so.
+- Sweep: each participant away in turn, the other six seated, the set in the middle, at each wall, two corners and its own
+  room: the away name meets no tag, pill or card. No impossible combination.
+- Not measured: a person standing in the row behind the set can be up to 8 px further under the raised name.
+- Seen, not changed: the own tag of an away person standing elsewhere can lie over a place name (their follow tag does not
+  keep off the names). Follow-up.
+
+Screenshot `away-player1-06` (opened): player 1's name shows beside the side tag. Demo: `away=p1`.
+

@@ -111,7 +111,7 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
  * `players` (0-6), `you` (spectator, player, banker), `cards=5`, `zoom`, `near=0`, `edge=top`, `arena` (left, right),
  * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set),
  * `rows=9` (the height of the room round the large set), `names=long`, `edge=left`, `right`, `top`, `bottom` or `corner`, `seated=1` (seven people on the chairs of the large
- * set), `away=1` (seat 3 stands elsewhere).
+ * set), `away=1` (seat 3 stands elsewhere), `away=p1` (player 1 does).
  */
 export function XidachMapDemo({ query: q }: { query: Record<string, string | undefined> }) {
   const [zoom, setZoom] = useState(Number(q.zoom ?? 2));
@@ -202,7 +202,7 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
             const c = XIDACH_CHAIRS[i]!;
             return [
               m.memberId,
-              q.away === "1" && i === 3
+              (q.away === "1" && i === 3) || (q.away === "p1" && i === 1)
                 ? { x: W - 1, y: table.y + 1, sit: false }
                 : { x: table.x + c.x, y: table.y + c.y, sit: true },
             ];

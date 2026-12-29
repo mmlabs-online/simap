@@ -4393,7 +4393,8 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   chairs and changes nothing in the round.
 - [ ] **Cards and names.** Each place's cards lie on the table top in front of its chair, before and at the reveal, with
   up to five cards. At the table each person has one name: while the participant is not on the chair, their name shows
-  at the place; once a person rests on a chair, their own tag shows round it instead (above the two upper side chairs
+  at the place (left out only where a person from an earlier round sits on that very chair and their tag or face is in
+  the way; the list beside the map has it); once a person rests on a chair, their own tag shows round it instead (above the two upper side chairs
   and the banker, outwards from the two side chairs, below the two lower ones). Someone who walks elsewhere keeps the
   name tag on the character (PRE-09). At rest, no character, pet, name tag, status pill, state label or button covers
   a card, with 7 people, long Vietnamese names and at every zoom; long names are shortened, in full on hover or focus.

@@ -202,6 +202,42 @@ describe("chairTags", () => {
   });
 });
 
+describe("the name of a participant still away, zoomed out (SIM-304.1)", () => {
+  const chairs = [0, 1, 2, 3, 4, 5, 6];
+
+  it.each(WHERE)("meets no tag, pill or card with the other six seated, %s", (_, table, b) => {
+    const met: string[] = [];
+    for (let hundredths = 50; hundredths <= 100; hundredths++) {
+      const zoom = hundredths / 100;
+      const cards = onScreen(table, b, zoom);
+      for (const away of chairs) {
+        const seated = chairs.filter((c) => c !== away);
+        const names = namePlaces(scene, table, b, zoom, new Set(seated));
+        expect(names.map((n) => n.seat ?? 0)).toEqual([away]);
+        const { box } = names[0]!;
+        for (const pillW of [undefined, ...STATUS_PILLS]) {
+          const tags = chairTags(
+            seated.map((chair) => ({ chair, name: NAME, pillW })),
+            table,
+            b,
+            zoom,
+            [box],
+          );
+          const taken = [...cards, ...tags.flatMap((t) => (t.pill ? [t.box, t.pill] : [t.box]))];
+          if (taken.some((o) => overlap(box, o))) met.push(`${zoom} ${away} ${pillW}`);
+        }
+      }
+    }
+    expect(met).toEqual([]);
+  });
+
+  it("goes up to the side tag below it only where the two would meet", () => {
+    const at = (zoom: number) => namePlaces(scene, set(3, 3), bounds, zoom);
+    expect(at(0.6).flatMap((n) => (n.raised ? [n.seat] : []))).toEqual([1, 2]);
+    expect(at(1).some((n) => n.raised)).toBe(false);
+  });
+});
+
 describe("namePlaces with people seated", () => {
   it("leaves out the place of a participant who rests on the chair", () => {
     expect(namePlaces(scene, set(3, 3), bounds, 1, new Set([0, 4])).map((n) => n.seat)).toEqual([

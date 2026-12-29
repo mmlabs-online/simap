@@ -1055,7 +1055,7 @@ describe("RoomMap xì dách (GAM-16)", () => {
       who: { seed: memberId, look: null },
     });
     const lobby = [member(banker, "Lan Ngồi", "busy"), member(seatOne.memberId, "Đang Đi")];
-    const render = (table: PresenceMapProps["xidach"], map = setLayout) => {
+    const render = (table: PresenceMapProps["xidach"], map = setLayout, zoom = 2) => {
       loaded.on = true;
       vi.mocked(FollowTags).mockClear();
       vi.mocked(layoutTags).mockClear();
@@ -1065,7 +1065,8 @@ describe("RoomMap xì dách (GAM-16)", () => {
           layout={map}
           seatViews={{}}
           items={[]}
-          zoom={2}
+          zoom={zoom}
+          minZoom={0.5}
           presenceView={{ ...view(table), arena: undefined, lobby }}
         />,
       );
@@ -1247,6 +1248,18 @@ describe("RoomMap xì dách (GAM-16)", () => {
       sitting.motions = new Map([[banker, motion(banker, 1, { x: 2, y: 0 })]]);
       const walled = render(xidach(null), top);
       expect(names(walled).filter((n) => n[0] === "1")).toEqual([["1", "Lan Ngồi"]]);
+    });
+
+    it("zoomed out, leaves a raised name out only where a guest sits on that chair", () => {
+      const lower: RoomLayout = {
+        ...setLayout,
+        h: 10,
+        fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 3, rotation: 0 }],
+      };
+      sitting.motions = new Map([[banker, motion(banker, 1, { x: 2, y: 3 })]]);
+      const guest = render(xidach(null), lower, 0.6);
+      expect(names(guest).filter((n) => n[0] === "1")).toEqual([["1", "Lan Ngồi"]]);
+      expect(names(guest).filter((n) => n[0] === "2")).toHaveLength(1);
     });
 
     it("leaves the old table's arguments as they were", () => {

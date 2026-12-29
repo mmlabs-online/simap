@@ -38,7 +38,12 @@ export type NamePlace = {
   /** As wide as the name may be: a shorter one is as wide as its letters, at the `grow` side of the box. */
   box: Box;
   grow: Grow;
+  /** Moved up to the tag of the side chair below, so nearer its own chair than usual. */
+  raised?: true;
 };
+
+/** The side chair whose tag is under the name of an upper seat. */
+const SIDE_BELOW: Readonly<Record<number, number>> = { 1: 3, 2: 4 };
 
 /**
  * The banker first, then the players in seat order. None on the old table or below the threshold. `seated`: the chairs
@@ -68,7 +73,16 @@ export function namePlaces(
     const w = Math.round(Math.min(canvas.w, left + width)) - x;
     // A set against the bottom wall leaves a pixel too little under the lower chairs when zoomed out.
     const y = Math.round(Math.max(0, Math.min(top, canvas.h - h)));
-    return { seat, name, box: { x, y, w, h }, grow };
+    const box = { x, y, w, h };
+    const side = SIDE_BELOW[seat ?? 0];
+    if (side !== undefined) {
+      // Zoomed out, the tag of that side chair would lie on the name, taken or not: the name always clears its place.
+      const tag = tagAt(side, table, bounds, zoom).box;
+      if (meets(box, tag)) {
+        return { seat, name, box: { ...box, y: Math.max(0, tag.y - h) }, grow, raised: true };
+      }
+    }
+    return { seat, name, box, grow };
   });
 }
 
