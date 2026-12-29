@@ -34,6 +34,7 @@ import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
 import { atLeast } from "@/lib/auth/tier";
 import { jukeboxRect } from "@/lib/music/falloff";
 import { arenaRect } from "@/lib/sprites/arena";
+import { xidachTableRect } from "@/lib/sprites/xidach";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomDto } from "@/lib/rooms/types";
 import { defaultLobby, offeredRooms } from "@/lib/rooms/visibility";
@@ -120,6 +121,11 @@ import { useWinnerPhase } from "../gaming/useWinnerPhase";
 import { lotteryCopy } from "../copy/lottery";
 import { useReducedMotion } from "../roomlayout/useReducedMotion";
 import { useThanks } from "../kudos/useThanks";
+import { createXidachApi } from "../xidach/table-api";
+import { useRoomXidach } from "../xidach/useRoomXidach";
+import { useXidach } from "../xidach/useXidach";
+import { XidachHost } from "../xidach/XidachHost";
+import { XidachTableList } from "./XidachTableList";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -225,6 +231,7 @@ function CheckinPageInner() {
     music: () => {},
     lottery: () => {},
     battle: () => {},
+    xidach: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
@@ -234,6 +241,7 @@ function CheckinPageInner() {
     onMusic: () => refetch.current.music(),
     onLottery: () => refetch.current.lottery(),
     onBattle: () => refetch.current.battle(),
+    onXidach: () => refetch.current.xidach(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
@@ -242,6 +250,7 @@ function CheckinPageInner() {
       refetch.current.music();
       refetch.current.lottery();
       refetch.current.battle();
+      refetch.current.xidach();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -291,6 +300,10 @@ function CheckinPageInner() {
       battle: () => {
         roomBattle.refresh();
         petBattle.refresh();
+      },
+      xidach: () => {
+        roomXidach.refresh();
+        xidach.refresh();
       },
     };
   });
@@ -613,6 +626,35 @@ function CheckinPageInner() {
   });
   battleRef.current = petBattle;
   const petBattleHost = <PetBattleHost battle={petBattle} />;
+  // Xì dách (GAM-16): the table is read only in a room that has one; near is a hint, the server decides.
+  const xidachTable = useMemo(
+    () =>
+      mapView && map.roomId === roomId
+        ? xidachTableRect(mapView.layout.fixtures, catalogSpecs(mapView.items ?? [], registrySpecs))
+        : null,
+    [mapView, map.roomId, roomId],
+  );
+  const xidachApi = useMemo(() => createXidachApi(apiFetch), [apiFetch]);
+  const roomXidach = useRoomXidach(xidachApi, roomId, {
+    active: xidachTable !== null,
+    live: events.live,
+  });
+  const xidach = useXidach(xidachApi, {
+    roomId,
+    superAdmin: !!session?.superAdmin,
+    live: events.live,
+    room: roomXidach.snapshot,
+    near: kioskNearFor({
+      steer,
+      tileRoomId: ownTile?.roomId ?? null,
+      roomId,
+      tile: ownTile,
+      kiosk: xidachTable,
+    }),
+    refreshRoom: roomXidach.refresh,
+  });
+  // One dialog and its chip, placed in each of the page's three returns.
+  const xidachHost = <XidachHost xidach={xidach} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -702,6 +744,9 @@ function CheckinPageInner() {
             : undefined,
           arena: arena
             ? { button: petBattle.button, onPress: petBattle.press, snapshot: roomBattle.snapshot }
+            : undefined,
+          xidach: xidachTable
+            ? { button: xidach.button, onPress: xidach.press, snapshot: roomXidach.snapshot }
             : undefined,
           move:
             steer && my
@@ -823,6 +868,7 @@ function CheckinPageInner() {
           }}
         />
         {petBattleHost}
+        {xidachHost}
       </>
     );
   }
@@ -846,6 +892,7 @@ function CheckinPageInner() {
           }
         />
         {petBattleHost}
+        {xidachHost}
       </>
     );
   }
@@ -919,6 +966,9 @@ function CheckinPageInner() {
           }
           topRight={
             <>
+              {xidachTable && roomId !== null && (
+                <XidachTableList key={roomId} snapshot={roomXidach.snapshot} roomId={roomId} />
+              )}
               <VolumeControl
                 volume={listening.volume}
                 view={listening.view}
@@ -1131,6 +1181,7 @@ function CheckinPageInner() {
         />
       )}
       {petBattleHost}
+      {xidachHost}
     </>
   );
 }

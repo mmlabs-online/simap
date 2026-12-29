@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { arenaBoardRect } from "@/lib/sprites/arena-board";
-import { buildDrawList } from "@/lib/sprites/placement";
+import { buildDrawList, TILE } from "@/lib/sprites/placement";
+import { cardOccluders } from "@/lib/xidach/table-art";
+import { XidachCards } from "@/ui/roomlayout/XidachCards";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import { atSeat, type Motion } from "@/lib/sprites/move";
 import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
@@ -18,7 +20,9 @@ import { WalkLayer } from "@/ui/roomlayout/WalkLayer";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
 import {
   BAR_MS,
+  BUSY_TABLE,
   busyBattle,
+  busyXidach,
   busyLayout,
   busyViews,
   frameStats,
@@ -30,10 +34,16 @@ const WALKERS = 8;
 const STEPS = 10;
 
 /** Dev-only busy room (GAME-029, VIS-05): 8 looping walkers, one standing own character, idle and ambient on every seat. */
-export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
+export function BusyRoomDemo({
+  battle = false,
+  xidach = false,
+}: {
+  battle?: boolean;
+  xidach?: boolean;
+}) {
   const { atlas } = useAtlas();
   const [zoom, setZoom] = useState(1);
-  const layout = useMemo(() => busyLayout(battle), [battle]);
+  const layout = useMemo(() => busyLayout(battle, xidach), [battle, xidach]);
   const grid = useMemo(() => walkGrid(layout, registrySpecs), [layout]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -162,6 +172,16 @@ export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
       ? arenaBoardRect(arena, list.bounds, zoom, { kind: scene.kind, button: false })
       : null;
 
+  const cards = useMemo(() => (xidach ? busyXidach() : null), [xidach]);
+  const table = useMemo(
+    () => ({ x: BUSY_TABLE.x * TILE, y: BUSY_TABLE.y * TILE, w: 3 * TILE, h: 2 * TILE }),
+    [],
+  );
+  const occluders = useMemo(
+    () => [...(list?.occluders ?? []), ...(cards ? cardOccluders(cards, table) : [])],
+    [list, cards, table],
+  );
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !atlas || !list) return;
@@ -216,6 +236,16 @@ export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
             className="block"
             style={{ imageRendering: "pixelated" }}
           />
+          {cards && (
+            <XidachCards
+              scene={cards}
+              table={table}
+              bounds={list.bounds}
+              zoom={zoom}
+              atlas={atlas}
+              occluders={list.occluders ?? []}
+            />
+          )}
           <WalkLayer
             atlas={atlas}
             walks={walks}
@@ -229,7 +259,7 @@ export function BusyRoomDemo({ battle = false }: { battle?: boolean }) {
             offSeat={offSeat}
             petGrid={grid}
             ambient={list.ambient ?? []}
-            occluders={list.occluders ?? []}
+            occluders={occluders}
             top={list.top ?? []}
             bounds={list.bounds}
             zoom={zoom}

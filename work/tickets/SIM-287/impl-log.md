@@ -1,0 +1,78 @@
+## Attempt 1 — 2026-12-29
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/xidach/scene.ts` + test | What the map shows, the announcer and list rules (AC 2, 3) |
+| `src/lib/xidach/table-art.ts` + test | Places, painting, occluders of the cards |
+| `src/lib/xidach/card-art.ts` + test | `maxWidth` on every mini rank; badge colours (token exemption lives here) |
+| `src/lib/sprites/xidach.ts` + `xidach.test.ts` | `xidachTableRect`, headroom |
+| `src/lib/sprites/xidach-board.ts` + test | Label and button placement |
+| `src/ui/roomlayout/{useXidachScene.ts,XidachCards.tsx,XidachBoard.tsx,XidachOverlay.tsx}` + tests | Cards, label, state line, announcer, button |
+| `src/ui/roomlayout/RoomMap.tsx` + test | `presenceView.xidach`, mounts, occluders, obstacles, `data-covered` |
+| `src/ui/roomlayout/{paint.ts,WalkLayer.tsx}` | Export `eraseMask`; redraw when occluders change |
+| `src/ui/checkin/XidachTableList.tsx` + test | The list beside the map |
+| `src/ui/checkin/CheckinPage.tsx` | Hooks, signal, map prop, list, host in the three returns |
+| `src/ui/checkin/useRoomEvents.ts` + test | `onXidach` |
+| `src/ui/copy/xidach.ts` | `xidachMapCopy`, results and state line texts |
+| `src/app/dev/xidach/map/**` | Dev page on the real `RoomMap` |
+| `src/app/dev/roommap-busy/**` | `?xidach=1` for the frame measurement |
+| `work/tickets/SIM-287/screenshots/*.png` | PR body |
+
+### Tests added / changed
+- New: `scene`, `table-art`, `xidach` (sprites), `xidach-board`, `useXidachScene`, `XidachBoard`, `XidachOverlay`, `XidachTableList`, `dev/xidach/map/page`.
+- Changed: `card-art.test.ts`, `RoomMap.test.tsx` (xì dách block), `useRoomEvents.test.ts` (xidach).
+
+### Deviations from the plan
+- Placement: a sideways move of up to the table's width now comes before leaving the top. With plan order (centred tries first) an arena 8 px into the label's box sent the label under the table, over the person in front.
+- Label and button avoid the arena art too, not only its board, hearts and button.
+- `XidachAnnouncer` is keyed `xidach:<room>`: with the room id alone it clashed with `ArenaAnnouncer`'s key (React warning seen in the browser).
+- Stacks of backs are centred in their slot instead of left-aligned.
+- Result badges sit beside hands of up to four cards (radius 4); only five-card hands use the free strip of the last card (radius 2.9).
+- Before the deal, neither the state line nor the list says "0 cards".
+- The list button text is built from `xidachSettingsCopy.title`, so `no-literals.test.ts` needed no change.
+- `scene.test.ts` builds its own rounds: `lib` may not import the UI fixtures.
+- `useXidach` returns more than the plan knew (chip, missed, showLast); `XidachHost` renders them, so the map passes only `button` and `press`. The kiosk's lifted Buy button is avoided at its resting place only.
+
+### Checks (actual output summary)
+- typecheck: exit 0
+- check:layers: exit 0, 2918 files, no violations
+- format:check: exit 0 (3077 files)
+- test: exit 0; 1140 files passed, 1 skipped; 12445 tests passed, 7 skipped
+- build: exit 0 (after typecheck)
+- test:db: not run (no server or schema change)
+
+### Frame measurement (`next dev`, headless Chromium, 1280x800, 10 s window, final code)
+| | plain | `?xidach=1` (seven five-card hands) |
+|---|---|---|
+| 1x p95 / over 20 ms | 16.8 ms / 0.0% | 16.8 ms / 1.2% |
+| 2x p95 / over 20 ms | 50.1 ms / 100% | 50.1 ms / 100% |
+
+p95 differs by 0.0 ms (limit 1 ms). An earlier run gave 16.8 / 16.7 and 50.0 / 50.1. At 2x this software-rendered browser is slow with and without the table, so 2x says only that the table adds nothing measurable.
+
+### Looked at (Playwright, `/dev/xidach/map`)
+Betting, players, banker and reveal; 1 and 6 players, all five-card hands; zoom 0.4, 1, 1.5, 2; table at the top edge; 390 px with the list open; 1280 px (list opens at the reveal); arena left and right; people behind, in front, beside and in the row below; reduced motion. Tab reaches the button (4th stop), Enter and Space press it.
+
+Limits seen:
+- A name tag of someone standing directly in front covers part of the lowest left hand. The list shows it in full.
+- The label or button can cover someone standing behind the table (label above), or in front when it has to go below.
+- At 2x the seven five-card hands cover the whole table; ranks and suits read well, the seat digits in the five-card strip are small. At zoom 1 and below those digits are hard or impossible to read; the label and list carry it.
+- At zoom 0.4 the 200 px label is much wider than the table.
+
+### Not checked
+- Windows and macOS fonts (Ming, after merge).
+- A real server, two browsers, a real phone, a screen reader, Firefox, Safari.
+- Night tint; a walking (moving) character behind the table (only a standing one); tall furniture next to the table (the `eraseMask` call has no own test); zoom 4 after the last changes.
+- `CheckinPage` wiring has no test of its own (read the diff).
+
+### Out-of-plan files
+None. (`no-literals.test.ts` was in the plan and did not need a change.)
+
+### Follow-ups (noticed, not done)
+- Follow tags do not give way to the cards.
+- The Capture PNG does not include the cards (left out on purpose by the plan's scope).
+- SIM-295 should add its machine boxes to the `avoid` list in `RoomMap`.
+
+### Scope self-check
+- Could the diff be smaller? No: it follows the plan's parts.
+- Diff size: modified files +463 / -20; new files about 1,070 production and demo lines and 750 test lines.

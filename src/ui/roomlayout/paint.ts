@@ -265,7 +265,7 @@ function drawBox(
 }
 
 /** Erases the pixels of `mask` (furniture in front of a character): frames and loaded images by their silhouette, placeholders and unloaded images by their box. */
-function eraseMask(
+export function eraseMask(
   ctx: CanvasRenderingContext2D,
   atlas: Atlas,
   mask: readonly DrawOp[],

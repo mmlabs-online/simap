@@ -12,6 +12,8 @@ import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { lotteryState } from "@/ui/gaming/lottery-fixtures";
+import { roundViewFor } from "@/lib/xidach/view";
+import { dealtFixture, FIXTURE_NOW, roomStateFixture } from "../xidach/xidach-fixtures";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
@@ -784,5 +786,78 @@ describe("RoomMap pet battle (GAM-11)", () => {
     const markup = html();
     expect(hearts(markup)).toEqual(["s1", "s2", "s3"]);
     expect(markup).not.toContain("data-arena-board");
+  });
+});
+
+describe("RoomMap xì dách (GAM-16)", () => {
+  const layout: RoomLayout = {
+    w: 12,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [
+      { id: "t", sprite: "table.xidach", x: 4, y: 3, rotation: 0 },
+      { id: "a", sprite: "arena.pet", x: 8, y: 3, rotation: 0 },
+    ],
+  };
+  const read = (roomId: string) => ({
+    roomId,
+    readNo: 1,
+    clock: { serverMs: Date.parse(FIXTURE_NOW), atPerf: performance.now() },
+    state: {
+      ...roomStateFixture,
+      round: roundViewFor("nobody", dealtFixture({ players: 6 }), Date.parse(FIXTURE_NOW)),
+    },
+  });
+  const view = (xidach?: PresenceMapProps["xidach"]): PresenceMapProps => ({
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+    // A walk keeps the overlay layer mounted.
+    lobby: [{ memberId: "m", name: "M", status: null, who: { seed: "m", look: null } }],
+    positions: { m: { x: 1, y: 1, sit: false } },
+    arena: { button: "battle", onPress: () => {} },
+    xidach,
+  });
+  const html = (xidach?: PresenceMapProps["xidach"], map = layout) => {
+    loaded.on = true;
+    return renderToStaticMarkup(
+      <RoomMap layout={map} seatViews={{}} items={[]} zoom={2} presenceView={view(xidach)} />,
+    );
+  };
+  const xidach = (button: "open" | "join" | null, roomId = "r") => ({
+    button,
+    onPress: () => {},
+    snapshot: read(roomId),
+  });
+  afterEach(() => {
+    loaded.on = false;
+  });
+
+  it("draws nothing without the prop, without a table or for another room's read", () => {
+    for (const out of [
+      html(),
+      html(xidach("join"), { ...layout, fixtures: layout.fixtures.slice(1) }),
+      html(xidach(null, "other")),
+    ]) {
+      expect(out).not.toContain("data-map-xidach-cards");
+      expect(out).not.toContain("data-map-xidach-board");
+      expect(out).not.toContain('data-map-xidach=""');
+    }
+  });
+
+  it("puts the cards right after the room canvas, with the label and the arena beside", () => {
+    const out = html(xidach(null));
+    expect(out).toMatch(/<\/canvas><canvas[^>]+data-map-xidach-cards/);
+    expect(out).toContain('data-map-xidach-board="players"');
+    expect(out).toContain("data-map-xidach-state");
+    expect(out).toContain("data-map-arena");
+    expect(out).not.toContain('data-map-xidach=""');
+  });
+
+  it("shows the button only when there is one", () => {
+    expect(html(xidach("join"))).toContain('data-map-xidach=""');
   });
 });

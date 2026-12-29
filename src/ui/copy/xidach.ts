@@ -19,6 +19,7 @@ import {
   type OpenIssue,
 } from "@/lib/xidach/sheet";
 import type { RoundView } from "@/lib/xidach/view";
+import type { XidachScene } from "@/lib/xidach/scene";
 import { apiErrorMessage } from "./api";
 import { cookieNumber, cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
@@ -240,6 +241,92 @@ const RANK_NAMES: Record<Rank, string> = {
   K: "king",
 };
 const SUIT_NAMES: Record<Suit, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
+
+const listNames = (names: readonly string[]): string =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** The table on the room map (GAM-16 *On the map*). No bet, bank or amount is ever said here. */
+export const xidachMapCopy = {
+  /** On the disc of the banker's hand. */
+  bankerMark: "B",
+  button: {
+    open: { text: "Open a round", label: `Open a round of ${xidachSheetCopy.chip.game}` },
+    join: { text: "Join", label: `Join the ${xidachSheetCopy.chip.game} round` },
+  },
+  label: {
+    bankerBets: (min: number, max: number): string => {
+      const range = `${cookieNumber(min)}-${cookieNumber(max)}`;
+      // A very long range leaves no room for the word.
+      return range.length > 11 ? ` · bets ${range}` : ` is banker · bets ${range}`;
+    },
+    isBanker: " is banker",
+    joined: (n: number, max: number): string => `${n} of ${max} joined`,
+    playersDrawing: "Players drawing",
+    bankerDrawing: "Banker drawing",
+    seconds: (s: number): string => ` · ${s} s`,
+  },
+  results: {
+    won: (names: string): string => `Won: ${names}`,
+    more: (n: number): string => ` (+${n})`,
+    banker: "Banker beats everyone",
+    tied: "All tied",
+    nobody: "Nobody won",
+  },
+  said: {
+    opened: (name: string, min: number, max: number): string =>
+      `${name} opened a ${xidachSheetCopy.chip.game} round, bets ${cookieNumber(min)} to ${cookieNumber(max)}.`,
+    dealt: "Cards dealt.",
+  },
+  list: {
+    button: `${xidachSettingsCopy.title} table`,
+    banker: "Banker",
+    none: "No round",
+  },
+};
+
+type Outcome = { name: string; result?: Result };
+
+/** The second line of the label at the reveal: the first two winners, or what happened to everyone. */
+export function xidachResultsSummary(players: readonly Outcome[]): { text: string; more: string } {
+  const copy = xidachMapCopy.results;
+  const winners = players.filter((p) => p.result === "win").map((p) => p.name);
+  if (winners.length > 0) {
+    return {
+      text: copy.won(winners.slice(0, 2).join(", ")),
+      more: winners.length > 2 ? copy.more(winners.length - 2) : "",
+    };
+  }
+  const all = (r: Result) => players.every((p) => p.result === r);
+  return { text: all("lose") ? copy.banker : all("tie") ? copy.tied : copy.nobody, more: "" };
+}
+
+export function xidachResultsSaid(players: readonly Outcome[]): string {
+  const winners = players.filter((p) => p.result === "win").map((p) => p.name);
+  return winners.length > 0
+    ? `Results: ${listNames(winners)} won.`
+    : `Results: ${xidachResultsSummary(players).text}.`;
+}
+
+/** The whole table in words, without the seconds. */
+export function xidachStateLine(scene: XidachScene): string {
+  const { banker, players, phase, range } = scene;
+  // Nothing is said of the cards before the deal.
+  const value = (cards: readonly Card[] | undefined, count: number) =>
+    cards ? `, ${handText(evaluateHand(cards))}` : count > 0 ? `, ${cardCount(count)}` : "";
+  const parts = [
+    `${xidachMapCopy.list.button}.`,
+    `${banker.name}${xidachMapCopy.label.isBanker}${value(banker.cards, banker.cardCount)}.`,
+    ...(range ? [`Bets ${cookieNumber(range.min)} to ${cookieNumber(range.max)}.`] : []),
+    ...players.map((p) => {
+      const result = p.result ? `, ${xidachPlayCopy.results[p.result]}` : "";
+      return `${p.seat}: ${p.name}${value(p.cards, p.cardCount)}${result}.`;
+    }),
+  ];
+  if (players.length === 0) parts.push("No players yet.");
+  if (phase === "players") parts.push(`${xidachPlayCopy.playersDrawing}.`);
+  if (phase === "banker") parts.push(`${xidachPlayCopy.bankerDrawing}.`);
+  return parts.join(" ");
+}
 
 /** "ace of spades". */
 export const cardName = (card: Card): string =>

@@ -307,6 +307,8 @@ export function WalkLayer({
     atlas,
     arena,
     hiddenPets,
+    // The cards of the xì dách table change them.
+    occluders,
   ]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.

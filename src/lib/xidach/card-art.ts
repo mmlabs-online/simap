@@ -30,6 +30,16 @@ export const CARD_COLOURS = {
   backLine: "#ffffff",
 } as const;
 
+/** The badges beside the hands on the map: the seat digit, the banker and the three results. */
+export const BADGE_COLOURS = {
+  seat: CARD_COLOURS.black,
+  banker: "#8a5300",
+  win: "#0b7a34",
+  lose: CARD_COLOURS.red,
+  tie: "#5b6575",
+  ink: CARD_COLOURS.paper,
+} as const;
+
 /** Suit shapes in a 100 x 100 box. Path data, never the Unicode characters (some systems draw those as emoji). */
 export const SUIT_PATHS: Record<Suit, string> = {
   S: "M50 4C62 22 95 40 95 63C95 75 86 82 75 82C66 82 58 78 54 71C54 82 58 90 68 96L32 96C42 90 46 82 46 71C42 78 34 82 25 82C14 82 5 75 5 63C5 40 38 22 50 4Z",
@@ -39,7 +49,7 @@ export const SUIT_PATHS: Record<Suit, string> = {
   C: "M50 3a22 22 0 1 1 0 44a22 22 0 1 1 0-44ZM26 38a22 22 0 1 1 0 44a22 22 0 1 1 0-44ZM74 38a22 22 0 1 1 0 44a22 22 0 1 1 0-44ZM50 36L68 62L32 62ZM45 56L55 56C55 76 59 88 68 97L32 97C41 88 45 76 45 56Z",
 };
 
-/** A rank, centred on x with its baseline at y; `maxWidth` squeezes "10" into the space of one letter. */
+/** A rank, centred on x with its baseline at y; `maxWidth` squeezes a wider text into that room. */
 export type RankMark = { text: Rank; x: number; y: number; size: number; maxWidth?: number };
 /** A suit centred on (x, y), `size` wide and high. */
 export type SuitMark = { x: number; y: number; size: number };
@@ -63,7 +73,8 @@ export function cardFace(card: Card, variant: CardVariant): CardFace {
   const ink = suit === "H" || suit === "D" ? CARD_COLOURS.red : CARD_COLOURS.black;
   const ten = text === "10";
   if (variant === "mini") {
-    const rank = { text, x: 15, y: 33, size: 36, ...(ten && { maxWidth: 25 }) };
+    // Every rank is held to the strip, so a wide font (Windows, macOS) cannot run under the next card.
+    const rank = { text, x: 15, y: 33, size: 36, maxWidth: 25 };
     return { suit, ink, rank, marks: [{ x: 15, y: 51, size: 26 }] };
   }
   const rank = { text, x: 14, y: 24, size: 25, ...(ten && { maxWidth: 21 }) };
