@@ -524,7 +524,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-280 | Xì dách schema, ledger sources and table item (GAM-13, GAM-15, GAM-17) | MERGED | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-29 |
 | SIM-281 | Draw the xì dách table and cards (GAM-13, GAM-16) | MERGED | P2 | S | ui | SIM-279, SIM-280 | none | 0 | 2026-12-29 |
 | SIM-282 | Xì dách settings and table placement (GAM-13) | MERGED | P2 | M | api, ui, ux, security | SIM-280, SIM-281 | none | 0 | 2026-12-29 |
-| SIM-283 | Open a xì dách round and bet: service and API (GAM-15) | DONE | P2 | M | api, db, security, architecture | SIM-279, SIM-280, SIM-282 | plan-approval | 0 | 2026-12-29 |
+| SIM-283 | Open a xì dách round and bet: service and API (GAM-15) | MERGED | P2 | M | api, db, security, architecture | SIM-279, SIM-280, SIM-282 | plan-approval | 0 | 2026-12-29 |
 | SIM-284 | Deal, draw and settle a xì dách round: service and API (GAM-15, GAM-17) | BACKLOG | P2 | M | api, db, security, architecture | SIM-283 | plan-approval | 0 | 2026-12-29 |
 | SIM-285 | Open and bet sheets for xì dách (GAM-16) | BACKLOG | P2 | S | ui, ux | SIM-283 | none | 0 | 2026-12-29 |
 | SIM-286 | Play sheet and reveal for xì dách (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-284, SIM-285 | none | 0 | 2026-12-29 |
