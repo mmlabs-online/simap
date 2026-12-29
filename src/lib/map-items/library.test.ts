@@ -80,9 +80,9 @@ describe("map item library", () => {
     expect(REGISTRY["machine.tug"]!.blocks).toBe(true);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (103 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(103);
-    expect(new Set(keys).size).toBe(103);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (104 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(104);
+    expect(new Set(keys).size).toBe(104);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -91,8 +91,23 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(77);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(78);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
+  });
+
+  it("SIM-297: scene.tet is Tết corner, decor, 3x2, fixed size, not directional, between decor.xmas.tree and door", () => {
+    expect(libraryItem("scene.tet")).toEqual({
+      builtinKey: "scene.tet",
+      name: "Tết corner",
+      group: "decor",
+      w: 3,
+      h: 2,
+      kind: "fixture",
+      directional: false,
+      fixedSize: true,
+    });
+    const i = keys.indexOf("scene.tet");
+    expect(keys.slice(i - 1, i + 2)).toEqual(["decor.xmas.tree", "scene.tet", "door"]);
   });
 
   it("SIM-178 decor keys: rug 2x1, picture.wall 1x1 directional, plant.cactus/plant.tall/counter.coffee 1x1; all fixtures, resizable; names = mapItemName", () => {
@@ -150,7 +165,7 @@ describe("map item library", () => {
       "decor.xmas.snowman",
       "decor.xmas.snowqueen",
       "decor.xmas.tree",
-      "door",
+      "scene.tet",
     ]);
   });
 
@@ -271,7 +286,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(103);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(104);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);

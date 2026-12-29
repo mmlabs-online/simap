@@ -1,6 +1,7 @@
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
+import { SCENE_TET_KEY } from "@/lib/sprites/scene";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import { FIXTURE_GROUPS, footprintOf, spriteInfo } from "@/lib/validate/layout";
@@ -18,7 +19,7 @@ export type LibraryItem = {
 };
 
 const DESK_ITEMS: readonly string[] = ["desk.single"];
-/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*, *Pet arena*, GAM-13 *Fixture*, *Tug-of-war machine*, *Decor items*: the Christmas tree; *Tết decor*: mai, đào). */
+/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*, *Pet arena*, GAM-13 *Fixture*, *Tug-of-war machine*, *Decor items*: the Christmas tree; *Tết decor*: mai, đào; *Scene items*: the Tết corner). */
 const FIXED_SIZE_FIXTURES: readonly string[] = [
   "chair.public",
   KIOSK_KEY,
@@ -28,6 +29,7 @@ const FIXED_SIZE_FIXTURES: readonly string[] = [
   "decor.tet.dao",
   "decor.tet.mai",
   "decor.xmas.tree",
+  SCENE_TET_KEY,
 ];
 const CHAIR_ITEMS: readonly string[] = ["chair.office"];
 
@@ -35,6 +37,9 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The readable default name: the key with `.` and `_` as spaces ("wall t s", "window double"). */
 export const mapItemName = (key: string): string => key.replace(/[._]/g, " ");
+
+/** Default names that are not the readable key (LAY-07 *Scene items*). */
+const NAMES: Readonly<Record<string, string>> = { [SCENE_TET_KEY]: "Tết corner" };
 
 function build(): readonly LibraryItem[] {
   const bases = new Set<string>();
@@ -47,7 +52,7 @@ function build(): readonly LibraryItem[] {
     const [w, h] = footprintOf(builtinKey, 0) ?? [1, 1];
     return {
       builtinKey,
-      name: mapItemName(builtinKey),
+      name: NAMES[builtinKey] ?? mapItemName(builtinKey),
       group: info.group,
       w,
       h,

@@ -457,3 +457,20 @@ describe("compilePlan: tug-of-war machine (SIM-290)", () => {
     }
   });
 });
+
+describe("compilePlan: Tết corner (SIM-297)", () => {
+  const sceneRow = row("scene.tet", "Tết corner", "decor", 3, 2, { fixedSize: true });
+  const withScene = () => ctx({ items: [...COMPILE_CATALOG, sceneRow] });
+
+  it("a plan naming scene.tet in furniture or decor places no scene", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("x", "scene.tet", 3, 3)] }), withScene());
+      expect(errs(r)).toContain("x:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "scene.tet")).toBe(false);
+    }
+  });
+
+  it("maps scene_limit to limit", () => {
+    expect(ruleCode({ ok: false, code: "scene_limit" })).toBe("limit");
+  });
+});

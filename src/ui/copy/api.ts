@@ -37,6 +37,7 @@ export const apiCopy = {
     arena_limit: "A room can have only one pet arena.",
     xidach_table_limit: "A room can have only one xì dách table.",
     tug_machine_limit: "A room can have at most 10 tug-of-war machines.",
+    scene_limit: "A room can have only one scene.",
     layout_item_hidden:
       "This layout adds an item that is hidden from the palette. Remove the new copies, or show the item again.",
     layout_stale: "This room changed while you were editing. Reload to see the latest layout.",

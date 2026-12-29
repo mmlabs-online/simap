@@ -1,6 +1,6 @@
 import "server-only";
 import { spriteFits, spriteAllowedFor, artDirAllowed } from "@/lib/map-items/art";
-import { libraryItem, mapItemName } from "@/lib/map-items/library";
+import { libraryItem } from "@/lib/map-items/library";
 import { MAP_ITEM_DIRS, type MapItemDto, type MapItemPatchValue } from "@/lib/map-items/types";
 import type { Direction } from "@/lib/sprites/types";
 import { writeAudit } from "@/server/audit/write";
@@ -272,7 +272,7 @@ export function resetMapItem(
     const row = await lockRow(c, scope, key, !lib.fixedSize);
     const cur = fromRow(row);
     const next: Next = structuredClone(cur);
-    next.name = mapItemName(key);
+    next.name = lib.name;
     next.group = lib.group;
     next.hidden = false;
     next.w = lib.w;

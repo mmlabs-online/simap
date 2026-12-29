@@ -115,6 +115,14 @@ describe("buildBrief", () => {
     expect(text).not.toContain("floor.tet");
   });
 
+  it("scene.tet is never offered, even when shown in the palette (SIM-297)", () => {
+    const scene = row("scene.tet", "Tết corner", "decor", 3, 2);
+    const b = buildBrief({ items: [...CATALOG, scene], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("scene.tet");
+    expect(itemRole("scene.tet", registrySpecs("scene.tet")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("scene.tet");
+  });
+
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {
     expect(keys("furniture")).toEqual(expect.arrayContaining(["custom.1", "custom.3"]));
     expect(keys("floor")).toContain("custom.2");
