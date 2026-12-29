@@ -532,7 +532,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-288 | Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13) | BACKLOG | P2 | S | ui, api, security | SIM-282, SIM-284, SIM-286, SIM-287 | none | 0 | 2026-12-29 |
 | SIM-289 | Tug-of-war match rules and simulation (GAM-19) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-29 |
 | SIM-290 | Tug-of-war schema, ledger sources and machine item (GAM-18, GAM-20, GAM-22) | MERGED | P2 | M | db, security, architecture | SIM-280 | plan-approval | 0 | 2026-12-29 |
-| SIM-291 | Draw the tug-of-war machine and five opponents (GAM-19, GAM-21) | PLANNING | P2 | M | ui | SIM-290 | none | 0 | 2026-12-29 |
+| SIM-291 | Draw the tug-of-war machine and five opponents (GAM-19, GAM-21) | DONE | P2 | M | ui | SIM-290 | none | 0 | 2026-12-29 |
 | SIM-292 | Tug-of-war settings and placing several machines (GAM-18) | BACKLOG | P2 | S | api, ui, ux, security | SIM-290, SIM-291 | none | 0 | 2026-12-29 |
 | SIM-293 | Start a tug-of-war play and settle it: service and API (GAM-20) | BACKLOG | P2 | M | api, db, security, architecture | SIM-289, SIM-290, SIM-292 | plan-approval | 0 | 2026-12-29 |
 | SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | BACKLOG | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 0 | 2026-12-29 |
