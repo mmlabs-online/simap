@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POINTS_DEFAULTS, withLegacyBudgetKey } from "@/lib/points/settings";
 import { getPool } from "@/server/db/pool";
+import { settleXidachQuietly } from "@/server/xidach/settle";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { listMemberHistory, readMemberPoints } from "@/server/points/history";
 import { holdAllCookies, readEventHold, returnHeldCookies } from "@/server/points/event-hold";
@@ -27,6 +28,7 @@ vi.mock("@/server/points/event-hold", () => ({
   readEventHold: vi.fn(),
   returnHeldCookies: vi.fn(),
 }));
+vi.mock("@/server/xidach/settle", () => ({ settleXidachQuietly: vi.fn() }));
 vi.mock("@/server/points/settings-write", () => ({
   readPointsSettingsAdmin: vi.fn(),
   savePointsSettings: vi.fn(),
@@ -281,5 +283,26 @@ describe("admin points routes", () => {
     }
     expect(holdAllCookies).toHaveBeenCalledTimes(4);
     expect(returnHeldCookies).toHaveBeenCalledTimes(3);
+  });
+
+  it("event hold: the xì dách resolver runs before the hold, not on the return; 409 xidach_running", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const order: string[] = [];
+    vi.mocked(settleXidachQuietly).mockImplementation(async () => void order.push("settle"));
+    vi.mocked(holdAllCookies).mockImplementation(async () => {
+      order.push("hold");
+      return { ok: false, status: 409, code: "xidach_running" };
+    });
+    const r = await HOLD(req("/x", "POST", { requestId: U2 }), ctx);
+    expect([r.status, await r.json()]).toEqual([409, { error: { code: "xidach_running" } }]);
+    expect(order).toEqual(["settle", "hold"]);
+    expect(vi.mocked(settleXidachQuietly).mock.lastCall!.slice(1)).toEqual([
+      expect.objectContaining({ orgId: "o1" }),
+      "all",
+    ]);
+    vi.mocked(returnHeldCookies).mockResolvedValue({ ok: true, status: 200, hold: null });
+    await RETURN(req("/x", "POST", { holdId: U1 }), ctx);
+    expect(settleXidachQuietly).toHaveBeenCalledTimes(1);
   });
 });

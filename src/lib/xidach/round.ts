@@ -2,10 +2,12 @@
 import { HOLD_MULTIPLIER } from "./rules";
 
 export const BETTING_MS = 60_000;
+export const PLAYERS_MS = 40_000;
+export const BANKER_MS = 30_000;
 export const REVEAL_MS = 10_000;
 export const MAX_BANK = 1_000_000_000;
 /** Rounds without a bet that one member may open inside the window. */
-export const EMPTY_ROUNDS = { windowMs: 600_000, max: 10 } as const;
+export const EMPTY_ROUNDS = { windowMs: 600_000, max: 5 } as const;
 
 export type RoundTerms = { minBet: number; maxBet: number; bank: number };
 
@@ -33,8 +35,8 @@ export function betRefusal(
 /** Seconds until another round may be opened (at least 1), or null. `recent` are the opening times of empty rounds. */
 export function emptyRoundsWaitS(recent: Date[], now: number): number | null {
   const newest = recent.map((d) => d.getTime()).sort((a, b) => b - a);
-  const tenth = newest[EMPTY_ROUNDS.max - 1];
-  if (tenth === undefined) return null;
-  const waitMs = tenth + EMPTY_ROUNDS.windowMs - now;
+  const oldest = newest[EMPTY_ROUNDS.max - 1];
+  if (oldest === undefined) return null;
+  const waitMs = oldest + EMPTY_ROUNDS.windowMs - now;
   return waitMs > 0 ? Math.ceil(waitMs / 1000) : null;
 }

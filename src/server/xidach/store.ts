@@ -1,5 +1,6 @@
 import "server-only";
 import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import type { Card, Result } from "@/lib/xidach/rules";
 import {
   roundViewFor,
   type RoundRecord,
@@ -14,7 +15,10 @@ import { readPointsSettings } from "@/server/points/settings";
 import { notifyRoom } from "@/server/realtime/notify";
 import { readXidachEnabled } from "./settings";
 
-/* Xì dách rows. No query here selects `deck` or `banker_cards`, and none uses `select *` (GAM-17). */
+/*
+ * Xì dách rows. No query here selects `deck` (only `play.ts` does) and none uses `select *` (GAM-17). `cards` and
+ * `banker_cards` are selected for the view only, and only when the viewer may see them.
+ */
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -28,10 +32,12 @@ export type RoundRow = {
   bet_total: number;
   status: XidachStatus;
   deadline_at: Date | null;
+  dealt_at: Date | null;
+  ended_at: Date | null;
 };
 
 const ROUND_COLUMNS =
-  "id, room_id, banker_id, min_bet, max_bet, bank, bet_total, status, deadline_at";
+  "id, room_id, banker_id, min_bet, max_bet, bank, bet_total, status, deadline_at, dealt_at, ended_at";
 
 export async function readRound(c: Db, scope: OrgScope, id: string): Promise<RoundRow | null> {
   const { rows } = await orgQuery<RoundRow>(
@@ -87,35 +93,57 @@ export async function roundGate(
   return { ok: true, table };
 }
 
-/** One round as `viewerId` may see it, or null. Call in a transaction that locks the round or reads one snapshot. */
+/**
+ * One round as `viewerId` may see it, or null. Call in a transaction that locks the round or reads one snapshot. An
+ * unlocked re-send answer is safe too: "finished" comes from the round row read first, so it can only show too little.
+ */
 export async function readRoundView(
   c: Db,
   scope: OrgScope,
   id: string,
   viewerId: string | null,
   now: Date,
+  canBet = false,
 ): Promise<RoundView | null> {
   const m = await readRound(c, scope, id);
   if (!m) return null;
-  const { rows: banker } = await orgQuery<{ name: string | null }>(
+  const finished = m.status === "finished";
+  const { rows: banker } = await orgQuery<{
+    name: string | null;
+    card_count: number;
+    cards: Card[] | null;
+  }>(
     c,
     scope,
-    "select display_name as name from members where org_id = $1 and id = $2",
-    [m.banker_id],
+    `select p.display_name as name, cardinality(r.banker_cards) as card_count,
+       case when $3::boolean or r.banker_id = $4::uuid then r.banker_cards end as cards
+     from xidach_rounds r
+       join members p on p.org_id = r.org_id and p.id = r.banker_id
+     where r.org_id = $1 and r.id = $2`,
+    [id, finished, viewerId],
   );
   const { rows: hands } = await orgQuery<{
     member_id: string;
     name: string | null;
     seat: number;
     bet: number;
+    card_count: number;
+    cards: Card[] | null;
+    ended: boolean | null;
+    result: Result | null;
+    amount: number | null;
   }>(
     c,
     scope,
-    `select h.member_id, p.display_name as name, h.seat, h.bet
+    `select h.member_id, p.display_name as name, h.seat, h.bet, cardinality(h.cards) as card_count,
+       case when $3::boolean or h.member_id = $4::uuid then h.cards end as cards,
+       case when h.member_id = $4::uuid then h.ended end as ended,
+       case when $3::boolean then h.result end as result,
+       case when $3::boolean then h.amount end as amount
      from xidach_hands h
        join members p on p.org_id = h.org_id and p.id = h.member_id
      where h.org_id = $1 and h.round_id = $2 order by h.seat`,
-    [id],
+    [id, finished, viewerId],
   );
   const record: RoundRecord = {
     id: m.id,
@@ -126,15 +154,26 @@ export async function readRoundView(
     bank: m.bank,
     betTotal: m.bet_total,
     deadlineAt: m.deadline_at?.getTime() ?? null,
-    banker: { memberId: m.banker_id, name: banker[0]?.name ?? "" },
+    endedAt: m.ended_at?.getTime() ?? null,
+    banker: {
+      memberId: m.banker_id,
+      name: banker[0]?.name ?? "",
+      cardCount: banker[0]?.card_count ?? 0,
+      cards: banker[0]?.cards ?? null,
+    },
     hands: hands.map((h) => ({
       memberId: h.member_id,
       name: h.name ?? "",
       seat: h.seat,
       bet: h.bet,
+      cardCount: h.card_count,
+      cards: h.cards,
+      ended: h.ended,
+      result: h.result,
+      amount: h.amount,
     })),
   };
-  return roundViewFor(viewerId, record, now.getTime());
+  return roundViewFor(viewerId, record, now.getTime(), canBet);
 }
 
 /**

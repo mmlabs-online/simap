@@ -235,6 +235,13 @@ export const apiCopy = {
     bank_limit: "The bank cannot cover this bet.",
     round_has_bets: "A round with a bet cannot be cancelled.",
     too_many_xidach_requests: "Too many xì dách requests at once. Try again in a moment.",
+    no_bets: "There is no bet yet.",
+    not_your_turn: "It is not your turn.",
+    hand_ended: "Your hand has ended.",
+    cannot_draw: "You cannot draw another card.",
+    under_16: "You need at least 16 to stand.",
+    xidach_running:
+      "A xì dách round is open or running. Turn xì dách off and try again in about two minutes.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

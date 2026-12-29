@@ -217,6 +217,12 @@ export const API_ERROR_CODES = [
   "bank_limit",
   "round_has_bets",
   "too_many_xidach_requests",
+  "no_bets",
+  "not_your_turn",
+  "hand_ended",
+  "cannot_draw",
+  "under_16",
+  "xidach_running",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

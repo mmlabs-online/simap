@@ -12,6 +12,7 @@ import { HOLD_MULTIPLIER, MAX_PLAYERS } from "@/lib/xidach/rules";
 import { XIDACH_AVAILABLE } from "@/lib/xidach/settings";
 import type { RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { OpenRoundInput, PlaceBetInput } from "@/lib/validate/xidach";
+import { dealTable } from "@/lib/xidach/phases";
 import type { TxClient, TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { checkKioskReach, type ReachResult } from "@/server/lottery/near";
@@ -28,6 +29,8 @@ import { insertLedgerRow } from "@/server/points/ledger";
 import { notifyRoom } from "@/server/realtime/notify";
 import { getPositions, type Positions } from "@/server/realtime/positions";
 import { findVisibleRoom } from "@/server/rooms/visibility";
+import { loadTable, saveTable } from "./play";
+import { shuffledDeck } from "./shuffle";
 import {
   closeEmptyRound,
   lockRound,
@@ -42,8 +45,10 @@ import { withXidachTx, xidachConflict } from "./tx";
  * GAM-15: opening a round, betting and cancelling. Locks, in this order only:
  *   open:   the event hold key shared, then the own member row `for no key update`, then the insert.
  *   bet:    the own member row `for no key update`, then the round row `for update`.
- *   cancel: the round row only (the resolver too). The ledger foreign key takes `for key share` on the banker, which
- *           fits beside the lock a spend holds.
+ *   cancel: the round row only (an empty round in the resolver too). The ledger foreign key takes `for key share` on
+ *           the banker, which fits beside the lock a spend holds.
+ *   deal, draw, stand and the resolver of a round with a bet: the round row, then, at the reveal only, the banker and
+ *           the players `for key share` in id order. A sixth bet deals: own member, round, then the same.
  * The member lock is the one every spend holds, so no balance can be overspent.
  * A refusal returns normally, so it commits; only an unexpected error rolls back.
  */
@@ -63,7 +68,10 @@ export type XidachRefusal =
         | "round_gone"
         | "round_started"
         | "table_full"
-        | "round_has_bets";
+        | "round_has_bets"
+        | "no_bets"
+        | "not_your_turn"
+        | "hand_ended";
     }
   | {
       ok: false;
@@ -73,22 +81,25 @@ export type XidachRefusal =
         | "invalid_range"
         | "bank_too_small"
         | "bet_out_of_range"
-        | "not_enough_points";
+        | "not_enough_points"
+        | "cannot_draw"
+        | "under_16";
     }
   | { ok: false; status: 422; code: "bank_limit"; cap: number }
   | { ok: false; status: 429; code: "too_many_rounds"; retryAfterS: number };
 
 export type XidachResult = { ok: true; status: 200 | 201; value: XidachAnswer } | XidachRefusal;
 
-const NOT_ALLOWED = { ok: false, status: 422, code: "not_allowed" } as const;
-const NOT_FOUND = { ok: false, status: 404, code: "not_found" } as const;
+export const NOT_ALLOWED = { ok: false, status: 422, code: "not_allowed" } as const;
+export const NOT_FOUND = { ok: false, status: 404, code: "not_found" } as const;
 const PLAYING = { ok: false, status: 409, code: "already_playing" } as const;
 const BUSY = { ok: false, status: 409, code: "table_busy" } as const;
-const GONE = { ok: false, status: 409, code: "round_gone" } as const;
+export const GONE = { ok: false, status: 409, code: "round_gone" } as const;
 const STARTED = { ok: false, status: 409, code: "round_started" } as const;
 const SHORT = { ok: false, status: 422, code: "not_enough_points" } as const;
 
-async function answer(
+/** The round as `viewerId` may see it, read in the caller's transaction. */
+export async function answer(
   c: TxClient,
   scope: OrgScope,
   roundId: string,
@@ -339,7 +350,14 @@ async function bet(
     actor: me.sub,
   });
   if (!held.inserted) throw new Error("xidach: ledger insert conflict");
-  await notifyRoom(c, scope, m.room_id, "xidach");
+  // The sixth bet deals in the same transaction; saving the deal sends the one signal.
+  if (taken + 1 === MAX_PLAYERS) {
+    const full = (await readRound(c, scope, m.id))!;
+    const loaded = await loadTable(c, scope, full);
+    await saveTable(c, scope, full, loaded, dealTable(loaded.table, shuffledDeck(), now.getTime()));
+  } else {
+    await notifyRoom(c, scope, m.room_id, "xidach");
+  }
   return answer(c, scope, m.id, me.id, 201, now);
 }
 

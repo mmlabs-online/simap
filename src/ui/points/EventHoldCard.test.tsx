@@ -69,6 +69,23 @@ describe("EventHoldDialog", () => {
       ),
     );
 
+  it("shows why a hold is refused while a xì dách round is on", () => {
+    const html = unescape(
+      renderToStaticMarkup(
+        <EventHoldDialog
+          kind="hold"
+          // As the card sets it after a refused hold.
+          error={apiErrorMessage("xidach_running")}
+          submitting={false}
+          onClose={noop}
+          onSubmit={noop}
+        />,
+      ),
+    );
+    expect(html).toContain(apiErrorMessage("xidach_running"));
+    expect(apiErrorMessage("xidach_running")).not.toBe(apiErrorMessage("internal"));
+  });
+
   it("texts and busy state", () => {
     expect(dialog("hold")).toContain(copy.holdDialog.body);
     expect(dialog("return")).toContain(copy.returnDialog.body);
