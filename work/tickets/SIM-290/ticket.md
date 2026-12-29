@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T02:46:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/607 |
 
 ## Goal
 The database can store plays safely and pays at most one win per member, opponent and week.
@@ -59,3 +59,9 @@ Plan approved (2026-12-29): Ming "Duyệt plan SIM-290", all four defaults (D258
 - Done: consults and plan (`Status: READY`, four questions with defaults, no blocking question).
 - In progress / next: Ming approves the plan (M-274), then `/run SIM-290` implements it.
 - Gotchas: do not build in parallel with SIM-281 (same sprite atlas); check the migration version against `main` and open PRs; after approval apply the ticket edits listed in the plan.
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 7 with the plan run, tokens as reported (last total of each resumed agent): consults 137k + 157k, planner 182k, implementer×2 185k, reviewer×2 138k, security×2 112k
+- Done: migration, ledger sources, machine item, placeholder; review PASS on attempt 1. Attempt 1b is not a rework: it closes security finding 1 (no delete or truncate) before the migration is applied; reviewed again, PASS.
+- In progress / next: Ming merges (High). Then SIM-291.
+- Gotchas: re-pack the atlas if SIM-281 (PR 606) merges first; rename the migration if a newer one lands first; checks ran on Postgres 16, CI runs 17.
