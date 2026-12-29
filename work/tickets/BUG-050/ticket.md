@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/637 |
 
 ## Report
 Ming, 2026-12-29: "Ghi bug & sửa test". No member sees this, so S3 and P2 by the bug rules; a red CI hides real failures, so it is fixed at once.
@@ -66,3 +66,8 @@ Ming, 2026-12-29: "Ghi bug & sửa test". No member sees this, so S3 and P2 by t
 Ming 2026-12-29: "Ghi bug & sửa test": record it and fix it now, in one PR.
 
 ## Handoff
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, about 151k tokens (planner ×1 sonnet 43k, implementer ×1 default model 49k, reviewer ×1 sonnet 59k)
+- Done: attempt 1, review PASS, checks green (DB checks not run, no server change); PR https://github.com/mmlabs-online/simap/pull/637.
+- In progress / next: Ming merges.
+- Gotchas: `src/server/identity/verify.test.ts` can also fail at random; not part of this ticket.
