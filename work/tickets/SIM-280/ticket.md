@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/605 |
 
 ## Goal
 The database can store xì dách rounds and their cookies safely, one release before the game uses them.
