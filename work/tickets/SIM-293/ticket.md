@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T06:11:13Z |
 | PR | — |
 
 ## Goal
@@ -53,7 +53,7 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
-Waiting for Ming: plan approval (this ticket creates cookies; no High path). The five decisions are at the top of `plan.md`.
+Plan approved, Ming 2026-12-29: "Duyệt plan SIM-293" (all five defaults, D260).
 
 ## Handoff
 
