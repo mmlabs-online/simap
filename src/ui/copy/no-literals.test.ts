@@ -55,7 +55,7 @@ const XIDACH_STRINGS: Record<string, string[]> = {
     "Xì bàng",
     "Ngũ linh",
     "Quắc",
-    "Back to xì dách",
+    "xì dách",
   ],
 };
 

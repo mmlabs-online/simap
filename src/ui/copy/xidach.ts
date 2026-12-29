@@ -38,8 +38,6 @@ export const xidachHandNames = {
   quac: "Quắc",
 } as const;
 
-const chipText = "Back to xì dách";
-
 const players = (n: number): string => `${n} ${n === 1 ? "player" : "players"}`;
 const bets = (n: number): string => `${n} ${n === 1 ? "bet" : "bets"}`;
 
@@ -71,7 +69,7 @@ export const xidachSheetCopy = {
     bank: "Your bank",
     covers: (n: number, bet: number): string => `Covers ${bets(n)} of ${cookieNumber(bet)}.`,
     atLeast: (n: number): string => `At least ${cookieNumber(n)}.`,
-    heldNote: "The bank is held now. What you do not lose comes back after the round.",
+    heldNote: "The whole bank is held now. What you do not lose comes back after the round.",
     submit: "Open round",
     submitting: "Opening…",
   },
@@ -122,7 +120,11 @@ export const xidachSheetCopy = {
     gone: "This round is no longer open.",
   } satisfies Record<EndedReason, string>,
   /** The button that returns to an own round; `s` = the seconds left of its phase. */
-  chip: (s: number | null): string => (s === null ? chipText : `${chipText} · ${s} s`),
+  chip: {
+    back: "Back to",
+    game: "xì dách",
+    left: (s: number): string => ` · ${s} s`,
+  },
 };
 
 /** Why a form cannot be sent yet. */
@@ -166,11 +168,12 @@ export function xidachRefusalText(
     held?: boolean;
   } = {},
 ): string {
-  if (isBusyAnswer({ code: f.code, status: f.status ?? null, retryAfterS: f.retryAfterS })) {
-    return "The table was busy, so nothing changed. Try again.";
-  }
+  // While a request is held, an earlier try is unconfirmed: a busy table says nothing about that one.
   if (o.held && (f.code === "unavailable" || f.code === "internal")) {
     return "We could not confirm this. Try again: your cookies are held only once.";
+  }
+  if (isBusyAnswer({ code: f.code, status: f.status ?? null, retryAfterS: f.retryAfterS })) {
+    return "The table was busy, so nothing changed. Try again.";
   }
   switch (f.code) {
     case "too_far":

@@ -125,14 +125,16 @@ export function useXidach(
   const formRoom = intent && intent.kind !== "round" ? intent.roomId : null;
   const roomRead = intent?.kind === "bet" && o.room?.roomId === intent.roomId ? o.room : null;
   const sheet = sheetFor({ intent, me, followed: known, room: roomRead?.state ?? null });
-  const active = !o.superAdmin && (me === null || liveRound !== null || formRoom !== null);
+  const loading = sheet.kind === "loading";
+  const active =
+    !o.superAdmin && (me === null || liveRound !== null || formRoom !== null || loading);
   const pollMs =
     ownPollMs({
       live: o.live,
       roomId: o.roomId,
       battleRoomId: liveRound?.roomId ?? null,
       stakeSheet: formRoom !== null,
-    }) ?? (liveRound ? SAFETY_POLL_MS : null);
+    }) ?? (liveRound || loading ? SAFETY_POLL_MS : null);
 
   useEffect(() => {
     own.setPoll(pollMs);
@@ -176,18 +178,19 @@ export function useXidach(
     setIntent({ kind: "round", roundId: showId });
   }, [showId, flow]);
 
+  /** Whether closing the sheet cancels the round; the waiting sheet says which. */
+  const closeCancels =
+    sheet.kind === "waiting" && isEmptyOwnRound(sheet.round) && !flowState.failure;
   /**
    * Closes the sheet; a waiting sheet without a bet cancels first and closes with the answer. After a refused cancel it
    * just closes, so the sheet can always be left.
    */
   const close = () => {
-    const empty = sheet.kind === "waiting" && isEmptyOwnRound(sheet.round) ? sheet.round : null;
-    if (empty && flow.busy() !== "cancel" && !flowState.failure) {
-      void flow.cancel(empty.id);
+    if (closeCancels && flow.busy() !== "cancel") {
+      void flow.cancel(sheet.round.id);
       return;
     }
     flow.sheetClosed();
-    flow.reset();
     setIntent(null);
   };
   const closeRef = useRef(close);
@@ -228,10 +231,12 @@ export function useXidach(
     flow: flowState,
     /** The clock of the answer the sheet's round comes from. */
     clock: (sheet.kind === "bet" ? roomRead?.clock : followed?.clock) ?? null,
-    loadFailed: loadFailed && me === null,
+    /** The last own read failed: a loading sheet offers to try again. */
+    loadFailed,
     button,
     press,
     close,
+    closeCancels,
     /** "Go to your round", after a refusal because of it. */
     openIt:
       formRoom !== null && flowState.failure?.code === "already_playing" && liveRound

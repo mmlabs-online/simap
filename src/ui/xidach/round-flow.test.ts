@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeAnswer } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult } from "../pet-battle/battle-api";
@@ -246,6 +246,112 @@ describe("close in flight", () => {
   });
 });
 
+describe("a lost answer whose read fails too", () => {
+  afterEach(() => void vi.useRealTimers());
+  const offline = [lost, lost, lost];
+
+  it.each([
+    ["open", (t: ReturnType<typeof setup>) => t.flow.open(TERMS), joined],
+    ["bet", (t: ReturnType<typeof setup>) => t.flow.bet(ID, 5), joined],
+  ] as const)(
+    "%s: reads again, with the sheet closed, until one read succeeds",
+    async (call, send, found) => {
+      vi.useFakeTimers();
+      const t = setup({ [call]: [lost], mine: [...offline, mine(found)] });
+      await send(t);
+      t.flow.sheetClosed();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(calls(t.log, "mine")).toBe(4);
+      expect(calls(t.log, "cancel")).toBe(0);
+    },
+  );
+
+  it("backs off, the last delay repeating", async () => {
+    vi.useFakeTimers();
+    const t = setup({ bet: [lost], mine: Array.from({ length: 9 }, () => lost) });
+    await t.flow.bet(ID, 5);
+    for (const [ms, reads] of [
+      [999, 1],
+      [1, 2],
+      [2000, 3],
+      [4000, 4],
+      [8000, 5],
+      [10_000, 6],
+      [10_000, 7],
+    ] as const) {
+      await vi.advanceTimersByTimeAsync(ms);
+      expect(calls(t.log, "mine")).toBe(reads);
+    }
+  });
+
+  it("cancels the empty round a closed lost open turns out to have made", async () => {
+    vi.useFakeTimers();
+    const t = setup({
+      open: [lost],
+      mine: [lost, lost, mine(empty)],
+      cancel: [answer(cancelled)],
+    });
+    await t.flow.open(TERMS);
+    t.flow.sheetClosed();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.log).toEqual(["open id1", "mine", "mine", "mine", "cancel"]);
+  });
+
+  it("does the same when the sheet was closed before the answer", async () => {
+    vi.useFakeTimers();
+    const h = held<unknown>();
+    const t = setup({ open: [h.promise], mine: [lost, mine(empty)], cancel: [answer(cancelled)] });
+    const opening = t.flow.open(TERMS);
+    t.flow.sheetClosed();
+    h.release(lost);
+    await opening;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.log).toEqual(["open id1", "mine", "mine", "cancel"]);
+  });
+
+  it("does not cancel under a member who is back at the table", async () => {
+    vi.useFakeTimers();
+    const t = setup({ open: [lost], mine: [lost, lost, mine(empty)] });
+    await t.flow.open(TERMS);
+    t.flow.sheetClosed();
+    t.flow.reset();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls(t.log, "cancel")).toBe(0);
+  });
+
+  it("stops when the page is left", async () => {
+    vi.useFakeTimers();
+    const t = setup({ bet: [lost], mine: [lost] });
+    await t.flow.bet(ID, 5);
+    t.flow.dispose();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls(t.log, "mine")).toBe(1);
+  });
+});
+
+describe("an open cancelled while in flight", () => {
+  it("leaves the next open a new request, which the late answer does not disturb", async () => {
+    const first = held<unknown>();
+    const second = held<unknown>();
+    const t = setup({
+      open: [first.promise, second.promise],
+      cancel: [answer(cancelled)],
+      mine: [mine(null)],
+    });
+    const one = t.flow.open(TERMS);
+    await t.flow.cancel(ID);
+    const two = t.flow.open({ ...TERMS, bank: 100 });
+    const [a, b] = t.bodies as { requestId: string }[];
+    expect(b!.requestId).not.toBe(a!.requestId);
+    first.release(lost);
+    await one;
+    expect(t.state()).toEqual({ busy: "open", failure: null, locked: null });
+    second.release(lost);
+    await two;
+    expect(t.state().locked).toMatchObject({ body: { bank: 100, requestId: b!.requestId } });
+  });
+});
+
 describe("cancel and deal", () => {
   it("closes on success", async () => {
     const t = setup({ cancel: [answer(cancelled)] });
@@ -304,6 +410,16 @@ describe("dispose", () => {
     b.setCurrent(withBet);
     b.flow.dispose();
     expect(b.log).toEqual([]);
+  });
+
+  it("starts no cancel for a late successful open: the token may be another organization's", async () => {
+    const h = held<unknown>();
+    const t = setup({ open: [h.promise] });
+    const opening = t.flow.open(TERMS);
+    t.flow.dispose();
+    h.release(answer(empty));
+    await opening;
+    expect(t.log).toEqual(["open id1"]);
   });
 
   it("starts no read after it", async () => {

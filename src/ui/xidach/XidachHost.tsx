@@ -129,6 +129,7 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
             seconds,
             busy,
             failure,
+            closeCancels: x.closeCancels,
             onDeal: x.deal,
             onCancel: x.cancel,
           }),
@@ -158,7 +159,10 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           onClick={chip.press}
           className="fixed bottom-[calc(--spacing(50)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:bottom-20"
         >
-          {copy.chip(seconds)}
+          <span>
+            {copy.chip.back} <span lang="vi">{copy.chip.game}</span>
+            {seconds !== null && copy.chip.left(seconds)}
+          </span>
         </Button>
       )}
       {shown && (

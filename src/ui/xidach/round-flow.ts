@@ -2,6 +2,7 @@ import type { OpenRoundInput, PlaceBetInput } from "@/lib/validate/xidach";
 import { isBusyAnswer, isLiveRound } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { BattleFailure, Timed } from "../pet-battle/battle-api";
+import { READ_TIMEOUT_MS } from "../pet-battle/battle-sync";
 import { nextRequestId, submitOutcome } from "../points/request-id";
 import type { XidachApi } from "./table-api";
 
@@ -17,6 +18,9 @@ export type FlowState = {
   locked: LockedRequest | null;
 };
 
+/** After a lost answer `/me` is read again after these delays, the last one repeating, until a read succeeds. */
+export const FIND_RETRY_MS = [1000, 2000, 4000, 8000, 10_000] as const;
+
 export const IDLE_FLOW: FlowState = { busy: null, failure: null, locked: null };
 
 /** No bet yet, so the banker may still withdraw it. */
@@ -25,8 +29,8 @@ export const isEmptyOwnRound = (r: RoundView | null): r is RoundView =>
 
 /**
  * Opening, betting, dealing and cancelling (GAM-15). It lives with the page, not the sheet: closing the sheet of an
- * empty round cancels it even when the answer to opening it has not arrived or was lost. A request is never sent again
- * by itself, except one repeat of a lost cancel.
+ * empty round cancels it even when the answer to opening it has not arrived or was lost. A write is never sent again
+ * by itself, except one repeat of a lost cancel; after a lost answer only the own read is repeated.
  */
 export function createRoundFlow(o: {
   api: Pick<XidachApi, "open" | "bet" | "deal" | "cancel" | "mine">;
@@ -49,6 +53,13 @@ export function createRoundFlow(o: {
     o.onChange(state);
   };
   let openId = o.newId();
+  /** Raised when an open in flight is cancelled: its late answer is then not the current request any more. */
+  let attempt = 0;
+  /** The repeat of the read after a lost answer; null while none waits. */
+  let findTimer: ReturnType<typeof setTimeout> | null = null;
+  let findTries = 0;
+  /** A lost open whose sheet was closed: an empty round that turns up is cancelled. */
+  let abandoned = false;
   let betId = { roundId: "", requestId: "" };
   /** The sheet closed while the open or bet request was in flight. */
   let closeRequested = false;
@@ -59,17 +70,49 @@ export function createRoundFlow(o: {
   /** Not busy any more, unless a cancel took over while the request was in flight. */
   const free = (kind: "open" | "bet") => (state.busy === kind ? null : state.busy);
 
-  async function readMine(): Promise<RoundView | null> {
-    if (disposed) return null;
-    const r = await o.api.mine();
-    if (!r.ok) return null;
+  /** The own round as the server has it now; undefined when it could not be read. */
+  async function readMine(): Promise<RoundView | null | undefined> {
+    if (disposed) return undefined;
+    const r = await o.api.mine(AbortSignal.timeout(READ_TIMEOUT_MS));
+    if (!r.ok) return undefined;
     o.onMine(r.value);
     return r.value.value.round;
   }
 
+  function stopFinding() {
+    if (findTimer !== null) clearTimeout(findTimer);
+    findTimer = null;
+    findTries = 0;
+  }
+
+  /**
+   * The read after a lost open or bet. Cookies may be held by a round nothing else tells of, so a failed read is
+   * repeated, with the sheet closed too, until one succeeds.
+   */
+  async function findLost(): Promise<RoundView | null | undefined> {
+    if (findTimer !== null) clearTimeout(findTimer);
+    findTimer = null;
+    const round = await readMine();
+    if (disposed) return undefined;
+    if (round === undefined) {
+      // Another read of this kind may have set it meanwhile.
+      if (findTimer !== null) clearTimeout(findTimer);
+      const delay = FIND_RETRY_MS[Math.min(findTries, FIND_RETRY_MS.length - 1)]!;
+      findTries += 1;
+      findTimer = setTimeout(() => void findLost(), delay);
+      return undefined;
+    }
+    stopFinding();
+    const cancelIt = abandoned;
+    abandoned = false;
+    if (cancelIt && isEmptyOwnRound(round)) await withdraw(round.id);
+    return round;
+  }
+
   /** Cancels a round nobody sees any more: one repeat when the answer is lost. */
   async function withdraw(roundId: string): Promise<void> {
-    if (withdrawn.has(roundId)) return;
+    // Not after the page was left: the token may be another organization's. The bank returns when betting ends.
+    if (disposed || withdrawn.has(roundId)) return;
     withdrawn.add(roundId);
     let r = await o.api.cancel(roundId);
     if (!r.ok && submitOutcome(r) === "unknown" && !disposed) r = await o.api.cancel(roundId);
@@ -83,8 +126,9 @@ export function createRoundFlow(o: {
 
   /** After a lost open with the sheet closed: cancels the round if it was made and has no bet. */
   async function recover() {
-    const round = await readMine();
-    if (!disposed && isEmptyOwnRound(round)) await withdraw(round.id);
+    abandoned = true;
+    findTries = 0;
+    await findLost();
   }
 
   /** Opened and closed meanwhile: a later read may already show a bet, so the round goes on. */
@@ -102,8 +146,16 @@ export function createRoundFlow(o: {
       const held = state.locked?.kind === "open" ? state.locked : null;
       const body = held?.body ?? { ...input, requestId: openId };
       set({ busy: "open", failure: null });
+      const mine = attempt;
       const r = await o.api.open(body);
+      // Cancelled while it was on its way: neither the next request's id nor its state is this answer's to change.
+      if (mine !== attempt) {
+        if (r.ok) o.onRound(r.value);
+        o.onStale();
+        return;
+      }
       if (r.ok) {
+        stopFinding();
         openId = o.newId();
         o.onRound(r.value);
         set({ busy: free("open"), locked: null });
@@ -129,7 +181,8 @@ export function createRoundFlow(o: {
           openId = o.newId();
           return recover();
         }
-        const round = await readMine();
+        const round = await findLost();
+        if (mine !== attempt) return;
         if (round?.you === "banker" && isLiveRound(round.status)) {
           openId = o.newId();
           set({ busy: free("open"), locked: null });
@@ -140,6 +193,8 @@ export function createRoundFlow(o: {
         if (closeRequested) {
           set({ busy: free("open"), locked: null });
           openId = o.newId();
+          // Closed during the read; a repeat of it is waiting when it failed.
+          if (round === undefined) abandoned = true;
           return;
         }
         set({ busy: free("open"), failure: r, locked: { kind: "open", body } });
@@ -160,6 +215,7 @@ export function createRoundFlow(o: {
       set({ busy: "bet", failure: null });
       const r = await o.api.bet(roundId, body);
       if (r.ok) {
+        stopFinding();
         betId = { roundId: "", requestId: "" };
         o.onRound(r.value);
         set({ busy: free("bet"), locked: null });
@@ -174,12 +230,12 @@ export function createRoundFlow(o: {
       if (nothingWritten) {
         set({ busy: free("bet"), failure: closeRequested ? null : r });
         // Closed, and an earlier try may have held it.
-        if (closeRequested && held) await readMine();
+        if (closeRequested && held) await findLost();
         return;
       }
       if (outcome === "unknown") {
         // A lost bet may have been held: find the round even with the sheet closed.
-        const round = await readMine();
+        const round = await findLost();
         if (round?.id === roundId) {
           set({ busy: free("bet"), locked: null });
           if (!closeRequested) o.onShow(roundId);
@@ -214,9 +270,11 @@ export function createRoundFlow(o: {
 
     /** Cancel, or the close of a waiting sheet without a bet. The sheet stays until the answer. */
     async cancel(roundId: string) {
-      // A read can show that sheet before the open answer: closing it closes that request's sheet too.
-      if (state.busy === "open") closeRequested = true;
-      else if (state.busy) return;
+      // A read can show that sheet before the open answer: that request is done with, and the next open is a new one.
+      if (state.busy === "open") {
+        attempt += 1;
+        openId = o.newId();
+      } else if (state.busy) return;
       set({ busy: "cancel", failure: null, locked: null });
       withdrawn.add(roundId);
       let r = await o.api.cancel(roundId);
@@ -244,12 +302,15 @@ export function createRoundFlow(o: {
       if (!lost) return;
       openId = o.newId();
       set({ locked: null, failure: null });
+      findTries = 0;
       if (lost.kind === "open") void recover();
-      else void readMine();
+      else void findLost();
     },
 
     /** Another view takes the sheet: the old message and the locked request go. */
     reset() {
+      // The member is back at the table: a round that turns up is shown, not cancelled under them.
+      abandoned = false;
       if (state.busy) return;
       if (state.locked) openId = o.newId();
       if (state.failure || state.locked) set({ failure: null, locked: null });
@@ -263,6 +324,7 @@ export function createRoundFlow(o: {
     /** The page is left inside the app: one cancel for an own round without a bet. */
     dispose() {
       disposed = true;
+      stopFinding();
       if (state.busy === "open") closeRequested = true;
       const round = o.current();
       if (isEmptyOwnRound(round) && !withdrawn.has(round.id)) void o.api.cancel(round.id);

@@ -51,7 +51,9 @@ describe("xì dách refusals", () => {
 
   it("tells a busy table from a lost answer", () => {
     const busy = { code: "unavailable", status: 503, retryAfterS: 1 };
-    expect(xidachRefusalText(busy, { held: true })).toContain("nothing changed");
+    expect(xidachRefusalText(busy)).toContain("nothing changed");
+    // Lost, then busy: the first try may have held the cookies.
+    expect(xidachRefusalText(busy, { held: true })).toContain("held only once");
     expect(xidachRefusalText({ code: "unavailable", status: null }, { held: true })).toContain(
       "held only once",
     );

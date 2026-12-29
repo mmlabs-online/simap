@@ -76,3 +76,37 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No, within the approved plan. Nothing is mounted on the check-in page.
 - Diff size: +3,259 / -0 lines in `src/`.
+
+## Rework 1 — 2026-12-29
+
+### Fixed (review.md, attempt 1)
+1. **Blocker:** `withdraw()` starts nothing after dispose, so a late open answer cannot cancel with another
+   organization's token. The synchronous cancel in `dispose()` stays.
+2. After a lost open or bet the flow reads `/me` until one read succeeds (1, 2, 4, 8 s, then every 10 s), with the
+   sheet closed too; each read times out after 4 s. A closed lost open then cancels an empty round, unless the member
+   has opened a sheet again meanwhile (it is shown instead). A loading sheet keeps the own read active with the 10 s
+   safety poll and offers "Try again" after a failed read. This extends the plan (accepted by the coordinator).
+3. The waiting sheet's footer and `close()` use one condition (`closeCancels`).
+4. While a request is held, a busy answer reads "We could not confirm this…".
+5. "You can lose up to" is `min(bank, 6 x 2 x highest bet)`; the note says the whole bank is held.
+6. Cancel during an open takes a new request id; the older answer changes neither the newer id nor its busy state.
+- Nits: no "lose up to" line for a bank above the balance; the chip's "xì dách" has `lang="vi"`. Not done: focus after
+  three Escapes during a cancel.
+
+### Tests
+14 more (`round-flow`, `OpenView`, `WaitingView`, `copy/xidach`). With the previous sources of `round-flow.ts`,
+`OpenView.tsx`, `WaitingView.tsx` and `copy/xidach.ts`, 13 tests fail (new or changed). "Stops when the page is left"
+and "does not cancel under a member who is back" are guards that the old code passes too.
+
+### Checked in the browser (demo page, demo API patched for the run, then restored)
+- Lost open that was held, `/me` failing, sheet closed: the reads go on; once they succeed, one cancel is sent.
+- Room read shows the own bet while `/me` fails: "We could not load this." with "Try again", which reaches the waiting
+  sheet.
+- Screenshots retaken: open and refusal (phone, desktop), lost answer (phone). The chip was looked at again.
+- Not covered by a test or the browser: the loading sheet's safety poll on its own (`useXidach`, no DOM in Vitest).
+
+### Checks
+- typecheck: exit 0; check:layers: "2865 files, no violations"
+- format:check: "All matched files use the correct format."
+- test: 1118 files passed, 1 skipped; 12240 tests passed, 7 skipped
+- build: exit 0 (run after typecheck)

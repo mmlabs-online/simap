@@ -9,6 +9,7 @@ const render = (o: Partial<Parameters<typeof waitingView>[0]> = {}) => {
     seconds: 42,
     busy: null,
     failure: null,
+    closeCancels: false,
     onDeal: () => {},
     onCancel: () => {},
     ...o,
@@ -24,7 +25,7 @@ const bets = fx.recordFixture(fx.TWO_BETS);
 
 describe("waiting sheet", () => {
   it("a banker without a bet may cancel; Deal says why it waits", () => {
-    const html = render();
+    const html = render({ closeCancels: true });
     expect(html).toContain("Players 0 of 6");
     expect(html).toContain("Bank 120 · held");
     expect(html).toContain("Closes in 42 s if nobody bets");
@@ -54,6 +55,14 @@ describe("waiting sheet", () => {
     expect(html).not.toContain("200");
     expect(html).not.toContain("<button");
     expect(html).toContain("Closing this does not take your bet back.");
+  });
+
+  it("after a refused cancel it no longer says that closing cancels", () => {
+    const html = render({
+      failure: { ok: false, code: "too_many_xidach_requests", status: 429 },
+    });
+    expect(html).toContain("The round goes on if you close this.");
+    expect(html).not.toContain("Closing this cancels the round.");
   });
 
   it("names who bet while the round was being cancelled", () => {

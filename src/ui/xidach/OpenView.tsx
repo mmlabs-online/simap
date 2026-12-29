@@ -39,6 +39,11 @@ export function openView(p: {
       : [covered > 0 && copy.open.covers(covered, maxBet!), copy.open.atLeast(least)]
           .filter(Boolean)
           .join(" ");
+  // At most six players, each paid at most twice the highest bet. Nothing to say while the bank is out of reach.
+  const atRisk =
+    bank === null || maxBet === null || issue?.code === "not_enough_points"
+      ? null
+      : Math.min(bank, MAX_PLAYERS * HOLD_MULTIPLIER * maxBet);
   const submit = () => {
     if (disabled || minBet === null || maxBet === null || bank === null) return;
     p.onSubmit({ minBet, maxBet, bank });
@@ -55,7 +60,7 @@ export function openView(p: {
       {...extra}
     />
   );
-  const describedBy = [bank !== null && "xidach-lose", issue && `xidach-${issue.field}-error`]
+  const describedBy = [atRisk !== null && "xidach-lose", issue && `xidach-${issue.field}-error`]
     .filter(Boolean)
     .join(" ");
   return {
@@ -84,9 +89,9 @@ export function openView(p: {
     ),
     footer: (
       <>
-        {bank !== null && (
+        {atRisk !== null && (
           <p id="xidach-lose" className="text-subtitle text-text-primary">
-            {copy.canLose(bank)}
+            {copy.canLose(atRisk)}
           </p>
         )}
         <FunLine />

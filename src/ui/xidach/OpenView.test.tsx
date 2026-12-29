@@ -38,6 +38,22 @@ describe("open sheet", () => {
     expect(html).toContain('aria-disabled="false"');
   });
 
+  it.each([
+    ["100", "100"],
+    ["120", "120"],
+    ["300", "120"],
+  ])("with a bank of %s and a highest bet of 10, at most %s can be lost", (bank, most) => {
+    const html = render({ fields: { minBet: "1", maxBet: "10", bank }, balance: 500 });
+    expect(html).toContain(`You can lose up to ${most} cookies`);
+    expect(html).toContain("The whole bank is held now.");
+  });
+
+  it("says no possible loss for a bank above the balance", () => {
+    const html = render({ fields: { minBet: "1", maxBet: "100", bank: "301" } });
+    expect(html).not.toContain("You can lose");
+    expect(html).toContain('aria-describedby="xidach-bank-error"');
+  });
+
   it("never says the bank covers more bets than there are players", () => {
     expect(render({ fields: { minBet: "1", maxBet: "1", bank: "900" } })).toContain(
       "Covers 6 bets of 1.",

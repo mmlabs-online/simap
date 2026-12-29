@@ -16,6 +16,8 @@ export function waitingView(p: {
   seconds: number | null;
   busy: FlowState["busy"];
   failure: BattleFailure | null;
+  /** Closing the sheet now cancels the round. */
+  closeCancels: boolean;
   onDeal: () => void;
   onCancel: () => void;
 }): ViewParts {
@@ -114,7 +116,7 @@ export function waitingView(p: {
           </Button>
         </div>
         <p className="text-caption text-text-secondary">
-          {count === 0 ? copy.closingCancels : copy.goesOn}
+          {p.closeCancels ? copy.closingCancels : copy.goesOn}
         </p>
       </>
     ),
