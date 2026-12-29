@@ -51,3 +51,66 @@ None (no trigger matched).
 ### Follow-ups (out of scope)
 - Ming to decide: should a neighbour's desk partly hide a seated person (PRE-09 literal), through wider default rows or art-aware masking? Otherwise amend the PRE-09 wording.
 - Already on `main`: when no sitter is covered, overlapping sitters are drawn in layout order, not row order.
+
+## Attempt 2 — 2026-12-29
+Verdict: REWORK
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, all files formatted
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 2888 files, no violations
+- `pnpm test` — exit 0, 12307 passed, 7 skipped (matches impl-log)
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run (CI-only, no DB change)
+- One-off pixel comparison (not committed), idle off: `origin/main` against the branch, each room painted from the real atlas, with the topmost op per pixel compared. Every room passes `checkLayoutRules`, so an Admin can save it (this includes no chair on another item). `desk.single` in all rotations, Monitor + PC, all occupied. Run 1: 5000 rooms of 9x10. Run 2: 8000 denser rooms of 7x9 with more item kinds.
+
+### Attempt 1, Issue 1: fixed
+The repro test exists, impl-log shows it failing before the fix, and it passes in my run. The rule behind it (no thing over an overlapping one on a lower row) also held in every generated room.
+
+### `keepOrder`
+- **Termination**: safe on any input. It is two bounded loops and each op is spliced at most once. One pass is enough, because ops only move right and are handled in their old order.
+- **Cost**: quadratic, on data changes only (`useMemo`). Median `buildDrawList`, main -> branch: 105 seats + 60 items 6.5 -> 11.2 ms; 64x64 room with 485 seats + 1186 items 29 -> 147 ms. Acceptable.
+- **Correctness**: wrong for things on one depth line, see Issue 1.
+
+### The three impl-log counts, judged on pixels
+| Case | Rooms, run 1 / run 2 | Visible? |
+|---|---|---|
+| Same row: a desk painted over its own monitor and keyboard | 17 / 78 | **Yes, regression.** 546 px or more in almost every case: the monitor and keyboard disappear |
+| Chair painted over its own sitter | 1 / 0 | **Yes, regression.** 211 px: only the feet are left |
+| Neighbour's desk painted over a sitter | 3 / 7 | **Yes, regression.** 128-132 px: the person is cut to hair, the same look that led to the plan step 3 deviation |
+| Same row: a covering item against a chair or desk edge | 55 / 170 | No. Nearly all under 50 px, and either order is plausible; acceptable. The largest (202 px, one room, not viewed) drops to 70 px with the fix below |
+| Own desk over a sideways sitter; item on the chair row over a sitter | 0 / 0 found in rooms that can be saved | No |
+
+### Acceptance criteria
+- [x] Regression test fails before, passes after — evidence: as in attempt 1, still passing
+- [x] Partly hidden by a tall item in front, idle on and off, four facings; an item behind does not cover — evidence: tests, and no "item behind over a person" pixel in either run
+- [ ] Own chair and desk, vertical sofa and side-by-side seats look as before — FAILED, see Issue 1
+- [x] VIS-05 bar holds — evidence: cost above; the browser frame times are the implementer's from attempt 1
+- [x] Checks pass; before/after screenshots of `/dev/tet-decor` exist (the PR body is still to be written)
+
+### Issues
+#### Issue 1 — 🔴 blocker — correctness (regression, idle animation off)
+- **Where**: `src/lib/sprites/seated-cover.ts:113` (`meeting(seatThings, ops, 0)`), `:99` (`covering`) and `:145` (`keepOrder`, `chain[a].baseY < baseY`)
+- **Expected**: as on `main`, a desk is under its own devices, a chair is under its sitter, and a neighbour's desk does not hide a person.
+- **Actual**: three small layouts that can be saved go wrong (all `desk.single`, Monitor + PC, all occupied, no `idle`):
+  - **A**: a (0,0) rot 0; b (1,2) rot 90; `plant.large` (0,2). b's desk is painted over b's monitor and keyboard. Order ends `device.monitor.e`, avatars, `plant.large`, `desk.single.e`.
+  - **B**: a (3,8) rot 0; b (2,6) rot 0; c (1,8) rot 270; `plant.tall` (2,8). a's chair is painted over a, and c's desk over c's monitor.
+  - **C**: a (5,5) rot 0; b (5,7) rot 90; `plant.small` (4,7). b's desk is painted over a and over b's monitor.
+- **Cause**: art overhangs its tile by 1-3 px. In A and B a neighbour's desk grazes the sitter's box, which pushes the sitter's key past that desk; in C the plant grazes the sitter, who sits over b's desk. The plant then moves behind the desk in the list, and `keepOrder` moves the desk after the plant without its devices (same line = tie) or the sitter who was above it.
+- **Fix instruction** (prototyped):
+  1. In `placeSitters`, ignore grazes: a named constant of 4 px, passed as `-GRAZE` for `grow` in both `coveringOps(others, s.seat, tile, s.ops, -GRAZE)` and `meeting(seatThings, ops, -GRAZE)`. Leave the idle-on call in `placement.ts` as it is.
+  2. In `keepOrder`, the tie exemption must not apply to two things of one seat: also keep the order when the lines are equal and both items have the same seat id (`item.id` up to the first `:`; add the optional `item` to `Ordered`, `standing` already carries it). Alone this does not fix C; it is a safeguard for wider art.
+  3. Result with both: all three rows marked as regressions drop to 0 rooms in run 2, the pixels where an item covers a person are unchanged (331,952), and `placement`, `placement.golden` and `placement-custom` tests pass (171). Step 1 alone also gives 0 in both runs.
+  4. Add A, B and C as tests: each desk before its own monitor, each avatar after its own chair, in C a's avatar after b's desk, and in A and B the plant after a's or b's avatar (the person above the plant).
+  5. In the generated-rooms test, keep only layouts that pass `checkLayoutRules`, and also fail when two overlapping things of one seat swap.
+
+### Rules (CLAUDE.md)
+No violations found. `idle.ts` is outside the plan but is a comment asked for in attempt 1 and justified in impl-log.
+
+### Blockers from review agents
+None (no trigger matched).
+
+### Nits (do not block)
+- `keepOrder` calls `sorted.indexOf` inside the inner loop; only worth changing if large rooms feel slow.
+
+### Follow-ups (out of scope)
+- Unchanged from attempt 1 (neighbour's desk and PRE-09 wording for Ming; sitter order in rooms where nothing is covered).
