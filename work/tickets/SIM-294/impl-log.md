@@ -101,6 +101,7 @@ before the runs above.
 - `src/ui/copy/tug.ts`: required because of issues 1 and 2 (`paysNone`, `allBeaten`).
 - `src/app/dev/tug/demo-server.ts`: required because of issue 1 (a beaten opponent is not paid) and to show issue 2: new demo state `?state=beaten`. `page.tsx` and `README.md` list it.
 - Screenshots: `countdown-390.png` and `match.gif` replaced; added `countdown-1280`, `state-ladder-match-*`, `state-ladder-result-*`, `state-beaten-*` (390 and 1280).
+- Wording of the all-five line (coordinator, before the re-review): it now says another match costs the fee (from `TUG_FEE`) and pays nothing; `state-beaten-*` screenshots replaced.
 
 ### Tests added
 `play-flow` (beaten fixed at Pay), `TugMatch` (heading, countdown plate), `TugResult` (heading while checking and won, description of the h3), `TugChoose` (all five beaten), `demo-server` (ladder cat pays nothing, `beaten` state). `announce` adjusted: nothing said for a result.

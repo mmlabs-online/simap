@@ -71,7 +71,7 @@ export const tugSheetCopy = {
   pays: (n: number): string => `Pays ${cookies(n)}`,
   beaten: "Beaten this week · pays nothing",
   paysNone: "Pays nothing",
-  allBeaten: "You beat all five this week. Choose one to play for nothing.",
+  allBeaten: `You beat all five this week. Another match costs ${cookies(TUG_FEE)} and pays nothing.`,
   locked: (before: TugOpponentId): string => `Locked · beat ${the(before)} first`,
   paysNothing: (id: TugOpponentId): string =>
     `You already beat ${the(id)} this week. This match pays nothing.`,

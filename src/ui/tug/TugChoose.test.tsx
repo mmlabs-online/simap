@@ -66,7 +66,7 @@ describe("choose sheet", () => {
 
   it("says why nothing is chosen with all five beaten", () => {
     const me = { ...ME, opponents: ME.opponents.map((o) => ({ ...o, state: "beaten" as const })) };
-    const words = "You beat all five this week. Choose one to play for nothing.";
+    const words = "You beat all five this week. Another match costs 50 cookies and pays nothing.";
     const none = footer(state(me));
     expect(none).toContain(words);
     expect(payOff(none)).toBe(true);
