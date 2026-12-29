@@ -43,6 +43,10 @@
 /* Very short viewport, e.g. a landscape phone (SIM-225): sticky blocks go back into the flow. Use as `tight:...`. */
 @custom-variant tight (@media (max-height: 480px));
 
+/* The tug-of-war match must be in view without scrolling (SIM-294): a low phone screen, or a very narrow one. */
+@custom-variant squat (@media (max-height: 600px));
+@custom-variant narrow (@media (max-width: 359px));
+
 /* Utilities that tokens.css @theme does not give: the pixel art outline (border-px-outline in
    checkin/RoomThumb.tsx) and the layout sizes max-w-content, max-w-library, min-h-control, w-sidebar. */
 @theme inline {

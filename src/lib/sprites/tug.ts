@@ -20,6 +20,9 @@ export const TUG_POSE_SIZE = 64;
 /** Rows of a pose frame where the rope meets its left edge, top and bottom inclusive, outline included. */
 export const TUG_ROPE_ROWS: readonly [number, number] = [32, 37];
 
+/** The colours of the rope on the sheet, to draw on to the member's side. */
+export const TUG_ROPE_COLOURS = { edge: "#2a3140", cord: "#cdb995", twist: "#a5805c" } as const;
+
 /**
  * One row per opponent in ladder order; the index is the column. Opponents face left, towards the member. "win" and
  * "lose" are the opponent's own result.
