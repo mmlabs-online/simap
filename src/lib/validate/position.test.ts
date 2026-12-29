@@ -14,6 +14,17 @@ describe("parsePositionWrite", () => {
       value: { kind: "move", x: 0, y: 0, sit: true },
     });
   });
+  it("SIM-298: anySpot is only `true`, only with sit: true, never with reset", () => {
+    expect(parsePositionWrite({ x: 1, y: 2, sit: true, anySpot: true })).toEqual({
+      ok: true,
+      value: { kind: "move", x: 1, y: 2, sit: true, anySpot: true },
+    });
+    bad({ x: 1, y: 2, sit: true, anySpot: false });
+    bad({ x: 1, y: 2, sit: true, anySpot: "true" });
+    bad({ x: 1, y: 2, anySpot: true });
+    bad({ x: 1, y: 2, sit: false, anySpot: true });
+    bad({ reset: true, anySpot: true });
+  });
   it("accepts reset", () => {
     expect(parsePositionWrite({ reset: true })).toEqual({ ok: true, value: { kind: "reset" } });
   });

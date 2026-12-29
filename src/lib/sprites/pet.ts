@@ -40,7 +40,13 @@ export const isFlyingPet = (prefix: string | undefined): boolean =>
 export type RestTile = { tile: { x: number; y: number }; dx: number; overlap: boolean };
 
 /** A pet at rest: its owner's anchor plus the tile (and pixel offset) it sits on. */
-export type PetRest = RestAnchor & { tileX: number; tileY: number; dx: number };
+export type PetRest = RestAnchor & {
+  tileX: number;
+  tileY: number;
+  dx: number;
+  /** A pet at its standing owner's feet (PRE-17): a small one is drawn in front of the owner. */
+  front?: true;
+};
 
 /** Candidate tiles as offsets from the chair, in order: left, right (as seen from the chair's facing), behind. */
 export function sideTiles(dir: Direction): { dx: number; dy: number }[] {
