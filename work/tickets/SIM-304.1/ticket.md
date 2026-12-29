@@ -45,4 +45,7 @@ With seven people seated every card and name stays readable, and Admins can plac
 ## Notes / answers from Ming
 Split from SIM-304 at the plan stage (2026-12-29); no new scope. Ming approved SIM-304 with "Duyệt & tạo 3 ticket".
 
+Outline approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge". Stop and ask if the final plan differs from the outline or the tier is high.
+Default taken: the old-table hint adds "It cannot be placed again once removed."
+
 ## Handoff
