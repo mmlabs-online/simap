@@ -39,9 +39,7 @@ const XIDACH_STRINGS: Record<string, string[]> = {
   "api.ts": [
     "A room can have only one xì dách table.",
     "Xì dách is not turned on for this organization.",
-    "Xì dách is paused while the event ranking is on.",
     "There is no xì dách table in this room.",
-    "You are already in a xì dách round.",
     "Too many xì dách requests at once. Try again in a moment.",
     "A xì dách round is open or running. Turn xì dách off and try again in about two minutes.",
   ],

@@ -53,7 +53,7 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
-Plan approved, Ming 2026-12-29: "Duyệt plan SIM-293" (all five defaults, D260).
+Plan approved, Ming 2026-12-29: "Duyệt plan SIM-293" (all five defaults, D261).
 
 ## Handoff
 

@@ -220,13 +220,13 @@ export const apiCopy = {
     round_closed: "This round is closed.",
     too_many_battle_requests: "Too many battle requests at once. Try again in a moment.",
     xidach_off: "Xì dách is not turned on for this organization.",
-    event_running: "Xì dách is paused while the event ranking is on.",
+    event_running: "Games are paused while the event ranking is on.",
     no_table: "There is no xì dách table in this room.",
     invalid_range:
       "Check the numbers: a bet of at least 1, a highest bet not below the lowest, and a bank of at most 1,000,000,000.",
     bank_too_small: "The bank must be at least twice the highest bet.",
     table_busy: "This table is busy. Wait for the round to end.",
-    already_playing: "You are already in a xì dách round.",
+    already_playing: "You are already in a game.",
     too_many_rounds: "Too many rounds without a bet in a short time. Wait a while and try again.",
     round_gone: "This round is no longer open.",
     round_started: "Betting is closed for this round.",
@@ -242,6 +242,14 @@ export const apiCopy = {
     under_16: "You need at least 16 to stand.",
     xidach_running:
       "A xì dách round is open or running. Turn xì dách off and try again in about two minutes.",
+    tug_off: "Tug-of-war is not turned on for this organization.",
+    no_machine: "There is no tug-of-war machine here.",
+    machine_busy: "This machine is busy. Wait for the match to end.",
+    opponent_locked: "Beat the opponent before this one first.",
+    play_closed: "This match is closed, so its result no longer counts.",
+    invalid_timeline: "The result of this match could not be accepted.",
+    tug_rules_changed: "The game has been updated. Reload the page and try again.",
+    too_many_tug_requests: "Too many tug-of-war requests at once. Try again in a moment.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

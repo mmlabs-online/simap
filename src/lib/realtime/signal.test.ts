@@ -64,6 +64,14 @@ describe("buildRoomSignal", () => {
     });
   });
 
+  it("accepts tug: exactly {org, room, kind}", () => {
+    expect(JSON.parse(buildRoomSignal("o", "r", "tug"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "tug",
+    });
+  });
+
   it("rejects an unknown kind", () => {
     expect(() => buildRoomSignal("o", "r", "other" as never)).toThrow(RangeError);
   });

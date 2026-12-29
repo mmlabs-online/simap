@@ -34,6 +34,12 @@ describe("parseRoomSignal", () => {
     expect(parseRoomSignal(text)).toEqual({ org: O, room: R, kind: "xidach" });
   });
 
+  it("parses a tug payload of exactly {org, room, kind}", () => {
+    const text = buildRoomSignal(O, R, "tug");
+    expect(Object.keys(JSON.parse(text))).toEqual(["org", "room", "kind"]);
+    expect(parseRoomSignal(text)).toEqual({ org: O, room: R, kind: "tug" });
+  });
+
   it("parses a music payload", () => {
     expect(parseRoomSignal(buildRoomSignal(O, R, "music"))?.kind).toBe("music");
   });

@@ -4363,7 +4363,7 @@ and the reward comes from the system.
 - [ ] **Re-sends** (D168). Starting and sending the result carry a browser request id or the play id, so a re-send never charges or
   pays twice and returns the first answer.
 - [ ] **Refusals.** 409: `tug_off`, `points_off`, `event_running`, `no_machine`, `machine_busy`, `not_checked_in`,
-  `already_playing`, `play_closed`. 422: `not_checked_in_here`, `too_far`, `opponent_locked`, `not_enough_points`,
+  `already_playing`, `play_closed`, `tug_rules_changed` (a tab with older game rules, before the fee; D261). 422: `not_checked_in_here`, `too_far`, `opponent_locked`, `not_enough_points`,
   `invalid_timeline`, `not_allowed` (D86 grant accounts, which have no member row). Another org's machine or play is 404 (R6).
 - [ ] **No scheduler.** An unfinished play needs no clean-up: its stored times say when it is over.
 - [ ] DB tests: two members starting on one machine, one member starting on two, a start with too few cookies, a re-sent
