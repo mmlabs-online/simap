@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T06:39:31Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/618 |
 
 ## Goal
 A member can pick an opponent, pay and play the match with the keyboard, a finger or Hold to play.
@@ -51,3 +51,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 8, tokens as reported (highest total of a resumed agent): frontend-developer 105k, ux-architect 106k, planner 218k, implementer×3 337k, reviewer×2 179k
+- Done: sheet, match, Hold to play, dev page and single-file demo (slice 1); review REWORK on attempt 1 (a beaten opponent still said it pays), PASS on attempt 2.
+- In progress / next: Ming plays the demo and judges difficulty (OQ-383), then merges; SIM-294.1 after that.
+- Gotchas: number changes belong in SIM-289 code, best before SIM-294.1; the slack-rope hump needs new SIM-291 frames.
