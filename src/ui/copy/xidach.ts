@@ -366,7 +366,8 @@ export const xidachPlayCopy = {
   over: " (over 21). Press Stand.",
   nothingToDraw: ": nothing to draw. Press Stand.",
   timeUp: "Time is up.",
-  handTimedOut: "Time was up for this hand.",
+  /** The phase ran out; who ended this hand is not known. */
+  handTimedOut: "Time was up.",
   notConfirmed: "We could not confirm this. Try again.",
   stood: "You stood. Waiting for the others.",
   bankerLater: "You draw after the players.",

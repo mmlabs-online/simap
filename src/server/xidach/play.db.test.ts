@@ -656,7 +656,7 @@ describe("nothing leaks (db)", () => {
       await settleXidachDue(pool, w.scope);
       const error = logs[3]!;
       expect(error.mock.calls.map((c) => JSON.parse(c[0] as string))).toEqual([
-        { event: "xidach_settle_failed", code: "error", roundId: id },
+        { event: "xidach_settle_failed", code: "error", reason: "not_deck_order", roundId: id },
       ]);
       for (const act of [() => stand(players[0]!, id), () => draw(banker, id)]) {
         await expect(act()).rejects.toThrow("xidach: bad table (not_deck_order)");
@@ -746,7 +746,7 @@ describe("holds and returns (db)", () => {
       await age(w, id, 31);
       await settleXidachDue(pool, w.scope);
       expect(logs.mock.calls.map((c) => JSON.parse(c[0] as string))).toEqual([
-        { event: "xidach_settle_failed", code: "error", roundId: id },
+        { event: "xidach_settle_failed", code: "error", reason: "holds_mismatch", roundId: id },
       ]);
       expect(JSON.stringify(logs.mock.calls)).not.toMatch(CARD_TEXT);
     } finally {

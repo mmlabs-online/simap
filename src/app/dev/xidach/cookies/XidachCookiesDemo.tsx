@@ -58,7 +58,7 @@ const PLAYER = [
 const SIX = [-10, 20, 0, -10, 40, -20];
 const BANKER = [
   row("1", "xidach_hold", -120, banker([null, null, null, null, null, null])),
-  row("2", "xidach_return", 100, banker(SIX)),
+  row("2", "xidach_return", 140, banker(SIX)),
   row("3", "xidach_hold", -120, banker(SIX)),
   row("4", "xidach_return", 60, banker([])),
   row("5", "xidach_hold", -60, banker([])),

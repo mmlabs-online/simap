@@ -74,8 +74,39 @@ One-off checks (temporary files, removed):
 - A second tab that shows another room than the round's gets no signal, so it sees the round only when it shows that
   room or is reloaded.
 - An action (deal, draw, stand) on a broken round logs `api_unhandled` per request, without the round id.
-- Merge condition unchanged: only after the release with SIM-280 and SIM-284 is live.
+- Merge condition: see the ticket notes of 2026-12-29 (0.7.7 is cut without SIM-288; the merge does not wait for its deploy).
 
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see `git diff --stat` at commit time (35 tracked files +584 / -96, plus 4 new files and screenshots).
+
+## Fixes after review — 2026-12-29
+
+Not committed. Review PASS with nits; security review 2 🟡 (documents) and 5 💭.
+
+- `docs/xidach-runbook.md`: every read and write statement carries the org id; every repair statement also requires the
+  round to be overdue by 2 minutes; go only with a failing log line (not `55P03`) newer than the deadline; stop when the
+  `for update` select gives no row (finding 1). `55P03` over 2 minutes = stuck session (4). `VERBOSITY terse`,
+  `ON_ERROR_STOP` (5). A `betting` round with a bet past its deadline: stop and report; new true/false query for a
+  repeated card or wrong bet total (nits 1, 5).
+- `work/ming-todo.md` M-288 (2) and `plan.md` step 4a: logging check as role `simap`, per-database settings, preloaded
+  libraries, the missing `ALTER ROLE` settings (finding 2).
+- `tx.ts`, `play.ts`, `store.ts`: `XidachFault` with a fixed `reason` word, in the log line and the throttle key; the
+  message is never logged (3). `actions.ts`: a fault on deal, draw or stand also logs the round id (7).
+- Nit 2: the screen line is now "Time was up." (the phase ran out; who ended this hand is not known). The spoken "Time
+  was up. New cards: …" is unchanged and true in the same case.
+- Nit 3: `useXidach` polls every 10 s while a round of the viewer's is not followed.
+- Nit 4: demo return 140; the four banker and Admin screenshots taken again (no overflow, no page errors).
+
+Tests: `tx.test.ts` (reason), `play.db.test.ts` (reason in two log lines), `PlayView.test.tsx` (new line).
+
+Runbook SQL taken from the file and run with `psql` on throwaway rounds (temporary test, removed). The repair was run
+and committed in every case: healthy running round and one 90 s late: `for update` 0 rows, nothing changed; wrong org:
+nothing changed; broken (card held twice) and 3 minutes overdue: `repeated_card` t, repaired, net 0, 4 rows, finished,
+no participant left; second run: nothing changed; finished round: nothing changed.
+
+Checks: typecheck 0; check:layers 0 (2953 files); format:check 0 (3117 files); test 0 (1156 files passed, 1 skipped;
+12629 tests passed, 7 skipped); build 0; check:dev-bundle 0; test:db 0 (117 files, 2066 tests); schema:check ok.
+
+Not checked: the 10 s poll of nit 3 has no test of its own; the M-288 commands on the shared server (the `show` names
+were read on the local database only, the `ALTER ROLE` statements were not run).

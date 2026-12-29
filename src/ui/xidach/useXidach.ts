@@ -203,7 +203,7 @@ export function useXidach(
       roomId: o.roomId,
       battleRoomId: liveRound?.roomId ?? null,
       stakeSheet: formRoom !== null,
-    }) ?? (liveRound || loading ? SAFETY_POLL_MS : null);
+    }) ?? (liveRound || loading || elsewhere !== null ? SAFETY_POLL_MS : null);
 
   useEffect(() => {
     own.setPoll(pollMs);

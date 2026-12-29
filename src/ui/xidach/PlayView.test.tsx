@@ -151,7 +151,7 @@ describe("play sheet", () => {
       text,
     );
     const timedOut = { ...IDLE_PLAY, timedOut: fx.FIXTURE_ROUND_ID };
-    expect(minh({ status: "banker" }, { play: timedOut })).toContain("Time was up for this hand.");
+    expect(minh({ status: "banker" }, { play: timedOut })).toContain("Time was up.");
   });
 });
 

@@ -65,23 +65,34 @@ export function xidachConflict(err: unknown): XidachConflict | null {
 }
 
 const LOG_MS = 60_000;
-/** `round:code` -> when it was last logged by this process. */
+/** A fault of the round itself. `reason` is a fixed word, never a card, and is what the log line shows of it. */
+export class XidachFault extends Error {
+  constructor(
+    readonly reason: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** `round:code:reason` -> when it was last logged by this process. */
 const logged = new Map<string, number>();
 
 /**
- * Logs the SQLSTATE and the round id only. A broken round is retried by every request that sees it, so each round and
- * code is logged at most once a minute (docs/xidach-runbook.md). A lock timeout is a busy round, not a broken one, and
+ * Logs the SQLSTATE, the round id and a fault's `reason` only, never a message. A broken round is retried by every
+ * request that sees it, so each round, code and reason is logged at most once a minute (docs/xidach-runbook.md). A lock timeout is a busy round, not a broken one, and
  * is always logged.
  */
 export function logXidachFailure(err: unknown, roundId?: string): void {
   const raw = (err as PgError)?.code;
   const code = typeof raw === "string" ? raw : "error";
+  const reason = err instanceof XidachFault ? err.reason : undefined;
   if (roundId !== undefined && !isLockTimeout(err)) {
     const now = Date.now();
-    const key = `${roundId}:${code}`;
+    const key = `${roundId}:${code}:${reason}`;
     if (now - (logged.get(key) ?? -LOG_MS) < LOG_MS) return;
     for (const [k, at] of logged) if (now - at >= LOG_MS) logged.delete(k);
     logged.set(key, now);
   }
-  console.error(JSON.stringify({ event: "xidach_settle_failed", code, roundId }));
+  console.error(JSON.stringify({ event: "xidach_settle_failed", code, reason, roundId }));
 }

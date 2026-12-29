@@ -18,6 +18,7 @@ import {
 } from "./rounds";
 import { shuffledDeck } from "./shuffle";
 import { closeEmptyRound, lockRound, readRound, type RoundRow } from "./store";
+import { logXidachFailure, XidachFault } from "./tx";
 
 /*
  * GAM-15: deal, draw and stand. No switch, cookie, check-in or `XIDACH_AVAILABLE` gate: a round with a bet always
@@ -83,6 +84,10 @@ async function act(
     }
     const refusal = await body({ c, scope, m, now, memberId });
     return refusal ?? answer(c, scope, m.id, memberId, 200, now);
+  }).catch((err: unknown) => {
+    // The request's own log line has no round id.
+    if (err instanceof XidachFault) logXidachFailure(err, id);
+    throw err;
   });
 }
 

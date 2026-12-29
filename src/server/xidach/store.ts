@@ -14,6 +14,7 @@ import { insertLedgerRow } from "@/server/points/ledger";
 import { readPointsSettings } from "@/server/points/settings";
 import { notifyRoom } from "@/server/realtime/notify";
 import { readXidachEnabled } from "./settings";
+import { XidachFault } from "./tx";
 
 /*
  * Xì dách rows. No query here selects `deck` (only `play.ts` does) and none uses `select *` (GAM-17). `cards` and
@@ -194,7 +195,8 @@ export async function closeEmptyRound(
      where org_id = $1 and id = $2 and status = 'betting' and bet_total = 0 returning id`,
     [m.id, endedAt],
   );
-  if (done.rows.length === 0) throw new Error("xidach: round cannot be cancelled");
+  if (done.rows.length === 0)
+    throw new XidachFault("round_write", "xidach: round cannot be cancelled");
   const row = await insertLedgerRow(c, scope, {
     memberId: m.banker_id,
     amount: m.bank,
@@ -203,6 +205,6 @@ export async function closeEmptyRound(
     reason: null,
     actor,
   });
-  if (!row.inserted) throw new Error("xidach: ledger insert conflict");
+  if (!row.inserted) throw new XidachFault("ledger_conflict", "xidach: ledger insert conflict");
   await notifyRoom(c, scope, m.room_id, "xidach");
 }

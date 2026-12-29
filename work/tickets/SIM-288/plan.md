@@ -39,7 +39,7 @@ Release **N** holds SIM-280 and SIM-284, better also SIM-285 to SIM-287. Release
 3. **Until N+1 is live, nobody uses `pnpm dev:prod`** from a checkout with SIM-288: it could store "on" or open rounds in production.
 4. **Before N+1, run this read-only query.** Expected: no row. An org listed here starts playing as soon as N+1 is live.
    `select org_id, updated_by, updated_at from xidach_settings where enabled;`
-4a. **Postgres logging (SIM-284 security review).** Before N+1, the shared Postgres must not log statements or bind parameters for role `simap`: the whole deck is a bind parameter at the deal. Commands in `work/ming-todo.md` M-288.
+4a. **Postgres logging (SIM-284 security review).** Before N+1, the shared Postgres must not log statements or bind parameters for role `simap`: the whole deck is a bind parameter at the deal. Run all of `work/ming-todo.md` M-288 (2): the `show` commands connected as `simap` to database `simap`, the per-database settings in `pg_db_role_setting`, and the preloaded libraries.
 5. **Backup.** Check that the `backup` step of `deploy-simap` is green for N+1 and keep that dump. N+1 has no xì dách migration, but it is the last state without rounds.
 6. **Deploy N+1.** The switch is off in every org without a stored "on".
 7. **From the first round on, never roll back below N.** An older image cannot finish rounds and counts returned cookies as earned.

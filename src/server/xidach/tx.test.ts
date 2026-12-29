@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logXidachFailure, withXidachTx, xidachConflict } from "./tx";
+import { logXidachFailure, withXidachTx, XidachFault, xidachConflict } from "./tx";
 
 const pgError = (code: string, extra: object = {}) =>
   Object.assign(new Error("db"), { code, ...extra });
@@ -102,5 +102,28 @@ describe("a broken round", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a fault's reason", () => {
+  it("is logged without the message, and another reason of the round is not hidden", () => {
+    const lines: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((l) => void lines.push(String(l)));
+    const fault = (reason: string) => new XidachFault(reason, "xidach: secret-card");
+    for (const reason of ["deck", "deck", "repeated_card"]) {
+      logXidachFailure(fault(reason), "faulty-1");
+    }
+    logXidachFailure(new Error("secret-card"), "faulty-2");
+    expect(lines.map((l) => JSON.parse(l))).toEqual([
+      { event: "xidach_settle_failed", code: "error", reason: "deck", roundId: "faulty-1" },
+      {
+        event: "xidach_settle_failed",
+        code: "error",
+        reason: "repeated_card",
+        roundId: "faulty-1",
+      },
+      { event: "xidach_settle_failed", code: "error", roundId: "faulty-2" },
+    ]);
+    expect(lines.join()).not.toContain("secret");
   });
 });
