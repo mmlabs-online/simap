@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T09:25:36Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/623 |
 
 ## Goal
 The sheet of SIM-294 plays against the real server, and a bad connection or leaving by mistake costs the member as little as GAM-20 allows.
@@ -45,3 +45,9 @@ The sheet of SIM-294 plays against the real server, and a bad connection or leav
 Split from SIM-294 (2026-12-29) by the plan; the scope was approved with SIM-294 (D257).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 5, tokens as reported (highest total of a resumed agent): planner×1 sonnet 175k, implementer×2 257k, reviewer×2 190k
+- Done: API client, result sender, leave question, refusal words, demo "Connection" list; review REWORK on attempt 1 (words cut off on small phones), PASS on attempt 2.
+- In progress / next: Ming merges; SIM-301 or SIM-295 after that.
+- Gotchas: SIM-295 mounts one `TugHost` with a `key` of the owner; `runner.test.ts` is close to its 5 s limit.
