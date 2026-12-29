@@ -2715,6 +2715,26 @@ describe("BUG-046 seated characters behind tall items", () => {
     expect(indexOfKey(off, "prop.papers")).toBeGreaterThan(indexOfKey(off, "device.pc"));
   });
 
+  // Seat "b" sits a row behind "a" and moves the screen after its own desk; "a" is on the screen's row.
+  it("BUG-049: a screen moved for the row behind does not cover the sitter on its own row", () => {
+    const layout = room({
+      w: 6,
+      h: 5,
+      // Keep this seat order: it is what triggered the bug.
+      seats: [seatAt("a", 3, 2), seatAt("b", 1, 2, 90)],
+      fixtures: [place("t", "screen.projector", 2, 3, 180)],
+    });
+    expect(checkLayoutRules(layout)).toEqual({ ok: true });
+    const dv = [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[];
+    const { off, on } = both(layout, {}, { a: dv, b: dv });
+    const screen = indexOfKey(off, "screen.projector");
+    expect(avatarsOf(layout, off, "a").first).toBeGreaterThan(screen);
+    expect(avatarsOf(layout, off, "b").last).toBeLessThan(screen);
+    const shown = on.ops[indexOfKey(on, "screen.projector")];
+    expect(on.idle!.find((i) => i.seatId === "a")!.mask).not.toContain(shown);
+    expect(on.idle!.find((i) => i.seatId === "b")!.mask).toContain(shown);
+  });
+
   it("generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)", () => {
     let seed = 1;
     const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;

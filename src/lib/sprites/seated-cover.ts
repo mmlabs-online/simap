@@ -105,6 +105,8 @@ export function placeSitters(
   // place by row, so a sitter in front of another stays in front.
   const reorder = covered.some((s) => s.at === null && s.covering.length > 0);
   const placed = new Map<DrawOp, Placed>();
+  // Back row first: what moves for a row behind has moved before the sitters in front of it are placed.
+  covered.sort((a, b) => a.seat.chairY - b.seat.chairY);
   for (const { seat, ops, at, covering } of covered) {
     let key = at;
     if (key === null) {
@@ -116,6 +118,9 @@ export function placeSitters(
         ...meeting(seatThings, ops, -GRAZE),
       ];
       key = Math.max(first, ...under.map((o) => o.i + 1)) - 0.5;
+      // Never under a moved thing on this row or behind that it overlaps; on one key the sitter goes after it.
+      const level = others.filter((o) => placed.has(o.op) && o.baseY <= (seat.chairY + 1) * tile);
+      key = Math.max(key, ...meeting(level, ops, 0).map((o) => placed.get(o.op)!.key));
       for (const op of ops) placed.set(op, { key, row: seat.chairY });
     }
     for (const o of covering) {
