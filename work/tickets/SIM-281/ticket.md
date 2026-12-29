@@ -7,7 +7,7 @@
 | Size | S |
 | Areas | ui |
 | Gate | none |
-| Depends on | SIM-280 |
+| Depends on | SIM-279, SIM-280 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
