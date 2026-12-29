@@ -9,8 +9,11 @@ export const CARD_W = 50;
 export const CARD_H = 70;
 export const CARD_RADIUS = 5;
 
-/** Sheet card widths in CSS px (your own hand, the other hands): multiples of 5, so the 5:7 height is whole. */
+/** Card widths in CSS px: multiples of 5, so the 5:7 height is whole. The default card (the art demo). */
 export const CARD_SHEET_W = 65;
+/** Your own hand in the sheets: five cards fit a 390 px screen. */
+export const CARD_SHEET_OWN_W = 55;
+/** The other hands at the reveal. */
 export const CARD_SHEET_SMALL_W = 45;
 /** Map card width in room px, and left edge to left edge of fanned cards in one hand. */
 export const CARD_MAP_W = 14;

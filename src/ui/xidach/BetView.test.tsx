@@ -69,6 +69,13 @@ describe("bet sheet", () => {
     expect(html).toContain('aria-disabled="true"');
   });
 
+  it("shows a bet on its way and the most it can lose", () => {
+    const html = render({ value: "20", locked: true, busy: true });
+    expect(html).toContain('value="20"');
+    expect(html).toContain("You can lose up to 40 cookies");
+    expect(html).toContain(">Betting…<");
+  });
+
   it("names the cookies needed and locks the field after a lost answer", () => {
     expect(render({ balance: 19 })).toContain("You do not have enough cookies. You need 20.");
     const html = render({ locked: true, failure: { ok: false, code: "internal", status: 500 } });

@@ -4,7 +4,14 @@
  */
 import { parseStake } from "@/lib/pet-battle/sheet";
 import { MAX_BANK } from "./round";
-import { HOLD_MULTIPLIER, MAX_PLAYERS } from "./rules";
+import {
+  allowedActions,
+  evaluateHand,
+  HOLD_MULTIPLIER,
+  MAX_PLAYERS,
+  type AllowedActions,
+  type Card,
+} from "./rules";
 import type { MyXidachState, RoomXidachState, RoundView, XidachStatus } from "./view";
 
 /** What the member asked to see. */
@@ -212,3 +219,82 @@ export function followMine<R extends RoundRead>(
 /** The server instant (ms) at which a round changes by itself, the reveal included; null = never. */
 export const nextWake = (round: RoundView | null): number | null =>
   round?.deadlineAt ? Date.parse(round.deadlineAt) : null;
+
+/** The viewer's own seat: the banker, or the one player whose bet they are sent. */
+export function ownHand(
+  round: RoundView,
+): RoundView["banker"] | RoundView["players"][number] | null {
+  if (round.you === "banker") return round.banker;
+  if (round.you === "spectator") return null;
+  return round.players.find((h) => h.bet !== undefined) ?? null;
+}
+
+/** What the viewer of a running round does now. */
+export type Turn = "act" | "stood" | "banker_later" | "banker_drawing";
+
+export function turnOf(round: RoundView): Turn | null {
+  if (round.status === "players") {
+    if (round.you === "banker") return "banker_later";
+    return round.handEnded ? "stood" : "act";
+  }
+  if (round.status === "banker") return round.you === "banker" ? "act" : "banker_drawing";
+  return null;
+}
+
+export type ActionReason = "under_16" | "five_cards" | "quac" | "xi_bang" | "xi_dach";
+export type Actions = AllowedActions & { reason: ActionReason | null };
+
+/** Draw and Stand for an own hand that is still being played, and why one of them is off. */
+export function actionsFor(cards: readonly Card[]): Actions {
+  const allowed = allowedActions(cards);
+  const { kind } = evaluateHand(cards);
+  const reason: ActionReason | null = !allowed.stand
+    ? "under_16"
+    : allowed.draw
+      ? null
+      : kind === "xi_bang" || kind === "xi_dach" || kind === "quac"
+        ? kind
+        : "five_cards";
+  return { ...allowed, reason };
+}
+
+/**
+ * The moment at which the sheet of an own round opens by itself (dealt, the banker's turn, the result), as a key that
+ * is used once; null when there is none or it was used. A finished round is only followed when it was seen live or was
+ * still in its reveal when read.
+ */
+export function autoOpen(round: RoundView | null, done: ReadonlySet<string>): string | null {
+  if (!round || round.you === "spectator") return null;
+  const moment =
+    round.status === "finished"
+      ? "result"
+      : round.status === "banker" && round.you === "banker"
+        ? "turn"
+        : round.status === "players" || round.status === "banker"
+          ? "dealt"
+          : null;
+  const key = moment && `${round.id}:${moment}`;
+  return key && !done.has(key) ? key : null;
+}
+
+/** The chip that returns to an own round: while it is live, and after it until its result was closed. */
+export function chipRound(round: RoundView | null, closed: ReadonlySet<string>): RoundView | null {
+  if (!round) return null;
+  if (isLiveRound(round.status)) return round;
+  return round.status === "finished" && !closed.has(round.id) ? round : null;
+}
+
+/** The viewer's cookies of a finished round: the net, and what goes back to their balance. */
+export function moneyOf(round: RoundView): { net: number; returned: number } | null {
+  if (round.status !== "finished") return null;
+  if (round.you === "banker") {
+    const { amount, bank } = round.banker;
+    return amount === undefined || bank === undefined
+      ? null
+      : { net: amount, returned: bank + amount };
+  }
+  const own = round.players.find((h) => h.bet !== undefined);
+  return own?.amount === undefined
+    ? null
+    : { net: own.amount, returned: HOLD_MULTIPLIER * own.bet! + own.amount };
+}

@@ -35,6 +35,8 @@ export function betView(p: {
   openIt: (() => void) | null;
   /** The seconds left to bet; null while unknown. */
   seconds: number | null;
+  /** Another sheet's request is in flight. */
+  blocked?: boolean;
 }): ViewParts {
   const { round } = p;
   const refused = p.failure?.code === "bank_limit" ? p.failure.cap : undefined;
@@ -57,7 +59,7 @@ export function betView(p: {
         cap,
         balance: p.balance,
       });
-  const disabled = issue !== null || p.busy;
+  const disabled = issue !== null || p.busy || p.blocked === true;
   const error = issue && xidachBetIssueText(issue, round.minBet, round.maxBet);
   const refusal =
     p.failure &&

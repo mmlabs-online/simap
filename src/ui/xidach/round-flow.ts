@@ -16,12 +16,40 @@ export type FlowState = {
   /** The last refusal or failure shown in the sheet. */
   failure: BattleFailure | null;
   locked: LockedRequest | null;
+  /** The open or bet `busy` and `failure` are about; null when they are about a deal or a cancel. */
+  request: LockedRequest | null;
 };
 
 /** After a lost answer `/me` is read again after these delays, the last one repeating, until a read succeeds. */
 export const FIND_RETRY_MS = [1000, 2000, 4000, 8000, 10_000] as const;
 
-export const IDLE_FLOW: FlowState = { busy: null, failure: null, locked: null };
+export const IDLE_FLOW: FlowState = { busy: null, failure: null, locked: null, request: null };
+
+/**
+ * The flow as one sheet may show it: a request, its lock and its failure belong to their own room (open) or round
+ * (bet) only. `pending` is what was sent and is still unanswered or locked; `blocked` = another sheet's request is in
+ * flight, so this one cannot send yet.
+ */
+export function flowFor(state: FlowState, here: { roomId: string | null; roundId: string | null }) {
+  const isHere = (r: LockedRequest) =>
+    r.kind === "open" ? r.body.roomId === here.roomId : r.roundId === here.roundId;
+  const ours = !state.request || isHere(state.request);
+  const sending = state.busy === "open" || state.busy === "bet";
+  const locked = state.locked && isHere(state.locked) ? state.locked : null;
+  return {
+    busy: ours ? state.busy : null,
+    blocked: !ours && sending,
+    failure: ours ? state.failure : null,
+    locked,
+    pending: locked ?? (ours && sending ? state.request : null),
+  };
+}
+
+/** Refusals that another read cannot change: the repeat after a lost answer stops at them. */
+const isFinalRefusal = (f: BattleFailure): boolean =>
+  f.status === 401 ||
+  f.status === 403 ||
+  ["unauthenticated", "forbidden", "member_deactivated", "org_required"].includes(f.code);
 
 /** No bet yet, so the banker may still withdraw it. */
 export const isEmptyOwnRound = (r: RoundView | null): r is RoundView =>
@@ -46,6 +74,8 @@ export function createRoundFlow(o: {
   /** Something changed on the server: read again. */
   onStale: () => void;
   onChange: (state: FlowState) => void;
+  /** The tab is shown: a hidden one does not repeat its reads. */
+  isVisible?: () => boolean;
 }) {
   let state = IDLE_FLOW;
   const set = (patch: Partial<FlowState>) => {
@@ -53,11 +83,17 @@ export function createRoundFlow(o: {
     o.onChange(state);
   };
   let openId = o.newId();
+  /** The room `openId` was sent for: another room's open is another request. */
+  let openRoom: string | null = null;
   /** Raised when an open in flight is cancelled: its late answer is then not the current request any more. */
   let attempt = 0;
   /** The repeat of the read after a lost answer; null while none waits. */
   let findTimer: ReturnType<typeof setTimeout> | null = null;
   let findTries = 0;
+  /** A repeat that was due while the tab was hidden. */
+  let findPaused = false;
+  /** The latest read was refused for good. */
+  let refused = false;
   /** A lost open whose sheet was closed: an empty round that turns up is cancelled. */
   let abandoned = false;
   let betId = { roundId: "", requestId: "" };
@@ -74,6 +110,7 @@ export function createRoundFlow(o: {
   async function readMine(): Promise<RoundView | null | undefined> {
     if (disposed) return undefined;
     const r = await o.api.mine(AbortSignal.timeout(READ_TIMEOUT_MS));
+    refused = !r.ok && isFinalRefusal(r);
     if (!r.ok) return undefined;
     o.onMine(r.value);
     return r.value.value.round;
@@ -83,6 +120,7 @@ export function createRoundFlow(o: {
     if (findTimer !== null) clearTimeout(findTimer);
     findTimer = null;
     findTries = 0;
+    findPaused = false;
   }
 
   /**
@@ -97,9 +135,19 @@ export function createRoundFlow(o: {
     if (round === undefined) {
       // Another read of this kind may have set it meanwhile.
       if (findTimer !== null) clearTimeout(findTimer);
+      findTimer = null;
+      if (refused) {
+        stopFinding();
+        abandoned = false;
+        return undefined;
+      }
       const delay = FIND_RETRY_MS[Math.min(findTries, FIND_RETRY_MS.length - 1)]!;
       findTries += 1;
-      findTimer = setTimeout(() => void findLost(), delay);
+      findTimer = setTimeout(() => {
+        findTimer = null;
+        if (o.isVisible && !o.isVisible()) findPaused = true;
+        else void findLost();
+      }, delay);
       return undefined;
     }
     stopFinding();
@@ -143,9 +191,14 @@ export function createRoundFlow(o: {
     async open(input: Omit<OpenRoundInput, "requestId">) {
       if (state.busy) return;
       closeRequested = false;
-      const held = state.locked?.kind === "open" ? state.locked : null;
+      const held =
+        state.locked?.kind === "open" && state.locked.body.roomId === input.roomId
+          ? state.locked
+          : null;
+      if (openRoom !== null && openRoom !== input.roomId) openId = o.newId();
+      openRoom = input.roomId;
       const body = held?.body ?? { ...input, requestId: openId };
-      set({ busy: "open", failure: null });
+      set({ busy: "open", failure: null, locked: held, request: { kind: "open", body } });
       const mine = attempt;
       const r = await o.api.open(body);
       // Cancelled while it was on its way: neither the next request's id nor its state is this answer's to change.
@@ -212,7 +265,7 @@ export function createRoundFlow(o: {
       const held =
         state.locked?.kind === "bet" && state.locked.roundId === roundId ? state.locked : null;
       const body = held?.body ?? { requestId: betId.requestId, bet };
-      set({ busy: "bet", failure: null });
+      set({ busy: "bet", failure: null, locked: held, request: { kind: "bet", roundId, body } });
       const r = await o.api.bet(roundId, body);
       if (r.ok) {
         stopFinding();
@@ -255,7 +308,7 @@ export function createRoundFlow(o: {
 
     async deal(roundId: string) {
       if (state.busy) return;
-      set({ busy: "deal", failure: null });
+      set({ busy: "deal", failure: null, request: null });
       const r = await o.api.deal(roundId);
       if (r.ok) {
         o.onRound(r.value);
@@ -275,7 +328,7 @@ export function createRoundFlow(o: {
         attempt += 1;
         openId = o.newId();
       } else if (state.busy) return;
-      set({ busy: "cancel", failure: null, locked: null });
+      set({ busy: "cancel", failure: null, locked: null, request: null });
       withdrawn.add(roundId);
       let r = await o.api.cancel(roundId);
       if (!r.ok && submitOutcome(r) === "unknown" && !disposed) r = await o.api.cancel(roundId);
@@ -316,6 +369,13 @@ export function createRoundFlow(o: {
       if (state.busy) return;
       if (state.locked) openId = o.newId();
       if (state.failure || state.locked) set({ failure: null, locked: null });
+    },
+
+    /** The tab is shown again. */
+    visible() {
+      if (!findPaused || disposed) return;
+      findPaused = false;
+      void findLost();
     },
 
     /** The page is (again) mounted. */

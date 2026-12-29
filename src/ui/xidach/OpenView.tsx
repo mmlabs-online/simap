@@ -21,12 +21,16 @@ export function openView(p: {
   locked: boolean;
   failure: BattleFailure | null;
   openIt: (() => void) | null;
+  /** Another sheet's request is in flight. */
+  blocked?: boolean;
+  /** Shows the caller's last finished round, when there is one. */
+  onLast?: (() => void) | null;
 }): ViewParts {
   const minBet = parseStake(p.fields.minBet);
   const maxBet = parseStake(p.fields.maxBet);
   const bank = parseStake(p.fields.bank);
   const issue = p.locked ? null : openIssue({ ...p.fields, balance: p.balance });
-  const disabled = issue !== null || p.busy;
+  const disabled = issue !== null || p.busy || p.blocked === true;
   const errorOf = (field: keyof OpenFields) =>
     issue?.field === field ? xidachOpenIssueText(issue) : null;
   const least = maxBet === null ? null : HOLD_MULTIPLIER * maxBet;
@@ -68,6 +72,11 @@ export function openView(p: {
       <>
         {p.balance !== null && (
           <p className="text-body text-text-secondary">{copy.balance(p.balance)}</p>
+        )}
+        {p.onLast && (
+          <Button variant="text" onClick={p.onLast} className="self-start">
+            {copy.open.seeLast}
+          </Button>
         )}
         <form
           id={FORM_ID}

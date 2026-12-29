@@ -1,5 +1,24 @@
 import { waitText } from "@/lib/format";
-import { isBusyAnswer, type BetIssue, type EndedReason, type OpenIssue } from "@/lib/xidach/sheet";
+import type { Said } from "@/lib/xidach/announce";
+import {
+  cardRank,
+  cardSuit,
+  evaluateHand,
+  type Card,
+  type HandValue,
+  type Rank,
+  type Result,
+  type Suit,
+} from "@/lib/xidach/rules";
+import {
+  isBusyAnswer,
+  moneyOf,
+  ownHand,
+  type BetIssue,
+  type EndedReason,
+  type OpenIssue,
+} from "@/lib/xidach/sheet";
+import type { RoundView } from "@/lib/xidach/view";
 import { apiErrorMessage } from "./api";
 import { cookieNumber, cookies } from "./cookies";
 import { gamingCopy } from "./gaming";
@@ -72,6 +91,7 @@ export const xidachSheetCopy = {
     heldNote: "The whole bank is held now. What you do not lose comes back after the round.",
     submit: "Open round",
     submitting: "Opening…",
+    seeLast: "See your last round",
   },
   bet: {
     banker: "Banker",
@@ -121,6 +141,7 @@ export const xidachSheetCopy = {
   } satisfies Record<EndedReason, string>,
   /** The button that returns to an own round; `s` = the seconds left of its phase. */
   chip: {
+    result: "See the result",
     back: "Back to",
     game: "xì dách",
     left: (s: number): string => ` · ${s} s`,
@@ -201,4 +222,122 @@ export function xidachRefusalText(
       return "This round is no longer available.";
   }
   return apiErrorMessage(f.code);
+}
+
+const RANK_NAMES: Record<Rank, string> = {
+  A: "ace",
+  "2": "two",
+  "3": "three",
+  "4": "four",
+  "5": "five",
+  "6": "six",
+  "7": "seven",
+  "8": "eight",
+  "9": "nine",
+  "10": "ten",
+  J: "jack",
+  Q: "queen",
+  K: "king",
+};
+const SUIT_NAMES: Record<Suit, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
+
+/** "ace of spades". */
+export const cardName = (card: Card): string =>
+  `${RANK_NAMES[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}`;
+
+const points = (n: number): string => `${n} points`;
+
+/** A hand in words: its name, else its points. Names are Vietnamese: show them with `lang="vi"`. */
+export const handText = (hand: HandValue): string =>
+  hand.kind === "points" ? points(hand.total) : xidachHandNames[hand.kind];
+
+const cardCount = (n: number): string => `${n} ${n === 1 ? "card" : "cards"}`;
+const signed = (n: number): string =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${cookieNumber(Math.abs(n))}`;
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The play and result sheets (GAM-16). */
+export const xidachPlayCopy = {
+  titles: { play: "Your round", result: "Results" },
+  playersDrawing: "Players are drawing",
+  bankerDrawing: "Banker is drawing",
+  timeLeft: (s: number): string => `${s} s left`,
+  auto: "If time runs out, simap draws to 16 and stands for you.",
+  others: "Others at the table",
+  yourCards: "Your cards",
+  points,
+  banker: "(banker)",
+  cardCount,
+  bet: (n: number): string => `bet ${cookieNumber(n)}`,
+  draw: "Draw",
+  drawing: "Drawing…",
+  stand: "Stand",
+  standing: "Standing…",
+  /* The reasons; all but the first follow a hand name. */
+  underSixteen: "Too low to stand. Draw until 16 or more.",
+  fiveCards: ": five cards, nothing more to draw. Press Stand.",
+  over: " (over 21). Press Stand.",
+  nothingToDraw: ": nothing to draw. Press Stand.",
+  timeUp: "Time is up.",
+  handTimedOut: "Time was up for this hand.",
+  notConfirmed: "We could not confirm this. Try again.",
+  stood: "You stood. Waiting for the others.",
+  bankerLater: "You draw after the players.",
+  drawingNow: (name: string): string => `${name} is drawing.`,
+  /** Around the hand name. */
+  nobodyDrew: { before: (banker: string): string => `${banker} had `, after: ", so nobody drew." },
+  results: { win: "Won", lose: "Lost", tie: "Tie" } satisfies Record<Result, string>,
+  signed,
+  returned: (n: number): string => `${cookieNumber(n)} returned to your balance`,
+  tableFree: (s: number): string => `Table free in ${s} s`,
+  newRound: "Open a new round",
+  /** Said when the sheet could not open by itself. */
+  notOpened: {
+    dealt: "Your cards are dealt. Use the button to return to your round.",
+    turn: "Your turn as banker. Use the button to return to your round.",
+    result: "Your round has ended. Use the button to see the result.",
+  },
+};
+
+/** The first line of the result, from the viewer's side. */
+export function xidachResultTitle(round: RoundView): string {
+  const net = moneyOf(round)?.net;
+  if (net === undefined) return xidachPlayCopy.titles.result;
+  const banker = round.you === "banker";
+  if (net === 0) return banker ? "You are even" : "Tie. Nothing moves.";
+  const moved = `${net > 0 ? "You won" : "You lost"} ${cookies(Math.abs(net))}`;
+  return banker ? `${moved} overall` : moved;
+}
+
+/** One message for what is new (GAM-16 *Reduced motion*). */
+export function xidachSaidText(events: readonly Said[], round: RoundView): string {
+  const own = ownHand(round)?.cards ?? [];
+  const value = own.length > 0 ? `${handText(evaluateHand(own))}.` : "";
+  const names = (cards: readonly Card[]) => cards.map(cardName).join(", ");
+  const seconds = (s: number | null) => (s === null ? "" : ` ${s} seconds.`);
+  return events
+    .map((e) => {
+      switch (e.kind) {
+        case "dealt":
+          return `Cards dealt. ${capital(names(e.cards))}. ${value}${seconds(e.seconds)}`;
+        case "drew":
+          return `You drew ${names(e.cards)}. ${value}`;
+        case "turn":
+          return `Your turn as banker.${seconds(e.seconds)}`;
+        case "ten":
+          return "10 seconds left.";
+        case "result": {
+          const banker = round.banker.cards;
+          const hands =
+            own.length === 0
+              ? ""
+              : round.you === "player" && banker
+                ? ` Your ${handText(evaluateHand(own))}, ${round.banker.name} ${handText(evaluateHand(banker))}.`
+                : ` Your ${value}`;
+          const title = xidachResultTitle(round);
+          return `Results.${hands} ${title}${title.endsWith(".") ? "" : "."}`;
+        }
+      }
+    })
+    .join(" ");
 }

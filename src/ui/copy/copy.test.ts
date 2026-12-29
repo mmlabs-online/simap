@@ -59,11 +59,13 @@ describe("copy", () => {
   });
   it("no person-facing points, thanks or kudos words in copy", () => {
     const ALLOWED = new Set(["Thanks — report sent."]);
+    // A xì dách hand's total is in card points, not the currency (GAM-16), as called with the sample args.
+    const HAND_TOTAL = /^(1|Lan|\[object Object\]) points$/;
     const all = copies.flatMap((c) => allStrings(c));
     expect(all.length).toBeGreaterThan(500);
     expect(all).toContain("1 cookie");
     for (const text of all) {
-      if (ALLOWED.has(text)) continue;
+      if (ALLOWED.has(text) || HAND_TOTAL.test(text)) continue;
       expect(text, text).not.toMatch(/\bpoints?\b/i);
       expect(text, text).not.toMatch(/\bthank(s|ed)?\b/i);
       expect(text, text).not.toMatch(/\bkudos\b/i);

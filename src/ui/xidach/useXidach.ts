@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clockFrom, type ServerClock } from "@/lib/lottery/clock";
 import type { OpenRoundInput } from "@/lib/validate/xidach";
 import {
+  autoOpen,
+  chipRound,
   followMine,
   isLiveRound,
   mergeAnswer,
@@ -15,7 +17,8 @@ import {
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { Timed } from "../pet-battle/battle-api";
 import { createBattleSync, ownPollMs } from "../pet-battle/battle-sync";
-import { createRoundFlow, IDLE_FLOW, isEmptyOwnRound, type FlowState } from "./round-flow";
+import { createRoundFlow, flowFor, IDLE_FLOW, isEmptyOwnRound, type FlowState } from "./round-flow";
+import { createRoundPlay, IDLE_PLAY, type PlayState } from "./round-play";
 import type { XidachApi } from "./table-api";
 import type { RoomXidachSnapshot } from "./useRoomXidach";
 
@@ -32,6 +35,18 @@ const clockOf = (t: Timed<{ serverNow: string }>): ServerClock | null =>
     sentAtPerf: t.sentAtPerf,
     receivedAtPerf: t.receivedAtPerf,
   });
+
+/** A dialog is open or the member is typing: the sheet must not open over it. */
+function isBusyHere(): boolean {
+  const field = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  return (
+    document.querySelector("dialog[open]") !== null ||
+    document.activeElement?.matches(field) === true
+  );
+}
+
+/** A moment at which the sheet would have opened by itself. */
+export type Missed = { roundId: string; moment: "dealt" | "turn" | "result" };
 
 /**
  * The member's own side of xì dách on the check-in page (GAM-16): the own state, what the sheet shows, the table button
@@ -59,6 +74,12 @@ export function useXidach(
   const [followed, setFollowed] = useState<Followed | null>(null);
   const [flowState, setFlowState] = useState<FlowState>(IDLE_FLOW);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [playState, setPlayState] = useState<PlayState>(IDLE_PLAY);
+  /** Results the member has closed: they have no chip any more. */
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set<string>());
+  const [missed, setMissed] = useState<Missed | null>(null);
+  const opened = useRef(new Set<string>());
+  const mineClock = useRef<ServerClock | null>(null);
   const followedRef = useRef<Followed | null>(null);
   const refreshRoom = useRef(o.refreshRoom);
   refreshRoom.current = o.refreshRoom;
@@ -73,6 +94,7 @@ export function useXidach(
   }, []);
   const applyMine = useCallback((value: MyXidachState, clock: ServerClock) => {
     setMe(value);
+    mineClock.current = clock;
     setLoadFailed(false);
     followedRef.current = followMine(followedRef.current, {
       serverNow: value.serverNow,
@@ -116,6 +138,27 @@ export function useXidach(
           ownRefresh.current();
         },
         onChange: setFlowState,
+        isVisible: () => document.visibilityState === "visible",
+      }),
+    [api, applyAnswer, applyMine],
+  );
+
+  const play = useMemo(
+    () =>
+      createRoundPlay({
+        api,
+        current: () => followedRef.current?.round ?? null,
+        onRound: (t) => {
+          // A late answer of an earlier round must not take the place of the one followed now.
+          const now = followedRef.current?.round.id;
+          if (now === undefined || now === t.value.round.id) applyAnswer(t);
+        },
+        onMine: (t) => {
+          const clock = clockOf(t);
+          if (clock) applyMine(t.value, clock);
+        },
+        onStale: () => ownRefresh.current(),
+        onChange: setPlayState,
       }),
     [api, applyAnswer, applyMine],
   );
@@ -146,7 +189,9 @@ export function useXidach(
   }, [own, active]);
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible") own.visible();
+      if (document.visibilityState !== "visible") return;
+      own.visible();
+      flow.visible();
     };
     const onShow = () => own.refresh();
     document.addEventListener("visibilitychange", onVisible);
@@ -155,7 +200,12 @@ export function useXidach(
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [own]);
+  }, [own, flow]);
+  useEffect(() => {
+    play.attach();
+    setPlayState(IDLE_PLAY);
+    return () => play.dispose();
+  }, [play]);
   // Leaving the check-in page closes a waiting sheet. Closing the tab sends nothing (GAM-15).
   useEffect(() => {
     flow.attach();
@@ -178,9 +228,50 @@ export function useXidach(
     setIntent({ kind: "round", roundId: showId });
   }, [showId, flow]);
 
+  // The own round's sheet opens by itself at the deal, the banker's turn and the result, each once.
+  const intentRef = useRef(intent);
+  intentRef.current = intent;
+  useEffect(() => {
+    const key = autoOpen(known, opened.current);
+    if (!known || !key) return;
+    opened.current.add(key);
+    if (intentRef.current) return;
+    if (isBusyHere()) {
+      const moment = key.slice(key.lastIndexOf(":") + 1) as Missed["moment"];
+      setMissed({ roundId: known.id, moment });
+      return;
+    }
+    flow.reset();
+    setIntent({ kind: "round", roundId: known.id });
+  }, [known, flow]);
+  // A round dropped with nothing left to show closes its sheet, which would otherwise load for ever.
+  const dropped = intent?.kind === "round" && followed === null && me !== null;
+  useEffect(() => {
+    if (dropped) setIntent(null);
+  }, [dropped]);
+  // A newer own round takes the place of the one whose sheet is open.
+  const liveId = liveRound?.id ?? null;
+  useEffect(() => {
+    if (liveId === null) return;
+    setIntent((prev) =>
+      prev?.kind === "round" && prev.roundId !== liveId ? { kind: "round", roundId: liveId } : prev,
+    );
+  }, [liveId]);
+
+  const shownFlow = flowFor(flowState, {
+    roomId: formRoom,
+    roundId: sheet.kind === "bet" ? sheet.round.id : null,
+  });
+  /** The result on screen is read once the member leaves it. */
+  const leaveResult = () => {
+    if (sheet.kind !== "result") return;
+    const { id } = sheet.round;
+    setClosed((prev) => new Set(prev).add(id));
+  };
+
   /** Whether closing the sheet cancels the round; the waiting sheet says which. */
   const closeCancels =
-    sheet.kind === "waiting" && isEmptyOwnRound(sheet.round) && !flowState.failure;
+    sheet.kind === "waiting" && isEmptyOwnRound(sheet.round) && !shownFlow.failure;
   /**
    * Closes the sheet; a waiting sheet without a bet cancels first and closes with the answer. After a refused cancel it
    * just closes, so the sheet can always be left.
@@ -191,6 +282,7 @@ export function useXidach(
       return;
     }
     flow.sheetClosed();
+    leaveResult();
     setIntent(null);
   };
   const closeRef = useRef(close);
@@ -214,6 +306,8 @@ export function useXidach(
   });
   const show = (next: SheetIntent) => {
     flow.reset();
+    leaveResult();
+    setMissed(null);
     setIntent(next);
     own.refresh();
   };
@@ -226,9 +320,21 @@ export function useXidach(
     refreshRoom.current();
   };
 
+  const chip = intent ? null : chipRound(known, closed);
+  const last = me?.last?.status === "finished" ? me.last : null;
+  /** The result of the last round, for a member who was away for its reveal. */
+  const showLast = () => {
+    if (!me || !last || !mineClock.current) return;
+    followedRef.current = { serverNow: me.serverNow, round: last, clock: mineClock.current };
+    setFollowed(followedRef.current);
+    opened.current.add(`${last.id}:result`);
+    show({ kind: "round", roundId: last.id });
+  };
+
   return {
     sheet,
-    flow: flowState,
+    flow: shownFlow,
+    play: playState,
     /** The clock of the answer the sheet's round comes from. */
     clock: (sheet.kind === "bet" ? roomRead?.clock : followed?.clock) ?? null,
     /** The last own read failed: a loading sheet offers to try again. */
@@ -239,18 +345,27 @@ export function useXidach(
     closeCancels,
     /** "Go to your round", after a refusal because of it. */
     openIt:
-      formRoom !== null && flowState.failure?.code === "already_playing" && liveRound
+      formRoom !== null && shownFlow.failure?.code === "already_playing" && liveRound
         ? () => show({ kind: "round", roundId: liveRound.id })
         : null,
-    /** An own round is live and its sheet is closed. */
-    chip:
-      liveRound && !intent
-        ? {
-            deadlineAt: liveRound.deadlineAt,
-            clock: followed!.clock,
-            press: () => show({ kind: "round", roundId: liveRound.id }),
-          }
-        : null,
+    /** An own round is live, or its result not yet closed, and its sheet is closed. */
+    chip: chip
+      ? {
+          result: chip.status === "finished",
+          deadlineAt: chip.status === "finished" ? null : chip.deadlineAt,
+          clock: followed!.clock,
+          press: () => show({ kind: "round", roundId: chip.id }),
+        }
+      : null,
+    /** Set while the chip stands in for a sheet that could not open by itself. */
+    missed: chip && missed?.roundId === chip.id ? missed.moment : null,
+    showLast: last ? showLast : null,
+    draw: (cardCount: number) => {
+      if (sheet.kind === "play") void play.draw(sheet.round.id, cardCount);
+    },
+    stand: () => {
+      if (sheet.kind === "play") void play.stand(sheet.round.id);
+    },
     submitOpen: (i: Omit<OpenRoundInput, "requestId" | "roomId">) => {
       if (intent?.kind === "open") void flow.open({ ...i, roomId: intent.roomId });
     },

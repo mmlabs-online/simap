@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeAnswer } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult } from "../pet-battle/battle-api";
-import { createRoundFlow, IDLE_FLOW, type FlowState } from "./round-flow";
+import { createRoundFlow, flowFor, IDLE_FLOW, type FlowState } from "./round-flow";
 import * as fx from "./xidach-fixtures";
 
 const ID = fx.FIXTURE_ROUND_ID;
@@ -30,7 +30,7 @@ type Call = "open" | "bet" | "deal" | "cancel" | "mine";
 type Queued = unknown;
 
 /** A flow over a scripted server: each call takes the next answer queued for it (a promise to hold it). */
-function setup(script: Partial<Record<Call, Queued[]>>) {
+function setup(script: Partial<Record<Call, Queued[]>>, visible: () => boolean = () => true) {
   const log: string[] = [];
   const bodies: unknown[] = [];
   let state: FlowState = IDLE_FLOW;
@@ -72,6 +72,7 @@ function setup(script: Partial<Record<Call, Queued[]>>) {
     onChange: (s) => {
       state = s;
     },
+    isVisible: visible,
   });
   return {
     flow,
@@ -107,7 +108,7 @@ describe("lost answers", () => {
     const t = setup({ open: [lost], mine: [mine(empty)] });
     await t.flow.open(TERMS);
     expect(t.log).toEqual(["open id1", "mine", `show ${ID}`]);
-    expect(t.state()).toEqual(IDLE_FLOW);
+    expect(t.state()).toMatchObject({ busy: null, failure: null, locked: null });
   });
 
   it("the id changes after a definite answer", async () => {
@@ -145,7 +146,7 @@ describe("lost answers", () => {
   it("a busy table is a refusal that keeps the request id and reads nothing", async () => {
     const t = setup({ bet: [busy, answer(joined)] });
     await t.flow.bet(ID, 5);
-    expect(t.state()).toEqual({ busy: null, locked: null, failure: busy });
+    expect(t.state()).toMatchObject({ busy: null, locked: null, failure: busy });
     await t.flow.bet(ID, 7);
     expect(t.bodies).toEqual([
       { requestId: expect.any(String), bet: 5 },
@@ -362,7 +363,7 @@ describe("an open cancelled while in flight", () => {
     expect(b!.requestId).not.toBe(a!.requestId);
     first.release(lost);
     await one;
-    expect(t.state()).toEqual({ busy: "open", failure: null, locked: null });
+    expect(t.state()).toMatchObject({ busy: "open", failure: null, locked: null });
     second.release(lost);
     await two;
     expect(t.state().locked).toMatchObject({ body: { bank: 100, requestId: b!.requestId } });
@@ -402,7 +403,7 @@ describe("cancel and deal", () => {
     const t = setup({ deal: [answer(dealt), answer(dealt)] });
     await t.flow.deal(ID);
     await t.flow.deal(ID);
-    expect(t.state()).toEqual(IDLE_FLOW);
+    expect(t.state()).toMatchObject({ busy: null, failure: null, locked: null });
   });
 
   it("a lost deal reads and frees the button; `no_bets` and a busy table are shown", async () => {
@@ -455,5 +456,89 @@ describe("dispose", () => {
     t.flow.attach();
     await t.flow.open(TERMS);
     expect(t.log).toEqual(["open id1", "mine"]);
+  });
+});
+
+const OTHER = "00000000-0000-4000-8000-0000000000a2";
+
+describe("a request belongs to its own room and round", () => {
+  const here = (roomId: string | null, roundId: string | null = null) => ({ roomId, roundId });
+
+  it("shows what was sent while it is unanswered, only where it was sent from", async () => {
+    const h = held<unknown>();
+    const t = setup({ open: [h.promise] });
+    void t.flow.open(TERMS);
+    t.flow.sheetClosed();
+    t.flow.reset();
+    expect(flowFor(t.state(), here(TERMS.roomId)).pending).toMatchObject({ body: { bank: 60 } });
+    expect(flowFor(t.state(), here(OTHER))).toMatchObject({
+      pending: null,
+      busy: null,
+      blocked: true,
+    });
+  });
+
+  it("a lock and its failure stay with their room; another room sends a new request", async () => {
+    const h = held<unknown>();
+    const t = setup({ open: [h.promise, lost], mine: [mine(null), mine(null)] });
+    const first = t.flow.open(TERMS);
+    t.flow.sheetClosed();
+    t.flow.reset();
+    h.release(lost);
+    await first;
+    expect(flowFor(t.state(), here(OTHER))).toMatchObject({
+      locked: null,
+      failure: null,
+      pending: null,
+      blocked: false,
+    });
+    await t.flow.open({ ...TERMS, roomId: OTHER, bank: 80 });
+    const [a, b] = t.bodies as { requestId: string; bank: number; roomId: string }[];
+    expect(b).toMatchObject({ roomId: OTHER, bank: 80 });
+    expect(b!.requestId).not.toBe(a!.requestId);
+  });
+
+  it("a locked bet shows and is sent again only in its round", async () => {
+    const t = setup({ bet: [lost, answer(joined)], mine: [mine(null)] });
+    await t.flow.bet("other-round", 20);
+    expect(flowFor(t.state(), here(null, ID))).toMatchObject({ locked: null, failure: null });
+    expect(flowFor(t.state(), here(null, "other-round")).locked).toMatchObject({ kind: "bet" });
+    await t.flow.bet(ID, 5);
+    expect(t.bodies[1]).toMatchObject({ bet: 5 });
+    expect((t.bodies[1] as { requestId: string }).requestId).not.toBe(
+      (t.bodies[0] as { requestId: string }).requestId,
+    );
+  });
+});
+
+describe("the repeated read", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it("waits while the tab is hidden and goes on when it is shown", async () => {
+    vi.useFakeTimers();
+    let visible = true;
+    const t = setup({ bet: [lost], mine: [lost, mine(joined)] }, () => visible);
+    await t.flow.bet(ID, 5);
+    visible = false;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls(t.log, "mine")).toBe(1);
+    t.flow.visible();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls(t.log, "mine")).toBe(2);
+    t.flow.visible();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls(t.log, "mine")).toBe(2);
+  });
+
+  it.each([
+    refuse("forbidden", 403),
+    refuse("unauthenticated", 401),
+    { ok: false as const, code: "member_deactivated", status: null },
+  ])("stops after $code", async (refusal) => {
+    vi.useFakeTimers();
+    const t = setup({ bet: [lost], mine: [lost, refusal] });
+    await t.flow.bet(ID, 5);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls(t.log, "mine")).toBe(2);
   });
 });

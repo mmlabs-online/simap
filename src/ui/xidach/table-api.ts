@@ -117,11 +117,12 @@ export function createXidachApi(
 
   const get = <T>(path: string, shape: (v: unknown) => boolean, signal?: AbortSignal) =>
     call<T>(path, { method: "GET", signal }, shape);
-  const post = (path: string, body?: unknown) =>
+  const post = (path: string, body?: unknown, signal?: AbortSignal) =>
     call<XidachAnswer>(
       path,
       {
         method: "POST",
+        signal,
         ...(body === undefined
           ? {}
           : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
@@ -147,6 +148,11 @@ export function createXidachApi(
       post(`${of(roundId)}/bets`, { requestId: i.requestId, bet: i.bet }),
     cancel: (roundId: string) => post(`${of(roundId)}/cancel`),
     deal: (roundId: string) => post(`${of(roundId)}/deal`),
+    /** `cardCount`: what the hand holds as shown, so a re-send never draws twice (D168). */
+    draw: (roundId: string, cardCount: number, signal?: AbortSignal) =>
+      post(`${of(roundId)}/draw`, { cardCount }, signal),
+    stand: (roundId: string, signal?: AbortSignal) =>
+      post(`${of(roundId)}/stand`, undefined, signal),
   };
 }
 
