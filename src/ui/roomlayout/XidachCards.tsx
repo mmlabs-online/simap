@@ -36,6 +36,7 @@ function usePixelRatio(): number {
 export function XidachCards({
   scene,
   table,
+  line,
   bounds,
   zoom,
   atlas,
@@ -44,8 +45,10 @@ export function XidachCards({
   imagesVersion,
 }: {
   scene: XidachScene;
-  /** The table's footprint, room px. */
+  /** Where the cards lie: the 3 x 2 area of `cardTable`, room px. */
   table: Rect;
+  /** The depth line of the table's sprite, room px: only what stands in front of it covers cards. */
+  line: number;
   bounds: Rect;
   zoom: Zoom;
   atlas: Atlas;
@@ -71,7 +74,7 @@ export function XidachCards({
       detail: zoom >= 1,
       bankerMark: xidachMapCopy.bankerMark,
     });
-    const mask = masksFor(occluders, table.y + table.h, art);
+    const mask = masksFor(occluders, line, art);
     if (mask.length === 0) return;
     // In the coordinates of the whole map, so the edges fall where the room canvas has them.
     ctx.setTransform(ratio, 0, 0, ratio, -box.left * ratio, -box.top * ratio);
@@ -87,7 +90,7 @@ export function XidachCards({
     );
     // `scene` is one object while nothing shown changes; the boxes are read with the values listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, table.x, table.y, bounds, zoom, ratio, occluders, atlas, images, imagesVersion]);
+  }, [scene, table.x, table.y, line, bounds, zoom, ratio, occluders, atlas, images, imagesVersion]);
   return (
     <canvas
       ref={ref}

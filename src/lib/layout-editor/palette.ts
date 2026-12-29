@@ -12,6 +12,7 @@ import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, spriteInfo } from "@/lib/validate/layout";
 import { seatSetOf, toShapeRef } from "./seat-sets";
 import type { Tool } from "./place-tool";
+import { OFFERED_XIDACH_TABLE, retiredXidachTable } from "@/lib/sprites/xidach";
 
 export type PaletteEntry = {
   sprite: string;
@@ -50,13 +51,15 @@ export function paletteEntries(): PaletteEntry[] {
 
 const byName = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" });
 
-/** The org's "Add items" palette: fixture rows that are not hidden (seats come from `seatSetPalette`), groups and entries by name (D67 1). */
+/** The org's "Add items" palette: fixture rows that are not hidden (seats come from `seatSetPalette`), groups and entries by name (D67 1). Only the offered xì dách table is listed (GAM-13). */
 export function catalogPalette(
   items: readonly MapItemDto[],
+  offered: string = OFFERED_XIDACH_TABLE,
 ): { group: string; entries: PaletteEntry[] }[] {
+  const retired = retiredXidachTable(offered);
   const groups = new Map<string, MapItemDto[]>();
   for (const i of items) {
-    if (i.kind !== "fixture" || i.hidden) continue;
+    if (i.kind !== "fixture" || i.hidden || i.builtinKey === retired) continue;
     groups.set(i.group, [...(groups.get(i.group) ?? []), i]);
   }
   return [...groups.entries()]

@@ -309,6 +309,33 @@ describe("catalog lookup", () => {
   });
 });
 
+describe("large xì dách set (SIM-302)", () => {
+  const set = fixture(1, at(1, 1, "table.xidach.large"));
+  const rug = fixture(2, at(1, 1, "rug"));
+  const plant = fixture(3, at(10, 0, "plant.large"));
+
+  it("a stored rug under the set is dropped in either stored order", () => {
+    for (const stored of [
+      [set, rug, plant],
+      [rug, set, plant],
+    ]) {
+      const r = resolveLayout(room(), [], stored);
+      expect(r.layout.fixtures.map((f) => f.sprite).sort()).toEqual([
+        "plant.large",
+        "table.xidach.large",
+      ]);
+      expect(checkLayoutRules(r.layout)).toEqual({ ok: true });
+    }
+  });
+
+  it("with a lookup that does not know the large key (the previous image), only the set is dropped", () => {
+    const before = (key: string) => (key === "table.xidach.large" ? null : registrySpecs(key));
+    const r = resolveLayout(room(), [], [set, rug, plant], before);
+    expect(r.layout.fixtures.map((f) => f.sprite)).toEqual(["rug", "plant.large"]);
+    expect(checkLayoutRulesSpec(r.layout, before)).toEqual({ ok: true });
+  });
+});
+
 describe("resolveLayout per seat shape", () => {
   const room: StoredRoom = { gridW: 12, gridH: 8, floorZones: null };
   const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };

@@ -123,15 +123,29 @@ export function tablePlaces(scene: XidachScene): TablePlace[] {
   ];
 }
 
+/** A 7 x 5 set is this wide in room px; the old table is 3 tiles. */
+const LARGE_W = 7 * 32;
+
+/**
+ * Where the cards of a placed table lie (`area`, the 3 x 2 footprint every card box is measured from) and the depth
+ * line of the table's sprite (`line`, its bottom edge). On the 7 x 5 set the area is in the middle of the top, until
+ * SIM-302.1 places the cards.
+ */
+export function cardTable(table: Rect): { area: Rect; line: number } {
+  const area = table.w === LARGE_W ? { x: table.x + 64, y: table.y + 48, w: 96, h: 64 } : table;
+  return { area, line: table.y + table.h };
+}
+
 /** A character behind the table is cut at the cards above it, the banker's row over the table art too. */
 export function cardOccluders(scene: XidachScene, table: Rect): Occluder[] {
+  const { area, line } = cardTable(table);
   return tablePlaces(scene).map((p) => ({
-    baseY: table.y + table.h,
+    baseY: line,
     op: {
       type: "placeholder",
       layer: "furniture",
-      x: table.x + p.box.x,
-      y: table.y + p.box.y,
+      x: area.x + p.box.x,
+      y: area.y + p.box.y,
       w: p.box.w,
       h: p.box.h,
     },

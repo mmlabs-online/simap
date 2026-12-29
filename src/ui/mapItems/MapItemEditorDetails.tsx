@@ -70,7 +70,8 @@ export function MapItemEditorDetails(p: DetailsProps) {
       disabled={busy || item.fixedSize}
       onChange={(e) => p.onChange({ [axis]: Number(e.target.value) })}
     >
-      {SIZES.map((n) => (
+      {/* A fixed footprint may lie outside the editable range (the 7 x 5 xì dách set). */}
+      {(item.fixedSize ? [item[axis]] : SIZES).map((n) => (
         <option key={n} value={n}>
           {n}
         </option>

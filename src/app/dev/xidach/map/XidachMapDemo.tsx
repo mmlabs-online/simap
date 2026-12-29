@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import { CHECKIN_ZOOM_MIN } from "@/lib/sprites/zoom";
 import { tableButton } from "@/lib/xidach/sheet";
 import type { Card } from "@/lib/xidach/rules";
@@ -66,12 +66,13 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
 /**
  * Dev-only: the xì dách table on the real `RoomMap`. Query: `state` (empty, betting, players, banker, reveal),
  * `players` (0-6), `you` (spectator, player, banker), `cards=5`, `zoom`, `near=0`, `edge=top`, `arena` (left, right),
- * `people=1` (someone behind, in front, beside and seated in the row below).
+ * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set).
  */
 export function XidachMapDemo({ query: q }: { query: Record<string, string | undefined> }) {
   const [zoom, setZoom] = useState(Number(q.zoom ?? 2));
   const [pressed, setPressed] = useState(0);
-  const table = { x: 4, y: q.edge === "top" ? 0 : 3 };
+  const large = q.table === "large";
+  const table = { x: large ? 2 : 4, y: q.edge === "top" ? 0 : large ? 2 : 3 };
   const viewer =
     q.you === "player" ? fx.MINH.memberId : q.you === "banker" ? fx.LAN.memberId : "viewer";
 
@@ -100,19 +101,19 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
   const layout = useMemo<RoomLayout>(
     () => ({
       w: W,
-      h: H,
-      floors: [{ sprite: "floor.wood", x: 0, y: 0, w: W, h: H }],
+      h: large ? H + 1 : H,
+      floors: [{ sprite: "floor.wood", x: 0, y: 0, w: W, h: large ? H + 1 : H }],
       seats: [
         { ...at("desk.single", 0, 1), id: "far", code: "A1" },
-        { ...at("desk.single", table.x + 1, table.y + 3), id: "below", code: "A2" },
+        { ...at("desk.single", table.x + 1, table.y + (large ? 6 : 3)), id: "below", code: "A2" },
       ],
       fixtures: [
         at("plant.tall", W - 1, 0),
-        at(XIDACH_TABLE_KEY, table.x, table.y),
+        at(large ? XIDACH_LARGE_KEY : XIDACH_TABLE_KEY, table.x, table.y),
         ...(q.arena ? [at(ARENA_KEY, q.arena === "left" ? 1 : 7, table.y)] : []),
       ],
     }),
-    [table.x, table.y, q.arena],
+    [large, table.x, table.y, q.arena],
   );
   const views = useMemo<Record<string, SeatView>>(
     () => ({
@@ -135,12 +136,13 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
     return {
       lobby: [who("behind", "Sau"), who("front", "Trước"), who("beside", "Bên")],
       positions: {
-        behind: { x: table.x + 1, y: table.y - 1, sit: false },
-        front: { x: table.x, y: table.y + 2, sit: false },
-        beside: { x: table.x + 3, y: table.y + 1, sit: false },
+        // On the large set: three of its open tiles.
+        behind: { x: table.x + (large ? 2 : 1), y: table.y - (large ? 0 : 1), sit: false },
+        front: { x: table.x + (large ? 1 : 0), y: table.y + (large ? 4 : 2), sit: false },
+        beside: { x: table.x + (large ? 6 : 3), y: table.y + 1, sit: false },
       },
     };
-  }, [q.people, table.x, table.y]);
+  }, [q.people, large, table.x, table.y]);
   const arena = useMemo(() => {
     if (!q.arena) return undefined;
     const now = Date.parse(fx.FIXTURE_NOW);

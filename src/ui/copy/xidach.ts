@@ -37,6 +37,8 @@ export const xidachSettingsCopy = {
     open: (codes: string[]): string =>
       `${codes.length === 1 ? "Table" : "Tables"} in ${codes.join(", ")}`,
     closed: (codes: string[]): string => `Closed, room disabled: ${codes.join(", ")}`,
+    small: (code: string): string =>
+      `${code}: Small table without chairs. Replace it with the new one to sit around it.`,
     none: "No xì dách table is placed. Nobody can play until you place one in a room's layout.",
     allClosed: "Every room with a table is disabled, so nobody can play.",
     roomsLink: gamingCopy.status.roomsLink,

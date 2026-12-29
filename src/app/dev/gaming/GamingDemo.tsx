@@ -31,10 +31,15 @@ const ARENAS: Record<string, PetBattleArena[]> = {
   closed: [arena("C210", true)],
 };
 
+const table = (roomCode: string, roomDisabled = false): XidachTable => ({
+  ...arena(roomCode, roomDisabled),
+  small: false,
+});
+
 const TABLES: Record<string, XidachTable[]> = {
-  placed: [arena("C302"), arena("C401")],
+  placed: [table("C302"), table("C401")],
   none: [],
-  closed: [arena("C210", true)],
+  closed: [table("C210", true)],
 };
 
 const tug = (roomCode: string, machines: number, roomDisabled = false): TugRoom => ({

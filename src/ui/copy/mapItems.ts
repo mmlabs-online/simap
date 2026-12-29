@@ -181,6 +181,8 @@ export const mapItemsCopy = {
     },
   },
   art: {
+    fixedArt:
+      "This item takes no custom art: its parts are drawn both behind and in front of people.",
     single: "Art",
     sameForAll: "Same image in every direction",
     dirs: { n: "North", e: "East", s: "South", w: "West" } as Record<Direction, string>,

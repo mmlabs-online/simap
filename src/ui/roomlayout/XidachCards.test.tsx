@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { xidachScene } from "@/lib/xidach/scene";
 import { roundViewFor } from "@/lib/xidach/view";
+import { cardTable } from "@/lib/xidach/table-art";
 import { dealtFixture, FIXTURE_NOW, roomStateFixture } from "../xidach/xidach-fixtures";
 import type { Atlas } from "./loadAtlas";
 
@@ -41,6 +42,7 @@ describe("XidachCards", () => {
     XidachCards({
       scene,
       table,
+      line: table.y + table.h,
       bounds: { x: 0, y: 0, w: 320, h: 320 },
       zoom: 1,
       atlas: {} as Atlas,
@@ -51,5 +53,20 @@ describe("XidachCards", () => {
     });
     expect(erased).toHaveBeenCalledTimes(1);
     expect(erased.mock.calls[0]![2]).toEqual([front]);
+  });
+
+  it("on the 7 x 5 set the set's own picture, at its bottom edge, does not erase the cards", () => {
+    erased.mockClear();
+    const { area, line } = cardTable({ x: 64, y: 96, w: 224, h: 160 });
+    XidachCards({
+      scene,
+      table: area,
+      line,
+      bounds: { x: 0, y: 0, w: 320, h: 320 },
+      zoom: 1,
+      atlas: {} as Atlas,
+      occluders: [{ baseY: line, op: { ...op(64, 80), w: 224, h: 176 } }],
+    });
+    expect(erased).not.toHaveBeenCalled();
   });
 });

@@ -54,6 +54,16 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("table.xidach");
   });
 
+  it("table.xidach.large is never offered, even when shown in the palette (SIM-302)", () => {
+    const table = row("table.xidach.large", "table xidach large", "games", 7, 5, {
+      fixedSize: true,
+    });
+    const b = buildBrief({ items: [...CATALOG, table], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("table.xidach.large");
+    expect(itemRole("table.xidach.large", registrySpecs("table.xidach.large")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("table.xidach");
+  });
+
   it("machine.tug is never offered, even when shown in the palette (SIM-290)", () => {
     const machine = row("machine.tug", "machine tug", "games", 2, 1, { fixedSize: true });
     const b = buildBrief({ items: [...CATALOG, machine], seatSets: SEAT_SETS });

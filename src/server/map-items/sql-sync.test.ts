@@ -47,6 +47,10 @@ const sceneBench = readFileSync(
   path.join(dir, "20261229130000_map_items_scene_tet_bench.sql"),
   "utf8",
 );
+const xidachLarge = readFileSync(
+  path.join(dir, "20261229140000_map_items_xidach_large.sql"),
+  "utf8",
+);
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
   "decor.tet.dao",
@@ -151,7 +155,7 @@ describe("map_items migration equals the TS constants", () => {
     );
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214, SIM-260, SIM-280, SIM-290, SIM-297 and SIM-300 keys", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214, SIM-260, SIM-280, SIM-290, SIM-297, SIM-300 and SIM-302 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
     const later = new Set([
       ...SIM_135_KEYS,
@@ -161,6 +165,7 @@ describe("map_items migration equals the TS constants", () => {
       "kiosk.lottery",
       "arena.pet",
       "table.xidach",
+      "table.xidach.large",
       "machine.tug",
       "scene.tet",
       "scene.tet.bench",
@@ -199,6 +204,20 @@ describe("map_items migration equals the TS constants", () => {
     expect(
       backfillRows(backfill250.slice(backfill250.indexOf("-- 2."))).map((r) => r.builtinKey),
     ).toEqual(SIM_250_KEYS);
+  });
+
+  it("the SIM-302 backfill row equals the table.xidach.large LIBRARY_ITEMS row (7 x 5)", () => {
+    expect(backfillRows(xidachLarge.slice(xidachLarge.indexOf("-- 3.")))).toEqual(
+      libraryRows.filter((r) => r.builtinKey === "table.xidach.large"),
+    );
+  });
+
+  it("the SIM-302 size check names the large key and keeps the TS limits for every other item", () => {
+    const { sizeMin, sizeMax } = MAP_ITEM_LIMITS;
+    expect(xidachLarge).toContain("when builtin_key = 'table.xidach.large' then w = 7 and h = 5");
+    expect(xidachLarge).toContain(
+      `else w between ${sizeMin} and ${sizeMax} and h between ${sizeMin} and ${sizeMax} end`,
+    );
   });
 
   it("the SIM-300 backfill row equals the scene.tet.bench LIBRARY_ITEMS row", () => {
