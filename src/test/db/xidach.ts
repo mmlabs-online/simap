@@ -14,7 +14,7 @@ import { enablePoints } from "./lottery";
 import { addFighter, type Fighter, type World } from "./pet-battle";
 
 // Xì dách DB fixtures (SIM-283), on the pet battle member fixtures. The table sits at (5, 5) and is 3 x 2; a player
-// stands at (5, 7), next to it. `available` is passed true here: `XIDACH_AVAILABLE` stays false until SIM-288.
+// stands at (5, 7), next to it. `available` is passed true here, so these fixtures do not depend on `XIDACH_AVAILABLE`.
 
 export async function placeTable(w: Pick<World, "pool" | "orgId">, roomId: string): Promise<void> {
   await w.pool.query("select map_items_seed($1)", [w.orgId]);
@@ -31,7 +31,7 @@ export async function addTable(w: World, code: string): Promise<string> {
   return room;
 }
 
-/** The stored switch, written directly: the service refuses turning it on. */
+/** The stored switch, written directly, without the audit row of the service. */
 export async function xidachSwitch(
   w: Pick<World, "pool" | "orgId">,
   enabled: boolean,

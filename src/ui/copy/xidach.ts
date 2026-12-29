@@ -408,7 +408,7 @@ export function xidachSaidText(events: readonly Said[], round: RoundView): strin
         case "dealt":
           return `Cards dealt. ${capital(names(e.cards))}. ${value}${seconds(e.seconds)}`;
         case "drew":
-          return `${e.byServer ? "Time was up. simap drew" : "You drew"} ${names(e.cards)}. ${value}`;
+          return `${e.byServer ? "Time was up. New cards:" : "You drew"} ${names(e.cards)}. ${value}`;
         case "turn":
           return `Your turn as banker.${seconds(e.seconds)}`;
         case "ten":

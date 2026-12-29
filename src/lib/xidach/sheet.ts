@@ -3,7 +3,7 @@
  * about a round combine and when to read again. Pure code; the server decides every rule again.
  */
 import { parseStake } from "@/lib/pet-battle/sheet";
-import { MAX_BANK } from "./round";
+import { BANKER_MS, MAX_BANK, REVEAL_MS } from "./round";
 import {
   allowedActions,
   evaluateHand,
@@ -230,19 +230,41 @@ export function ownHand(
 }
 
 /**
- * The server played the viewer's hand between two reads: they were to act, cards came, the hand is over and the phase's
- * time had ended. An own stand before that time never counts.
+ * The phase of `before` ran out of time, as the next phase's end shows: it is counted from the old deadline only then,
+ * and from the last stand otherwise. A player cannot tell this of a round that is already finished. Nothing is kept
+ * between page loads.
+ */
+export function phaseRanOut(before: RoundView, after: RoundView): boolean {
+  if (before.id !== after.id || !before.deadlineAt || !after.deadlineAt) return false;
+  const gap = Date.parse(after.deadlineAt) - Date.parse(before.deadlineAt);
+  if (before.status === "players") return after.status === "banker" && gap === BANKER_MS;
+  return (
+    before.status === "banker" &&
+    before.you === "banker" &&
+    after.status === "finished" &&
+    gap === REVEAL_MS
+  );
+}
+
+/**
+ * The time of the viewer's hand ran out between two reads: they were to act, cards came and the hand is over. Who drew
+ * each of those cards (this page, another device or the server) is not known.
  */
 export function playedByServer(before: RoundRead | null, after: RoundRead): boolean {
-  if (!before || before.round.id !== after.round.id || turnOf(before.round) !== "act") return false;
+  if (!before || turnOf(before.round) !== "act") return false;
   const cards = (r: RoundView) => ownHand(r)?.cardCount ?? 0;
-  const end = nextWake(before.round);
   return (
     turnOf(after.round) !== "act" &&
     cards(after.round) > cards(before.round) &&
-    end !== null &&
-    Date.parse(after.serverNow) >= end
+    phaseRanOut(before.round, after.round)
   );
+}
+
+/** A round of the shown room that the viewer is in and this page does not follow (another tab or device). */
+export function unfollowedRound(room: RoundView | null, followedId: string | null): string | null {
+  return room && room.you !== "spectator" && room.id !== followedId
+    ? `${room.id}:${room.status}`
+    : null;
 }
 
 /**

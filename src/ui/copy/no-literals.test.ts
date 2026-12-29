@@ -43,6 +43,10 @@ const XIDACH_STRINGS: Record<string, string[]> = {
     "Too many xì dách requests at once. Try again in a moment.",
     "A xì dách round is open or running. Turn xì dách off and try again in about two minutes.",
   ],
+  "cookie-rules.ts": [
+    "Play a round of xì dách at a table",
+    "A winning hand pays 1 × the bet; ngũ linh, xì dách and xì bàng pay 2 × the bet. The same applies when the banker wins.",
+  ],
   "roomlayout.ts": ["A room can have only one xì dách table."],
   "xidach.ts": [
     "Xì dách",

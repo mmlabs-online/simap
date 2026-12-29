@@ -195,4 +195,19 @@ describe("HistoryList pet battle rows (GAM-12)", () => {
     }
     expect(html).not.toContain(">Reverse<");
   });
+
+  it("xì dách rows name the other side for the member and the Admin, without Reverse", () => {
+    const items = [
+      item({
+        source: "xidach_return",
+        reason: null,
+        actor: null,
+        xidach: { role: "player", others: [{ displayName: "Đặng Thị Huệ", amount: 10 }] },
+      }),
+    ];
+    for (const html of [render({ items, onReverse: noop }), render({ items, variant: "member" })]) {
+      expect(html).toContain("Xì dách returned · won 10 from Đặng Thị Huệ");
+      expect(html).not.toContain(">Reverse<");
+    }
+  });
 });

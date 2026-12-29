@@ -1,4 +1,8 @@
-import { lotteryPrizeParts, type PointsHistoryItem } from "@/lib/points/history";
+import {
+  lotteryPrizeParts,
+  type PointsHistoryItem,
+  type XidachHistory,
+} from "@/lib/points/history";
 import { isNotReversible, type PointsSource } from "@/lib/points/sources";
 import { cookieNumber } from "../copy/cookies";
 import { pointsCopy } from "../copy/points";
@@ -54,6 +58,47 @@ export function granterText(
     : pointsCopy.history.fromPerson(item.actor.displayName);
 }
 
+/**
+ * GAM-17: a player's row names the banker and the result, the banker's rows the players and each result. A hold of which
+ * nothing came back has no return row, so it says the result itself.
+ */
+function xidachLabel(
+  item: Pick<PointsHistoryItem, "source"> & { amount?: number },
+  { role, others }: XidachHistory,
+): string {
+  const copy = pointsCopy.history.xidach;
+  const base = sourceLabel(item.source);
+  const join = (...parts: string[]) => [base, ...parts].join(" · ");
+  const name = (o: XidachHistory["others"][number]) => o.displayName ?? copy.someone;
+  const finished = others.every((o) => o.amount !== null);
+  const against = (o: XidachHistory["others"][number]) =>
+    o.amount! > 0
+      ? copy.won(o.amount!, name(o))
+      : o.amount! < 0
+        ? copy.lost(-o.amount!, name(o))
+        : copy.tie(name(o));
+  const hold = item.source === "xidach_hold";
+  const nothingBack =
+    hold &&
+    others.length > 0 &&
+    finished &&
+    others.reduce((sum, o) => sum + o.amount!, 0) === item.amount;
+  if (role === "player") {
+    const banker = others[0];
+    if (!banker) return base;
+    if (!hold && finished) return join(against(banker));
+    const held = copy.banker(name(banker));
+    return nothingBack ? join(held, copy.lostAll(-banker.amount!)) : join(held);
+  }
+  // Only a cancelled round returns a bank that nobody bet against.
+  if (others.length === 0) return join(hold ? copy.asBanker : copy.noBets);
+  const results = nothingBack || (!hold && finished);
+  return join(
+    copy.asBanker,
+    results ? others.map(against).join(", ") : copy.players(others.map(name)),
+  );
+}
+
 /** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), "Gift to/from Lan" for gifts (PTS-16), "… · vs Lan" for pet battles (GAM-12), else the source label. */
 export function entryLabel(
   item: Pick<PointsHistoryItem, "source" | "actor"> & {
@@ -61,8 +106,10 @@ export function entryLabel(
     lottery?: PointsHistoryItem["lottery"];
     gift?: PointsHistoryItem["gift"];
     battle?: PointsHistoryItem["battle"];
+    xidach?: PointsHistoryItem["xidach"];
   },
 ): string {
+  if (item.xidach) return xidachLabel(item, item.xidach);
   if (item.lottery && item.source === "lottery_ticket" && item.lottery.number !== null) {
     return pointsCopy.history.lotteryTicket(item.lottery.number, item.lottery.drawNo);
   }

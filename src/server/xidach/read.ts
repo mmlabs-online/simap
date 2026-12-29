@@ -58,6 +58,7 @@ async function canBet(
     gate.table,
     now,
     deps,
+    true,
   );
   return reach.ok;
 }

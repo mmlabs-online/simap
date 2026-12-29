@@ -1,4 +1,4 @@
-import { isBusyAnswer, turnOf } from "@/lib/xidach/sheet";
+import { isBusyAnswer, phaseRanOut, turnOf } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer, XidachStatus } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult, Timed } from "../pet-battle/battle-api";
 import { READ_TIMEOUT_MS } from "../pet-battle/battle-sync";
@@ -83,12 +83,9 @@ export function createRoundPlay(o: {
     return r;
   }
 
-  /** The server time of the read; null when it failed. */
-  async function readMine(): Promise<string | null> {
+  async function readMine(): Promise<void> {
     const r = await o.api.mine(AbortSignal.timeout(READ_TIMEOUT_MS));
-    if (!r.ok || disposed) return null;
-    o.onMine(r.value);
-    return r.value.value.serverNow;
+    if (r.ok && !disposed) o.onMine(r.value);
   }
 
   async function run(
@@ -104,20 +101,15 @@ export function createRoundPlay(o: {
     if (disposed) return;
     const late = !r.ok && LATE.includes(r.code);
     const lost = !r.ok && !late && !isBusyAnswer(r) && submitOutcome(r) === "unknown";
-    /** The server time of the answer or read that shows the round after the press. */
-    let at: string | null = null;
-    if (r.ok) {
-      o.onRound(r.value);
-      at = r.value.value.serverNow;
-    } else if (late || lost) at = await readMine();
+    if (r.ok) o.onRound(r.value);
+    else if (late || lost) await readMine();
     if (disposed) return;
     const round = o.current();
     const found = round?.id === roundId ? round : null;
-    // A draw never ends the hand: one that is over once the phase's time had ended was played by the server. Before
-    // that time it is the member's own stand, here or on another device.
-    const end = pressed?.id === roundId ? pressed.deadlineAt : null;
-    const timeHadEnded = at !== null && end !== null && Date.parse(at) >= Date.parse(end);
-    if (kind === "draw" && timeHadEnded && found && handOver(found)) set({ timedOut: roundId });
+    // A draw never ends the hand: one that is over after the phase ran out was ended by the time. A phase that ended
+    // early was the member's own stand, here or on another device.
+    if (kind === "draw" && pressed && found && handOver(found) && phaseRanOut(pressed, found))
+      set({ timedOut: roundId });
     // Said only while the press still has no effect.
     const nothing = found !== null && !handOver(found) && ownCount(found) === before;
     const failure = r.ok || late ? null : lost ? (nothing ? ("unconfirmed" as const) : null) : r;

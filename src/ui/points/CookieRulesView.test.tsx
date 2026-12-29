@@ -105,4 +105,22 @@ describe("CookieRulesView", () => {
     expect(html).toContain("A colleague gives you some of their cookies");
     expect(html).toContain("Give cookies to a colleague");
   });
+
+  it("xì dách row renders its lines without a price", () => {
+    const html = render({
+      rules: buildCookieRules(
+        { ...toPublicSettings(POINTS_DEFAULTS), enabled: true },
+        null,
+        [],
+        null,
+        null,
+        true,
+      ),
+    });
+    const row = html.slice(html.indexOf("Play a round of xì dách at a table"));
+    const rowHtml = row.slice(0, row.indexOf("</li>"));
+    expect(rowHtml).toContain("A tie moves nothing.");
+    expect(rowHtml).toContain("2 × your bet is held until the round ends.");
+    expect(rowHtml).not.toContain("Price:");
+  });
 });

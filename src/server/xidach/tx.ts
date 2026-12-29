@@ -64,14 +64,24 @@ export function xidachConflict(err: unknown): XidachConflict | null {
   return CONFLICTS[`${String(e?.code)} ${String(e?.constraint)}`] ?? null;
 }
 
-/** Logs the SQLSTATE and the round id only. */
+const LOG_MS = 60_000;
+/** `round:code` -> when it was last logged by this process. */
+const logged = new Map<string, number>();
+
+/**
+ * Logs the SQLSTATE and the round id only. A broken round is retried by every request that sees it, so each round and
+ * code is logged at most once a minute (docs/xidach-runbook.md). A lock timeout is a busy round, not a broken one, and
+ * is always logged.
+ */
 export function logXidachFailure(err: unknown, roundId?: string): void {
-  const code = (err as PgError)?.code;
-  console.error(
-    JSON.stringify({
-      event: "xidach_settle_failed",
-      code: typeof code === "string" ? code : "error",
-      roundId,
-    }),
-  );
+  const raw = (err as PgError)?.code;
+  const code = typeof raw === "string" ? raw : "error";
+  if (roundId !== undefined && !isLockTimeout(err)) {
+    const now = Date.now();
+    const key = `${roundId}:${code}`;
+    if (now - (logged.get(key) ?? -LOG_MS) < LOG_MS) return;
+    for (const [k, at] of logged) if (now - at >= LOG_MS) logged.delete(k);
+    logged.set(key, now);
+  }
+  console.error(JSON.stringify({ event: "xidach_settle_failed", code, roundId }));
 }

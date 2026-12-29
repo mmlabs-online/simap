@@ -33,6 +33,17 @@ export type PointsHistoryItem = {
   gift?: { member: { id: string; displayName: string | null } };
   /** GAM-12: the other fighter of a `battle_stake`, `battle_payout` or `battle_refund` row; absent on other rows. */
   battle?: { opponent: { id: string; displayName: string | null } };
+  /** GAM-17: only on `xidach_hold` and `xidach_return` rows whose round the row's member was in. */
+  xidach?: XidachHistory;
+};
+
+export type XidachHistory = {
+  role: "banker" | "player";
+  /**
+   * For a player: the banker. For the banker: the players in seat order, [] when nobody bet. `amount`: cookies this
+   * row's member won (+) or lost (-) against that person, 0 = tie, null = round not finished.
+   */
+  others: { displayName: string | null; amount: number | null }[];
 };
 
 export type GrantedItem = PointsHistoryItem & {
@@ -72,6 +83,7 @@ export type PointsHistoryRow = {
   gift_member_name?: string | null;
   battle_opponent_id?: string | null;
   battle_opponent_name?: string | null;
+  xidach?: XidachHistory | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
@@ -111,6 +123,7 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
           },
         }
       : {}),
+    ...(r.xidach ? { xidach: r.xidach } : {}),
   };
 }
 

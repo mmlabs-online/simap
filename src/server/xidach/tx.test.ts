@@ -70,3 +70,37 @@ describe("no database detail", () => {
     ]);
   });
 });
+
+describe("a broken round", () => {
+  it("is logged at most once a minute per round and code", () => {
+    vi.useFakeTimers();
+    try {
+      const lines: { code: string; roundId?: string }[] = [];
+      vi.spyOn(console, "error").mockImplementation((l) => void lines.push(JSON.parse(String(l))));
+      const bad = new Error("xidach: bad table (deck)");
+      for (let i = 0; i < 30; i++) {
+        logXidachFailure(bad, "broken-1");
+        vi.advanceTimersByTime(1000);
+      }
+      logXidachFailure(bad, "broken-2");
+      // A lock timeout and a failure without a round are always logged; another code of the round is not hidden.
+      logXidachFailure(pgError("55P03"), "broken-1");
+      logXidachFailure(pgError("55P03"), "broken-1");
+      logXidachFailure(bad);
+      logXidachFailure(bad);
+      expect(lines.map((l) => [l.roundId, l.code])).toEqual([
+        ["broken-1", "error"],
+        ["broken-2", "error"],
+        ["broken-1", "55P03"],
+        ["broken-1", "55P03"],
+        [undefined, "error"],
+        [undefined, "error"],
+      ]);
+      vi.advanceTimersByTime(30_000);
+      logXidachFailure(bad, "broken-1");
+      expect(lines).toHaveLength(7);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

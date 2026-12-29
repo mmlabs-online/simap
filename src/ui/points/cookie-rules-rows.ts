@@ -47,6 +47,11 @@ export function battleRule({ settings, pointsOn }: PetBattleView): BattleRule | 
   return { maxStake: settings.maxStake, dailyStakeCap: settings.dailyStakeCap };
 }
 
+/** The xì dách row shows only while the game and cookies are on (PTS-13). */
+export function xidachRule({ enabled, pointsOn }: { enabled: boolean; pointsOn: boolean }) {
+  return enabled && pointsOn;
+}
+
 const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
 const priceText = (n: number): string => (n > 0 ? copy.price(n) : copy.free);
 
@@ -88,6 +93,7 @@ export function buildCookieRules(
   items: readonly PricedItem[] | null,
   lottery: LotteryRule | null = null,
   battle: BattleRule | null = null,
+  xidach = false,
 ): CookieRules | null {
   if (!s.enabled) return null;
   const e = copy.earn;
@@ -180,6 +186,14 @@ export function buildCookieRules(
       label: c.battle.label,
       details: [c.battle.stakes(battle.maxStake), c.battle.dailyCap(battle.dailyStakeCap)],
       amount: { kind: "range", min: 1, max: battle.maxStake },
+    });
+  }
+  if (xidach) {
+    costs.push({
+      key: "xidach",
+      label: c.xidach.label,
+      details: [...c.xidach.details],
+      amount: null,
     });
   }
 

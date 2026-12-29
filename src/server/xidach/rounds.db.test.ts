@@ -40,7 +40,6 @@ import {
   xidachWorld,
 } from "@/test/db/xidach";
 import { openRound, placeBet, type XidachResult } from "./rounds";
-import { saveXidachSettings } from "./settings";
 import { settleXidachQuietly } from "./settle";
 import { shuffledDeck } from "./shuffle";
 
@@ -125,33 +124,32 @@ async function withHolder<T>(fn: (holder: pg.Client) => Promise<T>): Promise<T> 
   }
 }
 
-describe("game cannot be switched on (db)", () => {
-  // SIM-288 removes this block.
-  it("the switch is refused, open answers xidach_off, no round and no ledger row", async () => {
-    const { w, banker } = await world();
-    await pool.query("delete from xidach_settings where org_id = $1", [w.orgId]);
-    expect(await saveXidachSettings(pool, w.scope, randomUUID(), true)).toEqual({
-      ok: false,
-      code: "not_allowed",
-    });
-    await refused(w, () => open(banker), { status: 409, code: "xidach_off" });
-    expect(await xidachLedger(w)).toEqual([]);
-  });
-
-  it("a stored on opens and takes nothing without `available`", async () => {
+describe("the XIDACH_AVAILABLE flag (db)", () => {
+  it("a stored on opens and takes nothing with `available` false", async () => {
     const { w, banker } = await world();
     const input = { requestId: randomUUID(), roomId: w.room, ...TERMS };
-    await refused(w, () => openRound(pool, w.scope, banker.caller, input, w.deps), {
+    await refused(w, () => openRound(pool, w.scope, banker.caller, input, w.deps, false), {
       status: 409,
       code: "xidach_off",
     });
     const id = await opened(banker);
     const player = await addPlayer(w);
-    await refused(
-      w,
-      () => placeBet(pool, w.scope, player.caller, id, { requestId: randomUUID(), bet: 5 }, w.deps),
-      { status: 409, code: "xidach_off" },
+    const stake = () => ({ requestId: randomUUID(), bet: 5 });
+    await refused(w, () => placeBet(pool, w.scope, player.caller, id, stake(), w.deps, false), {
+      status: 409,
+      code: "xidach_off",
+    });
+  });
+
+  it("opens and takes a bet with the default", async () => {
+    const { w, banker } = await world();
+    const input = { requestId: randomUUID(), roomId: w.room, ...TERMS };
+    const id = roundOf(await openRound(pool, w.scope, banker.caller, input, w.deps)).id;
+    const player = await addPlayer(w);
+    roundOf(
+      await placeBet(pool, w.scope, player.caller, id, { requestId: randomUUID(), bet: 5 }, w.deps),
     );
+    expect(await balanceOf(player)).toBe(90);
   });
 });
 

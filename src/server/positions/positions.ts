@@ -33,8 +33,8 @@ type RoomStamp = { version: number; key: string };
  * The room's layout version and the grid cache key: the version plus a cheap stamp of the seats, seat sets and map
  * items the grid is built from (they change without a version bump). All subqueries are scoped by org (R6).
  */
-async function roomVersion(
-  db: Db,
+export async function roomVersion(
+  db: Pick<Db, "query">,
   scope: OrgScope,
   tier: Tier,
   roomId: string,

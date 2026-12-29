@@ -16,6 +16,7 @@ import {
   sheetFor,
   tableButton,
   turnOf,
+  unfollowedRound,
   type SheetIntent,
 } from "@/lib/xidach/sheet";
 import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
@@ -54,8 +55,8 @@ export type Missed = { roundId: string; moment: "dealt" | "turn" | "result" };
 
 /**
  * The member's own side of xì dách on the check-in page (GAM-16): the own state, what the sheet shows, the table button
- * and the page events. `/me` is read once per page load, then while an own round is live or a form is open. A D86
- * account reads nothing.
+ * and the page events. `/me` is read once per page load, then while an own round is live or a form is open, and when the
+ * room read shows a round of the viewer's that is not followed. A D86 account reads nothing.
  */
 export function useXidach(
   api: XidachApi,
@@ -186,8 +187,16 @@ export function useXidach(
   const roomRead = intent?.kind === "bet" && o.room?.roomId === intent.roomId ? o.room : null;
   const sheet = sheetFor({ intent, me, followed: known, room: roomRead?.state ?? null });
   const loading = sheet.kind === "loading";
+  // The room read says the viewer plays in a round this page does not know of: a second tab or device.
+  const elsewhere = o.superAdmin
+    ? null
+    : unfollowedRound(
+        o.room?.roomId === o.roomId ? (o.room?.state.round ?? null) : null,
+        known?.id ?? null,
+      );
   const active =
-    !o.superAdmin && (me === null || liveRound !== null || formRoom !== null || loading);
+    !o.superAdmin &&
+    (me === null || liveRound !== null || formRoom !== null || loading || elsewhere !== null);
   const pollMs =
     ownPollMs({
       live: o.live,
@@ -199,6 +208,10 @@ export function useXidach(
   useEffect(() => {
     own.setPoll(pollMs);
   }, [own, pollMs]);
+  // Once per new round or phase, never per bet or draw. Before the start below, which reads by itself.
+  useEffect(() => {
+    if (elsewhere !== null) own.refresh();
+  }, [own, elsewhere]);
   useEffect(() => {
     if (!active) return;
     own.start();
