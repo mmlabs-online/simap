@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T10:20:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,4 +46,11 @@ A checked-in member steps into the Tết corner and stands there facing the view
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
+Waiting for Ming: plan approval (P1 gate; no High path)
+
 ## Handoff
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (api-platform-engineer ×1 99k tokens, frontend-developer ×1 156k, planner ×1, not reported when this was written; default models)
+- Done: consult (api, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G4), then `/run SIM-298` implements it.
+- Gotchas: do not build beside SIM-295 (same map files).
