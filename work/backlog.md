@@ -544,7 +544,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BACKLOG | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
-| SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | BLOCKED | P1 | M | db, ui, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
+| SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | IN_PROGRESS | P1 | M | db, ui, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
