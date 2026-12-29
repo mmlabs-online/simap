@@ -26,6 +26,14 @@ const layout: RoomLayout = {
   fixtures: [{ id: "t", sprite: "scene.tet", x: 3, y: 3, rotation: 0 }],
 };
 const grid = walkGrid(layout, registrySpecs);
+// The same lobby with a tug-of-war machine (GAM-21) on (7,6) and (8,6).
+const withMachine = walkGrid(
+  {
+    ...layout,
+    fixtures: [...layout.fixtures, { id: "m", sprite: "machine.tug", x: 7, y: 6, rotation: 0 }],
+  },
+  registrySpecs,
+);
 
 /** `lost`: the server applied the write but the answer never arrived. */
 const ANSWERS = ["ok", "refused", "429", "failed", "lost"] as const;
@@ -41,7 +49,7 @@ const tick = async () => {
   for (let i = 0; i < 4; i++) await null;
 };
 
-function world(answers: readonly Answer[]) {
+function world(answers: readonly Answer[], on = grid) {
   let now = 0;
   let entry: Dest = null;
   const pending: Sent[] = [];
@@ -99,14 +107,14 @@ function world(answers: readonly Answer[]) {
     lobbyWho: { seed: "me", look: null },
     views: {},
     presence: {},
-    grid,
+    grid: on,
     reduced: true,
     transition: false,
     codes: {},
   });
   const scene = createSceneMove({
     read: () => ({
-      grid,
+      grid: on,
       canMove: true,
       ownSeatId: null,
       onAsk: (t, any) => sync.write({ kind: "move", ...t, sit: true, ask: any ? "any" : "spot" }),
@@ -189,7 +197,7 @@ function world(answers: readonly Answer[]) {
     for (let i = 0; i < 40; i++) if (!(await answer())) return;
     throw new Error("the writes never end");
   };
-  return { act, answer, drain, dest, server: () => entry, log, pending, store, cues, said };
+  return { act, answer, drain, dest, server: () => entry, log, pending, store, scene, cues, said };
 }
 
 const same = (a: Dest, b: Dest) => JSON.stringify(a) === JSON.stringify(b);
@@ -252,12 +260,6 @@ async function check(
       if (bad) wrong.push(`${[...start, ...m].join(",")} [${all.join(",")}]: ${bad}`);
     }
   }
-  console.log(
-    first,
-    start.join(),
-    wrong.length,
-    "\n" + wrong.filter((_, i) => i % Math.ceil(wrong.length / 10) === 0).join("\n"),
-  );
   expect(wrong.slice(0, 8), `${wrong.length} orders are wrong`).toEqual([]);
 }
 
@@ -312,5 +314,49 @@ describe("every order of actions and answers (SIM-298)", () => {
     ]);
     expect(w.dest()).toEqual({ x: 4, y: 4, sit: true });
     expect(w.server()).toEqual(w.dest());
+  });
+});
+
+// Walking to a machine is an ordinary walk of the member, so it is a newer action for a scene ask.
+describe("walking to the tug-of-war machine while a scene place is asked for (SIM-295, SIM-298)", () => {
+  const atMachine = { kind: "goto", tile: { x: 7, y: 7 } } as const;
+  const there = { x: 7, y: 7, sit: false };
+  const asks = (w: ReturnType<typeof world>) =>
+    w.log.filter((l) => l.w.kind === "move" && l.w.ask !== undefined);
+
+  it("drops an ask still waiting to be sent", async () => {
+    const w = world([], withMachine);
+    await tick();
+    w.store.intent({ kind: "goto", tile: { x: 0, y: 7 } });
+    w.scene.activate(null);
+    expect(w.store.intent(atMachine).ok).toBe(true);
+    await w.drain();
+    expect(asks(w)).toEqual([]);
+    expect(w.dest()).toEqual(there);
+    expect(w.server()).toEqual(there);
+  });
+
+  it.each(ANSWERS)("is not pulled away by the answer (%s) of an ask already sent", async (a) => {
+    const w = world([a], withMachine);
+    await tick();
+    w.scene.activate(null);
+    w.store.intent(atMachine);
+    await w.drain();
+    expect(w.dest()).toEqual(there);
+    expect(w.server()).toEqual(there);
+    expect(w.said).toEqual([]);
+    expect(w.cues).toEqual([]);
+  });
+
+  it("a click on the tile already stood on at the machine drops a waiting ask too", async () => {
+    const w = world([], withMachine);
+    await tick();
+    w.store.intent(atMachine);
+    w.scene.activate(null);
+    w.store.intent(atMachine);
+    await w.drain();
+    expect(asks(w)).toEqual([]);
+    expect(w.dest()).toEqual(there);
+    expect(w.server()).toEqual(there);
   });
 });

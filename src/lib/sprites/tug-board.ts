@@ -1,0 +1,210 @@
+/**
+ * The tug-of-war machines on the room map (GAM-21): their footprints, the opponents on their screens, the way a player
+ * faces and where the name labels and win bubbles go. Pure code.
+ */
+import { dirToward } from "./move-input";
+import { isNearKiosk } from "@/lib/lottery/near";
+import type { TugMapEntry, TugMapScene, TugMapWin } from "@/lib/tug/map-scene";
+import type { TugOpponentId } from "@/lib/tug/rules";
+import { footprintAtSpec, type ItemSpecLookup } from "./item-spec";
+import type { Placement, Zoom } from "./layout";
+import type { Motion } from "./move";
+import { petRestOf } from "./pet-follow";
+import { TILE, type Rect } from "./placement";
+import { PILL_H, TAG_H } from "./tag-layout";
+import { TUG_MACHINE_KEY } from "./tug";
+import type { Box } from "./xidach-board";
+import { canvasSize, screenRect } from "./zoom";
+
+/** The machine art has 16 px of headroom above its 2 x 1 footprint (style guide §8). */
+export const TUG_HEADROOM = 16;
+/** The opponent's picture on the machine art, in art px from its top left (art top = footprint top - headroom). */
+export const TUG_SCREEN = { x: 9, y: 10, w: 24, h: 19 } as const;
+/** Art rows above the screen's frame: what a pill may cover of its own machine. */
+export const TUG_SCREEN_TOP = TUG_SCREEN.y;
+export const TUG_LABEL = { h: PILL_H, max: 160, min: 40 } as const;
+export const TUG_WIN = { h: TAG_H, max: 180 } as const;
+/** A generous estimate: the pill itself is only as wide as its words, so short names are never cut. */
+const LETTER = 8;
+const PAD = 20;
+const GAP = 2;
+
+/** A placed machine's footprint, in tiles. */
+export type TugBox = { x: number; y: number; w: number; h: number };
+
+export function tugBoxes(fixtures: readonly Placement[], specs: ItemSpecLookup): TugBox[] {
+  return fixtures.flatMap((f) => {
+    if (f.sprite !== TUG_MACHINE_KEY) return [];
+    const fp = footprintAtSpec(f.sprite, f.rotation, specs);
+    return fp ? [{ x: f.x, y: f.y, w: fp[0], h: fp[1] }] : [];
+  });
+}
+
+const tileKey = (t: { x: number; y: number }) => `${t.x},${t.y}`;
+
+/** The busy screens as one string ("x,y,opponent|…"), so the draw list is rebuilt only when a screen changes. */
+export const tugScreenKey = (scene: TugMapScene | null): string =>
+  (scene?.busy ?? []).map((b) => `${b.x},${b.y},${b.opponent}`).join("|");
+
+/** The `tugScreens` option of `buildDrawList`; undefined with every screen free. */
+export function tugScreensOf(key: string): ReadonlyMap<string, TugOpponentId> | undefined {
+  if (key === "") return undefined;
+  return new Map(
+    key.split("|").map((part) => {
+      const [x, y, opponent] = part.split(",");
+      return [`${x},${y}`, opponent as TugOpponentId];
+    }),
+  );
+}
+
+/**
+ * A player standing near their machine is drawn facing it. Only what is drawn: a new object for the painter, never for
+ * the store. A walking or sitting character (a held standing spot is a sit rest) is returned unchanged.
+ */
+export function tugFacing(
+  m: Motion,
+  scene: TugMapScene | null,
+  machines: readonly TugBox[],
+): Motion {
+  if (!scene || m.walk !== null) return m;
+  const play = scene.busy.find((b) => b.memberId === m.who.seed);
+  const box = play && machines.find((b) => tileKey(b) === tileKey(play));
+  if (!box) return m;
+  const rest = petRestOf(m);
+  if (rest.kind !== "stand") return m;
+  const { tile } = rest;
+  if (!isNearKiosk(tile, box)) return m;
+  const dir = dirToward(tile, {
+    x: Math.min(Math.max(tile.x, box.x), box.x + box.w - 1),
+    y: Math.min(Math.max(tile.y, box.y), box.y + box.h - 1),
+  });
+  // A lobby character at home is drawn facing south.
+  if (dir === rest.dir) return m;
+  return { ...m, rest: { kind: "stand", tile, dir } };
+}
+
+export type TugLabel = TugMapEntry & { box: Box };
+export type TugWinBubble = TugMapWin & { box: Box };
+export type TugPlaces = { labels: TugLabel[]; wins: TugWinBubble[] };
+
+const textWidth = (text: string): number => [...text.normalize("NFC")].length * LETTER + PAD;
+
+const meets = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Name labels sit above their machine art, at most as wide as the gap to the next machine (and to the map's edge), so
+ * they never overlap each other; with under `TUG_LABEL.min` px of room there is none. A machine with another in the
+ * row above would cover that screen, so its label sits on its own cabinet's head instead, or is left off when zoomed
+ * out too far to clear its own screen. Win bubbles move up past each other and `avoid`. `winText` is the whole
+ * sentence, for the bubble's width.
+ */
+export function tugPlaces(i: {
+  machines: readonly TugBox[];
+  scene: TugMapScene;
+  bounds: Rect;
+  zoom: Zoom;
+  labelText: (e: TugMapEntry) => string;
+  winText: (w: TugMapWin) => string;
+  avoid?: readonly Box[];
+}): TugPlaces {
+  const canvas = canvasSize(i.bounds, i.zoom);
+  const headFits = TUG_SCREEN_TOP * i.zoom >= TUG_LABEL.h;
+  const at = new Map(
+    i.machines.map((m) => {
+      const s = screenRect(
+        {
+          x: m.x * TILE,
+          y: m.y * TILE - TUG_HEADROOM,
+          w: m.w * TILE,
+          h: m.h * TILE + TUG_HEADROOM,
+        },
+        i.bounds,
+        i.zoom,
+      );
+      const under = i.machines.some((o) => o.y === m.y - 1 && Math.abs(o.x - m.x) < m.w);
+      const above = s.top - GAP - TUG_LABEL.h;
+      // On the top row the pill is held at the map's edge, and left off when that would reach the screen.
+      const atEdge = s.top + TUG_SCREEN_TOP * i.zoom >= TUG_LABEL.h ? 0 : null;
+      const label = under ? (headFits ? Math.max(0, s.top) : null) : above >= 0 ? above : atEdge;
+      return [tileKey(m), { cx: s.left + s.width / 2, top: s.top, label }];
+    }),
+  );
+  const labels = i.scene.busy.flatMap((e) => {
+    const m = at.get(tileKey(e));
+    if (!m || m.label === null) return [];
+    const top = m.label;
+    let room = Math.min(TUG_LABEL.max, 2 * m.cx, 2 * (canvas.w - m.cx));
+    for (const [key, o] of at) {
+      // Only a machine whose label would be at the same height can be run into.
+      if (key !== tileKey(e) && o.label !== null && Math.abs(o.label - top) < TUG_LABEL.h) {
+        room = Math.min(room, Math.abs(o.cx - m.cx) - GAP);
+      }
+    }
+    if (room < TUG_LABEL.min) return [];
+    const w = Math.floor(Math.min(room, textWidth(i.labelText(e))));
+    return [{ ...e, box: { x: Math.round(m.cx - w / 2), y: top, w, h: TUG_LABEL.h } }];
+  });
+  const taken: Box[] = [...(i.avoid ?? [])];
+  const wins = i.scene.wins.flatMap((e) => {
+    const m = at.get(tileKey(e));
+    if (!m) return [];
+    const w = Math.min(TUG_WIN.max, canvas.w, textWidth(i.winText(e)));
+    const box: Box = {
+      x: Math.round(Math.max(0, Math.min(m.cx - w / 2, canvas.w - w))),
+      y: Math.max(0, m.top - GAP - TUG_WIN.h),
+      w,
+      h: TUG_WIN.h,
+    };
+    for (
+      let hit = taken.find((t) => meets(box, t));
+      hit && box.y > 0;
+      hit = taken.find((t) => meets(box, t))
+    ) {
+      box.y = Math.max(0, hit.y - GAP - TUG_WIN.h);
+    }
+    taken.push(box);
+    return [{ ...e, box }];
+  });
+  return { labels, wins };
+}
+
+/**
+ * What name tags keep off: per busy machine its screen and, in the same box, its name pill, so that a tag passing a
+ * row of machines is moved to one height and not to two.
+ */
+export function tugKeepOut(
+  machines: readonly TugBox[],
+  labels: readonly TugLabel[],
+  scene: TugMapScene,
+  bounds: Rect,
+  zoom: Zoom,
+): Box[] {
+  return scene.busy.flatMap((e) => {
+    const m = machines.find((b) => tileKey(b) === tileKey(e));
+    if (!m) return [];
+    const s = screenRect(
+      {
+        x: m.x * TILE + TUG_SCREEN.x,
+        y: m.y * TILE - TUG_HEADROOM + TUG_SCREEN.y,
+        w: TUG_SCREEN.w,
+        h: TUG_SCREEN.h,
+      },
+      bounds,
+      zoom,
+    );
+    const screen = { x: s.left, y: s.top, w: s.width, h: s.height };
+    const pill = labels.find((l) => tileKey(l) === tileKey(e))?.box;
+    if (!pill) return [screen];
+    const x = Math.min(screen.x, pill.x);
+    const y = Math.min(screen.y, pill.y);
+    return [
+      {
+        x,
+        y,
+        w: Math.max(screen.x + screen.w, pill.x + pill.w) - x,
+        h: screen.y + screen.h - y,
+      },
+    ];
+  });
+}

@@ -46,6 +46,19 @@ import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
 import { cardOccluders } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
 import { useXidachScene } from "./useXidachScene";
+import {
+  tugBoxes,
+  tugFacing,
+  tugKeepOut,
+  tugPlaces,
+  tugScreenKey,
+  tugScreensOf,
+  type TugPlaces,
+} from "@/lib/sprites/tug-board";
+import { tugMapCopy } from "../copy/tug";
+import type { RoomTugSnapshot } from "../tug/useRoomTug";
+import { TugMachines } from "./TugMachines";
+import { useTugScene } from "./useTugScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
 import { XidachOverlay } from "./XidachOverlay";
@@ -225,6 +238,8 @@ export type PresenceMapProps = {
     onPress: () => void;
     snapshot: RoomXidachSnapshot | null;
   };
+  /** The tug-of-war read of the shown room (GAM-21): who is on its machines and who just won. */
+  tug?: { snapshot: RoomTugSnapshot | null };
 };
 
 type Props = {
@@ -269,6 +284,7 @@ type Props = {
 };
 
 const NO_OCCLUDERS: readonly Occluder[] = [];
+const NO_TUG_PLACES: TugPlaces = { labels: [], wins: [] };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
 export function RoomMap({
@@ -651,6 +667,17 @@ export function RoomMap({
     xidach?.snapshot && xidach.snapshot.roomId === presenceView?.roomId ? xidach.snapshot : null;
   const tableScene = useXidachScene(tableRead);
   const tableOn = xidach !== undefined;
+  // GAM-21: the machines of this room; a read of another room is never drawn.
+  const tug = presenceView?.tug;
+  const tugRead = tug?.snapshot?.roomId === presenceView?.roomId ? (tug?.snapshot ?? null) : null;
+  const tugScene = useTugScene(tugRead);
+  const tugKey = tugScreenKey(tugScene);
+  const tugScreens = useMemo(() => tugScreensOf(tugKey), [tugKey]);
+  const tugOn = tug !== undefined;
+  const machines = useMemo(
+    () => (tugOn ? tugBoxes(layout.fixtures, specs) : []),
+    [layout, specs, tugOn],
+  );
   const tablePx = useMemo(() => {
     const t = tableOn ? xidachTableRect(layout.fixtures, specs) : null;
     return t && { x: t.tileX * TILE, y: t.tileY * TILE, w: t.w * TILE, h: t.h * TILE };
@@ -675,6 +702,7 @@ export function RoomMap({
             seatArt,
             setImage: catalogImages?.sizeOf,
             waving,
+            tugScreens,
           })
         : null,
     [
@@ -694,6 +722,7 @@ export function RoomMap({
       arenaOn,
       staticHidden,
       waving,
+      tugScreens,
       catalogImages?.version,
     ],
   );
@@ -705,6 +734,15 @@ export function RoomMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petRestKey]);
   const pets = useMemo(() => restingPets(list?.pets, sleepers), [list?.pets, sleepers]);
+  // A player near their machine is drawn facing it; the stores keep where and how they stand.
+  const ownFaced = useMemo(
+    () => ownMotion && tugFacing(ownMotion, tugScene, machines),
+    [ownMotion, tugScene, machines],
+  );
+  const remoteFaced = useMemo(
+    () => remoteList.map((m) => tugFacing(m, tugScene, machines)),
+    [remoteList, tugScene, machines],
+  );
   // A character walking behind the table is cut at the cards too.
   const occluders = useMemo(
     () =>
@@ -855,7 +893,8 @@ export function RoomMap({
   // GAM-16: the table's label and button give way to the arena, the kiosk's Buy button and the jukebox.
   const table = tablePx && tableRead ? tablePx : null;
   const avoid: Box[] = [];
-  if (table) {
+  const tugShows = tugScene !== null && tugScene.busy.length + tugScene.wins.length > 0;
+  if (table || tugShows) {
     avoid.push(...(boardRects ?? []));
     if (arenaPx && list.arena) {
       const art = screenRect(
@@ -889,6 +928,19 @@ export function RoomMap({
       avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
     }
   }
+  const tugShown = tugShows
+    ? tugPlaces({
+        machines,
+        scene: tugScene,
+        bounds: list.bounds,
+        zoom: effective,
+        labelText: (e) => tugMapCopy.label(e.name),
+        winText: (w) => tugMapCopy.won(w.name, w.opponent),
+        avoid,
+      })
+    : NO_TUG_PLACES;
+  const tugLabels = [...tugShown.labels, ...tugShown.wins].map((p) => p.box);
+  avoid.push(...tugLabels);
   const tablePlacesShown = table
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
@@ -912,9 +964,17 @@ export function RoomMap({
     cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
   }
   // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
-  const tableObstacles = cardsBox ? [...tableBoxes, cardsBox] : [];
-  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
-  followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
+  // GAM-21: no name tag over the screen of a busy machine; a seat tag may go below its head for that too.
+  const screens = tugShows
+    ? tugKeepOut(machines, tugShown.labels, tugScene, list.bounds, effective)
+    : [];
+  const tableObstacles = [...(cardsBox ? [...tableBoxes, cardsBox] : []), ...screens];
+  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes), ...tugLabels];
+  followStore.current.avoid = {
+    boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box)],
+    over: cardsBox ? [cardsBox] : [],
+    screens,
+  };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!grid) return;
@@ -961,6 +1021,7 @@ export function RoomMap({
       atlas.manifest,
       list.bounds,
       effective,
+      machines.length > 0,
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };
@@ -1044,10 +1105,10 @@ export function RoomMap({
             <WalkLayer
               atlas={atlas}
               walks={walks}
-              own={ownMotion}
+              own={ownFaced}
               onOwnSettle={(skip) => (skip ? own.store.skip() : own.store.settle())}
               onOwnFrame={followOwn}
-              remote={remoteList}
+              remote={remoteFaced}
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
               pets={pets}
@@ -1146,6 +1207,10 @@ export function RoomMap({
               loaded={tableRead !== null}
             />
           )}
+          {tugScene && tugRead?.state.enabled && (
+            <TugMachines key={`tug:${presenceView!.roomId}`} scene={tugScene} places={tugShown} />
+          )}
+          {/* After the machines' words: the scene's short message stays on top of them. */}
           {place && sceneText && (
             <SceneOverlay
               rect={screenRect(place, list.bounds, effective)}

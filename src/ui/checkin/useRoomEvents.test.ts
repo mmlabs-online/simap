@@ -133,3 +133,26 @@ describe("dispatchSignal xidach (GAM-16)", () => {
     expect(() => dispatchSignal("xidach", handlers())).not.toThrow();
   });
 });
+
+describe("dispatchSignal tug", () => {
+  const handlers = () => ({
+    onPresence: vi.fn(),
+    onChat: vi.fn(),
+    onPositions: vi.fn(),
+    onEmotes: vi.fn(),
+    onReady: vi.fn(),
+  });
+  it("calls only onTug", () => {
+    const h = { ...handlers(), onTug: vi.fn() };
+    dispatchSignal("tug", h);
+    expect(h.onTug).toHaveBeenCalledTimes(1);
+    for (const f of [h.onPresence, h.onChat, h.onPositions, h.onEmotes]) {
+      expect(f).not.toHaveBeenCalled();
+    }
+  });
+  it("calls no handler when onTug is absent", () => {
+    const h = handlers();
+    dispatchSignal("tug", h);
+    for (const f of Object.values(h)) expect(f).not.toHaveBeenCalled();
+  });
+});
