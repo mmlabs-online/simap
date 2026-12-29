@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -40,8 +40,8 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] The cause is found and recorded (confirmed by a repeatable run, e.g. a fixed clock or loop).
-- [ ] Both tests are deterministic (pass in a loop of full runs), without skipping or loosening what they assert.
+- [x] The cause is found and recorded (confirmed by a repeatable run, e.g. a fixed clock or loop).
+- [x] Both tests are deterministic (pass in a loop of full runs), without skipping or loosening what they assert.
 
 ## Technical notes
 - Files: `src/server/chat/chat-images.db.test.ts`, `src/server/chat/chat.db.test.ts`, `src/server/chat/**` retention code
