@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T03:24:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/609 |
 
 ## Goal
 The machine and its opponents look like the rest of the office map, and each opponent shows what it is about to do.
@@ -45,3 +45,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4, tokens as reported: frontend-developer 127k, planner 164k, implementer 225k, reviewer 107k
+- Done: machine (free and five busy frames), 29 opponent poses in `public/sprites/tug.png`, `tugPose()`; review PASS on attempt 1.
+- In progress / next: Ming approves the art and merges.
+- Gotchas: SIM-294 draws the warning icons and words; win and lose mean the opponent's result; if another ticket changes the atlas first, take main's atlas and re-pack.
