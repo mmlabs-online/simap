@@ -90,3 +90,39 @@ None recorded by this reviewer; see `security-review.md`.
 ### Follow-ups (out of scope)
 - `xidach_rounds` and `xidach_hands` have no delete or truncate guard either; consider a later migration before xì dách is switched on (also in `security-review.md`).
 - PR body: say that the delete and truncate guard was added after Ming approved the plan (High path).
+
+## Attempt 1c — 2026-12-29
+Verdict: PASS
+
+Scope: merge commit `74e03f7a` only (`main` at `c60b9aeb`, SIM-281, into the branch; atlas re-packed). PR #607 was merged
+to `main` as `da7259a7` during this review; its tree is identical to `74e03f7a`.
+
+### Checks (run by reviewer)
+- format: `pnpm format:check` — exit 0
+- typecheck / layers: `pnpm typecheck` exit 0; `pnpm check:layers` exit 0
+- sprite, announcement and map item tests (`vitest run` on `scripts/sprites`, `src/lib/sprites`, `src/ui/announcements`, `src/lib/map-items`, `sql-sync.test.ts`) — exit 0; 103 files, 1741 tests passed
+- Not run here, as asked: full `pnpm test`, build, `schema:check`, `test:db`. Impl-log 1c reports them green; the CI result on Postgres 17 was not checked.
+
+### What was verified
+- [x] The atlas is `main`'s plus exactly `machine.tug` — evidence: own pixel comparison with `c60b9aeb`: 887 → 888 frames, one added, none removed; no pixel or metadata difference in the other 887 (position excluded). In `meta`, only the version and the `machine.tug` source entry differ. No frames overlap or leave the image. `machine.tug` equals its attempt 1 frame.
+- [x] SIM-281 kept — evidence: its `drawXidachTable` pixel test, the pre-SIM-281 fixture test and `table.xidach` as `export` are all present and pass
+- [x] SIM-290 kept — evidence: `SIM_290_KEYS` is in `LATER_KEYS` and in the same four filters as attempt 1
+- [x] Leaving `machine.tug` out of the pre-SIM-281 test is narrow enough — evidence: it filters one exact key from the key list only. The rest must still equal the 887 fixture keys, and each frame except `table.xidach` is still compared by size, anchor, tiles, source and digest. `machine.tug` is not in the fixture, so no comparison is skipped; its size and anchor are pinned in `placeholders.test.ts`.
+- [x] `officeScene.ts` — evidence: against `main` only the version and three x positions differ; its tests against `office.json` pass
+- [x] Migration unchanged since `7b9c2e1e` — evidence: no diff under `db/`; it was still the newest version when merged
+- [x] Nothing else came in — evidence: the merge itself changes only the atlas pair, `committed-atlas.test.ts`, `officeScene.ts` and `impl-log.md`
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None recorded by this reviewer; see `security-review.md`.
+
+### Nits (do not block)
+None.
+
+### Follow-ups (out of scope)
+None new.
