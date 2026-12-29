@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:12:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,3 +49,9 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 - 2026-12-29 — Ming, on the first pixel cards: "là bài khó nhìn quá vẽ theo phong cách thường đi": the cards are drawn in the normal, smooth style; the table stays pixel art.
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6, tokens as reported (last total of each resumed agent): planner 120k, implementer×4 188k, reviewer 87k
+- Done: table sprite and vector playing cards; review PASS on attempt 1, its two visual should-fixes are closed after the review (checked by the orchestrator).
+- In progress / next: Ming approves the art and merges, then SIM-282.
+- Gotchas: for SIM-287, seven full hands cover most of the table and leave no room for names or results; draw the cards on their own canvas at device resolution; check the map ranks with Windows and macOS fonts. For SIM-286, use `CARD_SHEET_W` (own hand) and `CARD_SHEET_SMALL_W` (others).

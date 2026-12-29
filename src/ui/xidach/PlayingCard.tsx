@@ -90,10 +90,11 @@ export function PlayingCard({
       className="shrink-0"
     >
       <rect
-        x={0.5}
-        y={0.5}
-        width={CARD_W - 1}
-        height={CARD_H - 1}
+        // Half a unit inside the box, so the border is never clipped at its edge.
+        x={1}
+        y={1}
+        width={CARD_W - 2}
+        height={CARD_H - 2}
         rx={CARD_RADIUS}
         fill={CARD_COLOURS.paper}
         stroke={CARD_COLOURS.edge}

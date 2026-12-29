@@ -9,9 +9,9 @@ export const CARD_W = 50;
 export const CARD_H = 70;
 export const CARD_RADIUS = 5;
 
-/** Sheet card widths in CSS px: your own hand, and the smaller size for the other hands. */
-export const CARD_SHEET_W = 64;
-export const CARD_SHEET_SMALL_W = 44;
+/** Sheet card widths in CSS px (your own hand, the other hands): multiples of 5, so the 5:7 height is whole. */
+export const CARD_SHEET_W = 65;
+export const CARD_SHEET_SMALL_W = 45;
 /** Map card width in room px, and left edge to left edge of fanned cards in one hand. */
 export const CARD_MAP_W = 14;
 export const CARD_STEP = 8;
@@ -82,7 +82,7 @@ export const CARD_BACK = {
     .map((y) => `M5 ${y}L${Math.min(45, 70 - y)} ${Math.min(65, y + 40)}`)
     .concat([15, 25, 35].map((x) => `M${x} 5L45 ${50 - x}`))
     .concat(
-      [15, 25, 35, 45, 55].map((y) => `M45 ${y}L${Math.max(5, y - 15)} ${Math.min(65, y + 40)}`),
+      [15, 25, 35, 45, 55].map((y) => `M45 ${y}L${Math.max(5, y - 20)} ${Math.min(65, y + 40)}`),
     )
     .concat([15, 25, 35].map((x) => `M${x} 5L5 ${x}`))
     .join(""),

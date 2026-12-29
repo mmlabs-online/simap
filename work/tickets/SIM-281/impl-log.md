@@ -61,3 +61,13 @@ Ming, 2026-12-29, on the pixel cards: "là bài khó nhìn quá vẽ theo phong 
 ### Scope self-check
 - Could the diff be smaller? No: beyond the planned files there is one allowlist line, and the pixel card code is gone.
 - Diff size: new art, test and dev-page files plus the generated atlas and fixture; see the line counts in the PR.
+
+## Attempt 1b — 2026-12-29
+
+Fixes for the two should-fix issues in `review.md` (PASS):
+- Card back: the lines from the right edge are now at 45 degrees (`y - 20`); a test checks every lattice line.
+- Card border: sheet widths are now `CARD_SHEET_W` = 65 (65 x 91) and `CARD_SHEET_SMALL_W` = 45 (45 x 63), so heights are whole, and the SVG border rect is inset to 1 unit. This replaces the sizes above; five cards with 4 px gaps are 341 px and 241 px.
+
+Files: `card-art.ts`, `card-art.test.ts`, `PlayingCard.tsx`, `PlayingCard.test.tsx`, `screenshots/xidach-faces-390.png`, `xidach-hands-390.png` (the other shots retook byte-identical).
+
+Checks: format:check, typecheck, check:layers, build and check:dev-bundle exit 0; test 11951 passed, 7 skipped.

@@ -81,6 +81,14 @@ describe("card art", () => {
     expect(CARD_BACK.lattice).not.toContain("NaN");
   });
 
+  it("every line of the back's lattice is at 45 degrees", () => {
+    const lines = [...CARD_BACK.lattice.matchAll(/M(\d+) (\d+)L(\d+) (\d+)/g)];
+    expect(lines.length).toBeGreaterThan(0);
+    for (const [line, x1, y1, x2, y2] of lines) {
+      expect(Math.abs(Number(x2) - Number(x1)), line).toBe(Math.abs(Number(y2) - Number(y1)));
+    }
+  });
+
   it('only "10" is squeezed, to the room of one letter', () => {
     for (const variant of VARIANTS) {
       expect(cardFace("10S", variant).rank.maxWidth).toBeGreaterThan(0);

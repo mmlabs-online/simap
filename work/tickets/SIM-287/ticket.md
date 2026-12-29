@@ -34,6 +34,7 @@ Everyone in the room can see a round at the table, and a member nearby can open 
 - [ ] Reduced motion and the VIS-05 performance bar hold with seven people at the table.
 
 ## Technical notes
+- From SIM-281: seven five-card hands cover most of the table and leave no room for names, the range or results, so the map layout needs its own design (consult `ux-architect`); cards go on a separate canvas at device resolution; check the ranks with Windows and macOS fonts.
 - Patterns: SIM-266 (arena on the map) and SIM-272 (joining from across the room; not in scope here).
 
 ## Test plan

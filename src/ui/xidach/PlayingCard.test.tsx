@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { PlayingCard } from "./PlayingCard";
 
 describe("PlayingCard", () => {
-  it("is 64 px wide by default and keeps 5:7 at any width", () => {
+  it("is 65 px wide by default and keeps 5:7 at any width", () => {
     const html = renderToStaticMarkup(<PlayingCard card="AS" />);
-    expect(html).toContain('width="64"');
-    expect(html).toContain('height="89.6"');
+    expect(html).toContain('width="65"');
+    expect(html).toContain('height="91"');
     expect(html).toContain('data-card="AS"');
-    expect(renderToStaticMarkup(<PlayingCard card="AS" width={44} />)).toContain('height="61.6"');
+    expect(renderToStaticMarkup(<PlayingCard card="AS" width={45} />)).toContain('height="63"');
   });
 
   it("draws the back for null", () => {
