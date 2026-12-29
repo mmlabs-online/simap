@@ -82,6 +82,13 @@ describe("resolveLayout saved room", () => {
     expect(r.layout.fixtures.map((f) => f.id)).toEqual([id(1001), id(1002)]);
   });
 
+  it("a stored room with eleven tug-of-war machines reads all eleven (SIM-292)", () => {
+    const machines = Array.from({ length: 11 }, (_, k) =>
+      fixture(k, at((k % 5) * 2, Math.floor(k / 5), "machine.tug")),
+    );
+    expect(resolveLayout(room(), [], machines).layout.fixtures).toHaveLength(11);
+  });
+
   it("an empty floors array stays empty", () => {
     expect(resolveLayout(room({ floorZones: [] }), [], []).layout.floors).toEqual([]);
   });

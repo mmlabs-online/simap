@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { specsWithSizes } from "@/lib/sprites/item-spec";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { LAYOUT_LIMITS, footprintOf, registryFootprints } from "@/lib/validate/layout";
-import { deleteItems, draftFromLayout, rotateItems } from "./draft";
+import { deleteItems, draftFromLayout, moveItems, rotateItems } from "./draft";
 import { paletteEntries } from "./palette";
 import {
   nextTool,
@@ -287,6 +287,52 @@ describe("xì dách table placement (SIM-282)", () => {
     const fx = (x: number) => ({ id: "", sprite: "table.xidach", x, y: 0, rotation: 0 as const });
     const d = draftFromLayout({ w: 12, h: 8, floors: [], seats: [], fixtures: [fx(0), fx(5)] }, []);
     expect(deleteItems(d, [d.items[0]!.key]).ok).toBe(true);
+  });
+});
+
+describe("tug-of-war machine placement (SIM-292)", () => {
+  const machine: Tool = { kind: "fixture", sprite: "machine.tug" };
+  /** The k-th free place: a machine takes 2x1 tiles, five per row. */
+  const spot = (k: number) => [(k % 5) * 2, Math.floor(k / 5)] as const;
+  const stored = (n: number) =>
+    draftFromLayout(
+      {
+        w: 12,
+        h: 8,
+        floors: [],
+        seats: [],
+        fixtures: Array.from({ length: n }, (_, k) => ({
+          id: "",
+          sprite: "machine.tug",
+          x: spot(k)[0],
+          y: spot(k)[1],
+          rotation: 0 as const,
+        })),
+      },
+      [],
+    );
+  const refused = { ok: false, code: "tug_machine_limit" };
+
+  it("the tenth is placed, the eleventh refused; allowed again after deleting one", () => {
+    const tenth = tryPlace(stored(9), machine, ...spot(9));
+    if (!tenth.ok) throw new Error(tenth.code);
+    expect(tryPlace(tenth.draft, machine, ...spot(10))).toEqual(refused);
+    const removed = deleteItems(tenth.draft, [tenth.key]);
+    if (!removed.ok) throw new Error(removed.code);
+    expect(tryPlace(removed.draft, machine, ...spot(10)).ok).toBe(true);
+  });
+
+  it("a draft with twelve can delete down to ten; placing and moving are refused meanwhile", () => {
+    let draft = stored(12);
+    for (const left of [11, 10]) {
+      expect(tryPlace(draft, machine, ...spot(12))).toEqual(refused);
+      expect(moveItems(draft, [draft.items[0]!.key], 0, 4)).toEqual(refused);
+      const removed = deleteItems(draft, [draft.items.at(-1)!.key]);
+      if (!removed.ok) throw new Error(removed.code);
+      draft = removed.draft;
+      expect(draft.items).toHaveLength(left);
+    }
+    expect(moveItems(draft, [draft.items[0]!.key], 0, 4).ok).toBe(true);
   });
 });
 

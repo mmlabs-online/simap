@@ -250,6 +250,20 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).not.toHaveBeenCalled();
   });
 
+  it("PUT with eleven tug-of-war machines gives 422 tug_machine_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const fixtures = Array.from({ length: 11 }, (_, k) => ({
+      sprite: "machine.tug",
+      x: (k % 5) * 2,
+      y: Math.floor(k / 5),
+      rotation: 0,
+    }));
+    const res = await PUT(put({ ...SAVE, w: 12, h: 8, fixtures }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "tug_machine_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });
