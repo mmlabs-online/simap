@@ -50,4 +50,7 @@ Opening a round or betting walks the member's character to its own chair, so eve
 
 Split at the plan stage (2026-12-29), larger than M: names, cards and offering the table are SIM-304.1.
 
+Plan approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge".
+Defaults taken: a displaced member reads "A player in the new round has this chair, so you stood up."; a player who clicks another player's chair reads "That chair is another player's."; the sheet stays open after a bet; two PRs (SIM-304.1).
+
 ## Handoff

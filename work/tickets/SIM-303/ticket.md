@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security, architecture |
@@ -47,5 +47,8 @@ The server lets only the right participant sit on each chair, so a member who be
 
 ## Notes / answers from Ming
 2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+
+Plan approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge".
+Defaults taken: someone still on their chair after the round stays there, also when their browser re-sends the position, until a new round needs the chair.
 
 ## Handoff
