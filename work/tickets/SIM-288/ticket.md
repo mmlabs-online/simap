@@ -33,6 +33,7 @@ Members and Admins can read what each round did to their cookies, and Admins can
 - [ ] Xì dách rows raise no notification and no cookie celebration.
 - [ ] The switch is visible in Configurations → Gaming.
 - [ ] (SIM-286 review, attempt 2) "Time was up. simap drew …" is never said about cards the member drew, also when they played on another device or lost the answer (`playedByServer` in `src/lib/xidach/sheet.ts`; the fix is in that review).
+- [ ] (SIM-287 review) A second tab or device of a member who is in a round shows the chip and the sheet too: `useXidach` reads `/api/xidach/me` again on a signal of its room also when it follows no own round, without one read per viewer for every bet and draw (e.g. only when a new round or phase appears).
 
 ## Technical notes
 - From the SIM-284 security review, before the switch is shown: (a) each round that fails the table check is logged at most once a minute, with a short repair runbook; (b) add the xì dách deck to the Postgres logging check in `work/ming-todo.md` (bind values must not be logged) and to the release checklist; (c) `GET /api/xidach` for a member without a stored position builds a walk grid each time during betting: limit or cache it. Finding 6 (Admin sees held bets) was accepted by Ming on 2026-12-29.
