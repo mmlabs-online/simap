@@ -4597,6 +4597,56 @@
     "blocks": true,
     "shadow": true
   },
+  "machine.tug.on.cat": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "machine.tug"
+  },
+  "machine.tug.on.buffalo": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "machine.tug"
+  },
+  "machine.tug.on.monkey": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "machine.tug"
+  },
+  "machine.tug.on.elephant": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "machine.tug"
+  },
+  "machine.tug.on.dragon": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [2, 1],
+    "blocks": true,
+    "shadow": true,
+    "optional": true,
+    "variantOf": "machine.tug"
+  },
   "label.sign": {
     "group": "label",
     "dir": null,

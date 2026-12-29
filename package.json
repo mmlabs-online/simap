@@ -27,6 +27,7 @@
     "sprites:sofa-vertical": "node scripts/sprites/sofa-vertical.mjs",
     "sprites:arena": "node scripts/sprites/arena.mjs",
     "sprites:xidach": "node scripts/sprites/xidach.mjs",
+    "sprites:tug": "node scripts/sprites/tug.mjs",
     "xidach:sim": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/xidach-sim.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
