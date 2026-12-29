@@ -12,3 +12,12 @@ Result: no blockers (static read; no tests run, no live Cloudflare call). Summar
 - 🟢 4. `src/server/turnstile/verify.ts:57`: the test-secret bypass relies on the config guard alone. Optional:
   `if (testSecret && !production)`.
 - No finding: posting without a token, fail-open, action and hostname, leaks, R6, R7.
+
+## Attempt 2
+Result: no blockers, no should-fix (static read). Findings 1, 2 and 4 are fixed; 3 stays a follow-up. Summary recorded by
+the orchestrator.
+
+- 🟢 `src/server/chat/post-check.ts:12`: `TOKEN_RE` accepts spaces inside a token, and the claim covers the exact text. No
+  known bypass. Optional: `/^[\x21-\x7e]+$/`; at rollout, resend a used token with a changed last character, expect 422.
+- Two containers overlapping during a deploy share no claims, the same gap as a restart.
+- The test-secret exemption cannot be reached in production.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-305 |
 | Attempts | 1 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -77,3 +77,9 @@ asked for it on 2026-12-29, so this ticket adds the rule to PRE-08 and a decisio
 - Done: ticket and plan. No product code.
 - In progress / next: Ming answers G1-G4 (M-305), then implement on branch `claude/serene-brahmagupta-o20f39`.
 - Gotchas: the board row is not on `main` yet. Cloudflare details in the plan are from knowledge, to be checked first.
+
+### 2026-12-29 — claude — DONE
+- Agent calls: planner 187k, implementer 182k, security review 90k tokens; reviewer 91k after attempt 1, attempt 2 not known.
+- Done: attempt 1 REWORK (token reuse), attempt 2 PASS; security review has no open blocker.
+- In progress / next: PR when Ming asks for it; D270 row in `work/decisions.md` and the board row on `main`.
+- Gotchas: Ming adds two names to `.env.example` before merge. Real Cloudflare and `test:db` not run here.

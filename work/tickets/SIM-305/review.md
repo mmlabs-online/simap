@@ -92,3 +92,64 @@ None
 
 ### Follow-ups (out of scope)
 - A full chat reload during the token wait hides the composer briefly and the post goes without a token (from impl-log).
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run on `57d8db5`.
+- `pnpm format:check` — exit 0
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0
+- `pnpm test` — exit 0 (13061 passed, 7 skipped)
+- `pnpm build` — exit 0; `TURNSTILE_CHAT_S*` is in 0 files of `.next/static`
+- `pnpm test:db` — not run, as instructed (no `db/` or SQL change; CI runs it)
+
+### Acceptance criteria
+- [x] 1. Missing, invalid, expired or already used token refused, nothing written — attempt 1 evidence, and now "already
+  used": `post-check.test.ts` "one token passes once, also for concurrent posts of another member or org",
+  `images/route.test.ts` "one token sent to the text and image routes at once posts once". Limit, stated in the spec: the
+  record is in memory, so reuse across a server restart is left to Cloudflare.
+- [x] 2 to 7. As in attempt 1. The rework changes only `post-check.ts`, `verify.ts`, tests and the spec bullet; no client
+  code changed. The real widget and the keyboard challenge stay Ming's step.
+
+### Earlier findings
+- [x] Issue 1 / security 1 — fixed, `post-check.ts` `claim` and its call before `verifyChatToken`.
+- [x] Issue 2 — fixed, `verify.test.ts` "below 500 the error codes decide, not the status" has all five cases.
+- [x] Security 2 — fixed: `secret_refused` is a constant chosen by a fixed list; nothing from the response is logged.
+- [x] Security 4 — fixed: `testSecret && !production`, with a test.
+
+### Regression check of the claim map
+- **Order**: header check, limiter, claim, siteverify. A request refused with 429 claims nothing. A repeat counts against
+  the limiter, which is wanted.
+- **Atomic**: `claim` is synchronous (`createHash`, lookup, set), with no await between lookup and set.
+- **Shared**: the key is the token hash alone, and the map sits on `globalThis` with the limiter, so members, orgs and
+  both routes share it. It holds no org data (R6).
+- **Memory**: at most 30 claims per member per minute; an entry lives 330 s and goes at the next 60 s prune, so about 200
+  small entries per member at worst. An expired entry not yet pruned does not refuse.
+- **Clients**: every attempt takes its own token, and the `apiFetch` re-send after 401/403 comes before the claim, so
+  normal sends and image re-sends are not refused.
+- **Test-secret exemption**: cannot apply in production. `testSecret` and the production refusal use the same pattern, so
+  a secret that sets the flag gives `broken` (503) when `NODE_ENV` is `production`. The `Dockerfile` and the built
+  `server.js` both set it. The pattern matches all three test secrets in Cloudflare's testing page. The deviation from the
+  fix instruction is justified: test keys give every post the same dummy token.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- `post-check.ts`: the hash covers the exact token string. If Cloudflare accepted two spellings of one token, they would
+  count as two; not known to happen and not tested here.
+- The nits of attempt 1 remain, recorded as follow-ups in impl-log.
+
+### Ming verification after merge
+- Unchanged: the rollout in `docs/go-live.md` → *Chat security check*; before merge, the two names in `.env.example`.
+
+### Follow-ups (out of scope)
+- Security item 3: optional cap on checks in flight per member for image posts.
