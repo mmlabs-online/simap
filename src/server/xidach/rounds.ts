@@ -39,7 +39,7 @@ import {
   roundGate,
   type GateRefusal,
 } from "./store";
-import { withXidachTx, xidachConflict } from "./tx";
+import { isLockTimeout, setLockTimeout, withXidachTx, xidachConflict } from "./tx";
 
 /*
  * GAM-15: opening a round, betting and cancelling. Locks, in this order only:
@@ -47,8 +47,10 @@ import { withXidachTx, xidachConflict } from "./tx";
  *   bet:    the own member row `for no key update`, then the round row `for update`.
  *   cancel: the round row only (an empty round in the resolver too). The ledger foreign key takes `for key share` on
  *           the banker, which fits beside the lock a spend holds.
- *   deal, draw, stand and the resolver of a round with a bet: the round row, then, at the reveal only, the banker and
- *           the players `for key share` in id order. A sixth bet deals: own member, round, then the same.
+ *   deal, draw, stand and the resolver of a round with a bet: the round row, then the banker and the players
+ *           `for key share` in id order, before a deal's shuffle and at the reveal. A sixth bet: own member, round,
+ *           then the same.
+ * Bet, deal, draw and stand give up on a lock after 1 s with 503 `unavailable`, as the resolver gives up and logs.
  * The member lock is the one every spend holds, so no balance can be overspent.
  * A refusal returns normally, so it commits; only an unexpected error rolls back.
  */
@@ -86,7 +88,8 @@ export type XidachRefusal =
         | "under_16";
     }
   | { ok: false; status: 422; code: "bank_limit"; cap: number }
-  | { ok: false; status: 429; code: "too_many_rounds"; retryAfterS: number };
+  | { ok: false; status: 429; code: "too_many_rounds"; retryAfterS: number }
+  | { ok: false; status: 503; code: "unavailable" };
 
 export type XidachResult = { ok: true; status: 200 | 201; value: XidachAnswer } | XidachRefusal;
 
@@ -270,12 +273,31 @@ export async function placeBet(
   available: boolean = XIDACH_AVAILABLE,
 ): Promise<XidachResult> {
   if (caller.access === "super_admin") return NOT_ALLOWED;
-  const run = () => withXidachTx(pool, (c) => bet(c, scope, caller, id, input, deps, available));
+  const run = () => withShortLocks(pool, (c) => bet(c, scope, caller, id, input, deps, available));
   try {
     return await run();
   } catch (err) {
     // A backstop fired: run once more, so the service itself finds the reason (or the first result).
     if (xidachConflict(err) !== null) return run();
+    throw err;
+  }
+}
+
+/**
+ * A player's write gives up on a lock after 1 s, so held rows cannot drain the pool. Nothing is kept: 503
+ * `unavailable`, and the caller sends it again (bet and draw are safe to repeat, deal and stand too).
+ */
+export async function withShortLocks(
+  pool: TxPool,
+  fn: (c: TxClient) => Promise<XidachResult>,
+): Promise<XidachResult> {
+  try {
+    return await withXidachTx(pool, async (c) => {
+      await setLockTimeout(c);
+      return fn(c);
+    });
+  } catch (err) {
+    if (isLockTimeout(err)) return { ok: false, status: 503, code: "unavailable" };
     throw err;
   }
 }

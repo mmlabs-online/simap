@@ -28,6 +28,13 @@ export async function withXidachTx<T>(pool: TxPool, fn: (c: TxClient) => Promise
   }
 }
 
+/** Every settlement and player write gives up on a lock after this, so a held row cannot drain the pool. */
+export async function setLockTimeout(c: TxClient): Promise<void> {
+  await c.query("set local lock_timeout = '1s'");
+}
+
+export const isLockTimeout = (err: unknown): boolean => (err as PgError)?.code === "55P03";
+
 export type XidachConflict =
   | "table_busy"
   | "already_playing"

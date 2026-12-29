@@ -667,3 +667,94 @@ describe("nothing leaks (db)", () => {
     expect(await stored(w, id)).toEqual(before);
   });
 });
+
+/** Runs `fn` while another transaction holds a row `for update`. */
+async function holding(table: "members" | "xidach_rounds", id: string, fn: () => Promise<void>) {
+  const holder = new pg.Client({ connectionString: inject("simapTestDbUrl") });
+  await holder.connect();
+  try {
+    await holder.query("begin");
+    await holder.query(`select 1 from ${table} where id = $1 for update`, [id]);
+    await fn();
+  } finally {
+    await holder.query("rollback");
+    await holder.end();
+  }
+}
+
+const UNAVAILABLE = { ok: false, status: 503, code: "unavailable" };
+
+describe("locks (db)", () => {
+  it("a member lock that is not had fails the deal before any shuffle: resolver, deal, sixth bet", async () => {
+    const { w, banker, players, id } = await table(5, 8);
+    const sixth = await addPlayer(w);
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await holding("members", players[0]!.id, async () => {
+        expect(await deal(banker, id)).toEqual(UNAVAILABLE);
+        expect(await bet(sixth, id, 8)).toEqual(UNAVAILABLE);
+        await lapse(w, id);
+        await settleXidachDue(pool, w.scope);
+        expect(logs.mock.calls.map((c) => JSON.parse(c[0] as string))).toEqual([
+          { event: "xidach_settle_failed", code: "55P03", roundId: id },
+        ]);
+      });
+    } finally {
+      logs.mockRestore();
+    }
+    expect(shuffledDeck).not.toHaveBeenCalled();
+    const s = await stored(w, id);
+    expect(s).toMatchObject({ status: "betting", deck: null });
+    expect(s.hands).toHaveLength(5);
+    expect(await balanceOf(sixth)).toBe(100);
+  });
+
+  it("bet, deal, draw and stand give up on a held round with 503 and write nothing", async () => {
+    const { w, banker, players, id } = await table(1);
+    const late = await addPlayer(w);
+    const before = await stored(w, id);
+    await holding("xidach_rounds", id, async () => {
+      const rs = await Promise.all([
+        bet(late, id),
+        deal(banker, id),
+        draw(players[0]!, id),
+        stand(players[0]!, id),
+      ]);
+      expect(rs).toEqual([UNAVAILABLE, UNAVAILABLE, UNAVAILABLE, UNAVAILABLE]);
+    });
+    expect(await stored(w, id)).toEqual(before);
+    expect(code(await deal(banker, id))).toBe(200);
+  });
+});
+
+describe("holds and returns (db)", () => {
+  it("a hand without its hold pays nobody; the round stays and no card is logged", async () => {
+    stack(dealDeck(SEVENTEENS.slice(0, 2), BANKER_18));
+    const { w, banker, players, id } = await table(1);
+    const unpaid = await addPlayer(w);
+    await pool.query(
+      `insert into xidach_hands (org_id, round_id, member_id, seat, bet, request_id)
+       values ($1, $2, $3, 2, 10, gen_random_uuid())`,
+      [w.orgId, id, unpaid.id],
+    );
+    roundOf(await deal(banker, id));
+    for (const p of [...players, unpaid]) roundOf(await stand(p, id));
+    const before = await stored(w, id);
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(stand(banker, id)).rejects.toThrow("xidach: holds and returns do not match");
+      await age(w, id, 31);
+      await settleXidachDue(pool, w.scope);
+      expect(logs.mock.calls.map((c) => JSON.parse(c[0] as string))).toEqual([
+        { event: "xidach_settle_failed", code: "error", roundId: id },
+      ]);
+      expect(JSON.stringify(logs.mock.calls)).not.toMatch(CARD_TEXT);
+    } finally {
+      logs.mockRestore();
+    }
+    const after = await stored(w, id);
+    expect(after).toMatchObject({ status: "banker", ledger: before.ledger });
+    expect(after.hands).toEqual(before.hands);
+    expect((await paid(w, id)).returns).toEqual([]);
+  });
+});

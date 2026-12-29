@@ -28,7 +28,29 @@ function check(table: Table, betTotal: number): void {
   if (problem) throw new Error(`xidach: bad table (${problem})`);
 }
 
-/** The table of a live or finished round. A dealt round that is not as it must be throws before anything is computed. */
+/**
+ * The banker and the players `for key share`, in id order (two settlements cannot deadlock each other). Fits beside the
+ * lock a spend holds.
+ */
+async function lockParticipants(
+  c: TxClient,
+  scope: OrgScope,
+  m: RoundRow,
+  hands: Loaded["hands"],
+): Promise<void> {
+  await orgQuery(
+    c,
+    scope,
+    "select id from members where org_id = $1 and id = any($2::uuid[]) order by id for key share",
+    [[m.banker_id, ...[...hands.values()].map((h) => h.memberId)]],
+  );
+}
+
+/**
+ * The table of a live or finished round. A dealt round that is not as it must be throws before anything is computed.
+ * A betting round with hands locks its members here, before any shuffle: whether a lock is had must not depend on the
+ * cards, or a deal that pays at once could fail and be drawn again.
+ */
 export async function loadTable(c: TxClient, scope: OrgScope, m: RoundRow): Promise<Loaded> {
   const { rows: rounds } = await orgQuery<{ deck: Card[] | null; banker_cards: Card[] }>(
     c,
@@ -61,7 +83,13 @@ export async function loadTable(c: TxClient, scope: OrgScope, m: RoundRow): Prom
     })),
   };
   if (table.status !== "betting") check(table, m.bet_total);
-  return { table, hands: new Map(hands.map((h) => [h.seat, { id: h.id, memberId: h.member_id }])) };
+  const loaded = {
+    table,
+    hands: new Map(hands.map((h) => [h.seat, { id: h.id, memberId: h.member_id }])),
+  };
+  if (table.status === "betting" && hands.length > 0)
+    await lockParticipants(c, scope, m, loaded.hands);
+  return loaded;
 }
 
 /**
@@ -85,13 +113,8 @@ async function pay(
     { memberId: m.banker_id, ref: m.id, amount: returns.banker },
   ];
   const memberIds = rows.map((r) => r.memberId);
-  // Fits beside the lock a spend holds; in id order, so two settlements cannot deadlock each other.
-  await orgQuery(
-    c,
-    scope,
-    "select id from members where org_id = $1 and id = any($2::uuid[]) order by id for key share",
-    [memberIds],
-  );
+  // Already held after a deal; taken here for a round dealt earlier.
+  await lockParticipants(c, scope, m, hands);
   const { rows: held } = await orgQuery<{ total: string }>(
     c,
     scope,

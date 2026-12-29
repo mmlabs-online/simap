@@ -55,9 +55,28 @@ None.
 - `src/server/identity/sync.ts` has no deadlock retry (SIM-264 follow-up, High path).
 - SIM-288 removes the "game cannot be switched on" block and flips `XIDACH_AVAILABLE`.
 - SIM-285 should depend on SIM-284 (it needs the deal route).
-- No direct test of the "holds and returns do not match" guard in `play.ts`.
+- (Closed in "Fixes after review": test of the "holds and returns do not match" guard.)
 
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan's list.
 - Diff size: modified files +1083 / -154 (without the new files); 10 new files, 1604 lines, of which 632 production.
   No screenshot: only one error text changes on screen.
+
+## Fixes after review — 2026-12-29
+
+- **Security finding 1.** `loadTable` locks the banker and the players `for key share`, in id order, whenever the round is
+  betting and has hands, so before any shuffle (resolver, deal, sixth bet). `pay` uses the same helper for rounds dealt
+  earlier. Lock order stays round, then members by id; the comment in `rounds.ts` says so.
+- **Security finding 2.** Bet, deal, draw and stand set the resolver's 1 s `lock_timeout` (`setLockTimeout` in `tx.ts`,
+  `withShortLocks` in `rounds.ts`). A 55P03 answers **503 `unavailable`** with `Retry-After: 1` and keeps nothing. Client:
+  `apiFetch` does not re-send a 503 by itself; a screen shows "The service is not available right now. Try again in a
+  moment." and the member presses again, which is safe (bet has its `requestId`, draw its `cardCount`, deal and stand are
+  idempotent). No xì dách screen exists yet (SIM-285 and SIM-286). Open and cancel are unchanged.
+- **Review nit.** DB test for "holds and returns do not match": a hand inserted without its hold, so nothing is paid, the
+  round stays and the log holds no card.
+- Tests added: `play.db.test.ts` › "locks (db)" (held member row: deal, sixth bet and resolver leave the round betting and
+  never call `shuffledDeck`; held round row: bet, deal, draw, stand answer 503 and write nothing), "holds and returns (db)";
+  `routes.test.ts` › 503 with `Retry-After`.
+- Checks: typecheck exit 0; check:layers 2844 files, no violations; format:check clean; test 12098 passed, 7 skipped; build
+  exit 0; test:db 114 files, 2016 passed; schema:check ok; `test:db src/server/xidach src/server/points/event-hold` 5 times,
+  161/161 each.

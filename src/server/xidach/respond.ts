@@ -17,5 +17,6 @@ export function xidachResponse(r: XidachResult): Response {
   }
   const res = apiError(r.status, r.code);
   if (r.code === "too_many_rounds") res.headers.set("Retry-After", String(r.retryAfterS));
+  if (r.code === "unavailable") res.headers.set("Retry-After", "1");
   return res;
 }

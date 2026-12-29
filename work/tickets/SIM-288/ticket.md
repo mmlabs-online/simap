@@ -34,6 +34,7 @@ Members and Admins can read what each round did to their cookies, and Admins can
 - [ ] The switch is visible in Configurations → Gaming.
 
 ## Technical notes
+- From the SIM-284 security review, before the switch is shown: (a) each round that fails the table check is logged at most once a minute, with a short repair runbook; (b) add the xì dách deck to the Postgres logging check in `work/ming-todo.md` (bind values must not be logged) and to the release checklist; (c) `GET /api/xidach` for a member without a stored position builds a walk grid each time during betting: limit or cache it. Finding 6 (Admin sees held bets) was accepted by Ming on 2026-12-29.
 - Do not switch the game on before the D260 changes and the event hold check of SIM-284 are in.
 - From SIM-282: pass `false` explicitly in the "not available" DB test, and change the `GamingSettingsPage` test to expect the section.
 - Showing the switch means setting `XIDACH_AVAILABLE` to true (`src/lib/xidach/settings.ts`, SIM-282), which also lifts the server's refusal; the tests that expect the refusal change with it.

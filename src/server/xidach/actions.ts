@@ -12,12 +12,12 @@ import {
   GONE,
   NOT_ALLOWED,
   NOT_FOUND,
+  withShortLocks,
   type XidachRefusal,
   type XidachResult,
 } from "./rounds";
 import { shuffledDeck } from "./shuffle";
 import { closeEmptyRound, lockRound, readRound, type RoundRow } from "./store";
-import { withXidachTx } from "./tx";
 
 /*
  * GAM-15: deal, draw and stand. No switch, cookie, check-in or `XIDACH_AVAILABLE` gate: a round with a bet always
@@ -57,7 +57,7 @@ async function act(
   body: (turn: Turn) => Promise<XidachRefusal | null>,
 ): Promise<XidachResult> {
   if (caller.access === "super_admin") return NOT_ALLOWED;
-  return withXidachTx(pool, async (c): Promise<XidachResult> => {
+  return withShortLocks(pool, async (c): Promise<XidachResult> => {
     const peek = await readRound(c, scope, id);
     if (!peek) return NOT_FOUND;
     const memberId = await ownMemberId(c, scope, caller);

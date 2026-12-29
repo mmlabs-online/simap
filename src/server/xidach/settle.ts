@@ -5,7 +5,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { dbNow } from "@/server/pet-battle/store";
 import { resolveTable } from "./play";
 import { closeEmptyRound, lockRound, roundGate, type RoundRow } from "./store";
-import { logXidachFailure, withXidachTx } from "./tx";
+import { logXidachFailure, setLockTimeout, withXidachTx } from "./tx";
 
 /*
  * GAM-15 *No scheduler*: an overdue round is moved on by the next request that sees it: a round without a bet ends and
@@ -21,8 +21,6 @@ type Pool = TxPool & Db;
  * other locked one. `"all"` queues on every due round (the event hold).
  */
 export type XidachWait = "all" | { sub: string; roomId?: string; roundId?: string };
-/** Every settlement transaction gives up on a lock after this, so a held row cannot drain the pool. */
-const LOCK_TIMEOUT = "1s";
 
 /**
  * Due rounds: `r` is `xidach_rounds`, `$1` the org, `$2` the table's sprite key. The status list is the predicate of
@@ -65,7 +63,7 @@ async function settleOne(
 ): Promise<void> {
   try {
     await withXidachTx(pool, async (c) => {
-      await c.query(`set local lock_timeout = '${LOCK_TIMEOUT}'`);
+      await setLockTimeout(c);
       const m = await lockRound(c, scope, id, mode);
       if (m) await settleLocked(c, scope, m);
     });

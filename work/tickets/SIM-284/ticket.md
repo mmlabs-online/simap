@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T04:52:00Z |
+| Claimed by | |
 | PR | — |
 
 ## Goal
@@ -29,15 +29,15 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 - Any UI, notifications, one-by-one checking of hands.
 
 ## Acceptance criteria
-- [ ] The server shuffles with a cryptographic generator after betting closes, stores the order and never reshuffles.
-- [ ] Before the reveal an answer holds the caller's own cards and only card counts for everyone else, the banker included; it never tells whether a hand is over 21, special, ended or played by the server. Tests cover banker, player, spectator, Manager and Admin.
-- [ ] No deck, undealt or hidden card is in a signal, log, error or audit row.
-- [ ] Players draw together for 40 s, then the banker for 30 s; a banker with xì bàng or xì dách goes straight to the reveal.
-- [ ] A re-sent draw never gives a second card.
-- [ ] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
-- [ ] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
-- [ ] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
-- [ ] Only a near member who is in no round receives the highest bet still covered; the sixth opened round without a bet in 10 minutes is refused with `too_many_rounds` (D260).
+- [x] The server shuffles with a cryptographic generator after betting closes, stores the order and never reshuffles.
+- [x] Before the reveal an answer holds the caller's own cards and only card counts for everyone else, the banker included; it never tells whether a hand is over 21, special, ended or played by the server. Tests cover banker, player, spectator, Manager and Admin.
+- [x] No deck, undealt or hidden card is in a signal, log, error or audit row.
+- [x] Players draw together for 40 s, then the banker for 30 s; a banker with xì bàng or xì dách goes straight to the reveal.
+- [x] A re-sent draw never gives a second card.
+- [x] Settlement pays once under parallel requests, and the ledger rows of every round sum to 0.
+- [x] An overdue round gives the same result whenever it is read, also after a restart, during maintenance, with points off or with a deactivated member.
+- [x] Starting an event hold first resolves overdue rounds, then is refused with 409 `xidach_running` and a clear message while a round of the org is open or running; returning a hold is never blocked.
+- [x] Only a near member who is in no round receives the highest bet still covered; the sixth opened round without a bet in 10 minutes is refused with `too_many_rounds` (D260).
 
 ## Technical notes
 - From the SIM-283 reviews, to close here or before SIM-288:
@@ -63,3 +63,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 2026-12-29, Ming: "Duyệt hết, cho merge". Plan approved (2026-12-29, batch 2026-12-29-2), every default accepted. Merge approved (2026-12-29, batch 2026-12-29-2).
 
 ## Handoff
+- 2026-12-29 05:30 — planned, built and reviewed in batch 2026-12-29-2: review PASS; security findings 1 and 2 fixed; the rest is in SIM-288. Next: release SIM-280 and SIM-284, SIM-285 can start.

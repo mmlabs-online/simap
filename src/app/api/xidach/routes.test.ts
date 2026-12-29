@@ -232,6 +232,15 @@ describe("/api/xidach", () => {
     expect((await ROUTES[0]!.call()).status).toBe(404);
   });
 
+  it("a lock given up on is 503 unavailable with Retry-After", async () => {
+    ready([], { ok: false, status: 503, code: "unavailable" });
+    for (const r of WRITES.slice(1)) {
+      const res = await r.call();
+      expect([res.status, res.headers.get("retry-after")], r.name).toEqual([503, "1"]);
+      expect(await res.json()).toEqual({ error: { code: "unavailable" } });
+    }
+  });
+
   it("too many rounds is 429 with Retry-After", async () => {
     ready([], { ok: false, status: 429, code: "too_many_rounds", retryAfterS: 240 });
     const res = await WRITES[0]!.call();
