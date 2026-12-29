@@ -542,7 +542,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | PLANNING | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
 | SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295, SIM-301 | none | 0 | 2026-12-29 |
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
-| SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BLOCKED | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
+| SIM-298 | Standing spots: step into the Tết corner (PRE-17) | IN_PROGRESS | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
 | SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
 
