@@ -146,7 +146,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. `machine.tug` (GAM-18, D256) is seeded the same way; several may be placed per room (OQ-385). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -170,7 +170,7 @@ needs to show.
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), event ranking on (default off, D241), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)); cookie gifts per PTS-16 (D233): `gift_sent` (−amount, sender) and `gift_received` (+amount, recipient), both ref = the request id; pet battles per GAM-09 and GAM-10 (D236): `battle_stake` (−stake, each fighter), `battle_payout` (+2 × stake, winner) and `battle_refund` (+stake, each fighter after a draw or void match), all ref = match id; xì dách per GAM-17 (D255): `xidach_hold` (−the bank, or −2 × the bet) and `xidach_return` (+what is left after the result; no row when nothing is left), ref = round id for the banker and hand id for a player; event hold (D242): `event_hold` (−balance) and `event_return` (+the same amount), both ref = hold id, ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id), `lottery_prize` (+, ref = draw id; D219, OQ-297 default: one row per member per draw = their jackpot share + the draw's 2-digit prize × their exactly-2 tickets, so the ref stays the draw id and never collides; refs are never suffixed, the history reads ref as a uuid); there is no lottery refund source (OQ-263, OQ-274)); cookie gifts per PTS-16 (D233): `gift_sent` (−amount, sender) and `gift_received` (+amount, recipient), both ref = the request id; pet battles per GAM-09 and GAM-10 (D236): `battle_stake` (−stake, each fighter), `battle_payout` (+2 × stake, winner) and `battle_refund` (+stake, each fighter after a draw or void match), all ref = match id; xì dách per GAM-17 (D255): `xidach_hold` (−the bank, or −2 × the bet) and `xidach_return` (+what is left after the result; no row when nothing is left), ref = round id for the banker and hand id for a player; tug-of-war per GAM-22 (D256): `tug_play` (−50) and `tug_reward` (+the reward), both ref = play id; event hold (D242): `event_hold` (−balance) and `event_return` (+the same amount), both ref = hold id, ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
@@ -185,6 +185,8 @@ needs to show.
 | XidachSettings (GAM-13, D255) | org (one per org), enabled (default off), updated by, updated at | Third section of Configurations → Gaming. No row = off. No bet limits (D254). Expand-only migration (R2). Not used for authorization. |
 | XidachRound (GAM-15, D254, D255) | org, room (plain value, so a deleted room keeps the record), banker (member), lowest and highest bet, bank, status (betting / players drawing / banker drawing / finished / cancelled), deck order (set at the deal), banker's cards, whether the banker has ended, deadline of the current step, request id (D168), opened at, dealt at, ended at | At most one unfinished per (org, room). A member is in at most one unfinished round per org, as banker or player. Bank ≥ 2 × highest bet and ≥ 2 × the sum of the bets. The deck never leaves the server. The ledger rows of a finished or cancelled round sum to 0. Kept indefinitely. |
 | XidachHand (GAM-15, D254, D255) | org, round, member, seat (1–6), bet, cards, whether the player has ended, result (win / lose / tie), amount won or lost, request id (D168) | Unique (org, round, seat) and (org, round, member); the member is not the round's banker. Cards leave the server only to their owner until the reveal (GAM-17). |
+| TugSettings (GAM-18, D256) | org (one per org), enabled (default off), updated by, updated at | Fourth section of Configurations → Gaming. No row = off. Fee and rewards are constants in code (OQ-387). Expand-only migration (R2). Not used for authorization. |
+| TugPlay (GAM-20, D256; details OQ-377 to OQ-384) | org, room and machine tile (plain values, so a removed machine keeps the record), member, opponent (1–5), week (UTC+7 Monday, from the start), fee and reward amounts used, random start value, request id (D168), status (running / won / lost / unfinished), reward paid (yes/no), input list, started at, ended at | One row per paid play. A running row past its result deadline counts as unfinished: no reward, no refund; the member's next start marks it so. At most one paid win per (org, member, week, opponent), kept by the DB. This week's ladder is read from these rows, not stored. Owns one `tug_play` row and at most one `tug_reward` row. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -888,6 +890,10 @@ Creating new item kinds is Phase 3 below (D151).
 - [ ] **Xì dách table** (GAM-13, D255). `table.xidach` is seeded and behaves in the layout like `arena.pet`: group "games", 3 × 2,
   blocking, not directional, not sittable, fixed size, never placed by the LAY-08 AI generator. At most **one per room**
   (422 `xidach_table_limit`). Removing it, disabling or deleting its room: GAM-13 *Stopping*.
+- [ ] **Tug-of-war machine** (GAM-18, D256). `machine.tug` is seeded like `arena.pet`: group "games", 2 × 1, blocking, not
+  directional, not sittable, fixed size, never placed by the LAY-08 AI generator. The only game fixture a room may have
+  **several** of, by default at most 10 (422 `tug_machine_limit`, OQ-385). Removing or moving it, disabling or deleting its
+  room: GAM-18 *Stopping*.
 - [ ] **Decor items** (SIM-178): library keys `rug` (group "rug", 2 × 1, not blocking, drawn on the floor layer under
   furniture and avatars, walkable), `picture.wall` (group "picture", wall-mounted like `clock.wall`, 1 × 1, not
   blocking, n/e/s/w), `plant.cactus` and `plant.tall` (group "plant", 1 × 1, blocking), `counter.coffee` (group
@@ -2961,7 +2967,7 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
   sum of all rows; earned = sum of every row except spends and their refunds (`purchase`, the PTS-12 music rows,
   Ming 2026-12-10, and `gift_sent`, PTS-16) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`, which under D219 also carries the 2-digit prize, OQ-297; GAM-03, OQ-272) and the pet battle rows (`battle_stake`, `battle_payout`, `battle_refund`; GAM-12, OQ-352) and the xì dách rows (`xidach_hold`, `xidach_return`; GAM-17): luck
-  never counts as earned and never moves the ranking. The event hold rows (`event_hold`, `event_return`; D242) are not
+  never counts as earned and never moves the ranking. The tug-of-war rows (`tug_play`, `tug_reward`; GAM-22) are not earned either. The event hold rows (`event_hold`, `event_return`; D242) are not
   earned either.
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
@@ -2992,7 +2998,7 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   a double click) writes nothing new and returns the first result (D168).
 - [ ] Balances are computed on read: spend balance (all rows), earned this month and earned all time (all rows except
   `purchase`, the PTS-12 music spend and refund rows, `gift_sent`, the GAM-03 SiLoteri rows, the GAM-12 pet battle rows, the
-  GAM-17 xì dách rows and the D242 event hold rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
+  GAM-17 xì dách rows, the GAM-22 tug-of-war rows and the D242 event hold rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
 - [ ] Every paying or spending path writes its ledger row in the same transaction as its domain change (SYS-02).
   Spending locks the member's row so two parallel purchases cannot overspend.
 - [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
@@ -3008,7 +3014,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   budget is not 0); anything else is refused (422). A **Music** group sets the three
   music prices of PTS-12 (upload 1, queue 1, skip 2 by default; whole numbers 0–1000, 0 = free; Ming 2026-12-10).
   An **Event** switch, **Show the event ranking** (default off, D241), swaps the ranking boards for the PTS-08 event
-  boards; any member may read it. While it is on no new xì dách round opens (GAM-13).
+  boards; any member may read it. While it is on no new xì dách round opens (GAM-13) and, by default, no new
+  tug-of-war play starts (GAM-18, OQ-379).
 - [ ] **Event hold** (D242): an Admin sets every positive balance in the org to 0 with one ledger row per member and
   later returns exactly those amounts, once. One hold is open at a time. Admins and inactive members are included.
   Refused while cookies are off; starting one is also refused during a xì dách round (GAM-17). No notification; one audit row per action with the member count only.
@@ -3026,7 +3033,7 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   per-grant cap and no weekly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
   (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed (music spends
-  and refunds: OQ-204; SiLoteri rows: OQ-273, default never; pet battle rows: never, GAM-12; xì dách rows: never, GAM-17; event hold rows: never,
+  and refunds: OQ-204; SiLoteri rows: OQ-273, default never; pet battle rows: never, GAM-12; xì dách rows: never, GAM-17; tug-of-war rows: never, GAM-22; event hold rows: never,
   D242) and a reversal
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
@@ -3075,7 +3082,8 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
   sees only their own history. SiLoteri rows (GAM-03) read "SiLoteri ticket 472 · draw #12", "SiLoteri prize · draw
   #12"; under D219 the prize row names its parts from the ticket rows: "SiLoteri prize · draw #12 (jackpot 1,234 + 2
   digits × 3 tickets 300)" or "SiLoteri prize · draw #12 (2 digits × 3 tickets)" (OQ-297). Pet battle rows name the
-  opponent (GAM-12 *History*), and xì dách rows the banker or the players (GAM-17 *History*).
+  opponent (GAM-12 *History*), xì dách rows the banker or the players (GAM-17 *History*), and
+  tug-of-war rows the machine's opponent (GAM-22 *History*).
 - [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
   the tab shows a read-only SiLoteri section (GAM-05; Ming 2026-12-16: "chỉ xem"):
   no buying there.
@@ -3131,10 +3139,10 @@ the D217 sender label (PTS-03) is copy and API shape only and can ship before it
     other source counts (check-in, missions, grants, device and profile rows, and every spend, refund and SiLoteri row
     are left out); a reversal of a `kudos` row counts in the week of the row it reverses (OQ-149). Cookie gifts
     received (`gift_received`, PTS-16, D233) count too: their giver is always another member. A pet battle pot does
-    not count (GAM-12, OQ-352), nor do xì dách winnings (GAM-17).
+    not count (GAM-12, OQ-352), nor do xì dách winnings (GAM-17) or tug-of-war rewards (GAM-22).
   - **Kẻ hủy diệt cookie** (top spenders): cookies spent in the current week minus `music_refund` rows of the week
     (spends: `purchase`, music upload, queue and skip, SiLoteri tickets, cookie gifts sent `gift_sent`, PTS-16, D233).
-    A SiLoteri prize is not subtracted. Pet battle stakes, payouts and refunds do not count (GAM-12, OQ-352), nor
+    Tug-of-war fees count too (GAM-22, OQ-380). A SiLoteri prize or a tug-of-war reward is not subtracted. Pet battle stakes, payouts and refunds do not count (GAM-12, OQ-352), nor
     do xì dách rows (GAM-17).
   - The three titles keep these Vietnamese names, each with an English subtitle (D226 exception to D36).
 - [ ] **Event boards** (D241): while the Admin's event switch (PTS-02) is on, the Ranking view shows only two boards
@@ -3331,6 +3339,8 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
     public battle settings (GAM-08).
   - *Xì dách* (GAM-17, D255): while the game is on, one row with the text of GAM-17 *Cookie rules*. Read from the public
     xì dách setting (GAM-13).
+  - *Tug-of-war* (GAM-22, D256): while the game is on, one row with the fee, the five rewards and how often they pay. Read
+    from the public tug-of-war setting (GAM-18).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
   work"), "Cookies cannot be bought, sold or turned into money" (the rows list cookie gifts, PTS-16, D233), and the
   OQ-188 browser-cookie note.
@@ -3385,7 +3395,7 @@ check-in time; it shows only the member's own rows, to the member.
   `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
   not celebrated). A SiLoteri prize (`lottery_prize`, GAM-06, D210) is celebrated with the line "SiLoteri draw #12
   won +1,234"; a prize row holding 2-digit prizes (D219, OQ-297) with "SiLoteri draw #12: 2 digits × 3 tickets
-  +300" (or "jackpot +1,234, 2 digits × 3 tickets +300"); SiLoteri tickets are not (OQ-266). Pet battle payouts and refunds are not (GAM-12, OQ-355), nor are xì dách rows (GAM-17).
+  +300" (or "jackpot +1,234, 2 digits × 3 tickets +300"); SiLoteri tickets are not (OQ-266). Pet battle payouts and refunds are not (GAM-12, OQ-355), nor are xì dách rows (GAM-17) or tug-of-war rewards (GAM-22).
 - [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
   the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
   survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
@@ -3554,10 +3564,11 @@ and OQ-261 answered and OQ-267, OQ-270, OQ-272, OQ-273, OQ-277 accepted; the res
 interval 2026-12-17 (D222): hours + minutes, 1 minute to 24 hours, counted from the enable moment; OQ-321 to OQ-327
 opened with PM defaults and accepted the same day (Ming: "Duyệt mặc định D222"). Second game 2026-12-23 (D236): pet
 battles, GAM-08 to GAM-12; OQ-343 to OQ-356 opened with PM defaults and accepted the same day. Third game
-2026-12-29 (D254, D255): xì dách, GAM-13 to GAM-17; OQ-357 to OQ-376 answered or accepted the same day.** A new feature area
+2026-12-29 (D254, D255): xì dách, GAM-13 to GAM-17; OQ-357 to OQ-376 answered or accepted the same day. Fourth game
+2026-12-29 (D256): the tug-of-war machine, GAM-18 to GAM-22; OQ-377 to OQ-388 opened with PM defaults.** A new feature area
 for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
 org-wide jackpot and one kiosk on the map; the second is **pet battles** at an arena on the map; the third is **xì dách**
-at a card table on the map. The text up to GAM-07
+at a card table on the map; the fourth is a **tug-of-war machine** for one member. The text up to GAM-07
 is about SiLoteri unless it says otherwise. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
 
 *Problem.* Cookies pile up: PTS has few sinks (wardrobe shop, pets, lounge music) and nothing a member does together
@@ -3742,7 +3753,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   Draws that already have tickets settle at their draw time and pay out normally; settlement keeps working while off
   (the same triggers above; the SiLoteri reads stay available) and writes prize rows even while points are off, as
   an exception to PTS-02 "points off stops every earning path" (the cookies were spent while points were on; the only
-  other exceptions are a running pet battle, GAM-08, and an open or running xì dách round, GAM-13).
+  other exceptions are a running pet battle, GAM-08, an open or running xì dách round, GAM-13, and a running
+  tug-of-war play, GAM-18).
   After the last such draw no new draw opens until SiLoteri is on again; re-enabling sets a new schedule anchor and
   opens a draw one interval later (*Schedule*, D222), with the carried jackpot and no new seed unless the last draw was
   won. If a draw from before the switch-off is still before its sales close at re-enable, it sells again and the
@@ -4244,6 +4256,152 @@ its players: it never creates or destroys any, and there is no house fee.
 doubling a bet during a round, split, insurance and side bets; bets by spectators; practice rounds without a bet; private tables and invitations; win boards,
 streaks and tournaments; chat at the table; sounds; play away from the table or across orgs.
 
+**Tug-of-war machine (GAM-18 to GAM-22)** (2026-12-29 from Ming's idea: "branstorm máy trò chơi đập đập kéo co như ở các
+game center"; the points under *Decided* are D256, everything else is a PM default, open in OQ-377 to OQ-388; needs PRE-09,
+PTS-01, GAM-01 and LAY-07)
+
+An arcade machine for one member against the machine: tap fast to pull the rope, hold to brace. It is the fourth game.
+
+*Decided by Ming (2026-12-29, D256):*
+1. **One member plays against the machine**, not two teams ("ý tôi là game 1 người chơi với máy chứ k phải 2 đội chơi").
+2. **Build it without a prototype** ("làm luôn không thử").
+3. **Five rewards, in this order: 50, 100, 200, 300, 500 cookies** ("các mức thưởng sẽ lần luọc là 50 100 200 300 500
+   cookie").
+4. **A play costs 50 cookies** ("1 lượt chơi tốn 50 cookie").
+5. **A lobby may have several machines** ("Có thể đặt nhiều máy trong sảnh").
+
+*Problem.* Every game so far needs a draw time or a willing colleague. Nothing on the map can be played alone, at any
+time, in under a minute, and won by skill.
+
+*Success signal* (checked by hand, no new analytics, §9): after a month with the game on, the machines are used in most
+weeks by more than a few members, some members reach the dragon and some do not, and shop prices still mean something.
+
+*Economy: the main risk* (OQ-377). SiLoteri aside, the other games only move cookies between members; this one creates
+them. If every win paid, a member who can beat the last opponent would gain 450 cookies in about 20 seconds, without end.
+So by default each opponent pays once per member per week:
+
+| Opponent | Reward | Net after one 50-cookie play |
+|---|---|---|
+| 1 | 50 | 0 |
+| 2 | 100 | 50 |
+| 3 | 200 | 150 |
+| 4 | 300 | 250 |
+| 5 | 500 | 450 |
+| **All five, each won first try** | **1,150** | **900 a week at most** |
+
+For comparison, a normal week at the default settings is about 40 to 50 cookies: 25 from five early check-ins (5 each,
+PTS-04), 10 more if the Admin turns on the first check-in rule (2 each, OQ-190), and about 15 from Thanks (3 sent per member
+per week, 5 cookies each, PTS-02). Grants, missions and one-off rules come on top. So a full week on the machine is worth
+about 18 to 22 normal weeks, and more than one pet (500, PTS-09). The other side: a play costs about a week of normal
+earning, so a new member can seldom afford a second try. That is why the first opponent must be easy (GAM-19).
+
+*Cheating* (OQ-381). An auto-clicker or a script can play a perfect match, and simap cannot reliably tell. Members have
+cheated before (D253). The checks in GAM-20 stop only crude cheating; the real protection is the weekly limit.
+
+*Constraints.* The GAM constraints above apply (no money, R6, R7, PTS-10). No cookies move between members: the fee goes to nobody
+and the reward comes from the system.
+
+*Phases.* P1: GAM-18 to GAM-22. Extras in §10, each needing Ming's go.
+
+**GAM-18 Machine and settings (Admin)** (D256 decisions 3 to 5; OQ-379, OQ-385, OQ-387)
+- [ ] **Fixture.** `machine.tug`, a library key seeded per org by an expand-only migration (R2, like `arena.pet`): palette
+  group "games", 2 × 1, blocking, not directional, not sittable, fixed size. Unlike the other game fixtures a room may have
+  **several**, by default at most 10 (422 `tug_machine_limit`), in any number of rooms, lobby or not (OQ-385). The LAY-08 AI
+  generator never places it. Art is drawn by Claude and reviewed by Ming (D138).
+- [ ] **Which machine.** A machine is identified by its room and tile, because a layout save replaces the room's fixture rows.
+- [ ] **Settings.** Configurations → Gaming gets a section **Tug-of-war**: an on/off switch only (default **off**, no row =
+  off). The fee and the five rewards are shown, not edited (OQ-387). Only an Admin changes the switch, any member may read
+  it, and every change writes one audit row (SYS-03).
+- [ ] The section names the rooms with machines and how many, or says that none is placed and nobody can play. While
+  points are off the switch is disabled with "Turn cookies on first", as GAM-01.
+- [ ] **During an event** (OQ-379): while the event ranking is on (PTS-02, D241) no new play starts (409 `event_running`),
+  and the section and the machine say so.
+- [ ] **Stopping.** Turning the game or points off, turning the event ranking on, removing or moving the machine, or disabling or
+  deleting its room stops new plays at once. A running play finishes and pays, also while points are off (as GAM-08).
+- [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+
+**GAM-19 Match and opponents** (D256 decisions 1 and 3; OQ-378, OQ-383)
+- [ ] **Match.** After 3-2-1 a match lasts at most 15 s. Each tap pulls the rope towards the member; without taps it
+  drifts to the machine; **holding** braces: no pull, but the rope hardly moves. Pulling the marker over the member's
+  line wins at once, and over the machine's line loses at once. When the time ends, the side with the marker wins; exactly in the middle the
+  machine wins.
+- [ ] **Five opponents, in order.** Each shows what it is about to do, by its pose and by a word and icon.
+  1. **Sleepy cat** (50): falls asleep now and then. Pull while it naps.
+  2. **Buffalo** (100): lowers its head, then yanks hard. Brace in time or lose much rope.
+  3. **Monkey** (200): pulls in an irregular rhythm. Pull in its pauses.
+  4. **Elephant** (300): starts slowly and gets heavier until the end. Take the lead early.
+  5. **Dragon** (500): naps, yanks and changes rhythm.
+- [ ] **Ladder.** One paid play is one match against one opponent. The cat is open to everyone; each next opponent opens by
+  beating the one before it in the same week. The week is Monday to Sunday, UTC+7 (as PTS-08), taken from the start of the play; the
+  ladder starts again each week.
+- [ ] **Fair to slower fingers.** At most 10 taps a second count; more are ignored. A test simulation shows that a steady
+  6 taps a second with the right reactions beats every opponent, that 4 taps a second beats the cat, and that fast
+  tapping without ever bracing loses to the buffalo and the dragon.
+- [ ] The match is a pure lib function in fixed time steps with whole-number maths, used by the browser and the server: the same start value
+  and input always give the same result.
+
+**GAM-20 A play** (D256 decision 4; OQ-377, OQ-381, OQ-382, OQ-384)
+- [ ] **Where.** Starting needs an active check-in in the machine's room and the member's own character within 2 tiles of
+  the machine (the GAM-03 *Where* rule), checked only at the start.
+- [ ] **Start.** The server checks the rules, takes the fee (`tug_play`, −50) and stores the play with a random start value
+  in one transaction under the member's lock (PTS-01). If the start fails, nothing is charged.
+- [ ] **Result.** The browser plays the match and sends only its list of presses and releases, never a result. The server
+  replays it and decides. It refuses (422 `invalid_timeline`) input that is out of order, longer than the match, too large, or
+  sent sooner than the match could have been played.
+- [ ] **Reward.** The first win over an opponent in the week pays its reward (`tug_reward`), in the transaction that stores
+  the result. A database rule allows one paid win per member, opponent and week. Playing a beaten
+  opponent again costs 50 and pays nothing; the sheet says so before the member pays.
+- [ ] **Leaving** (OQ-382). Closing or reloading the page, or losing the device, ends the match as lost, and the fee is not
+  returned; otherwise a losing member could reload for a refund. A short network loss or a server restart does not matter: the match
+  runs in the browser, which keeps sending the result for up to 2 minutes after the match. After that the play counts
+  as unfinished: no reward, no refund.
+- [ ] **One at a time.** A machine takes one player at a time and is free again when the result arrives, or when the match time is
+  over. A member has one match at a time in the org; after its match time they may start a new one, which closes the
+  old play as unfinished.
+- [ ] **Re-sends** (D168). Starting and sending the result carry a browser request id or the play id, so a re-send never charges or
+  pays twice and returns the first answer.
+- [ ] **Refusals.** 409: `tug_off`, `points_off`, `event_running`, `no_machine`, `machine_busy`, `not_checked_in`,
+  `already_playing`, `play_closed`. 422: `not_checked_in_here`, `too_far`, `opponent_locked`, `not_enough_points`,
+  `invalid_timeline`, `not_allowed` (D86 grant accounts, which have no member row). Another org's machine or play is 404 (R6).
+- [ ] **No scheduler.** An unfinished play needs no clean-up: its stored times say when it is over.
+- [ ] DB tests: two members starting on one machine, one member starting on two, a start with too few cookies, a re-sent
+  start and result, two parallel results paying once, a second win in the week paying nothing, a play across Sunday midnight
+  counting for the week it started in.
+
+**GAM-21 The machine on the map and the sheet** (OQ-384, OQ-386, OQ-388)
+- [ ] **Play button.** On the near member's own screen **Play** floats on the nearest free machine. A busy machine shows who is
+  playing.
+- [ ] **Sheet.** The five opponents with reward and state (open, locked, beaten this week), the fee, the balance and "Just
+  for fun. Cookies have no cash value." Paying starts 3-2-1. The match shows the rope, the opponent and its warning, the time left and one
+  big button. Space or the button: tap to pull, hold to brace. Key repeat is not a tap. Leaving during a match
+  asks first and says the fee is lost.
+- [ ] **On the map.** Everyone viewing the room sees the character facing the machine, the opponent on its screen, and for a few seconds
+  a win ("Lan beat the buffalo!"). The rope is not shown live, a loss is not announced, and nothing lists plays later.
+  Each start and end sends a data-free `tug` room signal (D93).
+- [ ] **Hold to play.** A switch on the sheet for members who cannot tap fast: holding pulls at a steady 6 taps a second and letting go
+  braces. Same opponents and rewards, open to everyone, no reason asked. The browser remembers it.
+- [ ] **Accessibility.** With reduced motion nothing shakes or flashes and warnings still show as a word and icon. No
+  warning relies on colour, motion or sound alone. The time and the result are announced once each, not every second.
+- [ ] **Phone.** Works at 390 px with one thumb; tapping never zooms, scrolls or selects text.
+- [ ] The VIS-05 performance bar holds with the highest number of machines in the room, all in use. Words in `src/ui/copy/tug.ts` (D36).
+
+**GAM-22 Cookies, records and privacy** (OQ-379, OQ-380; PTS-10)
+- [ ] **Ledger.** Two sources, both with ref = play id: `tug_play` (−50) and `tug_reward` (+ the reward). Never earned, never reversed
+  (PTS-03), counted toward no kudos or Manager limit.
+- [ ] **Boards** (OQ-380). Both change the balance, and so **Top đại gia**. The fee is a spend and counts in **Kẻ hủy diệt
+  cookie**, like a SiLoteri ticket; the reward is not subtracted. Neither counts in **Top Hoa Hậu**.
+- [ ] **Event hold** (D242). A hold may start during a play. A reward paid after it stays with the member as event cookies, as for
+  SiLoteri; at most one play per member is affected.
+- [ ] **History** (PTS-05): "Tug-of-war play · Buffalo", "Tug-of-war won · Buffalo". **Cookie rules** (PTS-13): while the game is on,
+  one row with the fee, the five rewards and "each opponent pays once a week".
+- [ ] No NTF-01 notification and no PTS-14 pop-up: the sheet already shows the result.
+- [ ] Plays are not audited one by one (the play row and the ledger are the record), and are never on the Dashboard, in exports or
+  used for evaluation. Only the member sees their own ladder and results, apart from the moment on the map.
+
+*Out of scope (P1):* two players or teams; free practice; room records and win boards; seasonal opponents; a special
+item for beating the dragon; sounds; Admin-set fee, rewards or difficulty; detection of auto-clickers; play away from the machine
+or across orgs.
+
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
 - Light unit tests cover each locked invariant check, seat code generation, token verification, role mapping and org
@@ -4404,6 +4562,9 @@ streaks and tournaments; chat at the table; sounds; play away from the table or 
 - Pet battle extras beyond the GAM-08 to GAM-12 MVP (D236), each needing Ming's go: win boards, ranks, seasons and
   tournaments; playing against the machine; matches with no stake; challenging a chosen member with a notification;
   rematch button; own move effects or attack frames per pet; sounds.
+- Tug-of-war extras beyond GAM-18 to GAM-22 (D256), each needing Ming's go: a special item for beating the dragon (the GAM rule
+  that cookies are the only prize would change), room records (the GAM rule that no screen lists who played would change),
+  seasonal opponents, sounds, free practice, two players on one machine.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -5932,12 +6093,50 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
   Alternative: as SiLoteri and battles, what returns during the hold is kept as event cookies; with no bet limit a member
   could then bring a whole balance into the event. *Blocks: the settings ticket.*
 
-New questions get the next free number (OQ-377).
+**Tug-of-war machine (GAM-18 to GAM-22; opened 2026-12-29 with PM defaults, none answered yet; the decided points are
+D256)**
+
+- **OQ-377 How often does a win pay?** Default: the first win over each opponent per member per week; a replay costs 50 and pays
+  nothing. At most 1,150 a week, 900 after fees. Alternatives: once ever per opponent (900 in total, then only a cost); once a
+  day (up to 6,300 a week after fees); every win (450 per 20 seconds, without end; not recommended). *Blocks: the schema and service tickets.*
+- **OQ-378 What does one play buy?** Default: one match against one opponent; the next opponent opens when the one before it is
+  beaten, and the ladder starts again on Monday. Alternatives: 50 cookies for a whole climb that ends at the first loss (up to 1,100 net for one
+  fee); or opponents stay open for good, so a strong player goes straight to the dragon each week. *Blocks: the schema and service tickets.*
+- **OQ-379 Playing while the event ranking is on.** The event Top đại gia ranks by balance (D252), and 900 cookies a week would
+  decide it. Default: no new play while the event ranking is on, as for xì dách (OQ-371); the game then cannot be used until the event
+  is switched off. Alternative: allow it and accept that the machine shapes the event ranking. *Blocks: the settings and service tickets.*
+- **OQ-380 Cookie boards.** Default: never earned; the balance and so Top đại gia change; the fee counts in Kẻ hủy diệt
+  cookie, the reward is not subtracted; nothing in Top Hoa Hậu. Alternative: neither row counts in Kẻ hủy diệt cookie, as for battles
+  and xì dách. *Blocks: the schema ticket.*
+- **OQ-381 Cheating.** Default: the server replays the input, counts at most 10 taps a second and pays each opponent once a week; no
+  detection beyond that. A scripted account can still take 900 a week and gift it on (PTS-16). Alternatives: lower rewards; or a list of
+  suspicious plays for Admins, which costs work and will accuse some honest members. *Blocks: the service ticket.*
+- **OQ-382 Reload, lost connection, server restart.** Default: a reload or closed page loses the match and the fee; the result can
+  still arrive up to 2 minutes late, so a restart normally costs nothing; no automatic refund (an Admin can grant 50 cookies).
+  Alternative: refund unfinished plays, which lets a losing member reload for free tries. *Blocks: the service ticket.*
+- **OQ-383 The five opponents and the feel.** Default: cat, buffalo, monkey, elephant, dragon; 3-2-1 then at most 15 s.
+  Ming's five rewards need a fifth opponent; the elephant is the proposal. With no prototype, the speeds are first set by simulation and
+  Ming tries them in the pull request of the sheet, before the switch is shown. *Blocks: the rules and art tickets.*
+- **OQ-384 One player per machine?** Default: yes, a busy machine refuses others, so several machines are useful; others see who
+  plays, against whom, and a win, but not the rope. Alternative: any number at once on one machine (one machine would be enough). *Blocks: the
+  service and map tickets.*
+- **OQ-385 Which rooms and how many.** Ming said several machines in the lobby. Default: any room, like the other game fixtures, at most
+  10 per room, a technical limit for map performance. Alternative: lobbies only. *Blocks: the schema and settings tickets.*
+- **OQ-386 Members who cannot tap fast.** Default: a "Hold to play" switch with the same rewards, open to everyone. It also makes
+  playing easier to automate, which the weekly limit covers. Alternative: no switch. *Blocks: the rules and sheet tickets.*
+- **OQ-387 Can the Admin change the fee and rewards?** Default: no, they are fixed in code, because Ming named the exact values and a
+  mistake here creates cookies in bulk. Each play stores the amounts it used, so a later change is safe. Alternative: Admin settings with
+  limits. *Blocks: the settings ticket.*
+- **OQ-388 For whom, and the name.** Default: off in every org until its Admin turns it on; every active member may play, Admins included;
+  the UI name is "Tug-of-war". Alternative: Admins cannot play. *Blocks: the service and settings tickets.*
+
+New questions get the next free number (OQ-389).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D256 (Ming): a tug-of-war machine for one member against the machine, the fourth game. Decided: no prototype, rewards 50 / 100 / 200 / 300 / 500, 50 cookies a play, several machines in a lobby. New GAM-18 to GAM-22, LAY-07 *Tug-of-war machine*, §4 TugSettings and TugPlay, ledger sources `tug_play` and `tug_reward`, map item `machine.tug`. PTS constraints, PTS-01, PTS-02, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, GAM-02 *Off* and §10 amended. Everything not decided is a PM default: OQ-377 to OQ-388 opened. |
 | 2026-12-29 | D255 (Ming: "Duyệt & tạo 10 ticket"): every xì dách default is accepted and OQ-358 to OQ-376 are closed. GAM-13 to GAM-17 are decided text. New §4 XidachSettings, XidachRound and XidachHand, ledger sources `xidach_hold` and `xidach_return`, map item `table.xidach`; LAY-07 *Xì dách table*; PTS constraints, PTS-01, PTS-02 (no new round during the event ranking, no event hold during a round), PTS-03, PTS-05, PTS-08, PTS-13, PTS-14 and GAM-02 *Off* amended. |
 | 2026-12-29 | D254 (Ming): xì dách is approved. The member who opens a round is its banker, at most 7 people with the banker, ngũ linh pays double, no maximum bet (the banker sets the range). GAM-13 to GAM-17 rewritten from a house banker to a member banker; the rule on cookies between members (D233, D236) gains a third way in PTS, GAM and §9. OQ-357 and OQ-364 closed, OQ-359, OQ-361 and OQ-368 answered in part, OQ-362, OQ-363 and OQ-365 to OQ-367 rewritten, OQ-371 to OQ-376 opened with PM defaults. |
 | 2026-12-28 | Xì dách proposed from Ming's idea ("thêm idea làm game xì dách"); nothing decided. New proposal GAM-13 to GAM-17 (a table on the map, 1 to 4 players against the house, server-dealt cards, small capped bets); OQ-357 to OQ-370 opened with PM defaults. No other section changes until Ming decides; the section lists what would. |
