@@ -469,6 +469,16 @@ const DRAW = {
       ]);
       return;
     }
+    // SIM-300 scene: a yellow wall on the back row, a bamboo bench on the front row.
+    if (key === "scene.tet.bench") {
+      rects(img, [
+        [2, 16, w - 4, h - 34, "#f7da7e"],
+        [2, h - 18, w - 4, 8, "#d4b46a"],
+        [6, h - 10, 6, 8, "#a86d36"],
+        [w - 12, h - 10, 6, 8, "#a86d36"],
+      ]);
+      return;
+    }
     const tree = {
       "decor.xmas.tree": ["#4ea56b", "#337a4d", "#f2c14e"],
       "decor.tet.mai": ["#f2c14e", "#d4b46a", "#f59e0b"],

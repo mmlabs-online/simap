@@ -872,6 +872,23 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [two[0]!] }), lobby)).ok).toBe(true);
   });
 
+  it("SIM-300: the Tết corner with the bamboo bench is refused with nothing changed; the bench saves in a room and a lobby", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bench = fx("scene.tet.bench", 0, 0);
+    for (const two of [
+      [fx("scene.tet", 4, 0), bench],
+      [bench, fx("scene.tet", 4, 0)],
+    ]) {
+      expect(await save(o, val({ fixtures: two }))).toEqual(refused("scene_limit"));
+      expect(await snapshotOf(o.orgId)).toBe(before);
+    }
+    expect((await save(o, val({ fixtures: [bench] }))).ok).toBe(true);
+    const lobby = await addRoom(pool, o.orgId, "Lobby", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8, lobby = true where id = $1", [lobby]);
+    expect((await save(o, val({ fixtures: [bench] }), lobby)).ok).toBe(true);
+  });
+
   it("SIM-292: eleven tug-of-war machines: 422, nothing changed; ten in each of two rooms save; a room with eleven saves with one removed", async () => {
     const o = await room();
     const machines = Array.from({ length: 11 }, (_, k) =>

@@ -138,8 +138,8 @@ const layoutBody = (l: RoomLayout): Body => ({
 });
 
 describe("layout golden", () => {
-  it("library has 104 rows", () => {
-    expect(LIBRARY_ITEMS.length).toBe(104);
+  it("library has 105 rows", () => {
+    expect(LIBRARY_ITEMS.length).toBe(105);
   });
 
   it("G1 library x rotation x position", () => {

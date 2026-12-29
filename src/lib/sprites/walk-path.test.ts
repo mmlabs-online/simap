@@ -423,3 +423,33 @@ describe("SIM-178 rug", () => {
     expect(path).toContainEqual({ x: 2, y: 2 });
   });
 });
+
+describe("Tết bamboo bench walk grid (SIM-300)", () => {
+  const bench = fx("b", "scene.tet.bench", 2, 1);
+  const spots = [2, 3, 4].map((x) => ({ x, y: 2 }));
+  const benchRoom = (fixtures: Placement[] = []) =>
+    grid(room({ fixtures: [door, bench, ...fixtures] }));
+
+  it("blocks the back row and makes the three front tiles sit spots facing s", () => {
+    const g = benchRoom();
+    for (const x of [2, 3, 4]) {
+      expect(isBlocked(g, { x, y: 1 })).toBe(true);
+      expect(walkTarget(g, { x, y: 1 })).toEqual({ ok: false, reason: "blocked" });
+    }
+    expect(Object.keys(g.sitSpots).sort()).toEqual(["2,2", "3,2", "4,2"]);
+    for (const s of spots)
+      expect(walkTarget(g, s)).toEqual({ ok: true, kind: "sit", dir: "s", pose: "sit" });
+  });
+
+  it("each spot is reachable with a free row in front", () => {
+    const g = benchRoom();
+    for (const s of spots) expect(pathTo(g, [{ x: 6, y: 4 }], s).path?.at(-1)).toEqual(s);
+  });
+
+  it("the middle spot cannot be reached when the tile in front of it is blocked", () => {
+    const g = benchRoom([plant("p", 3, 3)]);
+    expect(pathTo(g, [{ x: 6, y: 4 }], spots[1]!).path).toBeFalsy();
+    for (const s of [spots[0]!, spots[2]!])
+      expect(pathTo(g, [{ x: 6, y: 4 }], s).path?.at(-1)).toEqual(s);
+  });
+});

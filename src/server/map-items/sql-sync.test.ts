@@ -43,6 +43,10 @@ const backfill260 = readFileSync(path.join(dir, "20261223120000_pet_battles.sql"
 const xidach = readFileSync(path.join(dir, "20261229100000_xidach.sql"), "utf8");
 const tug = readFileSync(path.join(dir, "20261229110000_tug.sql"), "utf8");
 const sceneTet = readFileSync(path.join(dir, "20261229120000_map_items_scene_tet.sql"), "utf8");
+const sceneBench = readFileSync(
+  path.join(dir, "20261229130000_map_items_scene_tet_bench.sql"),
+  "utf8",
+);
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
   "decor.tet.dao",
@@ -147,7 +151,7 @@ describe("map_items migration equals the TS constants", () => {
     );
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214, SIM-260, SIM-280, SIM-290 and SIM-297 keys", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214, SIM-260, SIM-280, SIM-290, SIM-297 and SIM-300 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
     const later = new Set([
       ...SIM_135_KEYS,
@@ -159,6 +163,7 @@ describe("map_items migration equals the TS constants", () => {
       "table.xidach",
       "machine.tug",
       "scene.tet",
+      "scene.tet.bench",
       ...SIM_250_KEYS,
       ...SIM_255_KEYS,
       ...SIM_255_1_KEYS,
@@ -194,6 +199,12 @@ describe("map_items migration equals the TS constants", () => {
     expect(
       backfillRows(backfill250.slice(backfill250.indexOf("-- 2."))).map((r) => r.builtinKey),
     ).toEqual(SIM_250_KEYS);
+  });
+
+  it("the SIM-300 backfill row equals the scene.tet.bench LIBRARY_ITEMS row", () => {
+    expect(backfillRows(sceneBench.slice(sceneBench.indexOf("-- 2.")))).toEqual(
+      libraryRows.filter((r) => r.builtinKey === "scene.tet.bench"),
+    );
   });
 
   it("the SIM-297 backfill row equals the scene.tet LIBRARY_ITEMS row", () => {

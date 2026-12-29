@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/624 |
 
 ## Goal
 An Admin can place a second Tết scene, a bamboo bench where up to three checked-in members sit together.
@@ -49,4 +49,17 @@ An Admin can place a second Tết scene, a bamboo bench where up to three checke
 ## Notes / answers from Ming
 Ming 2026-12-29 (D264): "thêm loại này" with a picture (yellow wall, red couplet scrolls, mai tree with red lanterns, round mirror, bamboo bench with a mat and bánh chưng), then, to the proposal of a second scene where three people sit: "Thêm cảnh chõng tre".
 
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-300", D267; defaults G1–G3).
+
 ## Handoff
+### 2026-12-29 — claude — DONE
+- Agent calls: 6 in total, about 871k tokens (database-optimizer ×1 107k, frontend-developer ×1 170k, planner ×1 147k, implementer ×1 257k, reviewer ×1 100k, security-ai-generated-code-auditor ×1 90k; default models)
+- Done: attempt 1, review PASS, security review without 🔴/🟡, all checks green; PR https://github.com/mmlabs-online/simap/pull/624.
+- In progress / next: Ming approves the art and merges. Then SIM-298 (both scenes).
+- Gotchas: run the name-clash query before the production deploy; place the bench only after the rollout; keep the row in front of it free.
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (database-optimizer ×1 107k tokens, frontend-developer ×1 170k, planner ×1, not reported when this was written; default models)
+- Done: consult (db, ui) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G3), then `/run SIM-300` implements it.
+- Gotchas: BUG-046 is merged, so the technical note about it is stale. Do not build beside another ticket that re-packs the atlas or replaces `map_items_seed`.

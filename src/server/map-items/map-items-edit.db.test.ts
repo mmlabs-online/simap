@@ -333,6 +333,21 @@ describe("map item edits (db)", () => {
     expect(await audits(b)).toEqual([]);
   });
 
+  it("SIM-300: renaming scene.tet.bench in org A audits in A only; reset restores the name; resize is refused", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    const key = "scene.tet.bench";
+    expect(ok(await upd(a, key, { name: "Chõng tre" })).item.name).toBe("Chõng tre");
+    expect((await audits(a)).map((r) => [r.action, r.meta.key])).toEqual([
+      ["map_item.update", key],
+    ]);
+    expect((await rowOf(b, key)).name).toBe("Tết bamboo bench");
+    expect(await audits(b)).toEqual([]);
+    expect(ok(await reset(a, key)).item.name).toBe("Tết bamboo bench");
+    expect((await rowOf(a, key)).name).toBe("Tết bamboo bench");
+    expect(await upd(b, key, { w: 4 })).toMatchObject({ status: 422, code: "item_fixed_size" });
+  });
+
   it("SIM-297: renaming scene.tet in org A audits in A only; reset restores Tết corner; resize is refused", async () => {
     const a = await seeded();
     const b = await seeded();

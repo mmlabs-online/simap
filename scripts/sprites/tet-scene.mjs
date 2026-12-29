@@ -18,7 +18,7 @@ const H = 128;
 /** @typedef {ReturnType<typeof canvas>} Canvas */
 
 /** One part drawn on its own layer, outlined, then laid over `img`. @param {import("./raster.mjs").Img} img @param {(k: Canvas) => void} draw */
-function layer(img, draw) {
+export function layer(img, draw) {
   const k = canvas(W, H);
   draw(k);
   outline(k.img, OUTLINE);

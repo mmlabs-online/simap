@@ -332,6 +332,15 @@ describe("SIM-297 Tết corner in the palette", () => {
   });
 });
 
+describe("SIM-300 Tết bamboo bench in the palette", () => {
+  it("paletteEntries lists scene.tet.bench in group decor", () => {
+    const entry = paletteEntries().find(
+      (e) => e.kind === "fixture" && e.sprite === "scene.tet.bench",
+    );
+    expect(entry?.group).toBe("decor");
+  });
+});
+
 describe("editorPaletteGroups", () => {
   const seatGroup = { group: "Seats", entries: [] };
   const catalog = [{ group: "Plants", entries: [] }];
