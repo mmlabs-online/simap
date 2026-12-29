@@ -377,7 +377,7 @@ describe("delete impact and deleteRoom", () => {
     expect(
       s.findIndex((q) => q.startsWith("select id, code, occupant_id from seats")),
     ).toBeLessThan(s.findIndex((q) => q.startsWith("delete from seats")));
-    expect(s[ntf + 1]).toMatch(/^delete from notifications/);
+    expect(s[ntf + 1]).toMatch(/^with doomed as materialized \( ?select id from notifications/);
   });
 
   it("forced delete: room.delete first, then seat.release per occupied seat, then seat.delete per seat, before notifications and COMMIT", async () => {
