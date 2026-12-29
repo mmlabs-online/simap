@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | ESCALATED |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -70,6 +70,7 @@ Same layout by script: a desk at (1,1) with a seated member and `decor.xmas.tree
 - Useful before Tết: tall mai and đào trees make the bug easier to see.
 
 ## Notes / answers from Ming
+Ming 2026-12-29, on the second escalation, option 1: "Mở PR BUG-046". The rare projector case is accepted here and becomes BUG-049 (D266).
 Ming 2026-12-29, on escalation.md option 1: "Sửa BUG-046 thêm một lần". One more attempt beyond the loop limit is allowed.
 
 ## Handoff
