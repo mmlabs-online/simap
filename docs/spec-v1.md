@@ -146,7 +146,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. `machine.tug` (GAM-18, D256) is seeded the same way; several may be placed per room (OQ-385). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. `scene.tet` (PRE-17) is seeded the same way; its standing spots come from the library, and at most one scene is placed per room (proposed, OQ-392). |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). `arena.pet` (GAM-08, D236) is seeded the same way; at most one placed per room (OQ-347). `table.xidach` (GAM-13, D255) is seeded the same way; at most one placed per room. `table.xidach.large` (7 × 5 with chairs, D268) follows it, seeded the same way; one xì dách table per room counting both keys, and the only item larger than 4 × 4. `machine.tug` (GAM-18, D256) is seeded the same way; several may be placed per room (OQ-385). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. `scene.tet` (PRE-17) is seeded the same way; its standing spots come from the library, and at most one scene is placed per room (proposed, OQ-392). |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -162,7 +162,7 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; empty for an image message, which has no caption in v1, D192; cleared on delete), has image (boolean, D192), request id (image posts only, unique per org and author, D168 precedent; the exact column is a plan choice of SIM-202), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). The body check is relaxed so a row with an image may have an empty body (expand-only migration, R2, D192). |
 | Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it, and so is a scene's standing spot (one member per spot, PRE-17). |
+| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it, and so is a scene's standing spot (one member per spot, PRE-17). Who may sit on a xì dách chair is read from the round (its banker or a XidachHand seat; GAM-16, D268), never stored with the position. |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 2 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (item id, member, track, added at; with PTS-12 also the cookies paid for the queue price and its ledger row) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
@@ -184,7 +184,7 @@ needs to show.
 | PetBattleRound (GAM-10, D236) | org, match, round no. (1–10), deadline, each fighter's move (attack / guard / special; empty = not chosen), damage to each, resolved at | Unique (org, match, round no.). A move leaves the server only to its owner until the round is resolved. |
 | XidachSettings (GAM-13, D255) | org (one per org), enabled (default off), updated by, updated at | Third section of Configurations → Gaming. No row = off. No bet limits (D254). Expand-only migration (R2). Not used for authorization. |
 | XidachRound (GAM-15, D254, D255) | org, room (plain value, so a deleted room keeps the record), banker (member), lowest and highest bet, bank, status (betting / players drawing / banker drawing / finished / cancelled), deck order (set at the deal), banker's cards, whether the banker has ended, deadline of the current step, request id (D168), opened at, dealt at, ended at | At most one unfinished per (org, room). A member is in at most one unfinished round per org, as banker or player. Bank ≥ 2 × highest bet and ≥ 2 × the sum of the bets. The deck never leaves the server. The ledger rows of a finished or cancelled round sum to 0. Kept indefinitely. |
-| XidachHand (GAM-15, D254, D255) | org, round, member, seat (1–6), bet, cards, whether the player has ended, result (win / lose / tie), amount won or lost, request id (D168) | Unique (org, round, seat) and (org, round, member); the member is not the round's banker. Cards leave the server only to their owner until the reveal (GAM-17). |
+| XidachHand (GAM-15, D254, D255) | org, round, member, seat (1–6, in the order of the bets; it also names the chair on the map, GAM-13 *Chairs*), bet, cards, whether the player has ended, result (win / lose / tie), amount won or lost, request id (D168) | Unique (org, round, seat) and (org, round, member); the member is not the round's banker. Cards leave the server only to their owner until the reveal (GAM-17). |
 | TugSettings (GAM-18, D256) | org (one per org), enabled (default off), updated by, updated at | Fourth section of Configurations → Gaming. No row = off. Fee and rewards are constants in code (OQ-387). Expand-only migration (R2). Not used for authorization. |
 | TugPlay (GAM-20, D256; details OQ-377 to OQ-384) | org, room and machine tile (plain values, so a removed machine keeps the record), member, opponent (1–5), week (UTC+7 Monday, from the start), fee and reward amounts used, random start value, request id (D168), status (running / won / lost / unfinished), reward paid (yes/no), input list, started at, ended at | One row per paid play. A running row past its result deadline counts as unfinished: no reward, no refund; the member's next start marks it so. At most one paid win per (org, member, week, opponent), kept by the DB. This week's ladder is read from these rows, not stored. Owns one `tug_play` row and at most one `tug_reward` row. |
 
@@ -868,6 +868,8 @@ Creating new item kinds is Phase 3 below (D151).
     turns to 1 × 2 (a resized W × H sofa becomes H × W). North is never offered: there is no back-facing art. One sit
     spot per tile of its seating row or column, on the side it faces. A resized sofa gets one per tile of that edge.
     Back-row tiles stay blocking (OQ-123). The sofa keeps one catalog row; its direction is the placement's rotation.
+  Later items with sit spots: the Tết bamboo bench (*Scene items*) and the xì dách table, whose chairs are only for the
+  people in the round (GAM-16, D268).
   Placement and overlap rules are those of any fixture (LAY-01). Removing or moving a sittable item clears its sitters
   (PRE-09).
 - [ ] **Jukebox** (PRE-14, D173). `jukebox` is a new library key seeded as a fixture row per org (like
@@ -887,9 +889,13 @@ Creating new item kinds is Phase 3 below (D151).
   directional, not sittable, fixed size. At most **one per room**: a layout save that places a second is refused (422
   `arena_limit`, OQ-347). The LAY-08 AI generator never places it. Removing it, disabling or deleting its room stops new
   battles, but a running match finishes (GAM-08).
-- [ ] **Xì dách table** (GAM-13, D255). `table.xidach` is seeded and behaves in the layout like `arena.pet`: group "games", 3 × 2,
-  blocking, not directional, not sittable, fixed size, never placed by the LAY-08 AI generator. At most **one per room**
-  (422 `xidach_table_limit`). Removing it, disabling or deleting its room: GAM-13 *Stopping*.
+- [ ] **Xì dách table** (GAM-13, D255, D268). `table.xidach.large` is seeded like `arena.pet`: group "games", **7 × 5** (a 5 × 3
+  table top with 7 chairs), not directional, fixed size, never placed by the LAY-08 AI generator. The table top and chairs
+  block; the rest of the 7 × 5 is walkable floor kept free of other items. Its chairs are sit spots only for the people in
+  the round (GAM-16). At most **one per room**, counting the old table (422 `xidach_table_limit`). Only this built-in item may be
+  larger than 4 × 4 tiles; every other item, Admin-made ones included, keeps that limit. The old 3 × 2 `table.xidach`
+  leaves the palette and stays playable, without chairs, where it is already placed (OQ-394, default). Removing
+  either, disabling or deleting its room: GAM-13 *Stopping*.
 - [ ] **Tug-of-war machine** (GAM-18, D256). `machine.tug` is seeded like `arena.pet`: group "games", 2 × 1, blocking, not
   directional, not sittable, fixed size, never placed by the LAY-08 AI generator. The only game fixture a room may have
   **several** of, by default at most 10 (422 `tug_machine_limit`, OQ-385). Removing or moving it, disabling or deleting its
@@ -2299,7 +2305,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Movement is tile-based in 4 directions on the PRE-07 grid and pathfinding (LAY-01 block rules). Destinations: any
   free tile (inside the room, not blocked, not a seat's desk, chair or standing spot), the member's own checked-in
   seat spot, and a free sit spot of a sittable item (LAY-07 *Sittable items*). Other members' seat spots and the
-  member's other own seats are never destinations (those use the PRE-06 open tag, PRE-03 move seat).
+  member's other own seats are never destinations (those use the PRE-06 open tag, PRE-03 move seat). A chair of a xì dách
+  table is a destination only for the participant it belongs to (409 `not_your_chair`; GAM-16, D268).
 - [ ] Standing characters may overlap on one tile. A sit spot holds one sitter; the server arbitrates (below).
 - [ ] Sitting on the member's own seat spot is visual only: it is not a PRE-03 move seat and writes no presence row.
   Back at their seat, the character draws exactly as PRE-06 present (typing idle, monitor on).
@@ -2330,7 +2337,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   tint stay above. A busy room (VIS-05 performance bar: 8 walkers plus ambient animation) stays smooth.
 - [ ] Walks use the PRE-07 speed and VIS-02 frames (`stand`, `walk`, `sit`; `sit↔stand` when VIS phase 3 ships).
   With `prefers-reduced-motion` the character jumps to the destination (own and others'), with no walk frames.
-- [ ] A chat bubble (PRE-08) and the always-visible name tag (PRE-06, D80) follow the character's current position.
+- [ ] A chat bubble (PRE-08) and the always-visible name tag (PRE-06, D80) follow the character's current position. On the two
+  lower chairs of a xì dách table the tag sits below the character, so it covers no card (GAM-16).
 
 *Shared positions* (ephemeral, org-scoped)
 - [ ] When the member starts a walk, the client sends the destination (tile and, when sitting, the sit spot) to the
@@ -2363,7 +2371,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   one gets 409 `spot_taken` and its client walks the character to the nearest free tile next to the spot instead.
 - [ ] The spot is freed when the sitter's next position leaves it or when their position is cleared (above). Occupancy
   is in memory with the positions and never stored. A sitter keeps the spot while their position lives, also with no
-  open page (D170).
+  open page (D170). Exceptions: a scene spot held over 10 minutes (PRE-17), and a xì dách chair that a later round gives
+  to someone else (GAM-16).
 - [ ] Sitting on a sittable item never assigns, books or reserves it (§9) and never shows in seat state, DSH or SEA.
 
 **PRE-10 Presence status** (D156, amended by D172; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
@@ -4203,13 +4212,38 @@ member out (D253) covers only the Top Hoa Hậu boards. Accepted answer (D255): 
 *Constraints.* The GAM constraints above apply (no money, R6, R7, PTS-10). A round only moves cookies between its banker and
 its players: it never creates or destroys any, and there is no house fee.
 
-*Phases.* P1: GAM-13 to GAM-17. Not in P1: see *Out of scope*.
+*Phases.* P1: GAM-13 to GAM-17, built with a 3 × 2 table without chairs (SIM-280 to SIM-288). Next: the bigger table with
+chairs (D268: GAM-13 *Fixture*, *Chairs*, *Old 3 × 2 tables*; GAM-16 *Sitting at the table*), best released before an
+Admin turns the game on. Not in P1: see *Out of scope*.
 
 **GAM-13 Xì dách table and settings (Admin)** (D254 decision 4; D255)
-- [ ] **Fixture.** `table.xidach`, a library key seeded per org by an expand-only migration (R2, like `arena.pet`): palette
-  group "games", 3 × 2, blocking, not directional, not sittable, fixed size, at most one per room in any number of rooms
-  (422 `xidach_table_limit`, OQ-358). The LAY-08 AI generator never places it. Art is drawn by Claude and reviewed by Ming
-  (D138).
+- [ ] **Fixture** (D268; was `table.xidach`, 3 × 2 without chairs). One item of **7 × 5 tiles**: a 5 × 3 table top in the
+  middle and 7 chairs around it, seeded per org by an expand-only migration (R2, High path) under the new library key
+  `table.xidach.large`. Palette group "games", not directional, fixed size, at most one xì dách table per room, old or new,
+  in any number of rooms (422 `xidach_table_limit`, OQ-358). The LAY-08 AI generator never places it. A room without
+  7 × 5 free tiles cannot have it. Art is drawn by Claude and reviewed by Ming (D138).
+- [ ] **Chairs.** Tiles are (column, row) from the set's top-left tile (0, 0); the table top is columns 1–5, rows 1–3.
+
+  | Chair | Tile | Faces |
+  |---|---|---|
+  | Banker | (3, 0) | the viewer (south) |
+  | Player seat 1 | (1, 0) | south |
+  | Player seat 2 | (5, 0) | south |
+  | Player seat 3 | (0, 2) | east |
+  | Player seat 4 | (6, 2) | west |
+  | Player seat 5 | (2, 4) | north, back to the viewer |
+  | Player seat 6 | (4, 4) | north, back to the viewer |
+
+  The seat number is the order of the bets (GAM-15), so nobody chooses a chair. The table top and the chairs block
+  walking; the other 13 tiles are open floor that anyone may walk on, but no other fixture or seat may stand there.
+- [ ] **Room behind the banker** (OQ-397, default). The banker's chair is reached only through a free tile directly above columns
+  2, 3 or 4 of the set. When a layout has none (for example the set against the top wall), the editor warns "The banker
+  cannot reach their chair. Leave a free row above the table." and still saves; play works, the banker just does not sit.
+- [ ] **Old 3 × 2 tables** (OQ-394, default). A placed `table.xidach` stays where it is and is played as before this change: same
+  size, reach, card places and buttons, no chairs and no automatic walk. It leaves the palette when the new item appears and
+  cannot be placed again; saving a room that already has one still works. The **Xì dách** section marks each room that
+  has one: "Small table without chairs. Replace it with the new one to sit around it." Replacing it in one layout
+  save counts as moving the table (*Stopping*).
 - [ ] **Settings.** Configurations → Gaming gets a section **Xì dách**: an on/off switch only (default **off**, no row = off).
   There is no bet limit to set (decision 4). Only an Admin changes the switch, any member may read it, and every change
   writes one audit row (SYS-03).
@@ -4220,6 +4254,7 @@ its players: it never creates or destroys any, and there is no house fee.
 - [ ] **Stopping.** Turning the game or points off, turning the event ranking on, removing the table, or disabling or deleting its
   room stops new rounds and bets at once. A round with no bet yet is cancelled and its bank returned. A round with a bet is
   dealt, finishes by the GAM-15 rules and pays. Both also write their ledger rows while points are off (as GAM-08).
+  Moving the table inside its room stops nothing.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 
 **GAM-14 Cards and hands** (D254 decision 3; OQ-360 to OQ-363, OQ-372)
@@ -4245,7 +4280,8 @@ its players: it never creates or destroys any, and there is no house fee.
 
 **GAM-15 A round** (D254 decisions 2 and 4; OQ-359, OQ-365, OQ-373 to OQ-375)
 - [ ] **Where.** Opening a round and betting need an active check-in in the table's room and the member's own character within 2
-  tiles of the table (the GAM-03 *Where* rule), checked only at these two steps.
+  tiles of the table (the GAM-03 *Where* rule), checked only at these two steps. The distance is measured to the whole
+  item, so to the 7 × 5 set with its chairs: an area of 11 × 9 tiles, was 7 × 6 (OQ-396, default).
 - [ ] **Open.** The opener is the banker of this round. They set the lowest and highest bet (whole cookies, at least 1, no
   upper limit from simap) and the **bank**, the cookies they put up. The bank must be at least 2 × the highest bet and within their
   balance. It is held at once (OQ-373).
@@ -4314,6 +4350,48 @@ its players: it never creates or destroys any, and there is no house fee.
 - [ ] Reduced motion: cards appear without dealing or flipping. Suits differ by shape, not colour alone. The sheet is
   keyboard-operable, reads each new own card and the result once, and works at 390 px. The VIS-05 performance bar holds.
 
+*Sitting at the table* (D268; the new table only; PRE-09 rules unless stated; which chair: GAM-13 *Chairs*)
+- [ ] **Walking to the chair.** When the server has accepted an open or a bet, the member's character walks by itself from
+  where it is to its own chair by the shortest path and sits; a walk already running is re-routed. The browser tab that
+  sent the open or bet starts this, once per round, also when a re-send returns the first result; never another tab and
+  never a reload. Nothing moves before the answer, so a refused open or bet (also `not_checked_in` and
+  `not_checked_in_here`) leaves the character where it is.
+- [ ] **The walk never decides the game.** The open or bet stands and the round never waits for the walk: cards are
+  dealt to the place at once. No path: the character stays and the PRE-09 "can't reach" cue shows on the chair. Position
+  write refused or lost, or the page closed before it was sent: the character stays. A page closed later leaves it
+  seated (D170). In each case the member may go to their chair later (*Walking away and back*).
+- [ ] **One owner per chair.** During a round, until the reveal is over, the server lets only the participant a chair belongs
+  to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). Two bets at once get
+  two seat numbers, so two chairs. If someone from an earlier round still sits on the chair, the owner gets it and the
+  other character stands on the nearest free tile beside it, or returns to its own seat when there is none.
+- [ ] **Not playing.** A member of the room who clicks a chair that is not theirs does not move and reads "Chairs are for
+  players. Open or join a round to sit here."; arrow keys treat it as blocked. Everyone may stand on the set's open floor.
+- [ ] **Walking away and back.** A participant may walk anywhere during the round. Their cards and name stay at their
+  place and nobody else can take the chair. They return by clicking their chair, stepping onto it with an arrow key, or
+  with a **Back to my chair** button beside "Back to my seat", shown only while they are in the round, checked in to
+  this room and away from the chair. The game never pulls them back.
+- [ ] **When the round ends or is cancelled** (OQ-395, default). Everyone stays seated until they walk away or a later round
+  gives their chair to someone else (*One owner per chair*). Once they have left it, they cannot sit down again without a new round.
+- [ ] **Check-out and layout changes.** Check-out, and every other PRE-09 rule that clears a position, empties the chair;
+  the round goes on (GAM-15) and the cards and name stay. Moving or removing the table clears everyone on its chairs:
+  they draw at their own seat, or on the spawn tile in a lobby (PRE-16). After a move, cards and names show at the new
+  place and participants can go back to their chairs. After a removal: GAM-13 *Stopping*. A server restart empties the
+  chairs and changes nothing in the round.
+- [ ] **Cards and names.** Each place's cards lie on the table top in front of its chair, before and at the reveal, with
+  up to five cards. While the participant is not on the chair, their name shows at the place. At rest, no character,
+  pet, name tag, status pill, state label or button covers a card, with 7 people, long Vietnamese names and at every
+  zoom; long names are shortened, in full on hover or focus. For the two lower chairs the name tag and status pill
+  therefore sit below the character. Chat bubbles, emotes, people walking past and a Butterfly may cover a card for a moment.
+- [ ] **Pets** rest by the VIS-08 rule, but never on the table top.
+- [ ] Reduced motion: the character appears on its chair without a walk.
+- [ ] **Keyboard, screen reader, phone.** The chairs are not seven extra tab stops: **Back to my chair** is the one
+  labelled control. The live region says once "You are at the xì dách table". At 390 px the whole set can be panned into
+  view and both Back buttons fit without covering each other.
+- [ ] Sitting is a PRE-09 position: server memory only, no table, audit row or log, org-scoped (R6).
+- [ ] Unit tests cover the seat-to-chair table, the open floor, a set against the top wall (warning, and no path to the
+  banker's chair), the owner rule for participants and others, freeing a held chair for its owner, clearing on a move
+  and a removal, an old table without chairs or walk, and card boxes against tag boxes. DB test: two parallel bets get two chairs.
+
 **GAM-17 Fairness, cookies and privacy** (OQ-367, OQ-370, OQ-371, OQ-376)
 - [ ] **Server deals.** The server shuffles with a cryptographic random generator after betting closes, stores the order, and
   never reshuffles. No client value, setting or Admin control affects a card.
@@ -4342,7 +4420,8 @@ its players: it never creates or destroys any, and there is no house fee.
 
 *Out of scope (P1):* the house as banker; the banker checking players one by one (OQ-374); a bank shared by several members;
 doubling a bet during a round, split, insurance and side bets; bets by spectators; practice rounds without a bet; private tables and invitations; win boards,
-streaks and tournaments; chat at the table; sounds; play away from the table or across orgs.
+streaks and tournaments; chat at the table; sounds; play away from the table or across orgs; choosing or swapping chairs;
+chairs for spectators; turning or resizing the table (D268).
 
 **Tug-of-war machine (GAM-18 to GAM-22)** (2026-12-29 from Ming's idea: "branstorm máy trò chơi đập đập kéo co như ở các
 game center"; the points under *Decided* are D256, every other detail is an accepted default of OQ-377 to OQ-388, D257; needs PRE-09,
@@ -6241,12 +6320,31 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
   could block the scene all day. Default: after 10 minutes a spot can be taken over when the scene is full. Alternative: no
   limit, as on a sofa. *Blocks: the standing spots ticket.*
 
-New questions get the next free number (OQ-394).
+**Bigger xì dách table with chairs (GAM-13, GAM-15, GAM-16; D268, opened 2026-12-29 with PM defaults, waiting for Ming)**
+
+- **OQ-394 A new item, or grow the old table?** All tables of an org share one size, so growing the old item changes every placed
+  table at once; where there is no space, the table or furniture beside it can disappear from the room, for good at the next
+  layout save. Default: a new item. Small tables stay playable without chairs until an Admin swaps them. Alternative:
+  grow the old one after checking in production that no placed table lacks the space; one kind of table to maintain, but a
+  missed room loses furniture. *Blocks: the table ticket.*
+- **OQ-395 What do characters do when a round ends?** Default: they stay seated until they walk away or a later round gives their
+  chair to someone else. So during the next round someone who is not playing may still sit on a chair nobody needs.
+  Alternatives: everyone not in the new round stands up when it opens; or everyone stands up when the 10 s reveal is
+  over, so regular players get up and sit down every round. *Blocks: the chair ownership ticket.*
+- **OQ-396 From how far may one open or bet?** The rule stays "within 2 tiles of the table", but the table is bigger, so the area
+  grows from 7 × 6 to 11 × 9 tiles. Default: accept it; the character walks to the chair anyway. Alternative: within 1
+  tile (9 × 7). *Blocks: nothing; the default needs no change.*
+- **OQ-397 A table with no room behind the banker.** Against a wall the banker's chair cannot be reached. Default: the layout
+  editor warns and still saves; the game works, but the banker does not sit. Alternative: refuse the save, so every banker
+  can sit, but fewer rooms can fit the table. *Blocks: the table ticket.*
+
+New questions get the next free number (OQ-398).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D268 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |
 | 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |
