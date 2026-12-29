@@ -517,7 +517,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-275 | Varied pet battle attacks that touch the other pet (GAM-11) | MERGED | P2 | M | ui, ux | SIM-273 | none | 0 | 2026-12-23 |
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | MERGED | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
-| BUG-046 | A seated character behind a tall item is painted over it | ESCALATED | P2 | S | ui | — | none | 2 | 2026-12-29 |
+| BUG-046 | A seated character behind a tall item is painted over it | REWORK | P2 | S | ui | — | none | 2 | 2026-12-29 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
 | SIM-279 | Xì dách rules library and banker simulation (GAM-14) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-29 |
@@ -538,7 +538,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | DONE | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 1 | 2026-12-29 |
 | SIM-294.1 | Tug-of-war sheet on the real server: re-send, leaving and refusals (GAM-20, GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-294 | none | 0 | 2026-12-29 |
 | SIM-295 | The tug-of-war machine on the room map (GAM-21) | BACKLOG | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294.1 | none | 0 | 2026-12-29 |
-| SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295 | none | 0 | 2026-12-29 |
+| SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | BACKLOG | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
+| SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295, SIM-301 | none | 0 | 2026-12-29 |
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | BACKLOG | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 0 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | BACKLOG | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
