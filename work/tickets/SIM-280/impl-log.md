@@ -68,3 +68,34 @@ until SIM-281 and needs a signed-in editor to show.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see `git diff --shortstat`; much of it is `office.json` and the snapshots.
+
+## Attempt 1b — 2026-12-29
+Hardenings from security-review.md (findings 1, 3 and 6) and the review.md nits, before the migration is ever applied
+outside scratch databases (the local `simap` database had none of these tables).
+
+### Files touched
+| File | Required because |
+|---|---|
+| `db/migrations/20261229100000_xidach.sql` | (1) The rounds guard refuses a `bet_total` change at trigger depth 1 (`xidach_rounds_fixed`); an insert must have 0. (2) Function `xidach_cards_shape`: one-dimensional, from index 1, no repeated card; used by the new `xidach_rounds_banker_cards_check` and by `xidach_hands_cards_check`. The deck check also requires index 1. (3) Header: the server log prints the failing row |
+| `src/server/xidach/schema.db.test.ts` | `bet_total` cases (insert, direct writes, cancel with `bet_total = 0`); card array cases |
+| `src/ui/copy/no-literals.test.ts` | The exemption cannot go stale |
+| `scripts/schema-check.mjs` | New constraint name in section 52 |
+
+### Checks (actual output summary)
+- format:check: "All matched files use the correct format." (2912 files)
+- typecheck: exit 0; check:layers: "2762 files, no violations"
+- test: "Test Files 1084 passed | 1 skipped", "Tests 11877 passed | 7 skipped"
+- build: exit 0
+- schema:check: "schema check ok"
+- migrate:smoke: "migrate smoke ok"
+- test:db: "Test Files 107 passed", "Tests 1853 passed (1853)"
+
+The previous-build check was not re-run: these changes only tighten the new tables.
+
+### Deviations from the plan
+- One extra function and one extra constraint; a `bet_total` guard the plan did not have. SIM-283 tests can no longer
+  insert a round with `bet_total > 0`: they open, bet, deal and finish.
+- The same card in two hands (or a hand and the banker's cards) is still left to SIM-284.
+
+### Out-of-plan files
+None new.

@@ -9,6 +9,8 @@
 -- only. This must be in production one release before the game can be switched on (SIM-288).
 -- Secret (GAM-17): `deck` and `cards` (and `banker_cards` until shown). Never `select *` them into an answer and never
 -- log them. A failed check puts the row in the Postgres error DETAIL, so the app logs only the SQLSTATE and the id.
+-- Postgres also writes that "Failing row contains (...)" line, deck included, to its own server log, which the app
+-- cannot control, and the deck stays in play after the rollback. SIM-284 validates cards and state before each write.
 -- Later seed and ledger changes keep these entries.
 -- Pre-check before deploy (production): no org may have two rows that clash with the new default name, because a second
 -- clash in one org raises 23505 and aborts the migration (a single clash gets the "(built-in)" suffix):
@@ -33,7 +35,15 @@ create table xidach_settings (
 
 -- 2. Rounds. `id` is the banker's ledger ref. `room_id` has no FK, so a deleted room keeps the record.
 --    `deck` is all 52 cards in dealt order, set at the deal and never changed; the next card is
---    deck[1 + cards already dealt]. `bet_total` is written only by the xidach_hands trigger.
+--    deck[1 + cards already dealt]. `bet_total` is written only by the xidach_hands trigger (the guard refuses the rest).
+
+-- A banker's or player's cards: one-dimensional, starting at index 1 and no card twice. A function because a check
+-- cannot hold a subquery.
+create function xidach_cards_shape(cards text[]) returns boolean language sql immutable strict as $$
+  select coalesce(array_ndims(cards), 1) = 1 and coalesce(array_lower(cards, 1), 1) = 1
+     and cardinality(cards) = (select count(distinct card) from unnest(cards) as card)
+$$;
+
 create table xidach_rounds (
   id uuid not null default gen_random_uuid(),
   org_id uuid not null,
@@ -60,8 +70,9 @@ create table xidach_rounds (
   constraint xidach_rounds_bet_total_check check (bet_total between 0 and bank / 2),
   -- 52 cards that contain all 52 = a permutation.
   constraint xidach_rounds_deck_check check (deck is null or (
-    array_ndims(deck) = 1 and cardinality(deck) = 52
+    array_ndims(deck) = 1 and array_lower(deck, 1) = 1 and cardinality(deck) = 52
     and deck @> '{AS,2S,3S,4S,5S,6S,7S,8S,9S,10S,JS,QS,KS,AH,2H,3H,4H,5H,6H,7H,8H,9H,10H,JH,QH,KH,AD,2D,3D,4D,5D,6D,7D,8D,9D,10D,JD,QD,KD,AC,2C,3C,4C,5C,6C,7C,8C,9C,10C,JC,QC,KC}'::text[])),
+  constraint xidach_rounds_banker_cards_check check (xidach_cards_shape(banker_cards)),
   -- Also the list of allowed statuses.
   constraint xidach_rounds_state_check check (
     (status in ('betting', 'cancelled')
@@ -106,7 +117,7 @@ create table xidach_hands (
   constraint xidach_hands_seat_check check (seat between 1 and 6),
   constraint xidach_hands_bet_check check (bet between 1 and 500000000),
   constraint xidach_hands_cards_check check (
-    cardinality(cards) in (0, 2, 3, 4, 5)
+    cardinality(cards) in (0, 2, 3, 4, 5) and xidach_cards_shape(cards)
     and cards <@ '{AS,2S,3S,4S,5S,6S,7S,8S,9S,10S,JS,QS,KS,AH,2H,3H,4H,5H,6H,7H,8H,9H,10H,JH,QH,KH,AD,2D,3D,4D,5D,6D,7D,8D,9D,10D,JD,QD,KD,AC,2C,3C,4C,5C,6C,7C,8C,9C,10C,JC,QC,KC}'::text[]),
   constraint xidach_hands_result_check check (
     case when result is null then amount is null
@@ -140,6 +151,12 @@ begin
       raise exception 'xidach_rounds: ended rounds, terms, the deck and dealt cards never change'
         using errcode = '55000', constraint = 'xidach_rounds_fixed';
     end if;
+  end if;
+  -- Depth 1 is a direct statement; the xidach_hands trigger's update of `bet_total` runs this guard at depth 2.
+  if pg_trigger_depth() < 2
+     and new.bet_total is distinct from (case when tg_op = 'INSERT' then 0 else old.bet_total end) then
+    raise exception 'xidach_rounds: only a bet changes bet_total'
+      using errcode = '55000', constraint = 'xidach_rounds_fixed';
   end if;
   if new.status in ('finished', 'cancelled') then
     delete from xidach_participants where org_id = new.org_id and round_id = new.id;

@@ -71,6 +71,11 @@ describe("copy rules", () => {
     for (const t of D226_TITLES) expect(s).toContain(`"${t}"`);
   });
 
+  it("points.ts still contains the two xì dách labels (the exemption cannot go stale)", () => {
+    const s = readFileSync(join(ROOT, "src/ui/copy/points.ts"), "utf8");
+    for (const t of XIDACH_LABELS) expect(s).toContain(`"${t}"`);
+  });
+
   it("root layout declares lang en", () => {
     const s = readFileSync(join(ROOT, "src/app/layout.tsx"), "utf8");
     expect(s).toContain('lang="en"');

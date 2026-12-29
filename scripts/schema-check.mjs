@@ -8428,6 +8428,7 @@ try {
         "bank_check",
         "bet_total_check",
         "deck_check",
+        "banker_cards_check",
         "state_check",
         "live_check",
         "org_room_live_key",

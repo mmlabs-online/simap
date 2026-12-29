@@ -327,6 +327,60 @@ describe("xidach_rounds checks (db)", () => {
     await open(s.orgId, r1, s.members[0]!, { max_bet: 500_000_000, bank: 1_000_000_000 });
   });
 
+  it("only a bet changes bet_total", async () => {
+    const s = await setup();
+    const [r1, r2] = s.rooms;
+    const fixed = "xidach_rounds_fixed";
+    await expectRefused(open(s.orgId, r1, s.members[0]!, { bet_total: 10 }), "55000", fixed);
+    const id = await open(s.orgId, r1, s.members[0]!);
+    await bet(s.orgId, id, s.members[1]!);
+    for (const bet_total of [0, 5, 20]) {
+      await expectRefused(update("xidach_rounds", id, { bet_total }), "55000", fixed);
+    }
+    await expectRefused(
+      update("xidach_rounds", id, { status: "cancelled", bet_total: 0, ...ended() }),
+      "55000",
+      fixed,
+    );
+    const { rows } = await pool.query("select status, bet_total from xidach_rounds where id = $1", [
+      id,
+    ]);
+    expect(rows[0]).toEqual({ status: "betting", bet_total: 10 });
+    // A second round, to show the hands trigger still writes it.
+    const other = await open(s.orgId, r2, s.members[2]!);
+    await bet(s.orgId, other, s.members[3]!, { bet: 50 });
+  });
+
+  it("card arrays: one-dimensional, from index 1, no card twice in a hand", async () => {
+    const s = await setup();
+    const id = await open(s.orgId, s.rooms[0], s.members[0]!);
+    const hand = await bet(s.orgId, id, s.members[1]!);
+    const shifted = (cards: string[]) => `[0:${cards.length - 1}]={${cards.join(",")}}`;
+    const two = DECK.slice(2, 4);
+    const refused = (set: Record<string, unknown>, constraint: string) =>
+      expectRefused(update("xidach_rounds", id, { ...dealt(), ...set }), "23514", constraint);
+    const bankerCards = "xidach_rounds_banker_cards_check";
+    await refused({ banker_cards: shifted(DECK.slice(0, 2)) }, bankerCards);
+    await refused({ banker_cards: ["AS", "AS"] }, bankerCards);
+    await refused({ banker_cards: ["AS", "2S", "3S", "4S", "AS"] }, bankerCards);
+    await refused({ banker_cards: [DECK.slice(0, 2), DECK.slice(2, 4)] }, bankerCards);
+    await refused({ deck: shifted(DECK) }, "xidach_rounds_deck_check");
+    await deal(id);
+    for (const cards of [
+      shifted(two),
+      ["5S", "5S"],
+      ["5S", "6S", "7S", "8S", "5S"],
+      [two, DECK.slice(4, 6)],
+    ]) {
+      await expectRefused(
+        update("xidach_hands", hand, { cards }),
+        "23514",
+        "xidach_hands_cards_check",
+      );
+    }
+    await update("xidach_hands", hand, { cards: DECK.slice(2, 7) });
+  });
+
   it("deck", async () => {
     const s = await setup();
     const [r1] = s.rooms;
