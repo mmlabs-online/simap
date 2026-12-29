@@ -4084,6 +4084,15 @@
     "shadow": false,
     "headroom": 64
   },
+  "scene.tet.bench": {
+    "group": "decor",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [3, 2],
+    "blocks": true,
+    "shadow": false,
+    "headroom": 64
+  },
   "desk.pair.e": {
     "group": "desk",
     "dir": "e",

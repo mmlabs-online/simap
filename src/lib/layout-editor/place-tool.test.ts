@@ -305,6 +305,23 @@ describe("Tết corner placement (SIM-297)", () => {
   });
 });
 
+describe("Tết bamboo bench placement (SIM-300)", () => {
+  const corner: Tool = { kind: "fixture", sprite: "scene.tet" };
+  const bench: Tool = { kind: "fixture", sprite: "scene.tet.bench" };
+
+  it("is refused scene_limit beside the Tết corner, and the reverse", () => {
+    for (const [first, second] of [
+      [corner, bench],
+      [bench, corner],
+    ] as const) {
+      const placed = tryPlace(room(0, 12, 8), first, 0, 0);
+      expect(placed.ok).toBe(true);
+      if (!placed.ok) return;
+      expect(tryPlace(placed.draft, second, 5, 5)).toEqual({ ok: false, code: "scene_limit" });
+    }
+  });
+});
+
 describe("tug-of-war machine placement (SIM-292)", () => {
   const machine: Tool = { kind: "fixture", sprite: "machine.tug" };
   /** The k-th free place: a machine takes 2x1 tiles, five per row. */

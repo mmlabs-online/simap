@@ -273,6 +273,16 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).not.toHaveBeenCalled();
   });
 
+  it("PUT with the Tết corner and the Tết bamboo bench gives 422 scene_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const s = (sprite: string, x: number) => ({ sprite, x, y: 0, rotation: 0 });
+    const fixtures = [s("scene.tet", 0), s("scene.tet.bench", 4)];
+    const res = await PUT(put({ ...SAVE, w: 12, h: 8, fixtures }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "scene_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });

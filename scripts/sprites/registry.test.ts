@@ -84,6 +84,7 @@ const SECTION_7 = [
   "decor.xmas.snowqueen",
   "decor.xmas.tree",
   "scene.tet",
+  "scene.tet.bench",
   "stairs",
   "elevator",
   "marker.blocked",
@@ -141,9 +142,15 @@ describe("sprite registry", () => {
     expect(FRAME_KEYS).not.toContain("scene.signin");
   });
 
-  it("headroom is set only on decor.tet.dao, decor.tet.mai, decor.xmas.tree and scene.tet (64)", () => {
+  it("headroom is set only on decor.tet.dao, decor.tet.mai, decor.xmas.tree and the two scenes (64)", () => {
     const set = FRAME_KEYS.filter((k) => REGISTRY[k].headroom !== undefined);
-    expect(set).toEqual(["decor.tet.dao", "decor.tet.mai", "decor.xmas.tree", "scene.tet"]);
+    expect(set).toEqual([
+      "decor.tet.dao",
+      "decor.tet.mai",
+      "decor.xmas.tree",
+      "scene.tet",
+      "scene.tet.bench",
+    ]);
     for (const k of set) expect(REGISTRY[k].headroom, k).toBe(64);
   });
 

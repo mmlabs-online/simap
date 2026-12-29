@@ -123,6 +123,14 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("scene.tet");
   });
 
+  it("scene.tet.bench is never offered, even when shown in the palette (SIM-300)", () => {
+    const bench = row("scene.tet.bench", "Tết bamboo bench", "decor", 3, 2);
+    const b = buildBrief({ items: [...CATALOG, bench], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("scene.tet.bench");
+    expect(itemRole("scene.tet.bench", registrySpecs("scene.tet.bench")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("scene.tet.bench");
+  });
+
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {
     expect(keys("furniture")).toEqual(expect.arrayContaining(["custom.1", "custom.3"]));
     expect(keys("floor")).toContain("custom.2");
