@@ -200,14 +200,28 @@ describe("start (db)", () => {
 });
 
 describe("not available (db)", () => {
-  // SIM-296 passes `false` explicitly.
-  it("a stored on starts nothing and takes nothing without `available`", async () => {
+  it("a stored on starts nothing and takes nothing when `available` is false", async () => {
     const { w, f } = await world();
-    await refused(w, () => startPlay(pool, w.scope, f.caller, startInput(f), w.deps), {
+    await refused(w, () => startPlay(pool, w.scope, f.caller, startInput(f), w.deps, false), {
       status: 409,
       code: "tug_off",
     });
     expect(await tugLedger(w)).toEqual([]);
+  });
+});
+
+describe("stays off, the default flag (db)", () => {
+  it("no row and a stored off start nothing; a stored on starts", async () => {
+    const { w, f } = await world();
+    const play = () => startPlay(pool, w.scope, f.caller, startInput(f), w.deps);
+    const off = { status: 409, code: "tug_off" };
+    await pool.query("delete from tug_settings where org_id = $1", [w.orgId]);
+    await refused(w, play, off);
+    await tugSwitch(w, false);
+    await refused(w, play, off);
+    expect(await tugLedger(w)).toEqual([]);
+    await tugSwitch(w, true);
+    expect(code(await play())).toBe(201);
   });
 });
 

@@ -10,6 +10,7 @@ import {
   placeMachine,
   seedPaidWin,
   seedPlay,
+  tugSwitch,
   tugWorld,
 } from "@/test/db/tug";
 import { readMyTug, readRoomTug } from "./read";
@@ -102,6 +103,8 @@ describe("room (db)", () => {
 
   it("off by default, and a hidden or unknown room is 404", async () => {
     const { w, f } = await world();
+    expect((await room(f, false)).enabled).toBe(false);
+    await tugSwitch(w, false);
     expect((await room(f)).enabled).toBe(false);
     const missing = await readRoomTug(pool, w.scope, f.caller, randomUUID(), true);
     expect(missing).toEqual({ ok: false, status: 404, code: "not_found" });
@@ -150,7 +153,10 @@ describe("me (db)", () => {
 
   it("D86, an inactive member, points off, off by default", async () => {
     const { w, f } = await world();
+    expect((await readMyTug(pool, w.scope, f.caller, false)).enabled).toBe(false);
+    await tugSwitch(w, false);
     expect((await readMyTug(pool, w.scope, f.caller)).enabled).toBe(false);
+    await tugSwitch(w, true);
     const d86 = await readMyTug(pool, w.scope, { ...f.caller, access: "super_admin" }, true);
     expect(d86).toMatchObject({ canPlay: false, balance: null, busyUntil: null });
     await pool.query("update members set removal_requested_at = now() where id = $1", [f.id]);
