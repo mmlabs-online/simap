@@ -420,6 +420,12 @@ describe("compilePlan: pet arena (SIM-263)", () => {
   });
 });
 
+describe("ruleCode: xì dách table (SIM-282)", () => {
+  it("maps xidach_table_limit to limit", () => {
+    expect(ruleCode({ ok: false, code: "xidach_table_limit" })).toBe("limit");
+  });
+});
+
 describe("compilePlan: xì dách table (SIM-280)", () => {
   const tableRow = row("table.xidach", "table xidach", "games", 3, 2, { fixedSize: true });
   const withTable = () => ctx({ items: [...COMPILE_CATALOG, tableRow] });

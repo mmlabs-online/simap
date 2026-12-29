@@ -1026,6 +1026,23 @@ describe("pet arena limit (SIM-263)", () => {
   });
 });
 
+describe("xì dách table limit (SIM-282)", () => {
+  it("one table is ok; two give xidach_table_limit; a table, an arena, a kiosk and a jukebox together are ok", () => {
+    expect(rules({ fixtures: [fx("table.xidach", 0, 0)] }).ok).toBe(true);
+    const all = [
+      fx("table.xidach", 0, 0),
+      fx("arena.pet", 4, 0),
+      fx("kiosk.lottery", 0, 4),
+      fx("jukebox", 4, 4),
+    ];
+    expect(rules({ fixtures: all }).ok).toBe(true);
+    const two = [fx("table.xidach", 0, 0), fx("table.xidach", 4, 0)];
+    expect(rules({ fixtures: two })).toEqual({ ok: false, code: "xidach_table_limit" });
+    expect(code(save({ fixtures: two }))).toBe("xidach_table_limit");
+    expect(code(save({ fixtures: [fx("table.xidach", 0, 0)] }))).toBe("ok");
+  });
+});
+
 describe("jukebox limit (SIM-156)", () => {
   it("one jukebox is ok, two give jukebox_limit (basics and rules); a different music item is not counted", () => {
     expect(rules({ fixtures: [fx("jukebox", 0, 0)] }).ok).toBe(true);

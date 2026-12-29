@@ -5,6 +5,7 @@ import type { Tier } from "@/lib/tier";
 import { ApiFetchProvider } from "../auth/api-fetch-context";
 import { gamingCopy } from "../copy/gaming";
 import { petBattleCopy } from "../copy/pet-battle";
+import { xidachSettingsCopy } from "../copy/xidach";
 import { SessionProvider } from "../session";
 import { GamingSettingsPage } from "./GamingSettingsPage";
 
@@ -40,6 +41,13 @@ describe("GamingSettingsPage", () => {
     for (const mode of ["development", "production", "test"]) {
       vi.stubEnv("NODE_ENV", mode);
       expect(render("admin", fetcher)).toContain(petBattleCopy.loading);
+    }
+  });
+  it("admin sees no Xì dách section until the game is complete", () => {
+    const fetcher = vi.fn() as unknown as ApiFetch;
+    for (const mode of ["development", "production", "test"]) {
+      vi.stubEnv("NODE_ENV", mode);
+      expect(render("admin", fetcher)).not.toContain(xidachSettingsCopy.title);
     }
   });
   it("manager and user make no request in any mode", () => {

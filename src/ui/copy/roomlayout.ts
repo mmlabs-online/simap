@@ -120,6 +120,7 @@ export const roomlayoutCopy = {
       jukebox_limit: "A room can have only one jukebox.",
       kiosk_limit: "An organization can have only one SiLoteri kiosk.",
       arena_limit: "A room can have only one pet arena.",
+      xidach_table_limit: "A room can have only one xì dách table.",
       seat_limit: "This room already has the most seats it can hold.",
       fixture_limit: "This room already has the most fixtures it can hold.",
       resize_cut: "Some items would be outside the smaller room. Move or delete them first.",

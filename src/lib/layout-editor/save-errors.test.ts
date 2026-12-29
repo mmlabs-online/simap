@@ -59,6 +59,12 @@ describe("arena_limit", () => {
   });
 });
 
+describe("xidach_table_limit", () => {
+  it("xidach_table_limit is invalid", () => {
+    expect(saveErrorKind("xidach_table_limit")).toBe("invalid");
+  });
+});
+
 describe("jukebox_limit", () => {
   it("jukebox_limit is invalid", () => {
     expect(saveErrorKind("jukebox_limit")).toBe("invalid");

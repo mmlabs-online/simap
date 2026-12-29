@@ -269,6 +269,27 @@ describe("pet arena placement (SIM-263)", () => {
   });
 });
 
+describe("xì dách table placement (SIM-282)", () => {
+  const table: Tool = { kind: "fixture", sprite: "table.xidach" };
+
+  it("placing a second table is refused xidach_table_limit; placing after removing the first works", () => {
+    const first = tryPlace(room(0, 12, 8), table, 0, 0);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(tryPlace(first.draft, table, 5, 5)).toEqual({ ok: false, code: "xidach_table_limit" });
+    const removed = deleteItems(first.draft, [first.key]);
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(tryPlace(removed.draft, table, 5, 5).ok).toBe(true);
+  });
+
+  it("a draft that already has two tables can delete one", () => {
+    const fx = (x: number) => ({ id: "", sprite: "table.xidach", x, y: 0, rotation: 0 as const });
+    const d = draftFromLayout({ w: 12, h: 8, floors: [], seats: [], fixtures: [fx(0), fx(5)] }, []);
+    expect(deleteItems(d, [d.items[0]!.key]).ok).toBe(true);
+  });
+});
+
 describe("jukebox placement (SIM-156)", () => {
   it("placing a second jukebox is refused jukebox_limit; placing after removing the first works", () => {
     const jb: Tool = { kind: "fixture", sprite: "jukebox" };

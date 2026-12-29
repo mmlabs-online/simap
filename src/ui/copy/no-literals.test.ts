@@ -34,6 +34,18 @@ const norm = (p: string) => p.replace(/\\/g, "/");
 const D226_TITLES = ["Top đại gia", "Top Hoa Hậu", "Kẻ hủy diệt cookie"];
 // The game's Vietnamese name, as GAM-17 *History* spells these labels (exception to D36), only in points.ts.
 const XIDACH_LABELS = ["Xì dách held", "Xì dách returned"];
+// D255: the same exception for the table limit message and the settings section (GAM-13), per file.
+const XIDACH_STRINGS: Record<string, string[]> = {
+  "api.ts": ["A room can have only one xì dách table."],
+  "roomlayout.ts": ["A room can have only one xì dách table."],
+  "xidach.ts": [
+    "Xì dách",
+    "Turn xì dách on",
+    "No xì dách table is placed. Nobody can play until you place one in a room's layout.",
+    "Loading Xì dách settings…",
+    "Xì dách settings saved.",
+  ],
+};
 
 describe("copy rules", () => {
   it("components contain no user-facing literals", () => {
@@ -62,6 +74,8 @@ describe("copy rules", () => {
       // D226: Ming's three board titles keep their Vietnamese names (exception to D36), only in ranking.ts.
       if (f === "ranking.ts") for (const t of D226_TITLES) s = s.replaceAll(t, "");
       if (f === "points.ts") for (const t of XIDACH_LABELS) s = s.replaceAll(t, "");
+      // Whole string literals only, with their quotes.
+      for (const t of XIDACH_STRINGS[f] ?? []) s = s.replaceAll(`"${t}"`, "");
       expect(s.normalize("NFD"), f).not.toMatch(/[̀-ͯ]|[đĐ]/);
     }
   });
@@ -74,6 +88,13 @@ describe("copy rules", () => {
   it("points.ts still contains the two xì dách labels (the exemption cannot go stale)", () => {
     const s = readFileSync(join(ROOT, "src/ui/copy/points.ts"), "utf8");
     for (const t of XIDACH_LABELS) expect(s).toContain(`"${t}"`);
+  });
+
+  it("the xì dách strings are still in their files (the exemption cannot go stale)", () => {
+    for (const [f, strings] of Object.entries(XIDACH_STRINGS)) {
+      const s = readFileSync(join(ROOT, "src/ui/copy", f), "utf8");
+      for (const t of strings) expect(s, f).toContain(`"${t}"`);
+    }
   });
 
   it("root layout declares lang en", () => {
