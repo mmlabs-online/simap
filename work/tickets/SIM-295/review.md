@@ -111,3 +111,92 @@ None (no review trigger matches).
 ### Follow-ups (out of scope)
 - Name tags of players side by side cover each other (as on `origin/main`); ten machines in a row make it common.
 - Check 2x on a computer with a GPU once the game is available.
+
+## Attempt 2 — 2026-12-29
+Verdict: PASS
+
+Commit 6e05cf32. Both issues of Attempt 1 are closed; no blocker remains.
+
+### Checks (run by reviewer, one run)
+- `pnpm format:check` — pass
+- `pnpm typecheck && pnpm check:layers` — pass
+- `pnpm test` — 1173 files passed, 1 skipped; 12907 tests passed, 7 skipped; matches impl-log
+- `pnpm build` — pass; `check:dev-bundle` clean
+- `pnpm test:db` — not run (nothing under `src/server` changes)
+
+### Acceptance criteria
+- [x] A busy machine shows who is playing — name pill, or the player's name tag where the pill is left off.
+- [x] Everyone sees the opponent on the screen and, for a few seconds, a win; a loss is not announced — Issue 1 below;
+  win and loss as in Attempt 1.
+- [x] Changes arrive by the `tug` signal, and by the poll when the stream is down — as in Attempt 1; Issue 2 below.
+- [x] VIS-05 with 10 busy machines — the machines add no measurable work per frame (*Performance*). Frame time at 2x still
+  needs a computer with a GPU.
+
+### Issue 1 (tags over the opponent) — closed
+Share of the opponent's face covered by name tags, status pills, name pills and win bubbles, measured with my own script
+on `/dev/tug/map` in Chromium. A tag placed over a screen on purpose measured 92%, so the script does see a cover.
+
+| Case | Zoom | Machine rows | Worst machine |
+|---|---|---|---|
+| 390 px, fit; player below, two side by side, beside; with and without a status | 0.5 (the fit) | 0, 1, 2, 3 | 0% |
+| Desktop, ten machines, long names, status, two people below each | 0.6, 0.8, 1, 1.5 | 0, 1, 2, 3 | 0% |
+| Desktop, fit (small demo room) | 1.9 | 1, 3 | 0% |
+| Two adjacent rows of five | 0.5 to 2, seven levels | 1 and 3 (upper row) | 0% |
+| 390 px, win, long names | 1 | 1 | 0% |
+| Walking past four machines, every frame (812 per run) | 0.5, 0.7 with status, 0.8, 1 | 1, 3 | 0% in every frame |
+
+- While walking, the tag changed height at most twice in 13.5 s, at least 98 frames apart: no flicker. I did not meet the
+  single frames of 4 to 8% the implementer saw with other paths; a player would not notice one frame.
+- The fit zoom of a real room depends on its size; 0.5 to 1.9 covers the usual range.
+
+### Issue 2 (two reads) — closed
+Counted with the hook harness: first room 1, room change 1, later layout change 1, machine removed 0, machine placed
+again 1, back to an earlier room 1.
+
+### Same positions as `origin/main` without a busy machine
+- `applyFollow` and `followPoints` against a copy of `origin/main`'s `follow.ts`: 60,000 random characters with random
+  avoid boxes and card areas, tag, status pill, chat bubble and emote: all equal. 3,468 of them were lifted by a box, so
+  that path was exercised too.
+- What `RoomMap` passes in is equal without a read, with the game off, another room's read or free machines
+  (`RoomMap.tug.test.tsx`, a room with a kiosk and a round on the xì dách table). The arena reaches only seat tags,
+  through `boardRects`, and that line is unchanged.
+
+### Performance
+- `/dev/roommap-busy`, three alternating runs. The machine was slower than in Attempt 1, on both pages alike.
+
+  | | script ms per frame | main-thread task ms per frame | draw calls per frame |
+  |---|---|---|---|
+  | 1x base | 3.92, 3.90, 4.20 | 16.2, 15.7, 16.7 | 1034 to 1038 |
+  | 1x tug | 4.13, 3.91, 4.10 | 16.6, 15.8, 16.5 | 1028 to 1034 |
+  | 2x base | 5.16, 5.21, 4.68 | 47.8, 48.3, 46.2 | 1036 to 1050 |
+  | 2x tug | 5.16, 4.54, 4.44 | 46.8, 44.2, 43.5 | 1035 to 1046 |
+
+- That page has no follow tags, so it does not run the new code. Timed on its own (Node, 40 characters moving at once,
+  three runs), placing all tags takes 0.18 to 0.20 ms per frame on `origin/main`, 0.18 to 0.23 without a machine and 0.19
+  to 0.20 with ten busy: the difference is within the noise. The head and feet positions are worked out only in a room
+  with a machine.
+
+### Changes beyond the review, and known leftovers
+- **Pill left off on the top row below zoom 0.7** — right. The player's tag below the feet still names them.
+- **Seat tags keep off the screens** — justified: same criterion, existing go-below rule. Checked by test and in code, not
+  in a browser.
+- **Chat bubble over the screen** — only on the top row, when the tag went below the feet, and while the bubble shows. The
+  player has the match dialog open, so this is a bystander chatting right there. Not blocking.
+- **Tags in a row covering each other** — what a player would notice most, with several players side by side at the phone's
+  fit zoom: some names are partly hidden. `origin/main` does the same with people standing side by side. Not blocking.
+- **Short names cut at 0.7** ("Mi...", "H...") — looks untidy, but the full name is on the tag right above unless a
+  neighbour covers it. Not blocking.
+
+### Rules (CLAUDE.md)
+No violations found. `follow.ts` and `follow.tug.test.ts` are outside the plan's list and justified by Issue 1.
+
+### Blockers from review agents
+None (no review trigger matches).
+
+### Nits (do not block)
+- A pill with room for only one or two letters says little; a higher `TUG_LABEL.min` would leave it off.
+
+### Follow-ups (out of scope)
+- For Ming: with the tag moved off the screen, the player's name usually shows twice (tag and pill).
+- Follow tags of people standing side by side cover each other (also on `origin/main`).
+- Check 2x on a computer with a GPU, and phones and a screen reader, once the game is available.

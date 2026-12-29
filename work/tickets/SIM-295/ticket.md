@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -27,10 +27,10 @@ Colleagues see on the map who is playing and who won.
 - The Play button and opening the sheet (SIM-295.1); showing the rope live, spectators' actions, win boards.
 
 ## Acceptance criteria
-- [ ] A busy machine shows who is playing.
-- [ ] Everyone in the room sees the opponent on the screen and, for a few seconds, a win; a loss is not announced.
-- [ ] Changes arrive by the `tug` signal, and by the PRE-06 poll when the stream is down.
-- [ ] The VIS-05 performance bar holds with 10 busy machines.
+- [x] A busy machine shows who is playing.
+- [x] Everyone in the room sees the opponent on the screen and, for a few seconds, a win; a loss is not announced.
+- [x] Changes arrive by the `tug` signal, and by the PRE-06 poll when the stream is down.
+- [x] The VIS-05 performance bar holds with 10 busy machines.
 
 ## Technical notes
 - The arena and kiosk code in `src/lib/sprites/placement.ts`, `RoomMap.tsx` and `CheckinPage.tsx` handles one box per room; machines need a list.
