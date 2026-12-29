@@ -1019,4 +1019,9 @@ describe("RoomMap scene control (SIM-298)", () => {
     expect(html(room("scene.tet"))).not.toContain("Tết corner");
     expect(html(room("bin.trash"), view)).not.toContain("Tết");
   });
+
+  it("draws the same with and without the picture's two fields (SIM-299)", () => {
+    const fields = { sceneCast: { current: null }, onScenePlace: () => {} };
+    expect(html(room("scene.tet"), { ...view, ...fields })).toBe(html(room("scene.tet"), view));
+  });
 });

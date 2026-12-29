@@ -14,6 +14,7 @@ import { paintRoom } from "@/ui/roomlayout/paint";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
 import { BenchDemo } from "./BenchDemo";
+import { PictureDemo } from "./PictureDemo";
 import { StandDemo } from "./StandDemo";
 
 const at = (sprite: string, x: number, y: number) => ({
@@ -155,6 +156,7 @@ export function TetSceneDemo() {
       <Room demo={LOBBY} zoom={zoom} />
       <StandDemo zoom={zoom} />
       <BenchDemo zoom={zoom} />
+      <PictureDemo />
     </main>
   );
 }

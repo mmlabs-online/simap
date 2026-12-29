@@ -116,6 +116,7 @@ import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
 import { useWornSheets } from "./useWornSheets";
+import { useSceneCast, type SceneCastReader } from "./useSceneCast";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { MoveCue } from "./MoveCue";
@@ -214,6 +215,10 @@ export type PresenceMapProps = {
   focusMember?: { memberId: string; n: number } | null;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
+  /** Filled by the map while mounted: reads the scene and who is on it (PRE-17). */
+  sceneCast?: { current: SceneCastReader | null };
+  /** The key of the place the own character has reached in the scene; null when it has none (PRE-17). */
+  onScenePlace?: (key: string | null) => void;
   /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
   jukebox?: { playing: boolean; onOpen: () => void };
   /** The SiLoteri kiosk button on the map (GAM-04): present only in the kiosk's room; `onOpen` opens the panel. */
@@ -665,6 +670,25 @@ export function RoomMap({
   );
   // The hearts keep the round's instant even when the canvas cannot paint the pets.
   const stage = useArenaStage(shownScene, arenaPx, clock);
+  useSceneCast({
+    reader: presenceView?.sceneCast,
+    onPlace: presenceView?.onScenePlace,
+    roomId: presenceView?.roomId ?? "",
+    layout,
+    specs,
+    items,
+    atlas,
+    images: catalogImages,
+    grid,
+    scene: place,
+    canMove: move !== undefined,
+    own: ownMotion,
+    others: remoteList,
+    offSeat,
+    hiddenPets,
+    seatViews,
+    lobby,
+  });
 
   const seatArt = useMemo(
     () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
