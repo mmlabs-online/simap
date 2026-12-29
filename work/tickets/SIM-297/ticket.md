@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T06:53:02Z |
 | PR | — |
 
 ## Goal
@@ -46,7 +46,7 @@ An Admin can place a Tết corner in a room or lobby; it works as decor even bef
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-297", D263; defaults G1–G5).
 
 ## Handoff
 ### 2026-12-29 — claude — BLOCKED (plan approval)
