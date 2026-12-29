@@ -27,7 +27,8 @@ import { findPath, pathTo, walkTarget, type Tile, type WalkGrid } from "./walk-p
 export type Rest =
   | { kind: "seat" }
   | { kind: "stand"; tile: Tile; dir: Direction }
-  | { kind: "sit"; tile: Tile; dir: Direction };
+  /** A held spot (PRE-09, PRE-17): sitting, or standing on a standing spot (`pose`). */
+  | { kind: "sit"; tile: Tile; dir: Direction; pose?: "stand" };
 
 export type Motion = {
   /** The member the character is (`who.seed`): the key of remote motions, whatever seat or room they are in. */
@@ -104,7 +105,7 @@ const seatPose = (m: Motion, g: WalkGrid): Pose | null =>
       ? restPose(g.spots[m.seatId])
       : null
     : m.rest.kind === "sit"
-      ? { anim: "sit", dir: m.rest.dir, frame: 0 }
+      ? { anim: m.rest.pose ?? "sit", dir: m.rest.dir, frame: 0 }
       : null;
 
 type Origin = {
@@ -159,6 +160,10 @@ function origin(m: Motion, c: Ctx): Origin | null {
     sitting,
   };
 }
+
+/** The tile a new walk would start from (the tile being entered mid-walk), or null. */
+export const currentTile = (m: Motion, grid: WalkGrid, now: number): Tile | null =>
+  origin(m, { grid, now, reduced: false, transition: false })?.start ?? null;
 
 /**
  * A walk from `o` along `path` (starting at `o.start`); `cap` applies the 4.3 s presence cap. `dest` is the motion the
@@ -258,7 +263,12 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
     target.kind === "own_seat" || (m.seatId === null && intent.kind === "seat")
       ? { kind: "seat" }
       : target.kind === "sit"
-        ? { kind: "sit", tile: dest, dir: target.dir as Direction }
+        ? {
+            kind: "sit",
+            tile: dest,
+            dir: target.dir as Direction,
+            ...(target.pose === "stand" ? { pose: "stand" as const } : {}),
+          }
         : {
             kind: "stand",
             tile: dest,
@@ -285,7 +295,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
     target.kind === "own_seat" && m.seatId !== null
       ? restPose(c.grid.spots[m.seatId])
       : target.kind === "sit"
-        ? { anim: "sit", dir: target.dir as Direction, frame: 0 }
+        ? { anim: target.pose ?? "sit", dir: target.dir as Direction, frame: 0 }
         : null;
   return {
     motion: {
@@ -374,7 +384,11 @@ export function motionFrame(m: Motion, now: number): WalkFrame | null {
   return {
     x: m.rest.tile.x,
     y: m.rest.tile.y,
-    pose: { anim: m.rest.kind, dir: m.rest.dir, frame: 0 },
+    pose: {
+      anim: m.rest.kind === "sit" ? (m.rest.pose ?? "sit") : "stand",
+      dir: m.rest.dir,
+      frame: 0,
+    },
     alpha: 1,
     bob: 0,
     done: true,
@@ -393,7 +407,16 @@ export function revalidate(m: Motion, grid: WalkGrid): Motion | null {
   if (home.rest.kind === "seat") return home;
   const t = walkTarget(grid, home.rest.tile, { ownSeatId: home.seatId });
   const ok = t.ok && (home.rest.kind === "sit" ? t.kind === "sit" : t.kind === "free");
-  return ok ? home : atHome(home);
+  if (!ok) return atHome(home);
+  if (home.rest.kind !== "sit") return home;
+  // Another item may now own the same tile: the way it is held follows the grid.
+  const spot = grid.sitSpots[`${home.rest.tile.x},${home.rest.tile.y}`];
+  if (spot.dir === home.rest.dir && spot.pose === home.rest.pose) return home;
+  const { tile } = home.rest;
+  return {
+    ...home,
+    rest: { kind: "sit", tile, dir: spot.dir, ...(spot.pose ? { pose: spot.pose } : {}) },
+  };
 }
 
 const fadeOut = (m: Motion, at: Tile, pose: Pose | null, pet: PetTile | null): ActiveWalk => ({

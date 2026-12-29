@@ -12,7 +12,7 @@ import {
   type Occluder,
 } from "./depth";
 import { atLobby, atSeat, type Motion } from "./move";
-import { TILE, type AmbientItem, type IdleSeat } from "./placement";
+import { buildDrawList, TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { PET_SLEEP_MS, petKey, type PetRest } from "./pet";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
@@ -920,5 +920,54 @@ describe("hiddenPets (GAM-11)", () => {
       },
     });
     expect(out.map((p) => p.id)).toEqual(expect.arrayContaining(["arena:left", "arena:right"]));
+  });
+});
+
+describe("standing in the scene (SIM-298)", () => {
+  const room = {
+    w: 10,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [{ id: "t", sprite: "scene.tet", x: 3, y: 3, rotation: 0 as const }],
+  };
+  const list = buildDrawList(room, {}, manifest, undefined, undefined, { depth: true });
+  const standers = (petKeyName: string): Motion[] =>
+    [3, 4, 5].map((x, i) => ({
+      ...atLobby({ seed: `s${i}`, look: null, pet: petKeyName }, { x: 1, y: 6 }),
+      rest: { kind: "sit", tile: { x, y: 4 }, dir: "s", pose: "stand" },
+    }));
+  const order = (petKeyName: string) => {
+    const remote = standers(petKeyName);
+    const offSeat = offSeatRests(remote, walkGrid(room, registrySpecs), undefined);
+    return layerPainters({
+      idle: [],
+      ambient: [],
+      walkers: [],
+      own: null,
+      remote,
+      offSeat,
+      occluders: list.occluders!,
+      manifest,
+      now: 0,
+    });
+  };
+
+  it("a small pet is drawn right after its owner, a big one behind it; nobody is masked by the scene", () => {
+    for (const [name, petFirst] of [
+      ["pet.shiba", false],
+      ["pet.dino", true],
+    ] as const) {
+      const painters = order(name);
+      const at = (id: string) => painters.findIndex((p) => p.id === id);
+      for (const i of [0, 1, 2])
+        expect(at(`petw:remote:s${i}`) < at(`remote:s${i}`), name).toBe(petFirst);
+      expect(painters.every((p) => (p.mask ?? []).length === 0)).toBe(true);
+    }
+  });
+
+  it("a person behind the scene is masked by it", () => {
+    const who: Who = { seed: "w1", look: null };
+    expect(characterPainter(manifest, "b", who, stand(4, 2), list.occluders!).mask).not.toEqual([]);
   });
 });

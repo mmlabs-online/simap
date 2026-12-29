@@ -427,3 +427,28 @@ describe("lobby characters (PRE-16)", () => {
     expect(moved.get(who.seed)).toMatchObject({ seatId: null, spawn });
   });
 });
+
+describe("reconcile on a standing spot (SIM-298)", () => {
+  const tet = walkGrid(
+    { ...layout, fixtures: [{ id: "t", sprite: "scene.tet", x: 6, y: 1, rotation: 0 }] },
+    registrySpecs,
+  );
+  const target = { ma: { x: 6, y: 2, sit: true } };
+  const rest = { kind: "sit", tile: { x: 6, y: 2 }, dir: "s", pose: "stand" };
+
+  it("another member stands on it, walking there or first seen there", () => {
+    expect(run(target, new Map(), ctx({ grid: tet })).get("ma")!.rest).toEqual(rest);
+    const seen = reconcile(
+      new Map(),
+      { targets: target, roster, known: new Set() },
+      ctx({ grid: tet }),
+    ).get("ma")!;
+    expect(seen.walk).toBeNull();
+    expect(seen.rest).toEqual(rest);
+  });
+
+  it("no target any more puts the member back at the seat", () => {
+    const there = run(target, new Map(), ctx({ grid: tet, reduced: true }));
+    expect(run({}, there, ctx({ grid: tet })).has("ma")).toBe(false);
+  });
+});

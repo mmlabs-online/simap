@@ -132,6 +132,7 @@ async function standAt(m: M, x: number, y: number, presenceId?: string) {
     gridKey: "k",
     presence: { id: presenceId ?? p.id, roomId, seatId: m.seat, checkedInAt: p.at },
     updatedAt: Date.now(),
+    heldSince: Date.now(),
   });
 }
 

@@ -22,7 +22,7 @@ export type WalkGrid = {
   spots: Record<string, Tile & { dir: Direction; pose: "sit" | "stand" }>;
   /** One byte per tile, row-major; 1 = a tile a person may walk across: in the room, not blocked, not a seat spot. */
   free: Uint8Array;
-  /** Sit spots of sittable items by tile key "x,y" (they block walking through; they are walk destinations). */
+  /** Sit and standing spots by tile key "x,y" (they block walking through; they are walk destinations). */
   sitSpots: Record<string, SitSpot>;
 };
 
@@ -175,7 +175,7 @@ export function walkTarget(grid: WalkGrid, dest: Tile, who: WalkWho = {}): WalkT
   const sit = grid.sitSpots[`${dest.x},${dest.y}`];
   if (sit) {
     if (who.takenSitSpots?.has(`${dest.x},${dest.y}`)) return { ok: false, reason: "taken" };
-    return { ok: true, kind: "sit", dir: sit.dir, pose: "sit" };
+    return { ok: true, kind: "sit", dir: sit.dir, pose: sit.pose ?? "sit" };
   }
   if (grid.free[dest.y * grid.w + dest.x]) return { ok: true, kind: "free" };
   return { ok: false, reason: "blocked" };

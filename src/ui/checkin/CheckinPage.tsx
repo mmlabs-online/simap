@@ -94,6 +94,7 @@ import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
+import { positionAnswers } from "./position-answers";
 import { createJukeboxApi } from "../music/jukebox-api";
 import { createLoungeApi } from "../music/lounge-api";
 import { createPointsMemberApi } from "../points/points-member-api";
@@ -439,12 +440,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
   // `usePositions` re-reads the positions after any refusal.
   const positions = usePositions(positionsApi, roomId, {
     live: events.live,
-    onRefused: (code, w) => {
-      if (code === "spot_taken" && w.kind === "move")
-        moveHandle.current?.spotTaken({ x: w.x, y: w.y });
-      battleRef.current?.refused(w);
-    },
-    onWritten: (w) => battleRef.current?.written(w),
+    ...positionAnswers({ map: () => moveHandle.current, battle: () => battleRef.current }),
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -529,6 +525,10 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
   const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote ?? {})), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
+  // PRE-17: check-out, check-in and another seat send the character home: an ask still waiting must not move it.
+  const homeKey = steer && my ? `${my.roomId}/${my.seatId}` : "";
+  const interruptPositions = positions.interrupt;
+  useEffect(() => interruptPositions(), [interruptPositions, homeKey]);
   // Emotes (PRE-11): the palette shows only while checked in to the shown room (`steer`); everyone draws the live ones.
   const emotesApi = useMemo(() => createEmotesApi(apiFetch), [apiFetch]);
   const emotes = useEmotes(emotesApi, roomId);
@@ -804,6 +804,9 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
                     battleRef.current?.moved(w);
                     positions.write(w);
                   },
+                  onStay: positions.stay,
+                  onAsk: (t: { x: number; y: number }, any: boolean) =>
+                    positions.write({ kind: "move", ...t, sit: true, ask: any ? "any" : "spot" }),
                   ownRemote,
                   ownRemoteInstant,
                   onListenerTile: (t: { x: number; y: number } | null) => {

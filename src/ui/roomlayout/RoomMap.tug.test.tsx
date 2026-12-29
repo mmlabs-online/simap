@@ -112,7 +112,10 @@ const read = (roomId: string, enabled = true, playing = true): RoomTugSnapshot =
   },
 });
 
-function draw(tug?: PresenceMapProps["tug"]) {
+function draw(
+  tug?: PresenceMapProps["tug"],
+  more: { fixtures?: RoomLayout["fixtures"]; move?: PresenceMapProps["move"] } = {},
+) {
   vi.mocked(buildDrawList).mockClear();
   vi.mocked(layoutTags).mockClear();
   vi.mocked(xidachPlaces).mockClear();
@@ -120,7 +123,7 @@ function draw(tug?: PresenceMapProps["tug"]) {
   seen.play = undefined;
   const html = renderToStaticMarkup(
     <RoomMap
-      layout={layout}
+      layout={{ ...layout, fixtures: [...layout.fixtures, ...(more.fixtures ?? [])] }}
       seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
       items={[]}
       zoom={2}
@@ -144,6 +147,7 @@ function draw(tug?: PresenceMapProps["tug"]) {
           },
         },
         tug,
+        move: more.move,
       }}
     />,
   );
@@ -214,6 +218,53 @@ describe("RoomMap tug-of-war (SIM-295)", () => {
   });
 });
 
+// SIM-295 with the standing spots of SIM-298: a machine in the row in front of the Tết corner, inside its headroom.
+describe("RoomMap tug-of-war beside a scene item (PRE-17)", () => {
+  const corner = [{ id: "c", sprite: "scene.tet", x: 1, y: 2, rotation: 0 as const }];
+  const move: PresenceMapProps["move"] = {
+    ownSeatId: null,
+    ownMemberId: "me",
+    onAwayChange: () => {},
+    handle: { current: null },
+  };
+
+  it("draws both: the scene's control, the machine's words and screen", () => {
+    seen.remote = [];
+    const out = draw({ snapshot: read("r") }, { fixtures: corner, move });
+    expect(out.screens).toEqual(new Map([["1,4", "cat"]]));
+    expect(out.html).toContain("data-map-tug-name");
+    expect(out.html).toContain('aria-label="Step into the Tết corner"');
+  });
+
+  it("adds no control or tab stop for the machine, and lets clicks through its words", () => {
+    seen.remote = [];
+    const controls = (html: string) => html.match(/<(button|a)\b[^>]*>|tabindex="[^"]*"/g) ?? [];
+    const without = draw({ snapshot: null }, { fixtures: corner, move });
+    const busy = draw({ snapshot: read("r") }, { fixtures: corner, move });
+    // The same controls in the same order; a pill may move a tag, so only what they are is compared.
+    const names = (html: string) =>
+      controls(html).map((c) => /aria-label="[^"]*"/.exec(c)?.[0] ?? c.split(" ")[0]);
+    expect(names(busy.html)).toEqual(names(without.html));
+    const pill = /<div[^>]*data-map-tug-name[^>]*>/.exec(busy.html)![0];
+    expect(pill).toContain("pointer-events-none");
+    // Later in the page than the machine's words, so the scene's message is not under a name pill.
+    expect(busy.html.indexOf("Step into the Tết corner")).toBeGreaterThan(
+      busy.html.indexOf("data-map-tug-name"),
+    );
+  });
+
+  it("does not turn a player who stands on a place of the scene", () => {
+    const standing: Motion = {
+      ...atSeat("x", { seed: "p", look: null }),
+      seatId: null,
+      rest: { kind: "sit", tile: { x: 1, y: 3 }, dir: "s", pose: "stand" },
+    };
+    seen.remote = [standing];
+    const out = draw({ snapshot: read("r") }, { fixtures: corner, move });
+    expect(out.remote[0]).toBe(standing);
+  });
+});
+
 describe("RoomMap tug-of-war Play (SIM-295.1)", () => {
   const viewer = { memberId: "me", tile: { x: 1, y: 5 } };
   const free = () => read("r", true, false);
@@ -226,6 +277,15 @@ describe("RoomMap tug-of-war Play (SIM-295.1)", () => {
   it("shows on a free machine near the viewer and hands over that machine's tile", () => {
     const out = draw({ snapshot: free(), viewer, onPlay });
     expect(out.html).toContain("data-map-tug=");
+    seen.play!.onPress();
+    expect(onPlay.mock.calls).toEqual([[{ x: 1, y: 4 }]]);
+  });
+
+  it("shows in a room with a Tết scene, beside the scene's own control", () => {
+    const corner = [{ id: "c", sprite: "scene.tet", x: 1, y: 2, rotation: 0 as const }];
+    const out = draw({ snapshot: free(), viewer, onPlay }, { fixtures: corner });
+    expect(out.html).toContain("data-map-tug=");
+    expect(out.html).toContain('aria-label="Step into the Tết corner"');
     seen.play!.onPress();
     expect(onPlay.mock.calls).toEqual([[{ x: 1, y: 4 }]]);
   });

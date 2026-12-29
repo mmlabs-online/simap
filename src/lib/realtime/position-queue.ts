@@ -1,7 +1,7 @@
 /** One position write of the own character (PRE-09): a destination, or "back at the seat". */
 export type PositionWrite =
-  | { kind: "move"; x: number; y: number; sit: boolean }
-  | { kind: "reset" };
+  /** `ask` (PRE-17): the character waits for the answer before walking; "any" = this place or any of the scene. */
+  { kind: "move"; x: number; y: number; sit: boolean; ask?: "spot" | "any" } | { kind: "reset" };
 
 /** One write in flight, at most one queued (the newest replaces it), and a hold after a 429. */
 export type QueueState = {

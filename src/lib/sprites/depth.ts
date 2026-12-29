@@ -137,7 +137,9 @@ export function followPetPainter(
   const ops = petPoseOps(manifest, prefix, frame.pose, frame.x, frame.y, frame.dx);
   const rect = opsRect(ops);
   if (!rect) return [];
-  const baseY = (frame.y + 1) * TILE;
+  // PRE-17: a small pet at its owner's feet is drawn in front; a big one would hide its owner, so it stays behind.
+  const front = frame.front && ops[ops.length - 1].h <= TILE / 2;
+  const baseY = (frame.y + 1) * TILE + (front ? 0.5 : 0);
   return [
     {
       id: `petw:${id}`,
