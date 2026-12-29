@@ -81,6 +81,28 @@ describe("open sheet", () => {
     expect(html).toContain(`>${xidachSheetCopy.retry}<`);
   });
 
+  it("offers the last round only when there is one, and keeps the button off while blocked", () => {
+    expect(render()).not.toContain("See your last round");
+    expect(render({ onLast: () => {} })).toContain("See your last round");
+    expect(render({ blocked: true })).toContain('aria-disabled="true"');
+    expect(render({ blocked: true })).toContain(">Open round<");
+  });
+
+  it("does not offer the last round over an unconfirmed or unanswered request", () => {
+    for (const state of [{ busy: true }, { locked: true }, { blocked: true }]) {
+      expect(render({ onLast: () => {}, ...state })).not.toContain("See your last round");
+    }
+  });
+
+  it("a sheet reopened during a request shows what was sent, also in what can be lost", () => {
+    const fields = { minBet: "1", maxBet: "10", bank: "100" };
+    const html = render({ fields, locked: true, busy: true, balance: 20 });
+    expect(html).toContain('value="100"');
+    expect(html).toContain("You can lose up to 100 cookies");
+    expect(html).not.toContain('role="alert"');
+    expect(html).toContain(">Opening…<");
+  });
+
   it("a refusal is an alert; already playing offers the way there", () => {
     const failure = { ok: false as const, code: "too_far", status: 422 };
     expect(render({ failure })).toContain("Walk up to the table.");

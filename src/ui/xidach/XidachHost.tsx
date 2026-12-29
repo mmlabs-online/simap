@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { openDefaults, type OpenFields } from "@/lib/xidach/sheet";
+import { announce } from "@/lib/xidach/announce";
+import { openDefaults, turnOf } from "@/lib/xidach/sheet";
 import { Button } from "../Button";
-import { xidachSheetCopy } from "../copy/xidach";
+import { xidachPlayCopy, xidachSaidText, xidachSheetCopy } from "../copy/xidach";
 import { LotteryDialog } from "../gaming/LotteryDialog";
 import { useServerNow } from "../gaming/useServerNow";
 import type { ViewParts } from "../pet-battle/StakeViews";
 import { betView } from "./BetView";
+import { EMPTY_DRAFT, nextDraft } from "./form-draft";
 import { openView } from "./OpenView";
+import { playView } from "./PlayView";
+import { revealView } from "./RevealView";
 import { endedView, loadingView } from "./sheet-parts";
 import type { Xidach } from "./useXidach";
 import { waitingView } from "./WaitingView";
@@ -24,37 +28,67 @@ const secondsUntil = (deadlineAt: string | null, now: number | null): number | n
 export function XidachHost({ xidach: x }: { xidach: Xidach }) {
   const { sheet, chip } = x;
   const open = sheet.kind !== "closed";
-  const [typed, setTyped] = useState<Partial<OpenFields>>({});
-  const [bet, setBet] = useState<string | null>(null);
+  const [{ typed, bet }, setDraft] = useState(EMPTY_DRAFT);
+  const { pending: sending } = x.flow;
   useEffect(() => {
-    if (open) return;
-    setTyped({});
-    setBet(null);
-  }, [open]);
+    setDraft((draft) => nextDraft(draft, sheet.kind, sending));
+  }, [sheet.kind, sending]);
 
   const deadlineAt =
-    sheet.kind === "bet" || sheet.kind === "waiting"
+    sheet.kind === "bet" ||
+    sheet.kind === "waiting" ||
+    sheet.kind === "play" ||
+    sheet.kind === "result"
       ? sheet.round.deadlineAt
       : (chip?.deadlineAt ?? null);
   const now = useServerNow(chip?.clock ?? x.clock, deadlineAt !== null, 250);
   const seconds = secondsUntil(deadlineAt, now);
 
   const bodyRef = useRef<HTMLDivElement>(null);
-  const shownKind = useRef<string | null>(null);
-  // The first field gets the focus; a focused control that leaves with its view hands it to the body.
+  // What the focus follows: the view, and in play also whose turn it is. A read never moves it.
+  const viewKey =
+    sheet.kind === "play"
+      ? `play:${sheet.round.id}:${turnOf(sheet.round) === "act"}`
+      : sheet.kind === "result"
+        ? `result:${sheet.round.id}`
+        : sheet.kind;
+  // A new view moves the focus to its first control. Keyed on the view alone, so React's second run of the effects
+  // in development comes after the dialog's and lands on the same control.
   useEffect(() => {
     const el = bodyRef.current;
     const dialog = el?.closest("dialog");
-    if (!el || !dialog) {
-      shownKind.current = null;
-      return;
+    if (!el || !dialog) return;
+    const first = dialog.querySelector<HTMLElement>("[data-xidach-first]");
+    if (first) {
+      // For a dialog that opens again (React's second effect run in development): `showModal` looks for this.
+      first.setAttribute("autofocus", "");
+      return first.focus();
     }
-    const changed = shownKind.current !== sheet.kind;
-    shownKind.current = sheet.kind;
-    const first = changed ? dialog.querySelector<HTMLElement>("[data-xidach-first]") : null;
-    if (first) return first.focus();
+    if (viewKey.startsWith("play:") || !dialog.contains(document.activeElement)) el.focus();
+  }, [viewKey]);
+  // A focused control that leaves with its view hands the focus to the body.
+  useEffect(() => {
+    const el = bodyRef.current;
+    const dialog = el?.closest("dialog");
+    if (!el || !dialog) return;
     if (!dialog.contains(document.activeElement) || document.activeElement === dialog) el.focus();
   });
+
+  /* Each new own card, the banker's turn, the last seconds and the result are said once. */
+  const heard = useRef(new Set<string>());
+  const [news, setNews] = useState("");
+  const played = sheet.kind === "play" || sheet.kind === "result" ? sheet.round : null;
+  const serverDrew = played !== null && x.play.timedOut === played.id;
+  useEffect(() => {
+    if (!played) {
+      setNews("");
+      return;
+    }
+    const { events, keys } = announce({ said: heard.current, round: played, seconds, serverDrew });
+    if (keys.length === 0) return;
+    for (const key of keys) heard.current.add(key);
+    setNews(xidachSaidText(events, played));
+  }, [played, seconds, serverDrew]);
 
   /* The banker hears of each new player once. */
   const [said, setSaid] = useState("");
@@ -75,10 +109,10 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
   }, [waiting]);
 
   const view = (): { title: string; parts: ViewParts } => {
-    const { busy, failure, locked } = x.flow;
+    const { busy, failure, locked, pending, blocked } = x.flow;
     switch (sheet.kind) {
       case "open": {
-        const sent = locked?.kind === "open" ? locked.body : null;
+        const sent = pending?.kind === "open" ? pending.body : null;
         const fields = sent
           ? {
               minBet: String(sent.minBet),
@@ -91,27 +125,31 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           parts: openView({
             balance: sheet.me.balance,
             fields,
-            onField: (name, text) => setTyped((prev) => ({ ...prev, [name]: text })),
+            onField: (name, text) =>
+              setDraft((draft) => ({ ...draft, typed: { ...draft.typed, [name]: text } })),
             onSubmit: x.submitOpen,
             busy: busy === "open",
-            locked: sent !== null,
+            locked: locked !== null || sent !== null,
+            blocked,
             failure,
             openIt: x.openIt,
+            onLast: x.showLast,
           }),
         };
       }
       case "bet": {
-        const sent = locked?.kind === "bet" ? locked.body : null;
+        const sent = pending?.kind === "bet" ? pending.body : null;
         return {
           title: copy.titles.bet(sheet.round.banker.name),
           parts: betView({
             balance: sheet.me.balance,
             round: sheet.round,
             value: sent ? String(sent.bet) : (bet ?? String(sheet.round.minBet)),
-            onValue: setBet,
+            onValue: (text) => setDraft((draft) => ({ ...draft, bet: text })),
             onSubmit: x.submitBet,
             busy: busy === "bet",
-            locked: sent !== null,
+            locked: locked !== null || sent !== null,
+            blocked,
             failure,
             openIt: x.openIt,
             seconds,
@@ -127,7 +165,8 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           parts: waitingView({
             round: sheet.round,
             seconds,
-            busy,
+            // A read can show this round before the open that made it is answered: nothing can be sent until then.
+            busy: busy ?? (blocked ? "open" : null),
             failure,
             closeCancels: x.closeCancels,
             onDeal: x.deal,
@@ -139,7 +178,29 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           title: copy.titles.ended,
           parts: endedView({ reason: sheet.reason, onClose: x.close }),
         };
-      // SIM-286 shows the play and the result.
+      case "play":
+        return {
+          title: xidachPlayCopy.titles.play,
+          parts: playView({
+            round: sheet.round,
+            seconds,
+            play: x.play,
+            onDraw: x.draw,
+            onStand: x.stand,
+          }),
+        };
+      case "result":
+        return {
+          title: xidachPlayCopy.titles.result,
+          parts: revealView({
+            round: sheet.round,
+            seconds,
+            button: x.button,
+            timedOut: x.play.timedOut === sheet.round.id,
+            onNext: x.press,
+            onClose: x.close,
+          }),
+        };
       default:
         return {
           title: copy.titles.round,
@@ -151,6 +212,10 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
 
   return (
     <>
+      {/* Outside the dialog, and always there, so a change is heard. */}
+      <p aria-live="polite" className="sr-only">
+        {x.missed ? xidachPlayCopy.notOpened[x.missed] : ""}
+      </p>
       {chip && (
         // Above the place of the pet battle chip, so the two never overlap.
         <Button
@@ -160,8 +225,14 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           className="fixed bottom-[calc(--spacing(50)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:bottom-20"
         >
           <span>
-            {copy.chip.back} <span lang="vi">{copy.chip.game}</span>
-            {seconds !== null && copy.chip.left(seconds)}
+            {chip.result ? (
+              copy.chip.result
+            ) : (
+              <>
+                {copy.chip.back} <span lang="vi">{copy.chip.game}</span>
+                {seconds !== null && copy.chip.left(seconds)}
+              </>
+            )}
           </span>
         </Button>
       )}
@@ -173,15 +244,19 @@ export function XidachHost({ xidach: x }: { xidach: Xidach }) {
           footer={shown.parts.footer}
           closeLabel={copy.close}
           fallbackFocus="[data-map-xidach], [data-xidach-chip]"
-          // A stray tap beside a phone dialog must not cancel a round.
-          scrimCloses={sheet.kind !== "waiting" && x.flow.busy === null}
-          // No keys of our own: with a handler, the footer of a short screen scrolls with the body.
-          onKeyDown={() => {}}
+          // A stray tap beside a phone dialog must not cancel a round, or lose the hand or the result from view.
+          scrimCloses={!["waiting", "play", "result"].includes(sheet.kind) && x.flow.busy === null}
+          // No keys of our own: with a handler, the footer of a short screen scrolls with the body. In play and at the
+          // result the footer stays, so the buttons and the countdown are both in view.
+          onKeyDown={sheet.kind === "play" || sheet.kind === "result" ? undefined : () => {}}
         >
           {/* Focused by script only, so it draws no ring. */}
           <div ref={bodyRef} tabIndex={-1} className="flex flex-col gap-4 outline-none!">
             <p aria-live="polite" className="sr-only">
               {said}
+            </p>
+            <p aria-live="polite" className="sr-only">
+              {news}
             </p>
             {shown.parts.body}
           </div>

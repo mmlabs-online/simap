@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { drawCard, newDeck, playTimeout, settle, type Card } from "@/lib/xidach/rules";
 import type { RoundRecord } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult } from "@/ui/pet-battle/battle-api";
 import * as fx from "@/ui/xidach/xidach-fixtures";
@@ -10,6 +11,7 @@ import { useXidach } from "@/ui/xidach/useXidach";
 import { XidachHost } from "@/ui/xidach/XidachHost";
 import { Button } from "@/ui/Button";
 import { xidachSheetCopy } from "@/ui/copy/xidach";
+import { REVEAL_MS } from "@/lib/xidach/round";
 import { DEMO_FIXTURE_MARKER } from "../../roommap/fixture";
 
 const fail = (code: string, status: number | null, extra = {}): BattleFailure => ({
@@ -19,16 +21,53 @@ const fail = (code: string, status: number | null, extra = {}): BattleFailure =>
   ...extra,
 });
 
-/** Who looks in each state; Lan is the banker. */
+/** The states seen by Lan, the banker. */
+const BANKER_STATES = [
+  "waiting",
+  "waiting-bets",
+  "open",
+  "chip",
+  "refusal",
+  "lost",
+  "play-banker",
+  "banker-turn",
+  "banker-win",
+  "last",
+];
 const viewerOf = (state: string): string =>
-  state === "waiting" || state === "waiting-bets" || state === "open" || state === "chip"
-    ? fx.LAN.memberId
-    : state === "refusal" || state === "lost"
-      ? fx.LAN.memberId
-      : fx.MINH.memberId;
+  BANKER_STATES.includes(state) ? fx.LAN.memberId : fx.MINH.memberId;
+
+/** The states whose sheet opens by itself. */
+const DEALT: Record<string, Parameters<typeof fx.dealtFixture>[0]> = {
+  play: {},
+  "play-banker": { players: 6 },
+  "play-7": { players: 6, mine: ["2S", "3H", "4D", "5C"] },
+  stood: { players: 6, ended: true },
+  "under-16": { mine: ["9S", "3H"] },
+  quac: { mine: ["9S", "7H", "KD"] },
+  "ngu-linh": { mine: ["2S", "3H", "4D", "5C", "AS"] },
+  special: { mine: ["AS", "KH"] },
+  "banker-turn": { players: 6, status: "banker", left: 24 },
+  drawing: { players: 6, status: "banker", left: 24 },
+  win: { status: "finished", mine: ["10S", "KH"] },
+  lose: { status: "finished", mine: ["9S", "7H"] },
+  tie: { status: "finished", mine: ["10S", "8H"] },
+  "banker-win": { status: "finished", players: 6 },
+  "reveal-7": { status: "finished", players: 6, mine: ["2S", "3H", "4D", "5C", "AS"] },
+  "nobody-drew": { status: "finished", players: 6, banker: ["AD", "KC"], mine: ["9S", "7H"] },
+};
 
 function startRecord(state: string): RoundRecord | null {
+  if (DEALT[state]) return fx.dealtFixture(DEALT[state]);
   switch (state) {
+    case "last":
+      // Its reveal is long over.
+      return {
+        ...fx.dealtFixture({ status: "finished", players: 6 }),
+        endedAt: Date.parse(fx.FIXTURE_NOW) - 3_600_000,
+      };
+    case "flow":
+      return fx.recordFixture([{ ...fx.BINH, bet: 10 }]);
     case "bet":
     case "busy":
     case "ended":
@@ -53,7 +92,7 @@ function startRecord(state: string): RoundRecord | null {
  * A made-up server for one demo state. Every write is listed on `window.xidachCalls`; `window.xidachJoin()` makes
  * another member bet and `window.xidachStart()` deals the round.
  */
-function demoApi(state: string) {
+function demoApi(state: string, signal: () => void) {
   const viewer = viewerOf(state);
   const startedAt = performance.now();
   const clock = () => Date.parse(fx.FIXTURE_NOW) + (performance.now() - startedAt);
@@ -69,12 +108,47 @@ function demoApi(state: string) {
   let record = startRecord(state);
   let lost = state === "lost" ? 1 : 0;
   let busy = state === "busy" ? 1 : 0;
+  const revealOver = () => record?.status === "finished" && clock() >= record.endedAt! + REVEAL_MS;
   const mineRound = () =>
     record &&
     record.status !== "cancelled" &&
+    !revealOver() &&
     (record.banker.memberId === viewer || record.hands.some((h) => h.memberId === viewer))
       ? fx.viewFixture(viewer, record)
       : null;
+
+  // The `flow` state plays one round: a fixed deck, Bình stands at once, the banker draws as the server would.
+  let deck: Card[] = newDeck().filter((c) => !["9S", "7H", "10H", "6S", "10C", "5D"].includes(c));
+  deck = ["3C", "2D", ...deck.filter((c) => c !== "3C" && c !== "2D")];
+  const hand = (cards: Card[]) => ({ cardCount: cards.length, cards });
+  const patch = (next: Partial<RoundRecord>) => {
+    record = { ...record!, ...next };
+    signal();
+  };
+  const dealIt = () =>
+    patch({
+      status: "players",
+      deadlineAt: clock() + 40_000,
+      banker: { ...fx.LAN, ...hand(["10C", "5D"]) },
+      hands: record!.hands.map((h) => ({
+        ...h,
+        ...hand(h.memberId === viewer ? ["9S", "3H"] : ["10H", "8S"]),
+        ended: h.memberId !== viewer,
+      })),
+    });
+  const revealIt = () => {
+    const banker = playTimeout(record!.banker.cards!, deck).cards;
+    patch({
+      status: "finished",
+      deadlineAt: null,
+      endedAt: clock(),
+      banker: { ...fx.LAN, ...hand(banker) },
+      hands: record!.hands.map((h) => {
+        const s = settle(h.cards!, banker, h.bet);
+        return { ...h, ended: true, result: s.result, amount: s.delta };
+      }),
+    });
+  };
   const own = () => answer({ serverNow: serverNow(), round: fx.viewFixture(viewer, record!) });
   const add = (p: { memberId: string; name: string; bet: number }) => {
     const r = record!;
@@ -91,7 +165,7 @@ function demoApi(state: string) {
         ...fx.roomStateFixture,
         serverNow: serverNow(),
         round:
-          record && record.status !== "cancelled"
+          record && record.status !== "cancelled" && !revealOver()
             ? fx.viewFixture(viewer, record, state !== "bet-no-cap")
             : null,
       }),
@@ -100,7 +174,9 @@ function demoApi(state: string) {
         ...fx.myStateFixture,
         serverNow: serverNow(),
         round: mineRound(),
-        ...(record?.status === "cancelled" && { last: fx.viewFixture(viewer, record) }),
+        ...((record?.status === "cancelled" || revealOver()) && {
+          last: fx.viewFixture(viewer, record!),
+        }),
       }),
     open: async (i) => {
       log(`open ${i.requestId} ${i.minBet}-${i.maxBet} bank ${i.bank}`);
@@ -118,6 +194,7 @@ function demoApi(state: string) {
       log(`bet ${i.requestId} ${i.bet}`);
       if (busy-- > 0) return fail("unavailable", 503, { retryAfterS: 1 });
       add({ ...fx.MINH, bet: i.bet });
+      if (state === "flow") setTimeout(dealIt, 2500);
       return own();
     },
     cancel: async () => {
@@ -131,6 +208,36 @@ function demoApi(state: string) {
       record = { ...record!, status: "players" };
       return own();
     },
+    draw: async (_id, cardCount) => {
+      log(`draw ${cardCount}`);
+      const me = record!.hands.find((h) => h.memberId === viewer);
+      const held = me ?? record!.banker;
+      if (held.cards!.length === cardCount) {
+        const drawn = drawCard(held.cards!, deck);
+        deck = drawn.deck;
+        record = me
+          ? {
+              ...record!,
+              hands: record!.hands.map((h) => (h === me ? { ...h, ...hand(drawn.cards) } : h)),
+            }
+          : { ...record!, banker: { ...record!.banker, ...hand(drawn.cards) } };
+      }
+      return own();
+    },
+    stand: async () => {
+      log("stand");
+      if (record!.banker.memberId === viewer) revealIt();
+      else {
+        record = {
+          ...record!,
+          status: "banker",
+          deadlineAt: clock() + 30_000,
+          hands: record!.hands.map((h) => ({ ...h, ended: true })),
+        };
+        if (state === "flow") setTimeout(revealIt, 3000);
+      }
+      return own();
+    },
   };
   return {
     api,
@@ -142,7 +249,8 @@ function demoApi(state: string) {
 }
 
 function Demo({ state }: { state: string }) {
-  const demo = useMemo(() => demoApi(state), [state]);
+  const signalRef = useRef(() => {});
+  const demo = useMemo(() => demoApi(state, () => signalRef.current()), [state]);
   const room = useRoomXidach(demo.api, fx.FIXTURE_ROOM_ID, { active: true, live: true });
   const xidach = useXidach(demo.api, {
     roomId: fx.FIXTURE_ROOM_ID,
@@ -157,7 +265,6 @@ function Demo({ state }: { state: string }) {
     room.refresh();
     xidach.refresh();
   };
-  const signalRef = useRef(signal);
   signalRef.current = signal;
   useEffect(() => {
     const w = window as unknown as { xidachJoin?: () => void; xidachStart?: () => void };
@@ -174,7 +281,7 @@ function Demo({ state }: { state: string }) {
   // Open the wanted sheet once.
   const [done, setDone] = useState(false);
   useEffect(() => {
-    if (done || state === "chip") return;
+    if (done || state === "chip" || DEALT[state]) return;
     const go = state.startsWith("waiting") ? xidach.chip?.press : xidach.button && xidach.press;
     if (!go) return;
     setDone(true);

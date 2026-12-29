@@ -24,6 +24,8 @@ describe("xì dách api", () => {
     await a.bet("r 1", { requestId: "q2", bet: 5 });
     await a.cancel("r1");
     await a.deal("r1");
+    await a.draw("r1", 3);
+    await a.stand("r1");
     await a.room("room 1");
     await a.mine();
     expect(calls).toEqual([
@@ -35,6 +37,8 @@ describe("xì dách api", () => {
       { path: "/api/xidach/rounds/r%201/bets", method: "POST", body: { requestId: "q2", bet: 5 } },
       { path: "/api/xidach/rounds/r1/cancel", method: "POST" },
       { path: "/api/xidach/rounds/r1/deal", method: "POST" },
+      { path: "/api/xidach/rounds/r1/draw", method: "POST", body: { cardCount: 3 } },
+      { path: "/api/xidach/rounds/r1/stand", method: "POST" },
       { path: "/api/xidach?roomId=room%201", method: "GET" },
       { path: "/api/xidach/me", method: "GET" },
     ]);

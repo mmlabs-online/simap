@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ApiErrorCode } from "@/lib/api/error";
 import { apiCopy } from "./api";
-import { xidachRefusalText, xidachSheetCopy } from "./xidach";
+import { evaluateHand, newDeck, type Card } from "@/lib/xidach/rules";
+import * as fx from "../xidach/xidach-fixtures";
+import { cardName, handText, xidachRefusalText, xidachSaidText, xidachSheetCopy } from "./xidach";
 
 /** What opening, betting, cancelling and dealing can answer. */
 const CODES: ApiErrorCode[] = [
@@ -64,5 +66,35 @@ describe("xì dách refusals", () => {
 
   it("says it is just for fun", () => {
     expect(xidachSheetCopy.fun).toBe("Just for fun. Cookies have no cash value.");
+  });
+});
+
+describe("cards and hands in words", () => {
+  it("names all 52 cards differently", () => {
+    expect(new Set(newDeck().map(cardName)).size).toBe(52);
+    expect(cardName("AS")).toBe("ace of spades");
+  });
+
+  it("has a text for every kind of hand", () => {
+    const of = (cards: Card[]) => handText(evaluateHand(cards));
+    expect(of(["AS", "AH"])).toBe("Xì bàng");
+    expect(of(["AS", "KH"])).toBe("Xì dách");
+    expect(of(["2S", "3H", "4D", "5C", "AS"])).toBe("Ngũ linh");
+    expect(of(["9S", "7H", "KD"])).toBe("Quắc");
+    expect(of(["9S", "7H"])).toBe("16 points");
+  });
+
+  it("says the deal and the result", () => {
+    const playing = fx.viewFixture(fx.MINH.memberId, fx.dealtFixture());
+    expect(xidachSaidText([{ kind: "dealt", cards: ["AS", "7H"], seconds: 40 }], playing)).toBe(
+      "Cards dealt. Ace of spades, seven of hearts. 18 points. 40 seconds.",
+    );
+    const done = fx.viewFixture(
+      fx.MINH.memberId,
+      fx.dealtFixture({ status: "finished", mine: ["2S", "3H", "4D", "5C", "AS"] }),
+    );
+    expect(xidachSaidText([{ kind: "result" }], done)).toBe(
+      "Results. Your Ngũ linh, Lan 18 points. You won 20 cookies.",
+    );
   });
 });

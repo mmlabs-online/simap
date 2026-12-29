@@ -1,5 +1,5 @@
 /** Made-up xì dách states, made with the real viewer filter, for tests and the dev demo. */
-import type { Card } from "@/lib/xidach/rules";
+import { settle, type Card } from "@/lib/xidach/rules";
 import {
   roundViewFor,
   type MyXidachState,
@@ -75,3 +75,55 @@ export const TWO_BETS = [
   { ...BINH, bet: 10 },
   { ...THAO, bet: 20 },
 ];
+
+/** The players of a dealt round: the viewer (Minh) first, then up to five more. */
+export const PLAYED: { memberId: string; name: string; bet: number; cards: Card[] }[] = [
+  { ...MINH, bet: 10, cards: ["AS", "7H"] },
+  { ...BINH, bet: 10, cards: ["2H", "3D", "2C", "4S", "5H"] },
+  { ...THAO, bet: 20, cards: ["AH", "QS"] },
+  { memberId: "m-an", name: "An", bet: 5, cards: ["10H", "8S"] },
+  { memberId: "m-khoi", name: "Khôi", bet: 15, cards: ["9D", "9C", "6S"] },
+  { memberId: "m-yen", name: "Nguyễn Hoàng Yến", bet: 5, cards: ["JH", "6D"] },
+];
+export const BANKER_CARDS: Card[] = ["10C", "8D"];
+
+/** Lan's round after the deal, with 1 or 6 players; finished rounds are settled by the real rules. */
+export function dealtFixture(
+  o: {
+    status?: "players" | "banker" | "finished";
+    players?: number;
+    mine?: Card[];
+    banker?: Card[];
+    /** The viewer has stood. */
+    ended?: boolean;
+    /** Seconds from now to the end of the phase. */
+    left?: number;
+    bank?: number;
+  } = {},
+): RoundRecord {
+  const status = o.status ?? "players";
+  const finished = status === "finished";
+  const banker = o.banker ?? BANKER_CARDS;
+  const seated = PLAYED.slice(0, o.players ?? 1).map((p, i) =>
+    i === 0 && o.mine ? { ...p, cards: o.mine } : p,
+  );
+  const base = recordFixture(seated, {
+    status,
+    bank: o.bank ?? 200,
+    deadlineAt: finished ? null : at(o.left ?? 32),
+    endedAt: finished ? at(0) : null,
+    banker: { ...LAN, cardCount: banker.length, cards: banker },
+  });
+  return {
+    ...base,
+    hands: base.hands.map((h, i) => {
+      const s = finished ? settle(h.cards!, banker, h.bet) : null;
+      return {
+        ...h,
+        ended: finished || status === "banker" || (i === 0 && o.ended === true),
+        result: s?.result ?? null,
+        amount: s?.delta ?? null,
+      };
+    }),
+  };
+}
