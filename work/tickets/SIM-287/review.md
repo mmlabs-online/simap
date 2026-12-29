@@ -125,3 +125,44 @@ None.
 
 ### Follow-ups (out of scope)
 - As in attempt 1 (second tab or device, before SIM-288; pet battle focus fallback). A tag of someone standing in front still covers part of the bottom cards; the list shows them.
+
+## Attempt 3 — 2026-12-29
+Verdict: PASS
+
+The fault of attempt 2 is fixed and no new one was found.
+
+### Checks (run by reviewer)
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0; 2920 files, no violations.
+- `pnpm format:check` — exit 0; 3079 files.
+- `pnpm test` — exit 0; 1142 files passed, 1 skipped; 12460 tests passed, 7 skipped (same as impl-log).
+- `pnpm build` (after typecheck) — exit 0.
+- `pnpm test:db` — not run (no server or schema change).
+
+### Issue 1 of attempt 2
+- [x] **Maps without a round equal `origin/main`** — own comparison: `layoutTags` of `origin/main` against this branch on random 16 x 14 rooms from the real `buildDrawList`, a quarter of the tags with a status pill. Plain, "Move here" buttons, arena board with hearts, and both together; zoom 0.4, 0.6, 1, 1.5 and 2; 400 rooms each: 8000 layouts, about 57,000 tags, 0 differences. `RoomMap.tsx` fills the separate list only while a round is on the table (`cardsBox`).
+- [x] **"Phúc"** — `/dev/xidach/map?state=empty&arena=left&people=1&zoom=1` at 1280 and 390 px: back at y 1, readable above the board.
+- [x] **Finding 3 of attempt 1** — 390 px, zoom 0.6, table at (6,4), seat at (7,8), label under the table, betting and reveal: the seat tag is off the cards and off the label (y 178). With an arena on the left as well: y 218, clear of both; the `origin/main` placement would put it 19 px over the cards.
+- [x] **Arena and round together** — zoom 0.6, 1 and 1.5, arena left and right, browser and pictures: "Phúc" stays above the board, the seat tag goes under the label, both boards stay readable. In 4000 random rooms with an arena and a round (half of them with "Move here" buttons) a tag moved below never touched a board, a button, the label or the cards. Tags more than a tenth over the cards, against the `origin/main` placement: at zoom 1 from 66 to 5, at 0.6 from 139 to 73, at 2 from 60 to 11.
+- [x] The four tests asked for are there (`tag-layout.test.ts`): 1 px short under an arena board and under an open-tag button, little covered by the table, a later seat's slot.
+
+### Acceptance criteria
+- [x] All five hold; evidence in attempts 1 and 2. Rework 2 changes only where seat tags go during a round; the frame time was not measured again.
+
+### Rules (CLAUDE.md)
+No violations found. `SeatOverlay.tsx` is listed under *Out-of-plan files* (R4).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- In very full small rooms (zoom 0.4 and 0.6) a few tags still overlap the cards, and in 18 of 6000 random rooms with a round the total overlap is a little larger than before. The list shows every hand.
+- From attempt 2, still open: with a jukebox right above the table the label stands far to the left; no focus target on the welcome page.
+
+### Follow-ups (out of scope)
+- **Before SIM-288**: a second tab or device of a member in a round shows nothing of it (attempt 1).
+- The tag of someone standing in front of or beside the table covers part of the cards, most of a row at zoom 0.6; the list shows the hands.
+- The pet battle sheet's focus fallback (`PetBattleHost.tsx:211`).
+
+### Ming verification after merge (not checked here)
+- Card fonts on Windows and Mac at zoom 1, 2 and 4; two real browsers with the SIM-288 release.
