@@ -1,0 +1,52 @@
+# SIM-300: Tết bamboo bench scene for the room map (LAY-07)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P1 |
+| Size | M |
+| Areas | db, ui, security |
+| Gate | plan-approval |
+| Depends on | SIM-297 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-29 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+An Admin can place a second Tết scene, a bamboo bench where up to three checked-in members sit together.
+
+## Scope reference
+`docs/spec-v1.md`: LAY-07 *Scene items: Tết bamboo bench*, *Sittable items*; PRE-17 *Second scene*; PRE-09. D264, D263 (G2), D262.
+
+## Scope
+- Library key `scene.tet.bench`, original code-drawn art, seed migration, three sit spots on the front row.
+
+## Out of scope
+- Clicking anywhere on the scene, the "full" text and the 10-minute takeover (SIM-298); the picture (SIM-299); changes to `scene.tet`.
+
+## Acceptance criteria
+- [ ] An expand-only migration seeds `scene.tet.bench` ("Tết bamboo bench", group "decor", 3 × 2, blocking, not directional, fixed size) for every existing and new org.
+- [ ] The item shows in the layout palette with its preview and can be placed in rooms and lobbies.
+- [ ] Three checked-in members can sit on it at once, one per front-row tile, facing the viewer; the other tiles stay blocking.
+- [ ] A room with either scene refuses another scene of any kind (422 `scene_limit`).
+- [ ] The art shows a yellow wall, round mirror, red couplet scrolls, a mai tree with red lanterns, a bamboo bench with a mat and bánh chưng, and three sitters look seated on the bench and stay clearly visible; Ming approves the review sheet in the PR.
+- [ ] The LAY-08 AI generator never places it.
+
+## Technical notes
+- Pattern: SIM-297 (art script, seed migration, `SCENE_KEYS`, name override, dev demo). Copy the seed body from the newest migration at that time.
+- Sit spots: a `SIT_RULES` entry with a fixed `dir: "s"` in `src/lib/sprites/sit-spots.ts`; the rule already takes the front row.
+- Draw the sitters with the real seated frames before fixing the bench height; keep goods at the two ends, clear of faces.
+- Re-packs the sprite atlas: do not build at the same time as another ticket that does.
+- BUG-046 (seated people painted over a tall item) also shows behind this backdrop.
+- Release: an older image drops an unknown placed item, so Admins place it only after rollout.
+
+## Test plan
+- Unit: library, sit spots, limit with both scenes, AI exclusion, seed sync. DB: seed for old and new orgs, positions on the three spots.
+- Manual: screenshots of the review sheet and of three sitters, in a room and a lobby.
+
+## Notes / answers from Ming
+Ming 2026-12-29 (D264): "thêm loại này" with a picture (yellow wall, red couplet scrolls, mai tree with red lanterns, round mirror, bamboo bench with a mat and bánh chưng), then, to the proposal of a second scene where three people sit: "Thêm cảnh chõng tre".
+
+## Handoff

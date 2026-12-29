@@ -290,6 +290,21 @@ describe("xì dách table placement (SIM-282)", () => {
   });
 });
 
+describe("Tết corner placement (SIM-297)", () => {
+  const scene: Tool = { kind: "fixture", sprite: "scene.tet" };
+
+  it("placing a second scene is refused scene_limit; placing after removing the first works", () => {
+    const first = tryPlace(room(0, 12, 8), scene, 0, 0);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(tryPlace(first.draft, scene, 5, 5)).toEqual({ ok: false, code: "scene_limit" });
+    const removed = deleteItems(first.draft, [first.key]);
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(tryPlace(removed.draft, scene, 5, 5).ok).toBe(true);
+  });
+});
+
 describe("tug-of-war machine placement (SIM-292)", () => {
   const machine: Tool = { kind: "fixture", sprite: "machine.tug" };
   /** The k-th free place: a machine takes 2x1 tiles, five per row. */

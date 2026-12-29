@@ -75,7 +75,7 @@ export const C = {
 /** @typedef {{w:number,h:number,data:Uint8Array}} Img */
 
 /** A drawing surface with a few pixel primitives. @param {number} w @param {number} h */
-function canvas(w, h) {
+export function canvas(w, h) {
   const img = create(w, h);
   const set = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ hex) => {
     x = Math.round(x);
@@ -192,7 +192,7 @@ function along(b) {
 }
 
 /** Paints a branch: dark bark, a light pixel on the upper-left edge of thick parts. */
-function paintBranch(/** @type {ReturnType<typeof canvas>} */ k, /** @type {Branch} */ b) {
+export function paintBranch(/** @type {ReturnType<typeof canvas>} */ k, /** @type {Branch} */ b) {
   for (const p of along(b)) {
     const r = p.w / 2;
     for (let y = Math.floor(p.y - r); y <= Math.ceil(p.y + r); y++) {

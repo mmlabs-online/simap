@@ -21,6 +21,7 @@ Members standing in the Tết corner take a group picture of their characters an
 `docs/spec-v1.md`: PRE-17 *Taking the picture*, *Data and privacy*. OQ-389, OQ-390. D262.
 
 ## Scope
+- Both Tết scenes: the Tết corner and, once SIM-300 is merged, the bamboo bench (D264).
 - Take photo button, countdown, flash, framed preview, names switch, Download, Copy, Retake; all in the browser.
 
 ## Out of scope

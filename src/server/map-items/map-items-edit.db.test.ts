@@ -333,6 +333,24 @@ describe("map item edits (db)", () => {
     expect(await audits(b)).toEqual([]);
   });
 
+  it("SIM-297: renaming scene.tet in org A audits in A only; reset restores Tết corner; resize is refused", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    expect(ok(await upd(a, "scene.tet", { name: "Góc Tết" })).item.name).toBe("Góc Tết");
+    expect((await audits(a)).map((r) => [r.action, r.meta.key])).toEqual([
+      ["map_item.update", "scene.tet"],
+    ]);
+    expect((await rowOf(b, "scene.tet")).name).toBe("Tết corner");
+    expect(await audits(b)).toEqual([]);
+    expect(ok(await reset(a, "scene.tet")).item.name).toBe("Tết corner");
+    expect((await rowOf(a, "scene.tet")).name).toBe("Tết corner");
+    expect(await upd(b, "scene.tet", { w: 4 })).toMatchObject({
+      status: 422,
+      code: "item_fixed_size",
+    });
+    expect(await audits(b)).toEqual([]);
+  });
+
   it("a resize waits for an uncommitted placement insert of the item and then refuses item_in_use", async () => {
     const o = await seeded();
     const room = await addRoom(pool, o.orgId, "L1");

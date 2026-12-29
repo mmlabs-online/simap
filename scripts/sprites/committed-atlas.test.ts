@@ -36,6 +36,7 @@ import { drawXidachTable } from "./xidach.mjs";
 import { drawMachine } from "./tug.mjs";
 import { PET_KEYS } from "./pets.mjs";
 import { TET_KEYS } from "./tet.mjs";
+import { drawTetScene } from "./tet-scene.mjs";
 import { SOFA_VERTICAL_KEYS } from "./sofa-vertical.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
 import { blit, create, crop, flipX } from "./raster.mjs";
@@ -110,6 +111,8 @@ const SIM_250_KEYS = [
   "decor.xmas.santa",
   "decor.xmas.snowqueen",
 ];
+// SIM-297 adds the Tết corner export frame (art from tet-scene.mjs).
+const SIM_297_KEYS = ["scene.tet"];
 // 13 seasonal floors of SIM-135 (floors.mjs, without the later Tết ones) and 5 pastels.
 const SIM_135_FLOORS = 18;
 // GAME-057 adds the áo dài outfits (32 frames each, plus 32 trouser frames of ao-dai-colour) and two headpieces.
@@ -123,6 +126,7 @@ const LATER_KEYS = [
   ...SIM_280_KEYS,
   ...SIM_290_KEYS,
   ...SIM_291_KEYS,
+  ...SIM_297_KEYS,
 ];
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -984,6 +988,7 @@ describe("committed atlas", () => {
               ...SIM_280_KEYS,
               ...SIM_290_KEYS,
               ...SIM_291_KEYS,
+              ...SIM_297_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1288,7 +1293,7 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(888);
     expect(
       Object.keys(json.frames)
-        .filter((k) => !(k in before))
+        .filter((k) => !(k in before) && !SIM_297_KEYS.includes(k))
         .sort(),
     ).toEqual(SIM_291_KEYS);
     for (const [key, b] of Object.entries(before)) {
@@ -1317,7 +1322,7 @@ describe("committed atlas", () => {
     expect(Object.keys(before)).toHaveLength(887);
     expect(
       Object.keys(json.frames)
-        .filter((k) => ![...SIM_290_KEYS, ...SIM_291_KEYS].includes(k))
+        .filter((k) => ![...SIM_290_KEYS, ...SIM_291_KEYS, ...SIM_297_KEYS].includes(k))
         .sort(),
     ).toEqual(Object.keys(before).sort());
     for (const [key, b] of Object.entries(before)) {
@@ -1353,6 +1358,7 @@ describe("committed atlas", () => {
               ...SIM_280_KEYS,
               ...SIM_290_KEYS,
               ...SIM_291_KEYS,
+              ...SIM_297_KEYS,
             ].includes(k),
         )
         .sort(),
@@ -1399,7 +1405,13 @@ describe("committed atlas", () => {
         .filter(
           (k) =>
             !(k in before) &&
-            ![...GAME_057_KEYS, ...SIM_280_KEYS, ...SIM_290_KEYS, ...SIM_291_KEYS].includes(k),
+            ![
+              ...GAME_057_KEYS,
+              ...SIM_280_KEYS,
+              ...SIM_290_KEYS,
+              ...SIM_291_KEYS,
+              ...SIM_297_KEYS,
+            ].includes(k),
         )
         .sort(),
     ).toEqual(SIM_255_1_KEYS);
@@ -1429,7 +1441,9 @@ describe("committed atlas", () => {
     expect(
       Object.keys(json.frames)
         .filter(
-          (k) => !(k in before) && ![...SIM_280_KEYS, ...SIM_290_KEYS, ...SIM_291_KEYS].includes(k),
+          (k) =>
+            !(k in before) &&
+            ![...SIM_280_KEYS, ...SIM_290_KEYS, ...SIM_291_KEYS, ...SIM_297_KEYS].includes(k),
         )
         .sort(),
     ).toEqual([...GAME_057_KEYS].sort());
@@ -1455,5 +1469,42 @@ describe("committed atlas", () => {
       SEASONAL_FLOORS[key as keyof typeof SEASONAL_FLOORS]!(art);
       expect([...cut(key).data], key).toEqual([...art.data]);
     }
+  });
+
+  // Fixture generated once from the committed atlas before SIM-297 (893 frames) with `frameDigest` of pack.mjs.
+  // SIM-297 adds the Tết corner only.
+  it("every pre-SIM-297 frame is unchanged and only scene.tet is added", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-297.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(893);
+    expect(
+      Object.keys(json.frames)
+        .filter((k) => !(k in before))
+        .sort(),
+    ).toEqual(SIM_297_KEYS);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
+  it("scene.tet is an export frame 96x128, anchor [0,-64], tiles [3,2], blocks true; pixels equal tet-scene.mjs", () => {
+    const f = json.frames["scene.tet"];
+    expect([f.w, f.h, f.anchor, f.tiles, f.blocks]).toEqual([96, 128, [0, -64], [3, 2], true]);
+    expect((json as { meta: { sources: Record<string, string> } }).meta.sources["scene.tet"]).toBe(
+      "export",
+    );
+    expect([...cut("scene.tet").data]).toEqual([...drawTetScene().data]);
   });
 });

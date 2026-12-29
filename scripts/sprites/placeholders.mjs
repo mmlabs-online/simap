@@ -459,6 +459,16 @@ const DRAW = {
       ]);
       return;
     }
+    // SIM-297 scene: a roof over a wall on the back row; the front row (the lower 32 px) stays empty.
+    if (key === "scene.tet") {
+      rects(img, [
+        [2, 8, w - 4, 20, "#c96f66"],
+        [6, 28, w - 12, h - 60, "#f3e6d0"],
+        [6, 28, 6, h - 60, "#d64a52"],
+        [w - 12, 28, 6, h - 60, "#d64a52"],
+      ]);
+      return;
+    }
     const tree = {
       "decor.xmas.tree": ["#4ea56b", "#337a4d", "#f2c14e"],
       "decor.tet.mai": ["#f2c14e", "#d4b46a", "#f59e0b"],

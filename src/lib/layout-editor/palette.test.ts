@@ -325,6 +325,13 @@ describe("SIM-255.1 tet decor in the palette", () => {
   });
 });
 
+describe("SIM-297 Tết corner in the palette", () => {
+  it("paletteEntries lists scene.tet in group decor", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "scene.tet");
+    expect(entry?.group).toBe("decor");
+  });
+});
+
 describe("editorPaletteGroups", () => {
   const seatGroup = { group: "Seats", entries: [] };
   const catalog = [{ group: "Plants", entries: [] }];
