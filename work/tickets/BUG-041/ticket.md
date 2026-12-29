@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -40,9 +40,9 @@ SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open 
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] A failed lobby or room read keeps the rows from the other reads and shows a short notice that some rooms could not be checked.
-- [ ] When every read fails the current error stays.
-- [ ] No lobby read is sent when no member matches the name (review nit 1).
+- [x] A failed lobby or room read keeps the rows from the other reads and shows a short notice that some rooms could not be checked.
+- [x] When every read fails the current error stays.
+- [x] No lobby read is sent when no member matches the name (review nit 1).
 
 ## Technical notes
 - Files: `src/ui/checkin/useFindColleague.ts`, `src/lib/find-colleague.ts`, `src/ui/checkin/FindColleague.tsx`, `src/ui/copy/find-colleague.ts`
