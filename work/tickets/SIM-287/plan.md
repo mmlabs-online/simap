@@ -36,7 +36,7 @@ No High path.
 
 | File | Change | Required because | High path? |
 |---|---|---|---|
-| `src/lib/xidach/scene.ts` + `.test.ts` | Create: `xidachScene`, `tableButton`, `announceRound`, `listOpen` | AC 1-3, pure | No |
+| `src/lib/xidach/scene.ts` + `.test.ts` | Create: `xidachScene`, `announceRound`, `listOpen` | AC 2, 3, pure | No |
 | `src/lib/xidach/table-art.ts` + `.test.ts` | Create: places of stacks and hands, `paintTable`, `cardOccluders` | AC 2, layering | No |
 | `src/lib/xidach/card-art.ts` (28, 57-65) + `.test.ts` (92-106) | `maxWidth: 25` on every `mini` rank; colours of discs and result marks | Font margin; this file already has the token exemption | No |
 | `src/lib/sprites/xidach.ts` + `xidach.test.ts` | `xidachTableRect(fixtures, specs)`, like `arenaRect` (`arena.ts` 23-31); `XIDACH_HEADROOM = 16` | Near check, placement | No |
@@ -52,6 +52,7 @@ No High path.
 | `src/ui/checkin/CheckinPage.tsx` (220-246, 283-296, 576-615, 703-705, 825, 848, 920-932, 1133) | Hooks, signal, `presenceView.xidach`, list, host in the same three places as `petBattleHost` | AC 1, 4 | No |
 | `src/ui/checkin/useRoomEvents.ts` (20-44) + `.test.ts` | `onXidach` | AC 4 | No |
 | `src/ui/copy/xidach.ts` | Add `xidachMapCopy` (new export; leave the others alone) | Words | No |
+| `src/ui/copy/no-literals.test.ts` (`XIDACH_STRINGS["xidach.ts"]`) | Only the new whole literals with Vietnamese letters | Words | No |
 | `src/app/dev/xidach/map/{page.tsx,XidachMapDemo.tsx,page.test.tsx}` | Create: dev page on the real `RoomMap` | Screenshots | No |
 | `src/app/dev/roommap-busy/{page.tsx,BusyRoomDemo.tsx,busy-fixture.ts}` | `?xidach=1`: a table with seven five-card hands | AC 5 | No |
 | `work/tickets/SIM-287/screenshots/*.png` | Screenshots | PR body | No |
@@ -65,15 +66,15 @@ None.
 None. Reads `RoomXidachState` as SIM-284 defines it: `round` is the live round or the one in its 10 s reveal, `deadlineAt` is the end of the current phase or of the reveal, `cards` of every hand and `result` come only when finished.
 
 ### Contract with SIM-285 and SIM-286
-| Needed | Used for |
-|---|---|
-| `useRoomXidach(api, roomId, { active, live })` → `{ state, snapshot: { state, clock } \| null, refresh }`, like `useRoomBattle` | Map view, signal |
-| `useXidach(...)` takes the room state, `near`, `roomId`, `superAdmin`, `live` and `refreshRoom`; returns `refresh`, the caller's own live round, and one action that opens the right sheet for the state (open, bet or view) | Button |
-| `<XidachHost>` renders the only dialog and chip | Mounted three times in `CheckinPage` |
-| The dialog's `fallbackFocus` contains `[data-map-xidach]` | Focus returns to the map button |
-| Names for hand kinds and results, and card labels in words, exported from `src/ui/copy/xidach.ts` | List, state line |
+| Provided | From | Used for |
+|---|---|---|
+| `createXidachApi(fetcher)` in `src/ui/xidach/table-api.ts` | 285 | `CheckinPage` |
+| `useRoomXidach(api, roomId, { active, live })` → `{ state, snapshot: { roomId, state, clock, readNo } \| null, refresh }` | 285 | Map view, signal |
+| `useXidach(api, { roomId, superAdmin, live, room: snapshot, near, refreshRoom })` → `button: "open" \| "join" \| null`, `press()`, `refresh()` | 285 | Button, signal |
+| `<XidachHost xidach={...} />`, the only dialog and the chip; its `fallbackFocus` has `[data-map-xidach]` | 285 | One element, placed in each of the three returns of `CheckinPage`, so one is mounted at a time |
+| `HandName` (`sheet-parts.tsx`), `handText`, `cardName` (`src/ui/copy/xidach.ts`) | 285, 286 | List, state line |
 
-If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add it there or in `xidachMapCopy` and record it in impl-log. If `useXidach` already returns a button state that follows the table in step 1, use it and drop `tableButton`.
+SIM-285's `tableButton` (`src/lib/xidach/sheet.ts`) decides the button: none for a grant account, far away, with an own live round, when the game is off, when full, at `betCap` 0 and in the reveal; Join also when `betCap` is missing. This ticket does not repeat that rule. The way back to an own round is the host's chip, so the map has **no** view button.
 
 ## Tests to write
 | Test (file › name) | Covers |
@@ -81,7 +82,6 @@ If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add
 | `scene.test.ts` › phase × viewer | betting, players, banker, finished × banker, player, spectator, grant account: names, seats, counts, range only while betting, result only when finished. Null for no round, a cancelled round, and a finished one at its `deadlineAt` |
 | › "no money, no early face" | Input holds bank, bets, amounts, `betCap` and the viewer's **own** cards: none is in the JSON of the scene before the end, and the money never is |
 | › `key` | Same key for a new `serverNow`, a new `betCap` or `handEnded`; a new key for a joined player, a drawn card, a phase, a new round |
-| › `tableButton` | Every row of the table in step 1 |
 | › `announceRound` | Nothing about what was there on the first read; opened, dealt and result once each; silent for the banker and players; a cancelled round says nothing more; same round coming back is not repeated |
 | › `listOpen` | Opens at the reveal only on desktop and for a spectator; closing it in the reveal holds; an opened list stays open into the reveal; reset by a new round |
 | `table-art.test.ts` › places | 0 to 5 cards and 1 to 6 players: every place inside the 96 x 80 sprite box, no two places overlap, seat order |
@@ -92,27 +92,14 @@ If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add
 | `xidach.test.ts` (sprites) | Rect in tiles; null without a table |
 | `useXidachScene.test.ts` | Same object for an unchanged read; null at the end of the reveal without a new read |
 | `XidachBoard.test.tsx` | The label rows of step 4; long and Vietnamese names; largest range; state line in words with counts and results; the label is `aria-hidden` |
-| `XidachOverlay.test.tsx` | Three texts, `aria-haspopup`, accessible name contains the visible text, nothing for `null` |
+| `XidachOverlay.test.tsx` | Both texts, `aria-haspopup`, accessible name contains the visible text, nothing for `null` |
 | `XidachTableList.test.tsx` | Rows per phase, `aria-expanded` and `aria-controls`, seven hands with labelled cards at the end, no card label before, "No round" |
 | `RoomMap.test.tsx` › xì dách | Nothing without `presenceView.xidach`, without a table or with another room's snapshot; canvas after the room canvas and before `WalkLayer`; button only when given; arena and table together |
 | `useRoomEvents.test.ts` | `xidach` calls only `onXidach`; nothing when absent |
 | `dev/xidach/map/page.test.tsx` | Production and test mode call `notFound` |
 
 ## Approach
-1. **Scene (pure).** `xidachScene(state, serverMs): XidachScene | null` copies only what the map shows: `key`, `roundId`, `phase` (`betting | players | banker | finished`), `you`, range (betting only), `deadlineAt`, `banker { name, cardCount, cards? }`, `players { seat, name, cardCount, cards?, result? }`. `cards` are copied **only** when finished, so the viewer's own cards stay face down on the shared table. It builds the object field by field, never by spreading the round. Hand names come from `evaluateHand`.
-
-   `tableButton`:
-   | Viewer and round | Button |
-   |---|---|
-   | Grant account, or a member not checked in here | none |
-   | In this room's live round (also when not near) | View round |
-   | In a live round elsewhere | none |
-   | Not near, or `enabled` false | none |
-   | Near, no round | Open a round |
-   | Near, betting before the deadline, fewer than 6 players, `betCap` not 0 | Join |
-   | Anything else, the reveal included | none |
-
-   `betCap` missing still shows Join: the server may hold an older position. The bet sheet handles a refusal.
+1. **Scene (pure).** `xidachScene(state, serverMs): XidachScene | null` copies only what the map shows: `key`, `roundId`, `phase` (`betting | players | banker | finished`), `you`, range (betting only), `deadlineAt`, `banker { name, cardCount, cards? }`, `players { seat, name, cardCount, cards?, result? }`. `cards` are copied **only** when finished, so the viewer's own cards stay face down on the shared table. It builds the object field by field, never by spreading the round. Hand names come from `evaluateHand` and `handText`.
 2. **Table art.** Footprint px, the table's own box:
    | | Banker | Players |
    |---|---|---|
@@ -145,7 +132,7 @@ If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add
    - `avoid` is a plain list of screen boxes. `RoomMap` fills it with the arena's board, hearts and button (72 x 44) and the kiosk's Buy button (64 x 44, from `kioskBuyAnchor`). The arena and kiosk stay where they are; the table gives way.
    - **SIM-295** adds the boxes of its machines to the same list and needs no change here. Do not add machine code in this ticket.
    - Label and button boxes are added to `SeatOverlay` `obstacles`.
-6. **Button** (`XidachOverlay`): 104 x 44 px, styles of `ArenaOverlay`, `data-map-xidach`, `aria-haspopup="dialog"`, `z-20`. Real `<button>`, so `clickAction` starts no walk. Names: "Open a round of xì dách", "Join the xì dách round", "View round of xì dách".
+6. **Button** (`XidachOverlay`): 104 x 44 px, styles of `ArenaOverlay`, `data-map-xidach`, `aria-haspopup="dialog"`, `z-20`. Real `<button>`, so `clickAction` starts no walk. Names: "Open a round of xì dách", "Join the xì dách round". `onPress` is `xidach.press`.
 7. **List** (`XidachTableList`), in the `topRight` slot of `RoomMapSection`, first item. That slot is already a row above the map below `lg` and a corner over the map from `lg`, so one place serves both.
    - A disclosure button "Xì dách table", shown while the room's table is there and `enabled` is true or a round exists. It is there without a round too, so the phone map does not jump when a round starts. Its text never changes.
    - Rows: "Banker · Lan · 2 cards", "1 · Bình · 3 cards"; in the reveal the hand name (`<span lang="vi">`), Won, Lost or Tie, and `PlayingCard` at width 30 with a label per card. No bets, bank or amounts for anyone.
@@ -159,8 +146,8 @@ If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add
 **Rules.** R1: scene, art and placement are pure in `lib`; `ui` imports no server code. R3: no config. R4: nothing in `src/ui/xidach/**`. R6/R7: no server change; the map shows only what the viewer's own read holds. D36: all words, "B" included, in copy.
 
 ## Specialist input used
-- `consult-ux-architect.md` — **adopted:** stacks, digits, label text, list, button sizes, state line, announcer, no animation, the settled decision. **Changed:** the button also needs `betCap` not 0; the list button is always there; the list opens by itself only for spectators.
-- `consult-frontend-developer.md` — **adopted:** wiring, small canvas before `WalkLayer`, repaint on change only, `obstacles`, separate button component, demo. **Corrected:** `WalkLayer` erases, it does not repaint occluders. **Its second risk** (heads under the cards) is solved with `eraseMask`. **Answers:** label above, or below without room; hands are in the list; the tint covers the cards; Join shows when `betCap` is missing and hides at 0.
+- `consult-ux-architect.md` — **adopted:** stacks, digits, label text, list, button sizes, state line, announcer, no animation, the settled decision. **Changed:** no view button, because SIM-285's chip does that job; the list button is always there; the list opens by itself only for spectators.
+- `consult-frontend-developer.md` — **adopted:** wiring, small canvas before `WalkLayer`, repaint on change only, `obstacles`, separate button component, demo. **Corrected:** `WalkLayer` erases, it does not repaint occluders. **Its second risk** (heads under the cards) is solved with `eraseMask`. **Answers:** label above, or below without room; hands are in the list; the tint covers the cards; Join with a missing or zero `betCap` is settled in SIM-285.
 - `SIM-281/impl-log.md` — **adopted:** `paintCard`, own canvas, reveal positions. `CARD_MAP_W` and `CARD_STEP` stay.
 - `SIM-284/plan.md` — **adopted:** `deadlineAt` as the end of the reveal, `result`, `betCap`.
 
@@ -171,17 +158,15 @@ If a name differs, adapt in `CheckinPage.tsx` only. If something is missing, add
 - If nobody's browser reads the round within its 10 s, no reveal is shown (SIM-284).
 - Below about zoom 0.6 the 200 px label is wider than the table, as the arena's is.
 - From `lg` an open list can cover a table in the top right corner of the map; it can be closed.
-- **Hotspots:** SIM-285 and SIM-286 also edit `src/ui/copy/xidach.ts`; build this after both are merged. SIM-295 edits `RoomMap.tsx`, `CheckinPage.tsx`, `useRoomEvents.ts` and `WalkLayer`'s neighbours: never build both at once. Whoever is second rebases and adds boxes to `avoid`. SIM-288 follows this ticket.
+- **Hotspots:** SIM-285 and SIM-286 also edit `src/ui/copy/xidach.ts` and `no-literals.test.ts`, and SIM-286 edits lines 12-14 of `card-art.ts`; build this after both are merged. The machine art (SIM-291) is on `main` already; its map code is SIM-295. SIM-295 edits `RoomMap.tsx`, `CheckinPage.tsx`, `useRoomEvents.ts` and `WalkLayer`'s neighbours: never build both at once. Whoever is second rebases and adds boxes to `avoid`. SIM-288 follows this ticket.
 - Merging is safe before SIM-288: without an enabled game the read has no round and `enabled` is false, so the map shows nothing new.
 
 ## Blocking questions
-None. Defaults Ming may change at approval:
-1. The hands leave the map and the list after the 10 s (the spec says nothing lists results later). Alternative: keep an open list until it is closed or the next round starts.
-2. The Join button hides when the bank cannot cover the lowest bet. Alternative: show it and explain in the sheet.
+None. One default Ming may change at approval: the hands leave the map and the list after the 10 s, because the spec says nothing lists results later. Alternative: keep an open list until it is closed or the next round starts.
 
 ## Split proposal
-Estimate: about 850 production lines, 250 demo lines and 750 test lines. That is over the 400-line guide but below SIM-283 (about 1,150 and 1,800, size M), so **one PR** is proposed and this plan covers all of it.
+Estimate: about 800 production lines, 250 demo lines and 750 test lines. That is over the 400-line guide but below SIM-283 (about 1,150 and 1,800, size M), so **one PR** is proposed and this plan covers all of it.
 
 If a smaller diff is wanted, cut here:
-- **SIM-287:** signal, hooks, host, button, label, state line, announcer, list, placement (steps 1, 4 to 8). The game is playable and every viewer sees all hands, in the list. About 550 production lines.
+- **SIM-287:** signal, hooks, host, button, label, state line, announcer, list, placement (steps 1, 4 to 8). The game is playable and every viewer sees all hands, in the list. About 500 production lines.
 - **SIM-287.1:** the cards on the table: `table-art.ts`, `XidachCards.tsx`, masks, `WalkLayer`, font margin, busy-room check (steps 2 and 3). About 300 production lines. Must be merged before SIM-288, because the spec wants the card backs and the hands on the map.
