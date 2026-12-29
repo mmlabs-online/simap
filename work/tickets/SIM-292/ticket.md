@@ -34,6 +34,7 @@ An Admin can place several machines in a room, and the on/off switch exists but 
 - [ ] While points are off the switch is disabled with "Turn cookies on first"; while the event ranking is on the section says that nobody can play.
 - [ ] The fee and the five rewards are shown and cannot be edited.
 - [ ] The section stays hidden until SIM-296; it works by keyboard and at 390 px.
+- [ ] Until SIM-296 the server refuses to switch the game on: 409 `not_allowed` while `TUG_AVAILABLE` is false. Switching off always works (D258).
 
 ## Technical notes
 - Other game fixtures are limited to one per room; do not copy that limit. See `src/lib/validate/layout.ts`.
