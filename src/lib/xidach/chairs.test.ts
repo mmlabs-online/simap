@@ -84,6 +84,10 @@ describe("chairClick (GAM-16 *Not playing*)", () => {
     expect(click(other, null)).toBe("others");
   });
 
+  it("the own chair is the way back also while the character is on it, to send a lost write", () => {
+    expect(click(own, own, own)).toBe("own");
+  });
+
   it("the chair one is on, and open floor of the set, are ordinary tiles", () => {
     expect(click(other, null, other)).toBeNull();
     expect(click({ x: 2, y: 1 }, own)).toBeNull();
@@ -101,6 +105,10 @@ describe("lostChair (a displaced sitter)", () => {
   it("another member on the chair this tab sat on: true, sent home or beside it", () => {
     expect(run()).toBe(true);
     expect(run({ entry: { kind: "move", x: chair.x - 1, y: chair.y, sit: false } })).toBe(true);
+  });
+
+  it("the adopted entry still on that chair: false", () => {
+    expect(run({ entry: ack })).toBe(false);
   });
 
   it("a walk from another tab leaves the chair empty: false", () => {

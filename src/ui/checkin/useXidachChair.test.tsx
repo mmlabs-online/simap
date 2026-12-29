@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { MoveHandle } from "@/lib/sprites/move-input";
 import { XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
@@ -29,7 +30,52 @@ function setup(over: Partial<Parameters<typeof useXidachChair>[0]> = {}) {
   return { hook: out, handle };
 }
 
+/**
+ * The hook after these acts, one per render: the server renderer runs a render again when it sets its own state.
+ */
+function acted(...acts: ((h: XidachChair) => void)[]) {
+  let out!: XidachChair;
+  const Probe = () => {
+    const next = useRef(0);
+    out = useXidachChair({
+      map: { current: null },
+      roomId: "r1",
+      steer: true,
+      table,
+      chair,
+      sheetOpen: false,
+    });
+    const act = acts[next.current];
+    if (act) {
+      next.current += 1;
+      act(out);
+    }
+    return null;
+  };
+  renderToStaticMarkup(<Probe />);
+  return out;
+}
+
+const write = { kind: "move" as const, ...tile, sit: true };
+
 describe("useXidachChair (GAM-16)", () => {
+  it("offers Back to my chair after a lost write of the own chair, until a write gets through", () => {
+    const lost = (h: XidachChair) => h.refused("unavailable", write);
+    expect(acted().showBack).toBe(false);
+    expect(acted(lost).showBack).toBe(true);
+    expect(acted((h) => h.refused("unavailable", { ...write, x: 9 })).showBack).toBe(false);
+    expect(acted(lost, (h) => h.written()).showBack).toBe(false);
+  });
+
+  it("hears of a refused write unless something newer superseded it", () => {
+    const heard = { refused: vi.fn(), written: vi.fn() };
+    const answers = positionAnswers({ map: () => null, battle: () => null, chair: () => heard });
+    answers.onRefused("unavailable", write, true);
+    expect(heard.refused).not.toHaveBeenCalled();
+    answers.onRefused("unavailable", write, false);
+    expect(heard.refused).toHaveBeenCalledExactlyOnceWith("unavailable", write);
+  });
+
   it("an accepted open or bet walks to the chair in the shown room of a tab that steers", () => {
     const s = setup();
     s.hook.accepted(chair);

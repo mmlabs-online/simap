@@ -4366,8 +4366,10 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   `not_checked_in_here`) leaves the character where it is.
 - [ ] **The walk never decides the game.** The open or bet stands and the round never waits for the walk: cards are
   dealt to the place at once. No path: the character stays and the PRE-09 "can't reach" cue shows on the chair. Position
-  write refused or lost, or the page closed before it was sent: the character stays. A page closed later leaves it
-  seated (D170). In each case the member may go to their chair later (*Walking away and back*).
+  write lost, or the page closed before it was sent: the character stays where it is, and a click on the chair or **Back
+  to my chair** sends the write again. Write refused because the chair is not theirs (409 `not_your_chair`): the
+  character moves to a free tile beside the chair, or home without one. A page closed later leaves it seated (D170). In
+  each case the member may go to their chair later (*Walking away and back*).
 - [ ] **One owner per chair.** During a round, until the reveal is over, the server lets only the participant a chair belongs
   to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). A repeated position of
   someone who already sits on the chair is accepted and changes nothing. Two bets at once get two seat numbers, so two
@@ -6361,7 +6363,7 @@ New questions get the next free number (OQ-398).
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
 | 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
-| 2026-12-29 | SIM-304 (plan defaults approved by Ming): GAM-16 *Sitting at the table* adds two texts, "That chair is another player's." for a participant who clicks another chair, and "A player in the new round has this chair, so you stood up." for a displaced sitter. |
+| 2026-12-29 | SIM-304 (plan defaults approved by Ming): GAM-16 *Sitting at the table* adds two texts, "That chair is another player's." for a participant who clicks another chair, and "A player in the new round has this chair, so you stood up." for a displaced sitter. *The walk never decides the game* now separates a lost write (the character stays; a click or **Back to my chair** sends again) from a `not_your_chair` refusal (beside the chair, or home without a free tile). |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |

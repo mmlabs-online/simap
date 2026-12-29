@@ -200,7 +200,7 @@ describe("chairRefused (GAM-16, not_your_chair)", () => {
   const table = walkGrid(room, registrySpecs);
   const chair = { x: 2, y: 1 };
 
-  function seated() {
+  function seated(world = table) {
     const writes: PositionWrite[] = [];
     const store = createOwnMove({
       now: () => 0,
@@ -221,7 +221,7 @@ describe("chairRefused (GAM-16, not_your_chair)", () => {
       codes: {},
     });
     const scene = createSceneMove({
-      read: () => ({ grid: table, canMove: true, ownSeatId: null }),
+      read: () => ({ grid: world, canMove: true, ownSeatId: null }),
       store,
       now: () => 0,
       cue: () => {},
@@ -240,6 +240,27 @@ describe("chairRefused (GAM-16, not_your_chair)", () => {
     const tile = (rest as { tile: Tile }).tile;
     expect(Math.abs(tile.x - chair.x) + Math.abs(tile.y - chair.y)).toBe(1);
     expect(s.writes).toEqual([{ kind: "move", ...tile, sit: false }]);
+  });
+
+  it("goes home when no tile beside the chair is free", () => {
+    const free = table.free.slice();
+    for (const [x, y] of [
+      [1, 1],
+      [3, 1],
+      [2, 0],
+    ])
+      free[y! * table.w + x!] = 0;
+    const s = seated({ ...table, free });
+    s.scene.chairRefused(chair);
+    expect(s.rest()).toEqual(home);
+    expect(s.writes).toEqual([{ kind: "reset" }]);
+  });
+
+  it("a refusal for another spot than the one sat on leaves the character", () => {
+    const s = seated();
+    s.scene.chairRefused({ x: 4, y: 1 });
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: chair });
+    expect(s.writes).toEqual([]);
   });
 
   it("a member who has moved on is left alone", () => {

@@ -68,3 +68,40 @@ None outside the list above (see decisions 1, 7 and 8).
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: product code +363 / -42 in tracked files plus 183 lines in three new files; the rest is tests, the demo, spec and screenshots.
+
+## Attempt 2 — 2026-12-29 (rework 1: tests)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `round-flow.test.ts`, `chairs.test.ts`, `useXidachChair.test.tsx`, `sceneMove.test.ts`, `XidachHost.test.tsx` (new) | Review Issues 1 to 3 |
+| `src/ui/xidach/round-flow.ts` | Defect found by the new room test, see below |
+| `docs/spec-v1.md` | Refused and lost writes made precise, in the sentence and the ticket's change log row |
+
+The test "nothing fires for a read with no request of this tab" triggered no read; it is replaced by "another tab's bet,
+read after a refusal of this one" and "nothing fires after the page is left".
+
+### Defect found and fixed
+After a lost open, `open()` accepted any live round the member is banker of, also one of another room (plan step 1 says
+same room). It is still shown as before, but no longer starts the walk.
+
+### Each rule broken on purpose, then restored
+| Rule | Break | Failing test |
+|---|---|---|
+| A round found later counts only if sought | `findLost` accepts any round | round-flow: lost bet, another round; lost bet, viewer not in it |
+| Lost bet: the same round | round id check dropped | round-flow: lost bet, another round the viewer plays in |
+| Lost bet: the viewer plays in it | `you === "player"` dropped | round-flow: lost bet, the same round without the viewer |
+| Lost open: same room (`isSought`) | room check dropped | round-flow: lost open, an own round of another room |
+| Lost open: same room (`open`) | `walks` always true | round-flow: lost open, an own round of another room |
+| Closed and still empty: no walk | guard replaced by `true` | round-flow: lost open closed during the read |
+| Cancel forgets the request | `sought = null` removed from `cancel` | round-flow: lost open cancelled during the read |
+| A closed locked request is sought again | `sought = lost` removed | round-flow: locked bet whose sheet is closed |
+| Click on the own chair re-sends | `on` checked before `ownChair` | chairs: the own chair is the way back also while on it |
+| A lost write is remembered | `setUnsent(true)` removed | useXidachChair: offers Back to my chair after a lost write |
+| The button is offered then | `unsent` dropped from `showBack` | useXidachChair: offers Back to my chair after a lost write |
+| A refusal reaches the chair hook | call removed | useXidachChair: hears of a refused write |
+| A superseded refusal does not | `!superseded` dropped | useXidachChair: hears of a refused write |
+| Refused, no free tile: home | home fallback removed | sceneMove: goes home when no tile beside the chair is free |
+| Refused after moving on: left alone | tile check dropped | sceneMove: a refusal for another spot |
+| Entry still on the chair: not displaced | check removed | chairs: the adopted entry still on that chair |
+| Arrival line in the dialog | `{arrival}` removed | XidachHost: says the arrival |

@@ -205,11 +205,11 @@ export function createRoundFlow(o: {
   }
 
   /** Opened and closed meanwhile: a later read may already show a bet, so the round goes on. */
-  async function opened(round: RoundView) {
+  async function opened(round: RoundView, walks = true) {
     const known = o.current();
     if (isEmptyOwnRound(round) && (known?.id !== round.id || isEmptyOwnRound(known))) {
       await withdraw(round.id);
-    } else accept(round);
+    } else if (walks) accept(round);
   }
 
   return {
@@ -267,10 +267,12 @@ export function createRoundFlow(o: {
         if (round?.you === "banker" && isLiveRound(round.status)) {
           openId = o.newId();
           set({ busy: free("open"), locked: null });
+          // Shown as before, but a round of another room was not opened by this request: no walk (GAM-16).
+          const walks = round.roomId === body.roomId;
           if (!closeRequested) {
             o.onShow(round.id);
-            accept(round);
-          } else await opened(round);
+            if (walks) accept(round);
+          } else await opened(round, walks);
           return;
         }
         if (closeRequested) {
