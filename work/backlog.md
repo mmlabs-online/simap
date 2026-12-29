@@ -464,7 +464,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
 | BUG-039 | A character's name tag is clipped at the map's left or right edge | MERGED | P2 | S | ui | — | none | 0 | 2026-12-23 |
-| BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | PLANNING | P2 | XS | ui | — | none | 0 | 2026-12-29 |
+| BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | DONE | P2 | XS | ui | — | none | 0 | 2026-12-29 |
 | BUG-041 | Find a colleague shows only an error when one room or lobby read fails | PLANNING | P2 | XS | ui | — | none | 0 | 2026-12-29 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
 | SIM-232 | Bulk cookie grant API for Admins (PTS-15) | MERGED | P2 | M | api, db, security | SIM-231 | none | 1 | 2026-12-17 |
@@ -519,6 +519,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | MERGED | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | MERGED | P2 | S | ui | — | none | 3 | 2026-12-29 |
 | BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | PLANNING | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
+| BUG-050 | Tug-of-war fuzz test runs past its 5 s limit and turns CI red | MERGED | P2 | XS | — | — | none | 0 | 2026-12-29 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
 | SIM-279 | Xì dách rules library and banker simulation (GAM-14) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-29 |
@@ -550,7 +551,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-302.1 | Draw the bigger xì dách table, its chairs and seven places for cards and names (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-302 | none | 0 | 2026-12-29 |
 | SIM-303 | Xì dách chairs belong to the people in the round (GAM-16, PRE-09) | MERGED | P2 | S | api, security, architecture | SIM-302, SIM-298 | plan-approval | 1 | 2026-12-29 |
 | SIM-304 | Walk to the chair and sit at the xì dách table (GAM-16) | MERGED | P2 | M | ui, ux | SIM-302.1, SIM-303 | none | 2 | 2026-12-29 |
-| SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | PLANNING | P2 | M | ui, ux | SIM-304 | none | 0 | 2026-12-29 |
+| SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | IN_PROGRESS | P2 | M | ui, ux | SIM-304 | none | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
