@@ -520,11 +520,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-046 | A seated character behind a tall item is painted over it | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
-| SIM-279 | Xì dách rules library and banker simulation (GAM-14) | BACKLOG | P2 | S | architecture | — | none | 0 | 2026-12-29 |
-| SIM-280 | Xì dách schema, ledger sources and table item (GAM-13, GAM-15, GAM-17) | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-29 |
-| SIM-281 | Draw the xì dách table and cards (GAM-13, GAM-16) | BACKLOG | P2 | S | ui | SIM-280 | none | 0 | 2026-12-29 |
-| SIM-282 | Xì dách settings and table placement (GAM-13) | BACKLOG | P2 | M | api, ui, ux, security | SIM-280, SIM-281 | none | 0 | 2026-12-29 |
-| SIM-283 | Open a xì dách round and bet: service and API (GAM-15) | BACKLOG | P2 | M | api, db, security, architecture | SIM-279, SIM-280, SIM-282 | plan-approval | 0 | 2026-12-29 |
+| SIM-279 | Xì dách rules library and banker simulation (GAM-14) | PLANNING | P2 | S | architecture | — | none | 0 | 2026-12-29 |
+| SIM-280 | Xì dách schema, ledger sources and table item (GAM-13, GAM-15, GAM-17) | PLANNING | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-29 |
+| SIM-281 | Draw the xì dách table and cards (GAM-13, GAM-16) | PLANNING | P2 | S | ui | SIM-280 | none | 0 | 2026-12-29 |
+| SIM-282 | Xì dách settings and table placement (GAM-13) | PLANNING | P2 | M | api, ui, ux, security | SIM-280, SIM-281 | none | 0 | 2026-12-29 |
+| SIM-283 | Open a xì dách round and bet: service and API (GAM-15) | PLANNING | P2 | M | api, db, security, architecture | SIM-279, SIM-280, SIM-282 | plan-approval | 0 | 2026-12-29 |
 | SIM-284 | Deal, draw and settle a xì dách round: service and API (GAM-15, GAM-17) | BACKLOG | P2 | M | api, db, security, architecture | SIM-283 | plan-approval | 0 | 2026-12-29 |
 | SIM-285 | Open and bet sheets for xì dách (GAM-16) | BACKLOG | P2 | S | ui, ux | SIM-283 | none | 0 | 2026-12-29 |
 | SIM-286 | Play sheet and reveal for xì dách (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-284, SIM-285 | none | 0 | 2026-12-29 |
