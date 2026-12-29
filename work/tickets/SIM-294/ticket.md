@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-289, SIM-291, SIM-293 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/618 |
 
 ## Goal
 A member can pick an opponent, pay and play the match with the keyboard, a finger or Hold to play.
@@ -22,19 +22,19 @@ A member can pick an opponent, pay and play the match with the keyboard, a finge
 
 ## Scope
 - The sheet: opponents, fee, balance, 3-2-1, match, result.
-- Sending the result again after a network loss; Hold to play; a dev demo page.
+- Hold to play; a dev demo page and a single-file demo for Ming.
 
 ## Out of scope
 - The map button and what others see (SIM-295), sounds.
+- The real API client, re-sending, the leave question and the refusal words: split into SIM-294.1 (plan, *Split proposal*).
 
 ## Acceptance criteria
-- [ ] The sheet shows each opponent as open, locked or beaten this week, and says before paying that a beaten one pays nothing.
-- [ ] Space and the big button both work: tap to pull, hold to brace; key repeat is not a tap.
-- [ ] The result shown is the one from the server; after a network loss the same input is sent again for up to 2 minutes.
-- [ ] Leaving during a match asks first and says that the fee is lost.
-- [ ] Hold to play pulls at 6 taps a second and braces on release, and the browser remembers it.
-- [ ] With reduced motion nothing shakes, warnings show as word and icon, and time and result are announced once.
-- [ ] At 390 px one thumb is enough, and tapping never zooms, scrolls or selects text.
+- [x] The sheet shows each opponent as open, locked or beaten this week, and says before paying that a beaten one pays nothing.
+- [x] Space and the big button both work: tap to pull, hold to brace; key repeat is not a tap.
+- [x] The result shown is the one from the server.
+- [x] Hold to play pulls at 6 taps a second and braces on release, and the browser remembers it.
+- [x] With reduced motion nothing shakes, warnings show as word and icon, and time and result are announced once.
+- [x] At 390 px one thumb is enough, and tapping never zooms, scrolls or selects text.
 
 ## Technical notes
 - Ming tries the feel on the demo page in this PR, before the switch is shown (OQ-383). Changing the numbers means changing SIM-289 code and its golden cases.
@@ -51,3 +51,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 8, tokens as reported (highest total of a resumed agent): frontend-developer 105k, ux-architect 106k, planner 218k, implementer×3 337k, reviewer×2 179k
+- Done: sheet, match, Hold to play, dev page and single-file demo (slice 1); review REWORK on attempt 1 (a beaten opponent still said it pays), PASS on attempt 2.
+- In progress / next: Ming plays the demo and judges difficulty (OQ-383), then merges; SIM-294.1 after that.
+- Gotchas: number changes belong in SIM-289 code, best before SIM-294.1; the slack-rope hump needs new SIM-291 frames.

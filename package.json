@@ -29,6 +29,7 @@
     "sprites:arena": "node scripts/sprites/arena.mjs",
     "sprites:xidach": "node scripts/sprites/xidach.mjs",
     "sprites:tug": "node scripts/sprites/tug.mjs",
+    "demo:tug": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tug-demo.mjs",
     "xidach:sim": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/xidach-sim.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
