@@ -632,3 +632,12 @@ The app never migrates.
   default false`, an Admin's mark that leaves the member out of both Top Hoa Hậu boards. Expand-only: constant default,
   no table rewrite, backfill, check or index; the previous image ignores it and lists marked members. Rollback note:
   rolling the app back needs nothing; forward-only, a later migration may drop the column.
+- `20261229100000_xidach.sql` (SIM-280, GAM-13, GAM-15, GAM-17, LAY-07, D254, D255): tables `xidach_settings`,
+  `xidach_rounds`, `xidach_hands` and `xidach_participants` (one open or running round per member, filled by triggers),
+  the ledger sources `xidach_hold` and `xidach_return`, a replaced `map_items_seed` (102 rows) and one `table.xidach`
+  row per seeded org. Expand-only: the previous image ignores the tables and the unknown catalog key and never writes
+  the new sources; a table it finds on a map is dropped on read and deleted at that room's next save. Run the name-clash
+  query in the header before a production deploy. `deck` and `cards` are secret: never log them. Rollback note:
+  rolling the app back below this file is safe only while no round row exists (an older image counts returns as earned);
+  after that, roll forward. SIM-280 and SIM-284 must be live one release before SIM-288. Later seed and ledger changes
+  keep these entries.

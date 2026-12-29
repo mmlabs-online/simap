@@ -25,6 +25,7 @@ const frames: [string, number, number, [number, number]][] = [
   ["counter.coffee", 32, 48, [0, -16]],
   ["kiosk.lottery", 64, 48, [0, -16]],
   ["arena.pet", 96, 80, [0, -16]],
+  ["table.xidach", 96, 80, [0, -16]],
   ["decor.tet.dao", 64, 128, [0, -64]],
   ["decor.tet.goat", 32, 48, [0, -16]],
   ["decor.tet.mai", 64, 128, [0, -64]],

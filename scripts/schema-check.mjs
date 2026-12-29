@@ -1709,21 +1709,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 101 map items",
-    (await itemCount(oldMemberOrg)) === 101 &&
-      (await itemCount(oldRoomOrg)) === 101 &&
-      (await itemCount(stage2Org)) === 100 &&
+    "11 orgs seeded before SIM-042 get 102 map items",
+    (await itemCount(oldMemberOrg)) === 102 &&
+      (await itemCount(oldRoomOrg)) === 102 &&
+      (await itemCount(stage2Org)) === 101 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 101 map items on first member",
-    (await itemCount(itemOrg)) === 101 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 102 map items on first member",
+    (await itemCount(itemOrg)) === 102 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 101);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 102);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1741,7 +1741,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 100);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 101);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1764,7 +1764,7 @@ try {
     "'decor.tet.dao','decor.tet.goat','decor.tet.mai','decor.tet.mam','decor.tet.phao','decor.tet.quat'";
   const sim2551Keys =
     "'decor.tet.banhchung','decor.tet.caudoi','decor.tet.lantern','floor.tet.blossom','floor.tet.red'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet','table.xidach',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -7266,7 +7266,7 @@ try {
       JSON.stringify(
         await rows(
           `select builtin_key, name, w, h, hidden from map_items
-            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet')
+            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet', 'table.xidach')
               and builtin_key not like 'decor.xmas.%' and builtin_key not like 'decor.tet.%' and builtin_key not like 'floor.tet.%'
             order by builtin_key`,
           [wideOverlapOrg],
@@ -8385,6 +8385,168 @@ try {
       const ref = randomUUID();
       check(
         `51 one ${source} per member and hold; no reversal`,
+        refused(
+          await tx(async () => {
+            await led(source, amount, ref);
+            await led(source, amount, ref);
+          }, false),
+          "23505",
+          "points_ledger_org_member_source_ref_key",
+        ) &&
+          refused(
+            await tx(async () => {
+              const id = (await led(source, amount)).rows[0].id;
+              await led("reversal", -amount, randomUUID(), id);
+            }, false),
+            "23514",
+            "points_ledger_reversal_rule",
+          ),
+      );
+    }
+  }
+
+  // 52 xì dách (SIM-280)
+  {
+    const names = (
+      await rows(
+        `select c.relname || ':' || k.conname as n from pg_constraint k join pg_class c on c.oid = k.conrelid
+          where c.relname like 'xidach\\_%' and k.contype <> 'n'
+          union all
+         select tablename || ':' || indexname from pg_indexes
+          where tablename like 'xidach\\_%' and (indexname like '%\\_idx' or indexname like '%\\_live\\_key')`,
+      )
+    )
+      .map((r) => r.n)
+      .sort();
+    const expected = Object.entries({
+      xidach_settings: ["pkey"],
+      xidach_rounds: [
+        "pkey",
+        "banker_fkey",
+        "request_key",
+        "range_check",
+        "bank_check",
+        "bet_total_check",
+        "deck_check",
+        "state_check",
+        "live_check",
+        "org_room_live_key",
+        "org_banker_opened_idx",
+        "org_room_finished_idx",
+      ],
+      xidach_hands: [
+        "pkey",
+        "round_fkey",
+        "member_fkey",
+        "round_seat_key",
+        "round_member_key",
+        "request_key",
+        "seat_check",
+        "bet_check",
+        "cards_check",
+        "result_check",
+      ],
+      xidach_participants: ["pkey", "member_fkey", "round_fkey", "round_idx"],
+    })
+      .flatMap(([table, ns]) => ns.map((n) => `${table}:${table}_${n}`))
+      .sort();
+    check(
+      "52 table, constraint and index names",
+      JSON.stringify(names) === JSON.stringify(expected),
+    );
+    const round = (/** @type {string} */ banker, roomId = randomUUID(), id = randomUUID()) =>
+      q(
+        `insert into xidach_rounds (id, org_id, room_id, banker_id, min_bet, max_bet, bank, deadline_at, request_id)
+         values ($1, $2, $3, $4, 10, 50, 100, now(), gen_random_uuid())`,
+        [id, A.org, roomId, banker],
+      );
+    const hand = (/** @type {string} */ roundId, /** @type {string} */ member) =>
+      q(
+        `insert into xidach_hands (org_id, round_id, member_id, seat, bet, request_id)
+         values ($1, $2, $3, 1, 10, gen_random_uuid())`,
+        [A.org, roundId, member],
+      );
+    const sameRoom = randomUUID();
+    check(
+      "52 a second live round in a room refused (xidach_rounds_org_room_live_key)",
+      refused(
+        await tx(async () => {
+          await round(m1.id, sameRoom)();
+          await round(m3.id, sameRoom)();
+        }, false),
+        "23505",
+        "xidach_rounds_org_room_live_key",
+      ),
+    );
+    check(
+      "52 a member in two live rounds refused, as banker and as player (xidach_participants_pkey)",
+      refused(
+        await tx(async () => {
+          await round(m1.id)();
+          await round(m1.id)();
+        }, false),
+        "23505",
+        "xidach_participants_pkey",
+      ) &&
+        refused(
+          await tx(async () => {
+            const id = randomUUID();
+            await round(m1.id, randomUUID(), id)();
+            await hand(id, m3.id)();
+            await round(m3.id)();
+          }, false),
+          "23505",
+          "xidach_participants_pkey",
+        ),
+    );
+    check(
+      "52 a set deck never changes (xidach_rounds_fixed)",
+      refused(
+        await tx(async () => {
+          const id = randomUUID();
+          await round(m1.id, randomUUID(), id)();
+          await hand(id, m3.id)();
+          const deck = `'{AS,2S,3S,4S,5S,6S,7S,8S,9S,10S,JS,QS,KS,AH,2H,3H,4H,5H,6H,7H,8H,9H,10H,JH,QH,KH,AD,2D,3D,4D,5D,6D,7D,8D,9D,10D,JD,QD,KD,AC,2C,3C,4C,5C,6C,7C,8C,9C,10C,JC,QC,KC}'::text[]`;
+          await c.query(
+            `update xidach_rounds set status = 'players', deck = ${deck}, dealt_at = now(),
+               banker_cards = '{AS,2S}' where id = $1`,
+            [id],
+          );
+          await c.query(`update xidach_rounds set deck = deck[2:52] || deck[1:1] where id = $1`, [
+            id,
+          ]);
+        }, false),
+        "55000",
+        "xidach_rounds_fixed",
+      ),
+    );
+    const led = (
+      /** @type {string} */ source,
+      /** @type {number} */ amount,
+      ref = randomUUID(),
+      reverses = null,
+    ) =>
+      c.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, earn_month)
+         values ($1, $2, $3, $4, $5, $6, 'system', $7, '2000-01-01') returning id`,
+        [A.org, m1.id, amount, source, ref, source === "reversal" ? "why" : null, reverses],
+      );
+    for (const [source, amount] of /** @type {[string, number][]} */ ([
+      ["xidach_hold", -5],
+      ["xidach_return", 5],
+    ])) {
+      check(
+        `52 ledger ${source} ${amount} accepted, the other sign refused`,
+        (await tx(async () => void (await led(source, amount)), false)) === null &&
+          refused(
+            await tx(async () => void (await led(source, -amount)), false),
+            "23514",
+            "points_ledger_sign_check",
+          ),
+      );
+      const ref = randomUUID();
+      check(
+        `52 one ${source} per member and reference; no reversal`,
         refused(
           await tx(async () => {
             await led(source, amount, ref);

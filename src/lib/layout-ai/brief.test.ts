@@ -46,6 +46,14 @@ describe("buildBrief", () => {
     expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("arena.pet");
   });
 
+  it("table.xidach is never offered, even when shown in the palette (SIM-280)", () => {
+    const table = row("table.xidach", "table xidach", "games", 3, 2, { fixedSize: true });
+    const b = buildBrief({ items: [...CATALOG, table], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("table.xidach");
+    expect(itemRole("table.xidach", registrySpecs("table.xidach")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("table.xidach");
+  });
+
   it("decor.xmas.* items are never offered, even when shown in the palette (SIM-250)", () => {
     const xmas = ["santa", "snowman", "snowqueen", "tree"].map((k) =>
       row(

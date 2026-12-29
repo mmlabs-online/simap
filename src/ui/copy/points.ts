@@ -199,6 +199,8 @@ export const pointsCopy = {
     battle_refund: "Pet battle returned",
     event_hold: "Held for the event",
     event_return: "Returned after the event",
+    xidach_hold: "Xì dách held",
+    xidach_return: "Xì dách returned",
   } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",

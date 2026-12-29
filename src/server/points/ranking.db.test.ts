@@ -387,6 +387,37 @@ describe("pet battle rows on the boards (db, GAM-12)", () => {
   });
 });
 
+describe("xì dách rows on the boards (db, GAM-17)", () => {
+  it("richest includes them; earners, event earners and spenders do not count them", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, -10, { source: "xidach_hold" });
+    await earn(s.orgId, a.id, 25, { source: "xidach_return" });
+    await earn(s.orgId, b.id, -3, { source: "xidach_hold" });
+    await earn(s.orgId, b.id, -4, { source: "purchase" });
+    await earn(s.orgId, b.id, 30);
+    const richest = await read(s, a, "richest");
+    expect(richest.items.map((i) => [i.displayName, i.points])).toEqual([
+      ["B", 23],
+      ["A", 15],
+    ]);
+    expect((await read(s, a, "earners")).items).toEqual([]);
+    const spenders = await read(s, a, "spenders");
+    expect(spenders.items.map((i) => [i.displayName, i.points])).toEqual([["B", 4]]);
+
+    const e = await setup(true, true);
+    const c = await member(e.orgId, "C");
+    await earn(e.orgId, c.id, 100, { at: IN_EVENT });
+    await earn(e.orgId, c.id, -10, { source: "xidach_hold", at: IN_EVENT });
+    await earn(e.orgId, c.id, 25, { source: "xidach_return", at: IN_EVENT });
+    expect((await read(e, c, "eventRichest")).items.map((i) => [i.displayName, i.points])).toEqual([
+      ["C", 115],
+    ]);
+    expect((await read(e, c, "eventEarners")).items).toEqual([]);
+  });
+});
+
 describe("spenders board (db)", () => {
   it("purchase and music/lottery spends are summed as positive; music_refund this week is subtracted; lottery_prize and grants are ignored", async () => {
     const s = await setup();

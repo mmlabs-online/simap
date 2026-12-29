@@ -258,6 +258,13 @@ describe("pet arena in the palette (SIM-260)", () => {
   });
 });
 
+describe("xì dách table in the palette (SIM-280)", () => {
+  it("the games group lists table.xidach", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "table.xidach");
+    expect(entry?.group).toBe("games");
+  });
+});
+
 describe("jukebox in the palette (SIM-156)", () => {
   it("the music group lists jukebox", () => {
     const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");

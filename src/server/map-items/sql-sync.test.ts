@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { newDeck } from "@/lib/xidach/rules";
 import { LIBRARY_ITEMS } from "@/lib/map-items/library";
 import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { MAP_ITEM_LIMITS } from "@/lib/map-items/types";
@@ -38,6 +39,7 @@ const backfill250 = readFileSync(path.join(dir, "20261217200100_map_items_xmas.s
 const backfill255 = readFileSync(path.join(dir, "20261223110000_map_items_tet.sql"), "utf8");
 const backfill2551 = readFileSync(path.join(dir, "20261223130000_map_items_tet_more.sql"), "utf8");
 const backfill260 = readFileSync(path.join(dir, "20261223120000_pet_battles.sql"), "utf8");
+const xidach = readFileSync(path.join(dir, "20261229100000_xidach.sql"), "utf8");
 // Frozen: the six SIM-255 decor keys, in LIBRARY_ITEMS order.
 const SIM_255_KEYS = [
   "decor.tet.dao",
@@ -142,7 +144,7 @@ describe("map_items migration equals the TS constants", () => {
     );
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214 and SIM-260 keys", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026, SIM-153, SIM-214, SIM-260 and SIM-280 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
     const later = new Set([
       ...SIM_135_KEYS,
@@ -151,6 +153,7 @@ describe("map_items migration equals the TS constants", () => {
       "jukebox",
       "kiosk.lottery",
       "arena.pet",
+      "table.xidach",
       ...SIM_250_KEYS,
       ...SIM_255_KEYS,
       ...SIM_255_1_KEYS,
@@ -204,6 +207,17 @@ describe("map_items migration equals the TS constants", () => {
     const rows = backfillRows(backfill260.slice(backfill260.indexOf("-- 6.")));
     expect(rows).toEqual(libraryRows.filter((r) => r.builtinKey === "arena.pet"));
     expect(rows).toHaveLength(1);
+  });
+
+  it("the SIM-280 backfill row equals the table.xidach LIBRARY_ITEMS row", () => {
+    const rows = backfillRows(xidach.slice(xidach.indexOf("-- 6.")));
+    expect(rows).toEqual(libraryRows.filter((r) => r.builtinKey === "table.xidach"));
+    expect(rows).toHaveLength(1);
+  });
+
+  it("both 52-card literals in the SIM-280 migration are the full deck", () => {
+    const literals = [...xidach.matchAll(/'\{([^}]+)\}'::text\[\]/g)].map((m) => m[1]!.split(","));
+    expect(literals).toEqual([newDeck(), newDeck()]);
   });
 
   it("the SIM-178 backfill rows equal the five SIM-178 LIBRARY_ITEMS rows, in order", () => {

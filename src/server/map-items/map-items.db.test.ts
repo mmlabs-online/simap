@@ -306,6 +306,56 @@ describe("map-items (db)", () => {
     }
   });
 
+  it("SIM-280: a new org lists table.xidach (group games, 3x2, not hidden, fixture, not directional, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "table.xidach")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "table xidach",
+      "games",
+      3,
+      2,
+      false,
+      "fixture",
+      false,
+      true,
+    ]);
+  });
+
+  it("SIM-280 backfill adds table.xidach once to an org seeded without it; a second run adds none; a name clash gets (built-in)", async () => {
+    const migration = readFileSync("db/migrations/20261229100000_xidach.sql", "utf8");
+    const from = migration.indexOf("insert into map_items", migration.indexOf("-- 6."));
+    const backfill = migration.slice(from, migration.indexOf(";", from));
+    const o = await seeded();
+    const c = await pool.connect();
+    const del = () =>
+      c.query("delete from map_items where org_id = $1 and builtin_key = 'table.xidach'", [
+        o.orgId,
+      ]);
+    const names = async () =>
+      (
+        await c.query(
+          "select name from map_items where org_id = $1 and builtin_key = 'table.xidach'",
+          [o.orgId],
+        )
+      ).rows;
+    try {
+      await c.query("begin");
+      await del();
+      await c.query(backfill);
+      await c.query(backfill);
+      expect(await names()).toEqual([{ name: "table xidach" }]);
+      await del();
+      await c.query(
+        "update map_items set name = ' Table Xidach ' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      await c.query(backfill);
+      expect(await names()).toEqual([{ name: "table xidach (built-in)" }]);
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
   it("SIM-153 backfill adds jukebox once to an org seeded without it; a second run adds none; a name clash gets (built-in)", async () => {
     const migration = readFileSync("db/migrations/20261208170000_music.sql", "utf8");
     const backfill = migration.slice(
@@ -639,8 +689,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(83);
-      expect(after.rows).toHaveLength(101);
+      expect(before).toBe(84);
+      expect(after.rows).toHaveLength(102);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );
