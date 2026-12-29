@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | ESCALATED |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,9 +13,9 @@
 | Introduced in | unknown (before SIM-255) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 2 |
+| Attempts | 3 |
 | Created | 2026-12-23 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T08:48:47Z |
 | PR | — |
 
 ## Report
@@ -70,6 +70,7 @@ Same layout by script: a desk at (1,1) with a seated member and `decor.xmas.tree
 - Useful before Tết: tall mai and đào trees make the bug easier to see.
 
 ## Notes / answers from Ming
+Ming 2026-12-29, on escalation.md option 1: "Sửa BUG-046 thêm một lần". One more attempt beyond the loop limit is allowed.
 
 ## Handoff
 - 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577
