@@ -464,8 +464,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
 | BUG-039 | A character's name tag is clipped at the map's left or right edge | MERGED | P2 | S | ui | — | none | 0 | 2026-12-23 |
-| BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
-| BUG-041 | Find a colleague shows only an error when one room or lobby read fails | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-17 |
+| BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | PLANNING | P2 | XS | ui | — | none | 0 | 2026-12-29 |
+| BUG-041 | Find a colleague shows only an error when one room or lobby read fails | PLANNING | P2 | XS | ui | — | none | 0 | 2026-12-29 |
 | SIM-231 | Show manual grants to their recipient as given by the system (D217) | MERGED | P2 | S | ui, api, security | — | none | 2 | 2026-12-17 |
 | SIM-232 | Bulk cookie grant API for Admins (PTS-15) | MERGED | P2 | M | api, db, security | SIM-231 | none | 1 | 2026-12-17 |
 | SIM-233 | Members page selection and bulk grant dialog (PTS-15) | MERGED | P2 | M | ui, ux | SIM-232 | none | 1 | 2026-12-17 |
@@ -485,7 +485,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-242 | Verified email domains and auto-join as User | BACKLOG | P2 | M | ui, api, security | SIM-240, M-223 | none | 0 | 2026-12-17 |
 | BUG-037 | Bulk invite drops a bare address that shares a chunk with an `<address>` | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
 | BUG-038 | Bulk invite can wait up to a day on one Identity 429 | MERGED | P1 | XS | ui | — | none | 1 | 2026-12-17 |
-| BUG-042 | Chat retention DB tests fail now and then | BACKLOG | P2 | XS | db | — | none | 0 | 2026-12-17 |
+| BUG-042 | Chat retention DB tests fail now and then | PLANNING | P2 | XS | db | — | none | 0 | 2026-12-29 |
 | SIM-250 | Christmas decor items: big tree, snowman, Santa and Snow Queen | MERGED | P2 | M | db, ui, security | M-249 | plan-approval | 1 | 2026-12-17 |
 | BUG-043 | Hair styles 2, 3 and 5 face east while the avatar walks west | MERGED | P2 | S | ui | — | none | 1 | 2026-12-17 |
 | BUG-044 | A lobby member can spawn in a closed pocket and then cannot walk anywhere | MERGED | P1 | S | ui | — | plan-approval | 0 | 2026-12-23 |
@@ -518,7 +518,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-271 | Maintenance mode per org: only Admins can enter while it is on | MERGED | P2 | M | db, api, ui, security | — | plan-approval | 1 | 2026-12-23 |
 | SIM-271.1 | Maintenance page and Admin notice (SHL-08) | MERGED | P2 | M | ui, api | SIM-271 | none | 0 | 2026-12-23 |
 | BUG-046 | A seated character behind a tall item is painted over it | MERGED | P2 | S | ui | — | none | 3 | 2026-12-29 |
-| BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | BACKLOG | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
+| BUG-049 | A projector screen can hide a person sitting on its own row (idle animation off) | PLANNING | P3 | XS | ui | BUG-046 | none | 0 | 2026-12-29 |
 | SIM-268 | Event cookie ranking counted from 2026-12-24, switched on by an Admin (PTS-02, PTS-08) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-23 |
 | SIM-269 | Hold every member's cookies for an event and return them after it (PTS-02) | MERGED | P1 | M | db, api, ui, security | SIM-268 | plan-approval | 0 | 2026-12-23 |
 | SIM-279 | Xì dách rules library and banker simulation (GAM-14) | MERGED | P2 | S | architecture | — | none | 0 | 2026-12-29 |
@@ -541,10 +541,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-295 | The tug-of-war machine on the room map (GAM-21) | MERGED | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294.1 | none | 1 | 2026-12-29 |
 | SIM-295.1 | Play the tug-of-war machine from the room map (GAM-21) | MERGED | P2 | S | ui, ux | SIM-295 | none | 1 | 2026-12-29 |
 | SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | MERGED | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
-| SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | DONE | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295.1, SIM-301 | none | 0 | 2026-12-29 |
+| SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | MERGED | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295.1, SIM-301 | none | 0 | 2026-12-29 |
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | MERGED | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
-| SIM-299 | Take a picture in the Tết corner (PRE-17) | DONE | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
+| SIM-299 | Take a picture in the Tết corner (PRE-17) | MERGED | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
 | SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
 | SIM-302 | Bigger xì dách table with chairs: item, art and placement (GAM-13, LAY-07) | MERGED | P2 | M | db, ui, ux, security | SIM-288, SIM-300 | plan-approval | 0 | 2026-12-29 |
 | SIM-302.1 | Draw the bigger xì dách table, its chairs and seven places for cards and names (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-302 | none | 0 | 2026-12-29 |
