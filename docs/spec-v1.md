@@ -2109,6 +2109,18 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
+- [ ] **Security check (D270).** When the server has a Turnstile site key and secret, every text and image post needs a
+  fresh, single-use Cloudflare Turnstile token, obtained by the composer and sent in the `X-Turnstile-Token` header,
+  never in a URL. The server checks it with Cloudflare after validating the post and before the transaction, including
+  its action (`chat-post`) and hostname. Refusals write nothing: 422 `chat_check_required` (no token), 422
+  `chat_check_failed` (invalid, expired, used or made elsewhere), 503 `chat_check_unavailable` (Cloudflare does not
+  answer within 5 s, or the configuration is broken). At most 30 checks per member per minute (429
+  `too_many_messages`). The text and the image stay in the composer and the next Send uses a new token. A challenge, when
+  Cloudflare asks for one, shows under the message field. Without a secret, posts are not checked. This stops scripts
+  that call the API directly. It does not stop a script that drives the page or gets a token inside the simap tab, a
+  token copied from the page and used elsewhere within 5 minutes, a person or paid service that solves challenges, or a
+  member posting by hand. Cloudflare notices a re-used token with a short delay, so requests sent within seconds of each
+  other with one token can both pass; the message rate limits still apply.
 
 *Mentions and push* (D105, D106)
 - [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.
@@ -2177,7 +2189,8 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
   checked in the transaction), the message rate limit and the image limits below. In one transaction with the room
   locked, the server inserts the message (empty body, has image) and its `chat_image` row, deletes the room's expired
   rows (bounded, as a text post) and up to 20 expired image messages of the whole org (OQ-223). A re-send with the
-  same request id by the same author returns the stored message and writes nothing (D168 precedent). The response is
+  same request id by the same author returns the stored message and writes nothing (D168 precedent). A re-send needs
+  its own new security-check token (D270). The response is
   the message DTO; the room signal is sent as for a text post. The message DTO gains `image: {width, height} | null`
   (null for text and unsent messages). Captions and mentions never travel in the query string.
 - [ ] **Storage and serving** (OQ-221, D192). The bytes live in Postgres, in the org-scoped `chat_image` table (§4),
@@ -6345,6 +6358,7 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D270 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |

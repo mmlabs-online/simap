@@ -112,6 +112,10 @@ export const apiCopy = {
     queue_full: "The queue is full (50 tracks). Try again later.",
     already_queued: "That track is already in the queue.",
     too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
+    chat_check_required:
+      "The security check did not run. Try again, or reload the page if this keeps happening.",
+    chat_check_failed: "The security check failed. Send again to retry.",
+    chat_check_unavailable: "The security check is not available right now. Try again in a moment.",
     image_invalid: "Use a PNG or JPEG image that is not animated.",
     too_many_images: "You are sending images too fast. Wait a few minutes and try again.",
     chat_images_full:

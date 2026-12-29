@@ -7,6 +7,7 @@ import {
 } from "@/lib/validate/chat-image";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { postImageMessage } from "@/server/chat/images";
+import { checkChatPost } from "@/server/chat/post-check";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
@@ -31,6 +32,12 @@ export const POST = withAuth<{ id: string }>(
     if (!v.ok) return apiError(422, v.code);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    const refusal = await checkChatPost(req, ctx.scope.orgId, ctx.sub);
+    if (refusal) {
+      const res = apiError(refusal.status, refusal.code);
+      if (refusal.status === 429) res.headers.set("Retry-After", String(refusal.retryAfterS));
+      return res;
+    }
     const r = await postImageMessage(
       pool,
       ctx.scope,

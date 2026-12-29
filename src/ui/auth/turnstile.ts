@@ -5,11 +5,21 @@ export interface TurnstileRenderOptions {
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": () => void;
+  action?: string;
+  execution?: "render" | "execute";
+  appearance?: "always" | "execute" | "interaction-only";
+  retry?: "auto" | "never";
+  "refresh-expired"?: "auto" | "manual" | "never";
+  "timeout-callback"?: () => void;
+  "before-interactive-callback"?: () => void;
+  "after-interactive-callback"?: () => void;
 }
 
 export interface TurnstileApi {
   render: (el: HTMLElement, options: TurnstileRenderOptions) => string;
   reset: (widgetId: string) => void;
+  /** Runs a widget rendered with `execution: "execute"`. */
+  execute: (widgetId: string) => void;
   remove: (widgetId: string) => void;
 }
 

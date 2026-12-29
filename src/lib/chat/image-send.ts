@@ -14,11 +14,13 @@ export type SendOutcome = {
 
 /**
  * Image first, then the field text as its own message (PRE-08). A refused image sends no text. The text waits for the
- * 1 message per second limit and gets one retry on a short 429 `too_many_messages`.
+ * 1 message per second limit and gets one retry on a short 429 `too_many_messages`. Every attempt takes its own
+ * security-check token first (D270); check refusals are never retried.
  */
 export async function sendComposed({
   hasImage,
   hasText,
+  takeToken,
   postImage,
   postText,
   sleep,
@@ -27,15 +29,18 @@ export async function sendComposed({
 }: {
   hasImage: boolean;
   hasText: boolean;
-  postImage: () => Promise<StepResult>;
-  postText: () => Promise<StepResult>;
+  takeToken: () => Promise<string | null>;
+  postImage: (token: string | null) => Promise<StepResult>;
+  postText: (token: string | null) => Promise<StepResult>;
   sleep: (ms: number) => Promise<void>;
   cancelled: () => boolean;
   onImagePosted: () => void;
 }): Promise<SendOutcome> {
   let imagePosted = false;
   if (hasImage) {
-    const r = await postImage();
+    const token = await takeToken();
+    if (cancelled()) return { imagePosted, text: "none", error: null };
+    const r = await postImage(token);
     if (!r.ok) {
       return { imagePosted: false, text: "none", error: { stage: "image", ...fields(r) } };
     }
@@ -47,11 +52,15 @@ export async function sendComposed({
     await sleep(TEXT_AFTER_IMAGE_MS);
     if (cancelled()) return { imagePosted, text: "none", error: null };
   }
-  let r = await postText();
+  let token = await takeToken();
+  if (cancelled()) return { imagePosted, text: "none", error: null };
+  let r = await postText(token);
   if (!r.ok && r.code === "too_many_messages" && (r.retryAfterS ?? 99) <= RETRY_MAX_S) {
     await sleep((r.retryAfterS ?? 1) * 1000 + 100);
     if (cancelled()) return { imagePosted, text: "none", error: null };
-    r = await postText();
+    token = await takeToken();
+    if (cancelled()) return { imagePosted, text: "none", error: null };
+    r = await postText(token);
   }
   if (r.ok) return { imagePosted, text: "sent", error: null };
   return { imagePosted, text: "failed", error: { stage: "text", ...fields(r) } };

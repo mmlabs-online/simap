@@ -129,6 +129,24 @@ Runbooks (this checklist links to them and does not repeat their steps):
     (A6). Go-live is complete when SIM-021.1 is MERGED and this item is ticked.
   - Refs: D6, A6
 
+## Chat security check (D270, SIM-305)
+
+Env names: `TURNSTILE_CHAT_SITE_KEY` and `TURNSTILE_CHAT_SECRET` (both unset = chat posts are not checked). Wherever the
+deployment repo lists env names, add both. Ming only, in this order:
+
+1. Release with neither value set. Chat works as before.
+2. In Cloudflare, create a Turnstile widget for simap chat (not the shared sign-in widget): mode Managed, hostname
+   `simap.mmlabs.online` only, pre-clearance off.
+3. Set only `TURNSTILE_CHAT_SITE_KEY` in the deployment env and deploy. Open tabs of the new release pick the key up at
+   their next chat refresh. Post text, an image, and both together; the browser console shows no CSP error.
+4. Wait about a day, so tabs opened before step 1 are gone. They send no token and would only see a generic error.
+5. Set `TURNSTILE_CHAT_SECRET` and deploy. Post again at once: this proves the key pair matches and that the server
+   reaches `challenges.cloudflare.com`. A mismatched pair refuses every post.
+6. To turn it off: clear the secret and deploy.
+
+Interactive challenge (local): run `pnpm dev` with Cloudflare's published test keys (the "force an interactive
+challenge" site key and the "always passes" secret), then complete the challenge with the keyboard only.
+
 ## Rollback
 
 Migrations stay applied in every case: they are forward-only (expand, then contract, R2, D3), so a rollback restores

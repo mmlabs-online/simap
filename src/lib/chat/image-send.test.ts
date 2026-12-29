@@ -7,11 +7,13 @@ function setup(
   const log: string[] = [];
   const image = [...(over.image ?? [{ ok: true } as StepResult])];
   const text = [...(over.text ?? [{ ok: true } as StepResult])];
-  const postImage = vi.fn(async () => {
+  let n = 0;
+  const takeToken = vi.fn(async (): Promise<string | null> => `t${++n}`);
+  const postImage = vi.fn(async (_token: string | null) => {
     log.push("image");
     return image.shift()!;
   });
-  const postText = vi.fn(async () => {
+  const postText = vi.fn(async (_token: string | null) => {
     log.push("text");
     return text.shift()!;
   });
@@ -23,13 +25,14 @@ function setup(
     sendComposed({
       hasImage,
       hasText,
+      takeToken,
       postImage,
       postText,
       sleep,
       cancelled: over.cancelled ?? (() => false),
       onImagePosted,
     });
-  return { run, log, postImage, postText, sleep };
+  return { run, log, takeToken, postImage, postText, sleep };
 }
 
 describe("sendComposed", () => {
@@ -97,5 +100,37 @@ describe("sendComposed", () => {
     const r = await s.run(true, true);
     expect(s.postText).not.toHaveBeenCalled();
     expect(r).toEqual({ imagePosted: true, text: "none", error: null });
+  });
+  it("image plus text takes two tokens", async () => {
+    const s = setup();
+    await s.run(true, true);
+    expect(s.postImage).toHaveBeenCalledWith("t1");
+    expect(s.postText).toHaveBeenCalledWith("t2");
+  });
+  it("the 429 retry takes a new token", async () => {
+    const s = setup({
+      text: [{ ok: false, code: "too_many_messages", retryAfterS: 1 }, { ok: true }],
+    });
+    await s.run(false, true);
+    expect(s.postText.mock.calls).toEqual([["t1"], ["t2"]]);
+  });
+  it("chat_check_failed is not retried", async () => {
+    const s = setup({ text: [{ ok: false, code: "chat_check_failed" }] });
+    expect((await s.run(false, true)).text).toBe("failed");
+    expect(s.takeToken).toHaveBeenCalledTimes(1);
+    expect(s.postText).toHaveBeenCalledTimes(1);
+  });
+  it("cancelled while waiting for a token posts nothing", async () => {
+    for (const hasImage of [true, false]) {
+      let c = false;
+      const s = setup({ cancelled: () => c });
+      s.takeToken.mockImplementationOnce(async () => {
+        c = true;
+        return null;
+      });
+      await s.run(hasImage, true);
+      expect(s.postImage).not.toHaveBeenCalled();
+      expect(s.postText).not.toHaveBeenCalled();
+    }
   });
 });

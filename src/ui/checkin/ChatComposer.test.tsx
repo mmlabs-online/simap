@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { createPostTokenSource } from "@/lib/chat/post-token";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinPopupCopy } from "../copy/checkin-popup";
@@ -175,4 +176,31 @@ describe("ChatComposer mentions", () => {
       expect(html.toLowerCase()).not.toContain("camera");
     });
   });
+});
+
+describe("ChatComposer security check", () => {
+  const check = { siteKey: "site", source: createPostTokenSource(), open: false };
+  const slot = `aria-label="${chatCopy.checkLabel}"`;
+  it("no slot without a site key or outside compose mode", () => {
+    expect(render()).not.toContain(slot);
+    expect(render({ check: { ...check, siteKey: null } })).not.toContain(slot);
+    expect(render({ check, mode: "needsCheckin" })).not.toContain(slot);
+    const html = render({ check });
+    expect(html).toContain(slot);
+    expect(html).not.toContain(chatCopy.checkPrompt);
+  });
+  it("an open challenge shows the status text", () => {
+    expect(render({ check: { ...check, open: true } })).toMatch(
+      new RegExp(`role="status"[^>]*>${chatCopy.checkPrompt}`),
+    );
+  });
+  it.each(["chat_check_required", "chat_check_failed", "chat_check_unavailable"])(
+    "%s is an alert with its copy",
+    (code) => {
+      const html = render({ draft: "hi", errorCode: code });
+      expect(html).toMatch(/role="alert"[^>]*>/);
+      expect(html).toContain(apiErrorMessage(code));
+      expect(apiErrorMessage(code)).toContain("security check");
+    },
+  );
 });

@@ -21,6 +21,8 @@ export type RoomChatState = {
   unread: number;
   lastReadId: string | null;
   canPost: boolean;
+  /** Site key of the post check (D270), from the latest list answer; null = none. */
+  postCheckSiteKey: string | null;
   deletedCursor: string | null;
   loadingOlder: boolean;
   olderError: string | null;
@@ -37,6 +39,7 @@ const INITIAL: RoomChatState = {
   unread: 0,
   lastReadId: null,
   canPost: false,
+  postCheckSiteKey: null,
   deletedCursor: null,
   loadingOlder: false,
   olderError: null,
@@ -88,6 +91,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
         unread: v.unread,
         lastReadId: v.lastReadId,
         canPost: v.canPost,
+        postCheckSiteKey: v.postCheckSiteKey ?? null,
         deletedCursor: v.deletedCursor,
       });
       return true;
@@ -131,6 +135,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
         unread: v.unread,
         lastReadId: maxId(cur.lastReadId, v.lastReadId),
         canPost: v.canPost,
+        postCheckSiteKey: v.postCheckSiteKey ?? null,
         deletedCursor: v.deletedCursor,
         arrival: fresh.length > 0 ? { seq: cur.arrival.seq + 1, messages: fresh } : cur.arrival,
       });

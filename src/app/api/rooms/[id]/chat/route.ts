@@ -3,11 +3,13 @@ import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { checkChatMentions, normalizeChatBody, parseChatPost } from "@/lib/validate/chat";
 import { parseChatListQuery } from "@/lib/validate/chat-query";
 import { listMessages, postMessage } from "@/server/chat/chat";
+import { checkChatPost } from "@/server/chat/post-check";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
 import { sendMentionPushes } from "@/server/push/send";
 import { readJson } from "@/server/request/read-json";
+import { getChatCheckConfig } from "@/server/turnstile/config";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,9 @@ export const GET = withAuth<{ id: string }>(
     if (!pool) return apiError(503, "unavailable");
     const r = await listMessages(pool, ctx.scope, ctx.sub, ctx.access, ctx.tier, id, q.value);
     if (!r.ok) return apiError(r.status, r.code);
-    return Response.json(r.value, { headers: NO_STORE });
+    const check = getChatCheckConfig();
+    const value = "siteKey" in check ? { ...r.value, postCheckSiteKey: check.siteKey } : r.value;
+    return Response.json(value, { headers: NO_STORE });
   },
   { tier: "user" },
 );
@@ -42,6 +46,12 @@ export const POST = withAuth<{ id: string }>(
     if (!m.ok) return apiError(422, m.code);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    const refusal = await checkChatPost(req, ctx.scope.orgId, ctx.sub);
+    if (refusal) {
+      const res = apiError(refusal.status, refusal.code);
+      if (refusal.status === 429) res.headers.set("Retry-After", String(refusal.retryAfterS));
+      return res;
+    }
     const r = await postMessage(
       pool,
       ctx.scope,

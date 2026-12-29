@@ -22,6 +22,7 @@ import { closesOnFocusOut } from "@/lib/chat/emoji-keys";
 import { insertAtCaret } from "@/lib/chat/emoji-insert";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
 import { activeMentionQuery, applyPick, canAddPick, type MentionPick } from "@/lib/chat/mentions";
+import type { PostTokenSource } from "@/lib/chat/post-token";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
 import type { MentionableMember } from "@/lib/chat/types";
 import type { Atlas } from "../roomlayout/loadAtlas";
@@ -30,6 +31,7 @@ import { Icon } from "../Icon";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinPopupCopy } from "../copy/checkin-popup";
+import { ChatCheckSlot } from "./ChatCheckSlot";
 import { chatErrorMessage } from "./chat-image";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionList, mentionOptionId } from "./MentionList";
@@ -66,6 +68,8 @@ export type ChatComposerProps = {
   atlas?: Atlas | null;
   /** PRE-08 Images: paste attaches an image; no image state = text only. */
   image?: ComposerImage;
+  /** D270: the security check of a post. No site key (or no prop) = no widget. `open` = a challenge is shown. */
+  check?: { siteKey: string | null; source: PostTokenSource; open: boolean };
 };
 
 const FIELD =
@@ -101,6 +105,7 @@ export function ChatComposer({
   mentionPhotoUrl,
   atlas = null,
   image,
+  check: postCheck,
 }: ChatComposerProps) {
   const noteId = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -401,6 +406,18 @@ export function ChatComposer({
           </Button>
         </div>
       </div>
+      {mode === "compose" && postCheck?.siteKey && (
+        <>
+          <ChatCheckSlot
+            siteKey={postCheck.siteKey}
+            source={postCheck.source}
+            open={postCheck.open}
+          />
+          <p role="status" className="text-label text-text-secondary empty:hidden">
+            {postCheck.open ? chatCopy.checkPrompt : null}
+          </p>
+        </>
+      )}
       {shownError !== null && (
         <p role="alert" className="text-label font-semibold text-danger">
           {chatErrorMessage(shownError)}

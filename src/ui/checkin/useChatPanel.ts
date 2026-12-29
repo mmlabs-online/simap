@@ -5,6 +5,7 @@ import type { ApiFetch } from "@/lib/api/fetch";
 import { composerMode } from "@/lib/chat/composer";
 import { canDelete, DELETE_IDLE, deleteReducer } from "@/lib/chat/delete";
 import type { MentionRange } from "@/lib/chat/mentions";
+import { createPostTokenSource } from "@/lib/chat/post-token";
 import { markReadWait, shouldMarkRead } from "@/lib/chat/read";
 import { createSendGuard } from "@/lib/chat/sender";
 import type { ChatMessageDto } from "@/lib/chat/types";
@@ -127,8 +128,8 @@ export function useChatPanel(
     messages: [],
   });
   const post = useCallback(
-    async (id: string, body: string, mentions: readonly MentionRange[] = []) => {
-      const r = await api.post(id, body, mentions);
+    async (id: string, body: string, mentions: readonly MentionRange[], token: string | null) => {
+      const r = await api.post(id, body, mentions, token);
       if (r.ok) {
         scroll.pinNext();
         applyMessage(r.value.message);
@@ -140,8 +141,14 @@ export function useChatPanel(
     [api, scroll, applyMessage, refreshNow],
   );
   const postImage = useCallback(
-    async (id: string, bytes: Uint8Array, mime: string, requestId: string) => {
-      const r = await api.postImage(id, bytes, mime, requestId);
+    async (
+      id: string,
+      bytes: Uint8Array,
+      mime: string,
+      requestId: string,
+      token: string | null,
+    ) => {
+      const r = await api.postImage(id, bytes, mime, requestId, token);
       if (r.ok) {
         scroll.pinNext();
         applyMessage(r.value.message);
@@ -154,9 +161,13 @@ export function useChatPanel(
   );
   const images = useChatImages(api, roomId, chat.messages);
   const onNotCheckedIn = useCallback(() => void refreshChat(), [refreshChat]);
+  // The security check of a post (D270): the composer's slot attaches its widget to this source.
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  const tokens = useMemo(() => createPostTokenSource({ onChallenge: setChallengeOpen }), []);
   const composer = {
     mode: composerMode({ status: chat.status, canPost: chat.canPost, access }),
-    ...useChatComposer({ roomId, post, postImage, onNotCheckedIn }),
+    ...useChatComposer({ roomId, post, postImage, onNotCheckedIn, tokens }),
+    check: { siteKey: chat.postCheckSiteKey, source: tokens, open: challengeOpen },
     searchMentions: api.mentionable,
   };
 

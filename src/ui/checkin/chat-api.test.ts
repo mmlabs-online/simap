@@ -236,4 +236,23 @@ describe("chat-api", () => {
     };
     expect(await boom.api.image("r1", "7")).toBeNull();
   });
+  it("post and postImage send X-Turnstile-Token only when there is a token", async () => {
+    const a = fake(() => jsonRes({ message: { id: "1" } }, 201));
+    await a.api.post("r1", "hi", [], "tok");
+    await a.api.postImage("r1", new Uint8Array(), "image/png", "x", "tok");
+    await a.api.post("r1", "hi");
+    await a.api.postImage("r1", new Uint8Array(), "image/png", "x", null);
+    expect(a.calls.map((c) => new Headers(c[1]!.headers).get("x-turnstile-token"))).toEqual([
+      "tok",
+      "tok",
+      null,
+      null,
+    ]);
+  });
+  it("the token is never in the URL", async () => {
+    const a = fake(() => jsonRes({ message: { id: "1" } }, 201));
+    await a.api.post("r1", "hi", [], "tok-canary");
+    await a.api.postImage("r1", new Uint8Array(), "image/png", "x", "tok-canary");
+    expect(a.calls.map((c) => c[0]).join()).not.toContain("tok-canary");
+  });
 });
