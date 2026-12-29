@@ -33,6 +33,7 @@ export const API_ERROR_CODES = [
   "kiosk_limit",
   "arena_limit",
   "xidach_table_limit",
+  "tug_machine_limit",
   "layout_stale",
   "layout_seats_changed",
   "layout_too_many_seats",

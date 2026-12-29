@@ -1,7 +1,8 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import type { XidachSettingsView, XidachTable } from "@/lib/xidach/settings";
 
-export type XidachResult = { ok: true; value: XidachSettingsView } | { ok: false; code: string };
+export type SwitchResult<V> = { ok: true; value: V } | { ok: false; code: string };
+export type XidachResult = SwitchResult<XidachSettingsView>;
 
 const PATH = "/api/xidach/settings";
 
@@ -49,14 +50,19 @@ function readView(body: unknown): XidachSettingsView | undefined {
   };
 }
 
-/** Xì dách settings calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
-export function createXidachApi(fetcher: ApiFetch) {
-  async function call(
-    init: RequestInit,
-  ): Promise<{ ok: true; value: XidachSettingsView | undefined } | { ok: false; code: string }> {
+/**
+ * The settings calls of a switch-only Gaming section through the one bearer `apiFetch`. Every method resolves to a
+ * result and never throws.
+ */
+export function createSwitchApi<V>(
+  fetcher: ApiFetch,
+  path: string,
+  readView: (body: unknown) => V | undefined,
+) {
+  async function call(init: RequestInit): Promise<SwitchResult<V | undefined>> {
     let res: Response;
     try {
-      res = await fetcher(PATH, init);
+      res = await fetcher(path, init);
     } catch (e) {
       if (e instanceof ApiAccessError)
         return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
@@ -70,7 +76,7 @@ export function createXidachApi(fetcher: ApiFetch) {
     }
   }
 
-  const get = async (): Promise<XidachResult> => {
+  const get = async (): Promise<SwitchResult<V>> => {
     const r = await call({ method: "GET" });
     if (!r.ok) return r;
     return r.value ? { ok: true, value: r.value } : fail("internal");
@@ -79,7 +85,7 @@ export function createXidachApi(fetcher: ApiFetch) {
   return {
     get,
     /** A 2xx with an unreadable body still means the write happened, so the view is read again. */
-    put: async (enabled: boolean): Promise<XidachResult> => {
+    put: async (enabled: boolean): Promise<SwitchResult<V>> => {
       const r = await call({
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -90,5 +96,7 @@ export function createXidachApi(fetcher: ApiFetch) {
     },
   };
 }
+
+export const createXidachApi = (fetcher: ApiFetch) => createSwitchApi(fetcher, PATH, readView);
 
 export type XidachApi = ReturnType<typeof createXidachApi>;

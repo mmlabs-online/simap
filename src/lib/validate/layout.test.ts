@@ -1043,6 +1043,29 @@ describe("xì dách table limit (SIM-282)", () => {
   });
 });
 
+describe("tug-of-war machine limit (SIM-292)", () => {
+  /** A machine takes 2x1 tiles: five per row. */
+  const machines = (n: number) =>
+    Array.from({ length: n }, (_, k) => fx("machine.tug", (k % 5) * 2, Math.floor(k / 5)));
+
+  it("ten machines are ok; eleven give tug_machine_limit (rules and save)", () => {
+    expect(rules({ fixtures: machines(10) }).ok).toBe(true);
+    expect(code(save({ fixtures: machines(10) }))).toBe("ok");
+    expect(rules({ fixtures: machines(11) })).toEqual({ ok: false, code: "tug_machine_limit" });
+    expect(code(save({ fixtures: machines(11) }))).toBe("tug_machine_limit");
+  });
+
+  it("machines do not use up the kiosk, arena, table or jukebox limit", () => {
+    const others = [
+      fx("kiosk.lottery", 0, 4),
+      fx("arena.pet", 4, 4),
+      fx("table.xidach", 8, 4),
+      fx("jukebox", 0, 6),
+    ];
+    expect(rules({ fixtures: [...machines(10), ...others] }).ok).toBe(true);
+  });
+});
+
 describe("jukebox limit (SIM-156)", () => {
   it("one jukebox is ok, two give jukebox_limit (basics and rules); a different music item is not counted", () => {
     expect(rules({ fixtures: [fx("jukebox", 0, 0)] }).ok).toBe(true);
