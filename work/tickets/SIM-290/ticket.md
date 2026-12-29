@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T02:23:44Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -50,4 +50,12 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (database-optimizer×1 137k tokens, software-architect×1 157k, planner×1 182k)
+- Done: consults and plan (`Status: READY`, four questions with defaults, no blocking question).
+- In progress / next: Ming approves the plan (M-274), then `/run SIM-290` implements it.
+- Gotchas: do not build in parallel with SIM-281 (same sprite atlas); check the migration version against `main` and open PRs; after approval apply the ticket edits listed in the plan.
