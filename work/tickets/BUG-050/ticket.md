@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S3 |
-| Priority | P1 |
+| Priority | P2 |
 | Size | XS |
 | Areas | — |
 | Gate | none |
@@ -19,7 +19,7 @@
 | PR | — |
 
 ## Report
-Ming, 2026-12-29: "Ghi bug & sửa test". No member sees this; P1 because a red CI hides real failures.
+Ming, 2026-12-29: "Ghi bug & sửa test". No member sees this, so S3 and P2 by the bug rules; a red CI hides real failures, so it is fixed at once.
 
 ## Environment
 - GitHub Actions, `ubuntu-latest`, `pnpm test`. Also seen locally when the machine is busy.
