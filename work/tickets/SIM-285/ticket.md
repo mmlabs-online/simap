@@ -7,7 +7,7 @@
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
-| Depends on | SIM-283 |
+| Depends on | SIM-283, SIM-284 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
