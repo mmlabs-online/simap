@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:12:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -28,12 +28,12 @@ The rules of xì dách exist once, as pure code that the server and the sheets s
 - Shuffling, database, API, UI.
 
 ## Acceptance criteria
-- [ ] An ace counts 1, 10 or 11 with 2 or 3 cards and 1 with 4 or 5; tests cover every ace case by hand size.
-- [ ] Hands rank xì bàng, xì dách, ngũ linh, points, quắc; tests cover every pair of hand kinds in both directions, and ties move nothing.
-- [ ] A win pays 1 × the bet with points and 2 × with ngũ linh, xì dách or xì bàng, for players and for the banker.
-- [ ] A hand under 16 cannot stand; a hand with five cards, over 21 or a special hand cannot draw.
-- [ ] The timeout rule (draw to 16 or more, then stand) is a pure function of the hand and the deck.
-- [ ] The simulation is seeded, reports the banker's average result per bet for several player strategies, and its result is in the PR.
+- [x] An ace counts 1, 10 or 11 with 2 or 3 cards and 1 with 4 or 5; tests cover every ace case by hand size.
+- [x] Hands rank xì bàng, xì dách, ngũ linh, points, quắc; tests cover every pair of hand kinds in both directions, and ties move nothing.
+- [x] A win pays 1 × the bet with points and 2 × with ngũ linh, xì dách or xì bàng, for players and for the banker.
+- [x] A hand under 16 cannot stand; a hand with five cards, over 21 or a special hand cannot draw.
+- [x] The timeout rule (draw to 16 or more, then stand) is a pure function of the hand and the deck.
+- [x] The simulation is seeded, reports the banker's average result per bet for several player strategies, and its result is in the PR.
 
 ## Technical notes
 - Pattern: `src/lib/pet-battle/rules.ts`. Layer `src/lib/**` (R1).
@@ -53,3 +53,9 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 - Merge approved (2026-12-29, batch 2026-12-29-1)
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner 70k, implementer 69k, reviewer 59k
+- Done: rules library and simulation; review PASS on attempt 1, the text issue of the review is corrected.
+- In progress / next: merge when CI is green (Ming approved), then SIM-280.
+- Gotchas: `--rounds` of `pnpm xidach:sim` is not validated. Follow-up: list the command in CLAUDE.md.

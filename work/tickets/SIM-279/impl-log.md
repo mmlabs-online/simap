@@ -37,7 +37,7 @@ Banker's average result per bet, % (positive = banker ahead), with the 95% inter
 Rounds 1000000, seed 1.
 Limits: one player per round; the count-reading column is picked on the same data, so it slightly favours the banker.
 
-**Reading (for the PR body):** Being the banker is not an advantage in itself: when both sides stand at the same number the result is zero within the interval, and against a player who counts the cards a banker with a fixed number loses 2.1% to 7.7% per bet. The banker's edge is seeing how many cards the player holds, worth 1.7% to 8.0% per bet against fixed-number players but nothing against the counting player (-0.16% ± 0.22%), so how each side plays matters more than who is the banker.
+**Reading (for the PR body, corrected after review):** Being the banker is not an advantage in itself: when both sides stand at the same number the result is zero within the interval, and against a player who counts the cards and knows the banker's number, a banker with a fixed number loses 2.1% to 7.7% per bet. A banker who also adapts to how many cards the player holds is ahead by 1.7% to 8.0% against fixed-number players, of which 0.2 to 3.2 points come from seeing the counts, and is about even with the counting player (-0.16% ± 0.22%). That player is not tuned against a count-reading banker; the reviewer's exact calculation for one that is gives the banker -0.56%.
 
 ### Out-of-plan files
 None.
