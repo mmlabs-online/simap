@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S4 |
 | Priority | P3 |
 | Size | XS |
@@ -46,10 +46,10 @@ pushes its key, and with it the screen, past the key of the person on the screen
 - Any other draw order change; an editor warning for a projector on a chair's tile.
 
 ## Acceptance criteria
-- [ ] A regression test reproduces the bug: it fails before the fix and passes after (name the test).
-- [ ] In the layout above, the person on the screen's row is in front of it, and the person behind is still covered.
-- [ ] The existing `placement*` tests pass unchanged.
-- [ ] A comparison with the code before the fix shows no other visible change in generated rooms.
+- [x] A regression test reproduces the bug: it fails before the fix and passes after (name the test).
+- [x] In the layout above, the person on the screen's row is in front of it, and the person behind is still covered.
+- [x] The existing `placement*` tests pass unchanged.
+- [x] A comparison with the code before the fix shows no other visible change in generated rooms.
 
 ## Technical notes
 - The exact prototyped fix and test are in `work/tickets/BUG-046/review.md`, attempt 4, Issue 1.
