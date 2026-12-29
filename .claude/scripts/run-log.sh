@@ -2,19 +2,20 @@
 # run-log.sh — append one run record to work/runs/<device>.jsonl (spaceM run-log, CLAUDE.md §9; agent-hub H3).
 #
 # Called by /run (step 6b) and /run-batch (stops) right before the board commit on main; the record is committed
-# with the board (`chore: board — …`). One file per device, so two devices never conflict on the same lines.
+# with the board (`chore: board — …`). One file per device, plus one per device and batch (<device>.<batch>.jsonl), so
+# two devices or two parallel batches never append to the same file. --root = the board checkout (`board.sh sync`).
 # Never commits or pushes. Writes only the fields below (no file contents, no secrets). Bash 3.2; no python/node.
 #
 # Ticket record (one per /run of a ticket, at its end):
 #   bash .claude/scripts/run-log.sh --ticket ABC-12 --state DONE --started 2026-12-12T04:00Z \
-#        [--batch 2026-12-12-1] [--pr https://github.com/o/r/pull/3] [--needs-ming "what Ming must do"]
+#        --root "$BOARD" [--batch 2026-12-12-1] [--pr https://github.com/o/r/pull/3] [--needs-ming "what Ming must do"]
 # Batch record (when /run-batch stops and waits):
-#   bash .claude/scripts/run-log.sh --batch 2026-12-12-1 --batch-phase WAITING-MERGE --needs-ming "merge PR #3"
+#   bash .claude/scripts/run-log.sh --root "$BOARD" --batch 2026-12-12-1 --batch-phase WAITING-MERGE --needs-ming "merge PR #3"
 set -eu
 
 die() { echo "run-log.sh: $*" >&2; exit 2; }
 
-TICKET="" BATCH="" STATE="" PHASE="" STARTED="" REASON="" TOOL="claude" PRS=""
+TICKET="" BATCH="" STATE="" PHASE="" STARTED="" REASON="" TOOL="claude" PRS="" DEST=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ticket) TICKET="${2:-}"; shift ;;
@@ -25,7 +26,8 @@ while [ $# -gt 0 ]; do
     --pr) PRS="$PRS ${2:-}"; shift ;;
     --needs-ming) REASON="${2:-}"; shift ;;
     --tool) TOOL="${2:-}"; shift ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --root) DEST="${2:-}"; shift ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
@@ -51,6 +53,10 @@ if [ -n "$STARTED" ]; then
 fi
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run inside the project repository"
+# The project is the main checkout's folder name, also when this runs in a worktree.
+PROJECT="$(basename "$(dirname "$(cd "$(git rev-parse --git-common-dir)" && pwd)")")"
+[ -n "$DEST" ] || DEST="$ROOT"
+[ -d "$DEST/work" ] || die "--root $DEST has no work/ folder"
 
 # JSON string: escape backslash and quote, turn control characters into spaces, one line (the hub shortens it).
 jstr() {
@@ -63,7 +69,6 @@ DEVICE="$(hostname 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9
 ENDED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 RAND="$(od -An -N3 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
 RUN_ID="$TOOL-$DEVICE-$(printf '%s' "$ENDED" | tr -d ':-')-${RAND:-0}"
-PROJECT="$(basename "$ROOT")"
 OUTPUTS=""
 for pr in $PRS; do OUTPUTS="$OUTPUTS${OUTPUTS:+,}\"$pr\""; done
 NEEDS="false"
@@ -72,6 +77,7 @@ REASON="$(printf '%s' "$REASON" | tr '\000-\037' ' ' | sed -E 's/^ +//; s/ +$//'
 
 LINE="{\"v\":1,\"run_id\":$(jstr "$RUN_ID"),\"tool\":$(jstr "$TOOL"),\"device\":$(jstr "$DEVICE"),\"project\":$(jstr "$PROJECT"),\"ticket\":$(jstr "$TICKET"),\"batch\":$(jstr "$BATCH"),\"status\":$(jstr "$STATE"),\"batch_phase\":$(jstr "$PHASE"),\"started_at\":$(jstr "$STARTED"),\"ended_at\":$(jstr "$ENDED"),\"outputs\":[$OUTPUTS],\"needs_ming\":{\"value\":$NEEDS,\"reason\":$(jstr "$REASON")}}"
 
-mkdir -p "$ROOT/work/runs"
-printf '%s\n' "$LINE" >> "$ROOT/work/runs/$DEVICE.jsonl"
-echo "work/runs/$DEVICE.jsonl: $RUN_ID"
+FILE="work/runs/$DEVICE${BATCH:+.$BATCH}.jsonl"
+mkdir -p "$DEST/work/runs"
+printf '%s\n' "$LINE" >> "$DEST/$FILE"
+echo "$FILE: $RUN_ID"
