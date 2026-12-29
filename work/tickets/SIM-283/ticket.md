@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:12:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -28,13 +28,13 @@ Through the API a member can open a round as its banker and up to six others can
 - Dealing and drawing (SIM-284), any UI.
 
 ## Acceptance criteria
-- [ ] Opening holds the bank (at least 2 × the highest bet) and betting holds 2 × the bet, each in one transaction with its row; no balance goes below 0, also under parallel requests.
-- [ ] A bet outside the range, or one that the bank cannot cover, is refused; 422 `bank_limit` gives the highest bet that still fits.
-- [ ] A round has at most six players; parallel bets for the last place or the last of the bank accept only what fits.
-- [ ] The banker can cancel only before the first bet; a round without a bet is cancelled after 60 s. Both return the bank once.
-- [ ] All GAM-15 refusals of these steps come before any write (R7), including `event_running`, `already_playing` and the limits on requests and opened rounds.
-- [ ] A re-sent request writes nothing new and returns the first result (D168); another org's table or round is 404 (R6).
-- [ ] A player's bet is visible only to that player and the banker, the bank only to the banker.
+- [x] Opening holds the bank (at least 2 × the highest bet) and betting holds 2 × the bet, each in one transaction with its row; no balance goes below 0, also under parallel requests.
+- [x] A bet outside the range, or one that the bank cannot cover, is refused; 422 `bank_limit` gives the highest bet that still fits.
+- [x] A round has at most six players; parallel bets for the last place or the last of the bank accept only what fits.
+- [x] The banker can cancel only before the first bet; a round without a bet is cancelled after 60 s. Both return the bank once.
+- [x] All GAM-15 refusals of these steps come before any write (R7), including `event_running`, `already_playing` and the limits on requests and opened rounds.
+- [x] A re-sent request writes nothing new and returns the first result (D168); another org's table or round is 404 (R6).
+- [x] A player's bet is visible only to that player and the banker, the bank only to the banker.
 
 ## Technical notes
 - From the SIM-282 security review: check points, the switch and the event ranking inside the round transaction. Opening and betting also require `XIDACH_AVAILABLE` (as a parameter for tests, like `saveXidachSettings`), so a stored "on" left by a rollback or by hand opens nothing.
@@ -57,3 +57,9 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 - Merge approved (2026-12-29, batch 2026-12-29-1)
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 5, tokens as reported: api consult (counted in SIM-282), planner 194k, implementer 221k, reviewer (see the batch file), security 148k
+- Done: read, open, bet, cancel and lapse; review PASS on attempt 1 with a parallel attack run, security without blockers.
+- In progress / next: merge when CI is green (Ming approved), then SIM-284 in the next batch.
+- Gotchas: a round with a bet cannot finish before SIM-284. Security findings 1 (the bet cap reveals exact bets) and 2 (one member can hold a table with empty rounds) need Ming's answer before SIM-288; noted in SIM-284.
