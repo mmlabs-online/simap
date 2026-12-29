@@ -50,7 +50,6 @@ import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
 import { XidachOverlay } from "./XidachOverlay";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
-import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence, type Who } from "@/lib/sprites/walk";
@@ -75,10 +74,10 @@ import {
   isZoomLimited,
 } from "@/lib/sprites/zoom";
 import { Button } from "../Button";
-import { movementCopy } from "../copy/movement";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
+import { createSceneMove, stageTarget, walkStart, type SceneWorld } from "./sceneMove";
 import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
@@ -91,7 +90,7 @@ import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { SceneOverlay } from "./SceneOverlay";
 import { sceneCopy } from "../copy/scene";
-import { inScene, isScenePlace, sceneAsk, sceneOf } from "@/lib/sprites/scene-spots";
+import { sceneOf } from "@/lib/sprites/scene-spots";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
 import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
@@ -144,6 +143,8 @@ export type MoveInputProps = {
   onAwayChange: (away: boolean) => void;
   /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
   onDestination?: (w: PositionWrite) => void;
+  /** A move that changes nothing (PRE-17): the page drops an ask still waiting. */
+  onStay?: (w: PositionWrite) => void;
   /** Asks the server for a scene place (PRE-17); the walk starts with `handle.sceneAccepted`. */
   onAsk?: (tile: Tile, any: boolean) => void;
   /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
@@ -366,6 +367,7 @@ export function RoomMap({
   const own = useOwnMove(
     (away) => presenceView?.move?.onAwayChange(away),
     (w) => presenceView?.move?.onDestination?.(w),
+    (w) => presenceView?.move?.onStay?.(w),
   );
   const ownMotion = own.snap.motion;
   // The own character's rest tile (or seat spot) reaches the jukebox volume on mount, settle and layout revalidation.
@@ -476,90 +478,54 @@ export function RoomMap({
     return () => clearTimeout(t);
   }, [sceneMessage]);
   const handle = move?.handle;
-  // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
-  const refusal = useRef({
-    grid,
-    ownMotion,
-    taken: move?.takenSitSpots,
-    ownSeatId: move?.ownSeatId,
-    onAsk: move?.onAsk,
-    full: sceneText?.full,
-  });
-  refusal.current = {
-    grid,
-    ownMotion,
-    taken: move?.takenSitSpots,
-    ownSeatId: move?.ownSeatId,
-    onAsk: move?.onAsk,
-    full: sceneText?.full,
-  };
   const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
   // The destination marker of an accepted click move; `n` restarts its animation on a repeated click.
   const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
-  // PRE-17: asks for a place; nobody walks before the answer. `refused` is the place the server has just refused.
-  const askScene = useCallback(
-    (clicked: Tile | null, refused?: Tile) => {
-      const r = refusal.current;
-      const motion = own.store.get().motion;
-      if (!r.grid || !motion) return;
-      const a = sceneAsk({
-        grid: r.grid,
-        motion,
-        now: performance.now(),
-        ownSeatId: r.ownSeatId ?? null,
-        taken: r.taken,
-        clicked,
-        refused,
-      });
-      if (a.kind === "ask") r.onAsk?.(a.tile, a.any);
-      else if (a.kind === "unreachable") setCue((c) => ({ tile: a.tile, n: (c?.n ?? 0) + 1 }));
-    },
-    [own.store],
+  // PRE-17: the scene flow reads the latest map through this ref, so the handle is not re-filled on every redraw.
+  const sceneWorld = useRef<SceneWorld>({ grid: null, canMove: false, ownSeatId: null });
+  sceneWorld.current = {
+    grid,
+    canMove: move !== undefined,
+    ownSeatId: move?.ownSeatId ?? null,
+    taken: move?.takenSitSpots,
+    onAsk: move?.onAsk,
+    onStay: move?.onStay,
+    text: sceneText,
+  };
+  const sceneMove = useMemo(
+    () =>
+      createSceneMove({
+        read: () => sceneWorld.current,
+        store: own.store,
+        now: () => performance.now(),
+        cue: (tile, label) => setCue((c) => ({ tile, n: (c?.n ?? 0) + 1, label })),
+        say: saySceneText,
+      }),
+    [own.store, saySceneText],
   );
   useEffect(() => {
     if (!handle) return;
-    // The tile a new walk is judged from: where the current one starts, else where the character rests.
-    const walkStart = (r: typeof refusal.current) => {
-      const m = r.ownMotion;
-      const seat = r.ownSeatId ? r.grid?.spots[r.ownSeatId] : undefined;
-      return m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : (m?.spawn ?? seat));
-    };
     handle.current = {
       intent: own.store.intent,
       goNear: (rect, avoid) => {
-        const r = refusal.current;
-        const from = walkStart(r);
-        if (!r.grid || !from) return { ok: false, reason: "not_ready" };
-        const who = { ownSeatId: r.ownSeatId, takenSitSpots: r.taken };
-        const tile = arenaStandTile(r.grid, rect, from, avoid, who);
+        const w = sceneWorld.current;
+        const from = walkStart(w, own.store);
+        if (!w.grid || !from) return { ok: false, reason: "not_ready" };
+        const who = { ownSeatId: w.ownSeatId, takenSitSpots: w.taken };
+        const tile = arenaStandTile(w.grid, rect, from, avoid, who);
         if (!tile) return { ok: false, reason: "no_spot" };
         return own.store.intent({ kind: "goto", tile }).ok
           ? { ok: true, tile }
           : { ok: false, reason: "not_ready" };
       },
-      // GAME-033: the sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
-      spotTaken: (spot) => {
-        const r = refusal.current;
-        if (!r.grid) return;
-        const from = walkStart(r) ?? spot;
-        const tile = fallbackTile(r.grid, spot, from, r.taken);
-        const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
-        if (!out.ok) own.store.intent({ kind: "seat" });
-        setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1, label: movementCopy.spotTaken }));
-        // PRE-17: an arrow step onto a place held after all, so ask for the next one.
-        if (isScenePlace(r.grid, spot)) askScene(null, spot);
-      },
-      sceneAccepted: (tile) => own.store.enter(tile),
-      sceneRefused: (spot, any, code) => {
-        if (code !== "spot_taken") setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1 }));
-        else if (!any) askScene(null, spot);
-        else if (refusal.current.full) saySceneText(refusal.current.full);
-      },
+      spotTaken: sceneMove.spotTaken,
+      sceneAccepted: sceneMove.sceneAccepted,
+      sceneRefused: sceneMove.sceneRefused,
     };
     return () => {
       handle.current = null;
     };
-  }, [handle, own.store, askScene, saySceneText]);
+  }, [handle, own.store, sceneMove]);
   // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
   // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
   // changes nothing for the static layer does not rebuild the draw list.
@@ -950,11 +916,6 @@ export function RoomMap({
   const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
   followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
   const corner = zoomPlacement === "corner";
-  /** A click in the scene's area or on its keyboard control (PRE-17); `clicked` is null from the keyboard. */
-  const onScene = (clicked: Tile | null) => {
-    if (move) askScene(clicked);
-    else if (sceneText) saySceneText(sceneText.checkIn);
-  };
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!grid) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -965,8 +926,9 @@ export function RoomMap({
       effective,
     );
     const insideControl = (e.target as Element).closest("button, a, [role=button]") !== null;
-    if (!insideControl && place && inScene(place, tile)) return onScene(tile);
-    if (!move) return;
+    const target = stageTarget({ insideControl, scene: place, tile, canMove: move !== undefined });
+    if (target === "scene") return sceneMove.activate(tile);
+    if (!move || target === "none") return;
     const a = clickAction({
       grid,
       tile,
@@ -1190,7 +1152,7 @@ export function RoomMap({
               mapWidth={width}
               label={sceneText.label}
               message={sceneMessage}
-              onActivate={() => onScene(null)}
+              onActivate={() => sceneMove.activate(null)}
             />
           )}
           <SeatOverlay

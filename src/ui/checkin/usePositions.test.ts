@@ -17,7 +17,14 @@ const defer = <T>(): Deferred<T> => {
   return { promise, resolve };
 };
 
-function setup(opts: { visible?: boolean } = {}) {
+type Refused = (
+  code: string,
+  w: PositionWrite,
+  superseded: boolean,
+  sync: ReturnType<typeof createPositionsSync>,
+) => void;
+
+function setup(opts: { visible?: boolean; onRefused?: Refused } = {}) {
   const reads: { room: string; d: Deferred<PositionsResult<RoomPositionsResponse>> }[] = [];
   const writes: { room: string; w: PositionWrite; d: Deferred<PositionsResult<null>> }[] = [];
   const api = {
@@ -47,7 +54,10 @@ function setup(opts: { visible?: boolean } = {}) {
       metas.push(m);
     },
     onUnstable: () => (unstable.n += 1),
-    onRefused: (c) => refused.push(c),
+    onRefused: (c, w, superseded) => {
+      refused.push(c);
+      opts.onRefused?.(c, w, superseded, sync);
+    },
     onWritten: (w) => written.push(w),
     onAccepted: (at) => accepted.push(at),
   });
@@ -351,5 +361,145 @@ describe("createPositionsSync asks for a scene place (SIM-298)", () => {
     s.writes[0].d.resolve({ ok: false, code: "too_many_moves", retryAfterS: 1 });
     await vi.advanceTimersByTimeAsync(1000);
     expect(s.writes.map((w) => w.w)).toEqual([ask, ask]);
+  });
+});
+
+describe("createPositionsSync: a newer action wins over an ask (SIM-298 rework)", () => {
+  const ask = (x: number): PositionWrite => ({ kind: "move", x, y: 5, sit: true, ask: "spot" });
+  const taken = { ok: false, code: "spot_taken" } as const;
+  const stored = (x: number) => ok({ x, y: 5 }) as unknown as PositionsResult<null>;
+
+  /** Wired as the page does: a refused ask that is still wanted asks again for any place. */
+  async function page() {
+    const reports: string[] = [];
+    const s = setup({
+      onRefused: (code, w, superseded, sync) => {
+        if (superseded) return;
+        reports.push(code);
+        if (code === "spot_taken" && w.kind === "move" && w.ask === "spot")
+          sync.write({ ...w, x: w.x + 1, ask: "any" });
+      },
+    });
+    s.sync.open("r1");
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    return { ...s, reports };
+  }
+
+  it.each([
+    ["a queued walk", { kind: "move", x: 9, y: 9, sit: false } as PositionWrite],
+    ["a queued reset", { kind: "reset" } as PositionWrite],
+    ["a queued ask for another place", ask(5)],
+  ])("%s survives a refused ask", async (_name, newer) => {
+    const s = await page();
+    s.sync.write(ask(3));
+    s.sync.write(newer);
+    s.writes[0].d.resolve(taken);
+    await flush();
+    expect(s.reports).toEqual([]);
+    expect(s.writes.map((w) => w.w)).toEqual([ask(3), newer]);
+  });
+
+  it("the second ask fails on the network: the character still goes to the given place", async () => {
+    const s = await page();
+    s.sync.write(ask(3));
+    s.sync.write(ask(5));
+    s.writes[0].d.resolve(stored(3));
+    await flush();
+    s.writes[1].d.resolve({ ok: false, code: "unavailable" });
+    await flush();
+    expect(s.accepted).toEqual([{ kind: "move", x: 3, y: 5, sit: true }]);
+    expect(s.writes).toHaveLength(2);
+  });
+
+  const walk = (x: number): PositionWrite => ({ kind: "move", x, y: 1, sit: false });
+  const failed = { ok: false, code: "unavailable" } as const;
+  const given = { kind: "move", x: 3, y: 5, sit: true };
+  const answer = async (
+    s: Awaited<ReturnType<typeof page>>,
+    i: number,
+    r: PositionsResult<null>,
+  ) => {
+    s.writes[i].d.resolve(r);
+    await flush();
+  };
+
+  it("the destination an ask replaced comes before a place given earlier", async () => {
+    const s = await page();
+    s.sync.write(ask(3));
+    s.sync.write(walk(9));
+    s.sync.write(ask(5));
+    await answer(s, 0, stored(3));
+    await answer(s, 1, failed);
+    expect(s.accepted).toEqual([]);
+    expect(s.writes[2].w).toEqual(walk(9));
+  });
+
+  it("a walk that fails while the server holds a place never shown is sent once more, then the map follows", async () => {
+    const s = await page();
+    s.sync.write(ask(3));
+    s.sync.write(walk(9));
+    await answer(s, 0, stored(3));
+    await answer(s, 1, failed);
+    expect(s.writes[2].w).toEqual(walk(9));
+    expect(s.accepted).toEqual([]);
+    await answer(s, 2, failed);
+    expect(s.accepted).toEqual([given]);
+    expect(s.writes).toHaveLength(3);
+  });
+
+  it("a plain walk that fails is never repeated", async () => {
+    const s = await page();
+    s.sync.write(walk(9));
+    await answer(s, 0, failed);
+    expect(s.writes).toHaveLength(1);
+  });
+
+  it("a walk held by a 429 behind an ask is sent when that ask fails", async () => {
+    const s = await page();
+    s.sync.write(walk(9));
+    s.sync.write(ask(3));
+    await answer(s, 0, { ok: false, code: "too_many_moves", retryAfterS: 1 });
+    await vi.advanceTimersByTimeAsync(1000);
+    await answer(s, 1, failed);
+    expect(s.writes.map((w) => w.w)).toEqual([walk(9), ask(3), walk(9)]);
+  });
+
+  it("a refused walk behind a waiting ask reaches the map only if that ask fails too", async () => {
+    for (const [second, reports] of [
+      [stored(3), []],
+      [failed, ["unavailable", "spot_taken"]],
+    ] as const) {
+      const s = await page();
+      s.sync.write(walk(9));
+      s.sync.write(ask(3));
+      await answer(s, 0, taken);
+      expect(s.reports).toEqual([]);
+      await answer(s, 1, second);
+      expect(s.reports).toEqual(reports);
+    }
+  });
+
+  it("stay replaces a waiting ask, and writes nothing without one", async () => {
+    const s = await page();
+    s.sync.stay(walk(9));
+    expect(s.writes).toHaveLength(0);
+    s.sync.write(ask(3));
+    s.sync.stay(walk(9));
+    await answer(s, 0, stored(3));
+    expect(s.writes[1].w).toEqual(walk(9));
+    expect(s.accepted).toEqual([]);
+  });
+
+  it("interrupt: with a write pending, back at home is written after it; else nothing", async () => {
+    const s = await page();
+    s.sync.interrupt();
+    expect(s.writes).toHaveLength(0);
+    s.sync.write(ask(3));
+    s.sync.write(walk(9));
+    s.sync.interrupt();
+    await answer(s, 0, stored(3));
+    expect(s.accepted).toEqual([]);
+    expect(s.writes.map((w) => w.w)).toEqual([ask(3), { kind: "reset" }]);
   });
 });

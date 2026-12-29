@@ -70,3 +70,71 @@ Three standing members side by side, walled room and lobby, 1x and 2x, pets `cat
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: +1,639 / -68 lines in all (54 files); source without tests and the dev demo +540 / -58 (G4 accepted).
+
+## Attempt 2 — 2026-12-29 (rework: review attempt 1, issues 1 to 4)
+
+### Failed before the fix
+The four new cases in `usePositions.test.ts` were run on the attempt 1 code: 4 failed, 18 passed.
+- Issue 1: "a queued walk / a queued reset / a queued ask for another place survives a refused ask"
+  (`expected [ 'spot_taken' ] to deeply equal []`).
+- Issue 3: "the second ask fails on the network: the character still goes to the given place" (`expected [] to deeply
+  equal [ { kind: 'move', x: 3, y: 5, … } ]`).
+
+### The ask flow now
+- A refusal of an older write never reaches the map (no second ask, cue or text); the pet battle still hears of it.
+- Fallbacks when the newest ask fails, newest first: the destination it replaced; a refused walk the map was not told
+  of; a place an earlier ask was given.
+- A move that changes nothing ("back to my seat" while at it, a click where the character stands, the own scene place)
+  replaces a waiting ask (`stay`). A held arrow key repeating does not.
+- A presence change (check-out, check-in, another seat) writes "back at home" after anything still pending (`interrupt`).
+- A walk held by a 429 behind an ask is kept, and sent if the ask fails.
+- A walk that fails while the server holds a place the map never showed is sent once more; if that fails too, the map
+  goes to the server's place.
+- Found by the new tests while writing, beyond the review: the walk queued behind an ask surviving a seat change, the
+  429 walk being lost, and an accepted ask clearing the destination a later ask had replaced.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/checkin/usePositions.ts` | issues 1 and 3 and the orders above |
+| `src/ui/checkin/position-answers.ts` (new) | answer routing out of the page, so the tests run what the page runs |
+| `src/ui/checkin/CheckinPage.tsx` | uses it; `onStay`; `interrupt` on a presence change |
+| `src/ui/roomlayout/sceneMove.ts` (new) | issue 2: ask flow and click order out of the component |
+| `src/ui/roomlayout/{RoomMap.tsx,ownMove.ts}` | wiring; `onStay` |
+
+### Tests added / changed
+- `usePositions.test.ts`: the four cases above and the queue rules; its `onRefused` asks again as the page does.
+- `position-flow.test.ts` (new): real queue, own-character store, scene controller and answer routing against a fake
+  server; every order of ask, second ask, walk, seat, step, presence change and answer timing, with answers ok,
+  refused, 429, failed and lost, up to three actions after the first ask. Ends with map equal to server and the newest
+  action kept. Not judged: a walk that fails when the server holds nothing or a place the map has shown (see
+  *Follow-ups*), and "newest action" in runs with a failed walk or a refused step.
+- `sceneMove.test.ts` (new): every case of issue 2, the click order, `stay`.
+- `positions.db.test.ts`: sofa and `chair.public` never taken over; takeover in a lobby (issue 4).
+- The plan's `RoomMap.test.tsx` cases live in `sceneMove.test.ts`. Enter and Space are native button clicks; click,
+  Enter and Space were run again in the dev demo (free, refused once, full; no page errors). The page's `interrupt`
+  effect itself has no test.
+
+### Checks (actual output summary)
+- format:check: exit 0. typecheck: exit 0. check:layers: exit 0, "2977 files, no violations".
+- test: first run exit 1, 1 failed: `src/server/identity/verify.test.ts` "happy path" (compares `exp` with a later
+  `now()`, flaky at a second boundary; not touched; passed 3 times alone). Second full run exit 0, "Tests 12865 passed
+  | 7 skipped (12872)". `tug/runner.test.ts` did not time out this time.
+- build: exit 0.
+- schema:check (throwaway PostgreSQL 16, C.UTF-8, stopped and deleted afterwards): exit 0, "schema check ok".
+- test:db (same server): exit 0, "Test Files 117 passed (117), Tests 2079 passed (2079)".
+
+### Screenshots
+Not refreshed: nothing visible changed.
+
+### Out-of-plan files
+None beyond the new modules and tests above (`position-answers.ts`, `sceneMove.ts`).
+
+### Follow-ups (noticed, not done)
+- Any walk whose write fails (network) leaves the map and the server apart until the next move; older behaviour
+  (GAME-035), unchanged.
+- `src/server/identity/verify.test.ts` "happy path" is flaky at a second boundary.
+
+### Scope self-check
+- Could the diff be smaller? No: each rule in the queue is held by a test.
+- Diff size: 1149 insertions, 143 deletions, mostly tests.

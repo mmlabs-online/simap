@@ -95,6 +95,8 @@ export function createOwnMove(o: {
   onAway: (away: boolean) => void;
   /** One call per walk start of the member (GAME-032): the new destination; never for presence walks. */
   onDestination?: (w: PositionWrite) => void;
+  /** A move of the member that changes nothing ("be where I already am"): PRE-17, it replaces a waiting ask. */
+  onStay?: (w: PositionWrite) => void;
 }) {
   let s: OwnSync | null = null;
   let roomId: string | null = null;
@@ -128,14 +130,12 @@ export function createOwnMove(o: {
     }
   };
   // The destination the server holds for the own character: the rest of the motion (null and a seat rest: cleared).
+  const destOf = ({ rest: a }: Motion): PositionWrite =>
+    a.kind === "seat"
+      ? { kind: "reset" }
+      : { kind: "move", x: a.tile.x, y: a.tile.y, sit: a.kind === "sit" };
   const write = (before: Motion | null, after: Motion) => {
-    if (destKey(before) === destKey(after)) return;
-    const a = after.rest;
-    o.onDestination?.(
-      a.kind === "seat"
-        ? { kind: "reset" }
-        : { kind: "move", x: a.tile.x, y: a.tile.y, sit: a.kind === "sit" },
-    );
+    if (destKey(before) !== destKey(after)) o.onDestination?.(destOf(after));
   };
   const say = (m: Motion) => {
     const l = restLabel(m);
@@ -259,6 +259,9 @@ export function createOwnMove(o: {
       const c = ctx();
       if (!motion || !c) return { ok: false, reason: "invalid" };
       const r = moveTo(motion, i, c);
+      // A step always moves; one that changes nothing is a held key repeating, not a new wish.
+      if (r.outcome.ok && i.kind !== "step" && destKey(motion) === destKey(r.motion))
+        o.onStay?.(destOf(r.motion));
       if (r.motion !== motion) {
         said = null;
         announce = true;
@@ -376,14 +379,16 @@ export type OwnMove = ReturnType<typeof createOwnMove>;
 export function useOwnMove(
   onAway: (away: boolean) => void,
   onDestination?: (w: PositionWrite) => void,
+  onStay?: (w: PositionWrite) => void,
 ) {
-  const latest = useRef({ onAway, onDestination });
-  latest.current = { onAway, onDestination };
+  const latest = useRef({ onAway, onDestination, onStay });
+  latest.current = { onAway, onDestination, onStay };
   const [store] = useState(() =>
     createOwnMove({
       now: () => performance.now(),
       onAway: (a) => latest.current.onAway(a),
       onDestination: (w) => latest.current.onDestination?.(w),
+      onStay: (w) => latest.current.onStay?.(w),
     }),
   );
   const snap = useSyncExternalStore(store.subscribe, store.get, store.get);

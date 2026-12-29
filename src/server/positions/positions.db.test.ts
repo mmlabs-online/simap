@@ -32,6 +32,14 @@ function newDeps(): Positions {
   };
 }
 
+async function checkInLobby(orgId: string, member: string, room: string) {
+  await pool.query(
+    `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
+     values ($1, $2, null, $3, '2026-12-01'::date, '2026-12-01T01:00:00Z', 'self')`,
+    [orgId, member, room],
+  );
+}
+
 async function checkIn(orgId: string, member: string, seat: string, at = "2026-12-01T01:00:00Z") {
   const { rows } = await pool.query(
     `insert into presence (org_id, member_id, seat_id, room_id, work_date, checked_in_at, source)
@@ -601,6 +609,86 @@ describe("positions (db)", () => {
       await s.save(1, [{ sprite: "scene.tet", x: 6, y: 4, rotation: 0 }]);
       const r = await list(s.w, d);
       expect(r.ok && r.value.positions).toEqual([]);
+      clock = NOW.getTime();
+    });
+
+    it("anySpot never takes a sofa or a public chair, however long they are held", async () => {
+      const s = await sceneWorld("scene.tet");
+      const d = newDeps();
+      await s.save(1, [
+        { sprite: "scene.tet", x: 3, y: 4, rotation: 0 },
+        { sprite: "sofa", x: 0, y: 6, rotation: 0 },
+        { sprite: "chair.public", x: 6, y: 6, rotation: 0 },
+      ]);
+      const at = (i: number, x: number, anySpot?: true) =>
+        setOwnPosition(
+          pool,
+          s.w.scope,
+          s.subs[i]!,
+          "member",
+          "user",
+          s.w.r1,
+          { kind: "move", x, y: 6, sit: true, ...(anySpot ? { anySpot } : {}) },
+          new Date(clock),
+          d,
+        );
+      expect(await at(0, 0)).toMatchObject({ ok: true });
+      expect(await at(1, 6)).toMatchObject({ ok: true });
+      clock = NOW.getTime() + LIMIT * 2;
+      const before = stored(s, d);
+      for (const x of [0, 6]) {
+        expect(await at(2, x, true)).toEqual({ ok: false, status: 409, code: "spot_taken" });
+      }
+      expect(stored(s, d)).toEqual(before);
+      clock = NOW.getTime();
+    });
+
+    it("in a lobby the oldest place past 10 minutes is taken over too", async () => {
+      clock = NOW.getTime();
+      const w = await world();
+      const lobby = await addRoom(pool, w.orgId, "LB", { seatCounter: 0 });
+      await pool.query("update rooms set lobby = true where id = $1", [lobby]);
+      const parsed = parseLayoutSave(
+        {
+          baseVersion: 0,
+          w: 10,
+          h: 8,
+          floors: [],
+          seats: [],
+          fixtures: [{ sprite: "scene.tet", x: 3, y: 4, rotation: 0 }],
+        },
+        registrySpecs,
+        { defer: isCustomKey },
+      );
+      if (!parsed.ok) throw new Error(`invalid save: ${parsed.code}`);
+      const saved = await saveRoomLayout(pool, w.scope, w.xSub, lobby, parsed.value);
+      if (!saved.ok) throw new Error(`save refused: ${saved.code}`);
+      const d = newDeps();
+      const subs: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const m = await addMember(pool, w.scope.orgId);
+        await checkInLobby(w.orgId, m, lobby);
+        subs.push(await subOf(m));
+      }
+      const post = (i: number, x: number, anySpot?: true) =>
+        setOwnPosition(
+          pool,
+          w.scope,
+          subs[i]!,
+          "member",
+          "user",
+          lobby,
+          { kind: "move", x, y: 5, sit: true, ...(anySpot ? { anySpot } : {}) },
+          new Date(clock),
+          d,
+        );
+      for (const i of [0, 1, 2]) {
+        clock = NOW.getTime() + i * 1000;
+        expect(await post(i, 3 + i)).toMatchObject({ ok: true });
+      }
+      clock = NOW.getTime() + LIMIT + 5000;
+      expect(await post(3, 5, true)).toMatchObject({ ok: true, value: { position: { x: 3 } } });
+      expect(d.store.list(w.scope.orgId, lobby)).toHaveLength(3);
       clock = NOW.getTime();
     });
 
