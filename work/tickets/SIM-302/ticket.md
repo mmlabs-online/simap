@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/629 |
 
 ## Goal
 The 7 × 5 xì dách table with seven chairs exists as an item that can be placed and played at; its art and the places of cards and names come with SIM-302.1.
