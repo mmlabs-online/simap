@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui, ux, security |
@@ -57,5 +57,7 @@ The 7 × 5 xì dách table with seven chairs exists as an item that can be place
 Split at the plan stage (2026-12-29): art, cards and names are SIM-302.1.
 
 2026-12-29, Ming, before the plan was written: "Duyệt hết, cho merge" (batch 2026-12-29-3). Agrees with the split and the defaults named so far. The plan gate (migration) still needs a line dated after plan.md; the PR is High, so Ming merges it.
+
+2026-12-29, Ming, after reading the plans: "Duyệt 2 plan, mặc định". Plan approved (2026-12-29, batch 2026-12-29-3). Choices 1 to 5 at their defaults. High: Ming merges the PR.
 
 ## Handoff
