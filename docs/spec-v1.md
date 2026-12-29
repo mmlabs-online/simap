@@ -924,6 +924,14 @@ Creating new item kinds is Phase 3 below (D151).
   refused (422 `scene_limit`); an org may have many. Independent of the season switch, and never placed by the LAY-08 AI
   generator. Custom art follows the LAY-07 image rules and never changes the spots. Removing or moving it: PRE-17
   *Leaving*.
+- [ ] **Scene items: Tết bamboo bench** (PRE-17; Ming, 2026-12-29: "thêm loại này" with a picture, then "Thêm cảnh chõng
+  tre"; D264). `scene.tet.bench` is a second scene: default name "Tết bamboo bench", seeded and ruled like `scene.tet`
+  (group "decor", 3 × 2, blocking, not directional, fixed size, the same one-scene-per-room limit and AI exclusion),
+  except that it is sittable: three **sit spots** on its front row, one per tile, facing the viewer, by the *Sittable
+  items* rules. Art: a yellow wall with a round mirror, red couplet scrolls on the left, a large mai tree with red paper
+  lanterns on the right, a bamboo bench with a woven mat, bánh chưng and a tray at its two ends, white pebbles below.
+  Original art; Ming's picture is only the idea and the scrolls carry abstract strokes, not readable text. The three
+  sitters stay clearly visible.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
@@ -2676,6 +2684,10 @@ chụp hình", then "Làm góc Tết trước"; P1 for Tết)
 *Status.* Decided by Ming: a scene item members can enter to take a picture, and the Tết corner (Góc Tết) comes first.
 Every other detail is an accepted default of OQ-389 to OQ-393 (D262, same day). Target: on `main` by about
 2027-01-22, like the other Tết tickets (D229).
+
+*Second scene (D264).* The Tết bamboo bench (LAY-07 *Scene items*) has sit spots instead of standing spots: members sit
+on it by the PRE-09 sit rules as soon as it ships. Every rule below holds for both scenes, with "stands" read as "sits",
+the scene's own name in the texts, and the pet resting as beside any sit spot (VIS-08) instead of at the owner's feet.
 
 *Problem.* Offices put up a Tết corner so colleagues can take pictures together. The Tết decor on the map (LAY-07) can
 only be looked at: a member cannot stand in it or take away a memory of it.
@@ -4655,7 +4667,7 @@ or across orgs.
   PTS-15 bulk grant (OQ-338), Tết hand props on characters (áo dài moved to VIS-06, D251), a Year of the Goat mascot beyond the map
   decor `decor.tet.goat` (D238), banners and sounds.
 - Scene extras beyond PRE-17 (2026-12-29 brainstorm), each needing Ming's go: extra poses, a room album (pictures stored
-  on the server), swappable backdrops, and other scenes (Hội An, street café, beach, podium).
+  on the server), swappable backdrops, and other scenes than the two Tết ones (Hội An, street café, beach, podium).
 - More everyday decor items (same brainstorm; Ming asked for more decor, this first batch of six is a proposal and needs
   his go): aquarium, beanbag, trophy cabinet, green plant divider, flower bicycle, stone tea table set.
 - Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
@@ -6235,6 +6247,7 @@ New questions get the next free number (OQ-394).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |
 | 2026-12-29 | D262 (Ming: "Duyệt & tạo ticket"): every Tết corner default is accepted and OQ-389 to OQ-393 are closed. PRE-17 and LAY-07 *Scene items* are decided text; no rule changed. Tickets SIM-297 to SIM-299. |
 | 2026-12-29 | Scenes from Ming's idea ("1 item dạng tiểu cảnh để user có thể vào chụp hình", then "Làm góc Tết trước"): new PRE-17 and LAY-07 *Scene items* (`scene.tet`, the Tết corner, with three standing spots and a picture made in the browser). LAY-01, §4 MapItem and Room position, VIS-08 *Resting*, PRE *Phasing* and §10 amended. Only the scene item and the Tết corner coming first are decided; the rest is a PM default: OQ-389 to OQ-393 opened. |
 | 2026-12-29 | D260 (Ming: "Mặc định, chạy tiếp"): GAM-15: the highest bet the bank still covers goes only to a near member who is in no round, and at most 5 (was 10) opened rounds without a bet in 10 minutes. |
