@@ -36,6 +36,7 @@
    `revalidate` does. Outside the file list.
 2. **`CARD_COST` 1000.** With the slots, 8 (and 16 to 512) let the label cover card area it did not cover before, below zoom 0.9
    in 9 x 7 and 11 x 9 rooms. 1000 makes a card the last thing covered. It only matters on the large set, where nothing is free.
+   Changed by attempt 2 below (review Issue 1).
 3. **Top wall below zoom 0.86:** a side tag at its planned height would overlap the fallback upper tags. It is moved down just
    under them (it then reaches the side sitter's head; no card).
 4. **Emote of the two lower chairs** goes above the head, not above the pill: the pill is under the chair there, so "above the pill"
@@ -117,6 +118,11 @@ Each break made the named test file fail. The files were restored by the script,
 | Flip: the large set is offered | `OFFERED_XIDACH_TABLE = XIDACH_TABLE_KEY` (`xidach.ts`) | `xidach.test.ts`, `palette.test.ts`, `XidachSection.test.tsx`, `layout.db.test.ts` (one failure each) |
 | Flip: hint says it cannot be placed again | sentence removed (`copy/xidach.ts`) | `XidachSection.test.tsx` |
 | Flip: table limit text | second sentence removed (`copy/api.ts`; also `copy/roomlayout.ts`) | `no-literals.test.ts` |
+| Label and button off each other on the set (attempt 2) | `(o.cards ? CARD_COST : 4)` -> `4` (`xidach-board.ts`) | `xidach-board.test.ts` |
+| No room kept for a button over dealt cards (attempt 2) | `&& !(cards?.large && dealt)` removed (`RoomMap.tsx`) | `RoomMap.test.tsx` |
+| Only dealt cards are avoided (attempt 2) | `(dealt ? cardPlaces : [])` -> `cardPlaces` (`RoomMap.tsx`) | `RoomMap.test.tsx` |
+| RoomMap: the viewer on a chair gets a tag (attempt 2) | `ownMotion ? [ownMotion, ...remoteList] : remoteList` -> `remoteList` in the `chairPeople` call (`RoomMap.tsx`) | `RoomMap.test.tsx` |
+| RoomMap: a pill keeps off place names (attempt 2) | `emptyPlaces.map((n) => n.box)` -> `[]` (`RoomMap.tsx`) | `RoomMap.test.tsx` |
 
 ### Screenshots (`screenshots/`, deviceScaleFactor 2, real `RoomMap` through the dev demo)
 `seven-2x`, `seven-1x`, `seven-05x`, `seven-390`, `away-2x`, `wall-top-1x`, `wall-top-2x`, `wall-bottom-1x`, `wall-left-1x`,
@@ -139,3 +145,28 @@ pixel differs between one base run and this branch).
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see `git diff --stat`; about 475 added product and demo lines, the rest tests, spec and screenshots.
+
+## Attempt 2 — 2026-12-29 (review should-fixes)
+
+**Issue 1.** **Join** shows only in `betting` and **Open a round** only with no round (`tableButton`); no card is dealt in
+either (only the seat discs are drawn). So on the set:
+- betting: label and button lying on each other costs `CARD_COST`; no card places are passed;
+- dealt (players, banker, reveal): the dealt card places are passed and no room is kept for a button that cannot come.
+The old table is unchanged (no `cards` option, factor 4).
+
+Numbers (sweep, set at every place, seven tags and pills, zoom 0.5 to 3, rooms 7 x 5 to 14 x 12):
+- label on button: 0 (before: up to 82% of the button);
+- label over dealt cards: 0 in rooms from 8 x 6; 7 x 5 up to 460 px² at zoom 0.5 and 275 at 0.6;
+- price in betting: the label may lie over empty card places, tags or pills where nothing is free (seen in `join-11x9-06`);
+- price at the deal: the label can move, as it loses the button it was placed with.
+The new overlap test skips maps lower than label + gap + button (zoom 0.2 and below in the swept rooms).
+
+**Issue 2.** Two `RoomMap.test.tsx` cases (own motion on a chair; a pill next to the place name of a participant away), and one
+for what `xidachPlaces` is asked for per phase.
+
+Files: `xidach-board.ts`, `RoomMap.tsx`, their tests, `XidachMapDemo.tsx` (`rows=9`, for the 11 x 9 screenshot), screenshots
+`top-wall-06` and `join-11x9-06` (both opened; at 0.6 the zoom control covers part of the label, the known follow-up).
+
+
+Checks: format:check pass (3215 files); check:layers 3046 files, no violations; typecheck exit 0; build exit 0;
+test: Test Files  1200 passed | 1 skipped (1201); Tests  13374 passed | 7 skipped (13381). `test:db` not re-run (no server or SQL change).

@@ -1166,11 +1166,15 @@ export function RoomMap({
     );
     setArt = { ...art, y, h: art.y + art.h - y };
   }
+  // **Join** and **Open a round** show only while no card lies on the table.
+  const dealt = tableScene !== null && tableScene.phase !== "betting";
   const tablePlacesShown = table
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
         // A viewer who can walk here can get the button at any moment, so the label keeps room for it.
-        button: xidach!.button !== null || presenceView?.move !== undefined,
+        // On the set the dealt cards need that room, and no button can come while they lie there.
+        button:
+          xidach!.button !== null || (presenceView?.move !== undefined && !(cards?.large && dealt)),
         avoid: [
           ...avoid,
           ...places.filter((n) => n.grow !== "up").map((n) => n.box),
@@ -1178,7 +1182,7 @@ export function RoomMap({
           ...pills,
         ],
         art: setArt,
-        cards: cards?.large ? cardPlaces : undefined,
+        cards: cards?.large ? (dealt ? cardPlaces : []) : undefined,
       })
     : null;
   const tableBoxes = [

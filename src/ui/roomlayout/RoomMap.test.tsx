@@ -26,8 +26,22 @@ import { dealtFixture, FIXTURE_NOW, roomStateFixture } from "../xidach/xidach-fi
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
-/** The other members' motions, which a server render never gets from the store. */
-const sitting = vi.hoisted(() => ({ motions: null as ReadonlyMap<string, unknown> | null }));
+/** The motions of the others and of the viewer, which a server render never gets from the stores. */
+const sitting = vi.hoisted(() => ({
+  motions: null as ReadonlyMap<string, unknown> | null,
+  own: null as unknown,
+}));
+vi.mock("./ownMove", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./ownMove")>();
+  return {
+    ...m,
+    useOwnMove: (...args: Parameters<typeof m.useOwnMove>) => {
+      const real = m.useOwnMove(...args);
+      const motion = sitting.own as typeof real.snap.motion;
+      return motion ? { ...real, snap: { ...real.snap, motion } } : real;
+    },
+  };
+});
 vi.mock("./remoteMove", async (importOriginal) => {
   const m = await importOriginal<typeof import("./remoteMove")>();
   return {
@@ -1058,6 +1072,7 @@ describe("RoomMap xì dách (GAM-16)", () => {
     };
     afterEach(() => {
       sitting.motions = null;
+      sitting.own = null;
     });
     const names = (out: string) =>
       [...out.matchAll(/<button[^>]*data-map-xidach-name="([^"]*)"[^>]*><span[^>]*>([^<]*)</g)].map(
@@ -1072,6 +1087,48 @@ describe("RoomMap xì dách (GAM-16)", () => {
       expect(names(out)[1]).toEqual(["1", seatOne.name]);
       expect(out).toContain(`data-follow-tag="${banker}"`);
       expect(out.match(/data-follow-tag=/g)).toHaveLength(2);
+    });
+
+    it("shows the viewer's own tag once they sit on a chair", () => {
+      sitting.own = motion(banker, 0);
+      const out = render(xidach(null));
+      expect(names(out)[0]).toEqual(["banker", "Lan Ngồi"]);
+      const seats = vi.mocked(FollowTags).mock.calls.at(-1)![0].seats;
+      expect(seats.find((s) => s.id === banker)!.chair!.tag).not.toBeNull();
+    });
+
+    it("keeps a status pill off the name of a participant still away", () => {
+      const three = scene.players.find((p) => p.seat === 3)!;
+      sitting.motions = new Map([[three.memberId, motion(three.memberId, 3)]]);
+      loaded.on = true;
+      vi.mocked(FollowTags).mockClear();
+      vi.mocked(XidachNames).mockClear();
+      renderToStaticMarkup(
+        <RoomMap
+          layout={setLayout}
+          seatViews={{}}
+          items={[]}
+          zoom={1}
+          presenceView={{
+            ...view(xidach(null)),
+            arena: undefined,
+            lobby: [member(three.memberId, "Ba Bận", "busy")],
+          }}
+        />,
+      );
+      const seats = vi.mocked(FollowTags).mock.calls.at(-1)![0].seats;
+      const { pill } = seats.find((s) => s.id === three.memberId)!.chair!;
+      const away = vi
+        .mocked(XidachNames)
+        .mock.calls.at(-1)![0]
+        .places.find((n) => n.chair === 1)!.box;
+      expect(
+        pill === null ||
+          pill.x + pill.w <= away.x ||
+          away.x + away.w <= pill.x ||
+          pill.y + pill.h <= away.y ||
+          away.y + away.h <= pill.y,
+      ).toBe(true);
     });
 
     it("gives FollowTags the boxes of a seated person, and only of them", () => {
@@ -1113,6 +1170,31 @@ describe("RoomMap xì dách (GAM-16)", () => {
       expect(table).toHaveLength(2);
       expect(table[0]).toMatchObject({ w: 120, h: 16 });
       expect(table[1]).toMatchObject({ h: 18 });
+    });
+
+    it("asks for the label alone over dealt cards, and with the button while bets are made", () => {
+      const args = (status: "betting" | "players") => {
+        const table = xidach(null);
+        table.snapshot.state.round!.status = status;
+        loaded.on = true;
+        vi.mocked(xidachPlaces).mockClear();
+        renderToStaticMarkup(
+          <RoomMap
+            layout={setLayout}
+            seatViews={{}}
+            items={[]}
+            zoom={2}
+            presenceView={{
+              ...view(table),
+              arena: undefined,
+              move: { ownSeatId: null, onAwayChange: () => {}, handle: { current: null } },
+            }}
+          />,
+        );
+        return vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!;
+      };
+      expect(args("players")).toMatchObject({ button: false, cards: { length: 7 } });
+      expect(args("betting")).toMatchObject({ button: true, cards: [] });
     });
 
     it("gives the label the slots of all seven chairs, seated or not, and the pills shown", () => {

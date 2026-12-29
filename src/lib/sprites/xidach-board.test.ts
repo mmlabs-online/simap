@@ -170,25 +170,34 @@ describe("xidachPlaces with the slots of the chair tags (SIM-304.1)", () => {
     banker: person,
     players: Array.from({ length: 6 }, (_, i) => ({ seat: i + 1, ...person })),
   };
-  /** The card area the label and button cover, with what the map keeps them off, as `RoomMap` gathers it. */
+  /** The label and button as `RoomMap` asks for them: the label alone over dealt cards, both while bets are made. */
+  const places = (
+    at: { x: number; y: number; w: number; h: number },
+    b: typeof bounds,
+    zoom: number,
+    o: { withSlots: boolean; dealt: boolean },
+  ) => {
+    const names = namePlaces(scene, at, b, zoom);
+    const slots = o.withSlots ? chairTagSlots(at, b, zoom) : [];
+    const set = art(at, b, zoom);
+    const y = Math.min(set.y, ...names.map((n) => n.box.y), ...slots.slice(0, 3).map((s) => s.y));
+    return xidachPlaces(at, b, zoom, {
+      label: true,
+      button: !o.dealt,
+      art: { ...set, y, h: set.y + set.h - y },
+      cards: o.dealt ? cardBoxes(at).map((c) => boxOf(screenRect(c, b, zoom))) : [],
+      avoid: [...names.filter((n) => n.grow !== "up").map((n) => n.box), ...slots.slice(3)],
+    });
+  };
+  /** The card area the label covers over dealt cards. */
   const covered = (
     at: { x: number; y: number; w: number; h: number },
     b: typeof bounds,
     zoom: number,
     withSlots: boolean,
   ) => {
-    const names = namePlaces(scene, at, b, zoom);
-    const slots = withSlots ? chairTagSlots(at, b, zoom) : [];
-    const set = art(at, b, zoom);
-    const y = Math.min(set.y, ...names.map((n) => n.box.y), ...slots.slice(0, 3).map((s) => s.y));
-    const cards = cardBoxes(at).map((c) => boxOf(screenRect(c, b, zoom)));
-    const places = xidachPlaces(at, b, zoom, {
-      ...both,
-      art: { ...set, y, h: set.y + set.h - y },
-      cards,
-      avoid: [...names.filter((n) => n.grow !== "up").map((n) => n.box), ...slots.slice(3)],
-    });
-    return cards.reduce((n, c) => n + area(places.label!, c) + area(places.button!, c), 0);
+    const { label } = places(at, b, zoom, { withSlots, dealt: true });
+    return cardBoxes(at).reduce((n, c) => n + area(label!, boxOf(screenRect(c, b, zoom))), 0);
   };
 
   /** The rooms SIM-302.1 swept, the set at every place in each. */
@@ -218,4 +227,29 @@ describe("xidachPlaces with the slots of the chair tags (SIM-304.1)", () => {
       expect(worse).toEqual([]);
     },
   );
+
+  it.each([
+    [7, 5],
+    [8, 6],
+    [9, 7],
+    [11, 9],
+    [14, 12],
+  ])("keeps the button off the label while bets are made, in a %s x %s room", (w, h) => {
+    const b = { x: 0, y: -16, w: w * 32, h: h * 32 + 16 };
+    const over: string[] = [];
+    for (let x = 0; x <= w - 7; x++) {
+      for (let y = 0; y <= h - 5; y++) {
+        const at = { x: x * 32, y: y * 32, w: 224, h: 160 };
+        for (let tenths = 1; tenths <= 40; tenths++) {
+          const zoom = tenths / 10;
+          // A map lower than the two and the gap between them has no free arrangement to choose.
+          if (canvasSize(b, zoom).h < XIDACH_LABEL.h + 4 + XIDACH_BUTTON.h) continue;
+          const { label, button } = places(at, b, zoom, { withSlots: true, dealt: false });
+          const got = area(label!, button!);
+          if (got > 0) over.push(`${x},${y} ${zoom}: ${got}`);
+        }
+      }
+    }
+    expect(over).toEqual([]);
+  });
 });

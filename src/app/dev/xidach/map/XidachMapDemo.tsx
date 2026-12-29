@@ -110,7 +110,7 @@ function record(q: Record<string, string | undefined>): RoundRecord | null {
  * Dev-only: the xì dách table on the real `RoomMap`. Query: `state` (empty, betting, players, banker, reveal),
  * `players` (0-6), `you` (spectator, player, banker), `cards=5`, `zoom`, `near=0`, `edge=top`, `arena` (left, right),
  * `people=1` (someone behind, in front, beside and seated in the row below), `table=large` (the 7 x 5 set),
- * `names=long`, `edge=left`, `right`, `top`, `bottom` or `corner`, `seated=1` (seven people on the chairs of the large
+ * `rows=9` (the height of the room round the large set), `names=long`, `edge=left`, `right`, `top`, `bottom` or `corner`, `seated=1` (seven people on the chairs of the large
  * set), `away=1` (seat 3 stands elsewhere).
  */
 export function XidachMapDemo({ query: q }: { query: Record<string, string | undefined> }) {
@@ -120,7 +120,7 @@ export function XidachMapDemo({ query: q }: { query: Record<string, string | und
   // `edge=left`: the set against the left wall; `corner`: top left.
   const atLeft = q.edge === "left" || q.edge === "corner";
   const atTop = q.edge === "top" || q.edge === "corner";
-  const rows = large ? H + 1 : H;
+  const rows = large ? Number(q.rows ?? H + 1) : H;
   const table = {
     x: atLeft ? 0 : q.edge === "right" ? W - (large ? 7 : 3) : large ? 2 : 4,
     y: atTop ? 0 : q.edge === "bottom" ? rows - (large ? 5 : 2) : large ? 2 : 3,

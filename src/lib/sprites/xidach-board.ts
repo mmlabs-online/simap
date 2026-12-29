@@ -17,7 +17,10 @@ const area = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** Covering a card costs this many times covering a chair or a name: in effect a card goes last (SIM-304.1 sweep). */
+/**
+ * Covering a card costs this many times covering a chair or a name: in effect a card goes last (SIM-304.1 sweep). On the
+ * set the label and the button lying on each other costs as much.
+ */
 const CARD_COST = 1000;
 
 /**
@@ -36,7 +39,10 @@ export function xidachPlaces(
     avoid?: readonly Box[];
     /** What to keep off instead of the footprint and its headroom, screen px: the 7 x 5 set and the names above it. */
     art?: Box;
-    /** The card places inside `art`: covered last of all when nothing is free. */
+    /**
+     * Given for the set only. The places inside `art` where cards lie, covered last of all when nothing is free; empty
+     * while no card is dealt.
+     */
     cards?: readonly Box[];
   },
 ): XidachPlaces {
@@ -91,7 +97,7 @@ export function xidachPlaces(
     for (const [i, top] of tops.entries()) {
       const label = o.label ? fit(centre, top.label, lw, lh) : null;
       const button = o.button ? fit(centre, top.button, bw, bh) : null;
-      let cost = label && button ? area(label, button) * 4 : 0;
+      let cost = label && button ? area(label, button) * (o.cards ? CARD_COST : 4) : 0;
       for (const b of blocked)
         cost += (label ? area(label, b) : 0) + (button ? area(button, b) : 0);
       for (const c of cards)
