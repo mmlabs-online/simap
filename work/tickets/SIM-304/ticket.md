@@ -22,10 +22,10 @@ Opening a round or betting walks the member's character to its own chair, so eve
 
 ## Scope
 - The automatic walk, sitting poses in three directions, walking away and coming back.
-- Name tags of the lower chairs, pets, reduced motion, keyboard, screen reader and phone.
-- Showing the new item in the palette, if SIM-302 kept it out.
+- Reduced motion, keyboard, screen reader and phone.
 
 ## Out of scope
+- Names, tags, hats and pets against the cards, and offering the table to Admins: SIM-304.1.
 - Choosing or swapping chairs; chairs for spectators.
 - The old 3 × 2 table: no chairs and no walk.
 
@@ -34,7 +34,6 @@ Opening a round or betting walks the member's character to its own chair, so eve
 - [ ] Only the tab that sent the request starts the walk, once per round; never a reload or another tab. The round never waits for it, also with no path or a closed page.
 - [ ] A participant who walked away returns by clicking their chair, stepping onto it with an arrow key, or with **Back to my chair**; nobody is pulled back.
 - [ ] Clicking a chair that is not theirs moves nobody and shows the GAM-16 text.
-- [ ] With seven people, long Vietnamese names and five cards, no character, pet, tag or button at rest covers a card, at every zoom; the two lower chairs have their tag below the character.
 - [ ] Reduced motion puts the character on its chair without a walk; the live region says once "You are at the xì dách table".
 - [ ] At 390 px the whole set can be panned into view and both Back buttons fit.
 
@@ -48,5 +47,7 @@ Opening a round or betting walks the member's character to its own chair, so eve
 
 ## Notes / answers from Ming
 2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
+
+Split at the plan stage (2026-12-29), larger than M: names, cards and offering the table are SIM-304.1.
 
 ## Handoff
