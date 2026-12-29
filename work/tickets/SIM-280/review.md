@@ -72,3 +72,60 @@ None recorded here; the orchestrator copies any from `security-review.md`.
 ### Follow-ups (out of scope)
 - SIM-283 / SIM-284: the database does not refuse a direct write of `bet_total` (setting it to 0 also lets a round with bets be cancelled), cards on a hand before the deal, the same card twice in a hand or in two hands, or deleting a hand. The service must never do these, and its tests should cover them.
 - SIM-283 / SIM-284: the storm covered the schema only. The service adds member and ledger locks, so keep one lock order and test for deadlocks again.
+
+## Attempt 1b — 2026-12-29
+Verdict: PASS
+
+Delta since 12de67c1 in `db`, `scripts` and `src`, at b9f55737 (with `origin/main`, SIM-289, merged in).
+
+### Checks (run by reviewer on the merged tree)
+- `pnpm format:check` — exit 0, 2921 files
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 2771 files, no violations
+- `pnpm test` — exit 0, 1088 files passed, 1 skipped; 11932 tests passed, 7 skipped (impl-log.md has 11877, counted before the merge)
+- `pnpm build` — exit 0
+- `pnpm test:db` — exit 0, 107 files, 1853 tests passed
+- `pnpm schema:check` — exit 0, 777 pass lines, 0 FAIL
+- `pnpm migrate:smoke` — exit 0
+
+The branch contains all of `origin/main`; `src/lib/tug/**` is identical to it, and `db/` differs only by this ticket's two files.
+The previous-build check was not repeated: the delta only tightens tables that the previous image never touches.
+
+### Independent verification (scratch databases, dropped afterwards)
+**`bet_total` guard**
+- Refused: writing 0, a lower, a higher or a null value; cancelling with `bet_total = 0`; cancelling with bets; inserting a round with a non-zero total; the same write through an upsert, a `do` block, and a CTE that places a bet in the same statement.
+- No way past it found with plain SQL: only code running inside another trigger reaches depth 2, and the only trigger that updates rounds is the bet trigger.
+- Legitimate updates still work: deadline only, `bet_total = bet_total`, a deal that waited for a parallel bet (total 11 -> 18 kept), `players` -> `banker` -> `finished`, cancelling an empty round.
+
+**Card arrays**
+- Refused for hands and the banker: an array not starting at index 1, two-dimensional, a repeated card (also when appended), a null card.
+- Accepted: normal arrays, `||`, `array_append`, a slice taken from the deck.
+
+**`xidach_cards_shape` in a CHECK**
+- Immutable in fact as well as by label: it reads only its argument, through built-in functions. Not `security definer`.
+- Null-safe: null gives null, which a check accepts, but both columns are `not null`. A null element gives false, an empty array true.
+- Dump and restore: `pg_dump` of 505 rounds and 648 hands, one round live, restored with no error into an empty database. Same row counts, same checksum of the rounds, and the checks still refuse bad rows there.
+
+**Parallel run:** same results as Attempt 1 for all five races. Storm of 4,500 calls: no deadlock, no unexpected error, no wrong `bet_total`, no missing or stray slot.
+
+### Acceptance criteria
+All five still met; evidence as in Attempt 1, with the new cases `schema.db.test.ts` › only a bet changes bet_total, and › card arrays.
+
+### Issues
+None.
+
+### Earlier nits and findings
+- Array shape, stale exemption test: fixed. `security-review.md` findings 1 and 6: fixed; finding 3: header note added.
+- The `bet_total` and repeated-card-in-one-hand follow-ups of Attempt 1 are now enforced by the database.
+
+### Rules (CLAUDE.md)
+No violations found. The migration was edited before it was merged or released, so R2 is respected. A developer who already applied the first version locally must recreate that database.
+
+### Blockers from review agents
+None (`security-review.md`: no blockers; its one should-fix, finding 1, is fixed).
+
+### Nits (do not block)
+- A data-only restore (`pg_dump --data-only`) runs the triggers, so rounds with bets would be refused; it needs `--disable-triggers`. A full dump is not affected. Worth one line in the migration README.
+- The migration header still does not name the SHARE ROW EXCLUSIVE lock on `members`.
+
+### Follow-ups (out of scope)
+- SIM-283 / SIM-284 still own: no cards on a hand before the deal, the same card in two hands or in a hand and the banker's cards, no deleting of hands or participant slots, results written before `finished`, and one lock order.
