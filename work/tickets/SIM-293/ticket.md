@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T06:11:13Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/614 |
 
 ## Goal
 A play charges once, the server alone decides the result, and a first win of the week pays once.
@@ -62,3 +62,9 @@ Plan approved, Ming 2026-12-29: "Duyệt plan SIM-293" (all five defaults, D261)
 - Done: two consults and a READY plan; no code, no migration needed.
 - In progress / next: Ming answers the five decisions or approves the defaults, then implement.
 - Gotchas: decision 3 also changes one line of `docs/spec-v1.md`; estimated 600 production and 800 test lines.
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4 more after the plan, tokens as reported (last total of a resumed agent): implementer×2 217k, reviewer 148k, security 143k
+- Done: start, result and reads; review and security review PASS on attempt 1. Attempt 1b is not a rework: two refusal texts and a wait in the DB tests, checked by the orchestrator.
+- In progress / next: Ming merges, then SIM-294.
+- Gotchas: SIM-294 must not offer a new start while a result is being sent (D261) and must send its rules version with a start; SIM-296 needs this live one release earlier (D258).
