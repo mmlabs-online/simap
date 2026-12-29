@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-29T02:46:00Z |
 | PR | — |
 
 ## Goal
@@ -37,7 +37,7 @@ The database can store plays safely and pays at most one win per member, opponen
 
 ## Technical notes
 - **Never build in parallel with SIM-280.** Both replace the ledger checks, the reversal trigger and the whole `map_items_seed` body; this migration must contain the values of both.
-- Must be live in production one release before SIM-293: an older image counts unknown sources as earned.
+- SIM-290 and SIM-293 must both be live in production one release before SIM-296 (D258): an older image counts unknown sources as earned.
 - A layout save deletes and re-inserts fixtures (`src/server/layout/save.ts`), so a play stores room and tile, not a fixture id.
 - Before planning, check how the migrator treats migrations that arrive out of order.
 - From SIM-289: the play row also stores the rules version (small integer) and the seed as `bigint` (it is a uint32).
@@ -50,7 +50,7 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-29): Ming "Duyệt plan SIM-290", all four defaults (D258).
 
 ## Handoff
 
