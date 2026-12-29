@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -15,20 +15,19 @@
 | PR | — |
 
 ## Goal
-Members find a free machine on the map, and colleagues see who is playing and who won.
+Colleagues see on the map who is playing and who won.
 
 ## Scope reference
 `docs/spec-v1.md`: GAM-21 *Play button*, *On the map*, performance. OQ-384, OQ-385. D256, D257.
 
 ## Scope
-- Play on the nearest free machine, busy machines, the player and opponent on the machine, the win message.
+- Busy machines, the player and opponent on the machine, the win message.
 
 ## Out of scope
-- Showing the rope live, spectators' actions, win boards.
+- The Play button and opening the sheet (SIM-295.1); showing the rope live, spectators' actions, win boards.
 
 ## Acceptance criteria
-- [ ] Play shows only on the near member's own screen, on the nearest free machine, also with several machines side by side.
-- [ ] A busy machine shows who is playing and offers no Play button.
+- [ ] A busy machine shows who is playing.
 - [ ] Everyone in the room sees the opponent on the screen and, for a few seconds, a win; a loss is not announced.
 - [ ] Changes arrive by the `tug` signal, and by the PRE-06 poll when the stream is down.
 - [ ] The VIS-05 performance bar holds with 10 busy machines.
@@ -45,5 +44,7 @@ Members find a free machine on the map, and colleagues see who is playing and wh
 Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k phải 2 đội chơi"; "làm luôn không thử, các mức thưởng sẽ
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
+
+Narrowed to what everyone sees (2026-12-29); the Play button is SIM-295.1 (plan, *Split proposal*).
 
 ## Handoff
