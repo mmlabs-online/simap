@@ -59,7 +59,7 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 ## Handoff
 
 ### 2026-12-29 — claude — DONE
-- Agent calls: 5, tokens as reported: api consult (counted in SIM-282), planner 194k, implementer 221k, reviewer (see the batch file), security 148k
+- Agent calls: 5, tokens as reported: api consult (counted in SIM-282), planner 194k, implementer 221k, reviewer 139k, security 148k
 - Done: read, open, bet, cancel and lapse; review PASS on attempt 1 with a parallel attack run, security without blockers.
 - In progress / next: merge when CI is green (Ming approved), then SIM-284 in the next batch.
 - Gotchas: a round with a bet cannot finish before SIM-284. Security findings 1 (the bet cap reveals exact bets) and 2 (one member can hold a table with empty rounds) need Ming's answer before SIM-288; noted in SIM-284.
