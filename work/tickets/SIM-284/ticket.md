@@ -39,7 +39,7 @@ A round with bets is dealt fairly, always finishes and pays everyone exactly onc
 
 ## Technical notes
 - The hold check and opening a round can race: the plan names the lock they share (SIM-269, `src/app/api/admin/points/event-hold/`).
-- Plan approval for the same reason as SIM-283; release together with it.
+- Plan approval for the same reason as SIM-283. SIM-280 and SIM-284 must both be live in production one release before SIM-288 (approved 2026-12-29); until then the server refuses to switch the game on, so no xì dách ledger row can exist.
 - Settle in one transaction: lock the round, check its status, write the rows, set it finished. Up to seven member rows: lock in a fixed order and plan the retry.
 - A Postgres check error can print the row: log only the SQLSTATE and the id.
 - A deadline can also be seen in timing: check that the change signal does not tell the banker which hand ended.
