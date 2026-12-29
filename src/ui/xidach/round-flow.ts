@@ -71,6 +71,11 @@ export function createRoundFlow(o: {
   onShow: (roundId: string) => void;
   /** The waiting sheet is done with: its round was cancelled, or two tries to cancel it were lost. */
   onClose: (roundId: string) => void;
+  /**
+   * The server holds the open or bet this tab sent: once per round, also for a re-send or a recovered answer, with
+   * the sheet closed too. Never for a round that is cancelled or about to be.
+   */
+  onAccepted?: (round: RoundView) => void;
   /** Something changed on the server: read again. */
   onStale: () => void;
   onChange: (state: FlowState) => void;
@@ -102,6 +107,24 @@ export function createRoundFlow(o: {
   /** The page was left: no new read, the token may be another organization's by now. */
   let disposed = false;
   const withdrawn = new Set<string>();
+  const accepted = new Set<string>();
+  /** The open or bet whose answer is not known yet: what a round read after a lost one must match. */
+  let sought: LockedRequest | null = null;
+
+  function accept(round: RoundView) {
+    sought = null;
+    if (disposed || round.status === "cancelled" || accepted.has(round.id)) return;
+    accepted.add(round.id);
+    o.onAccepted?.(round);
+  }
+
+  const isSought = (round: RoundView) =>
+    sought?.kind === "open"
+      ? round.you === "banker" &&
+        round.roomId === sought.body.roomId &&
+        isLiveRound(round.status) &&
+        !(closeRequested && isEmptyOwnRound(round))
+      : sought?.roundId === round.id && round.you === "player";
 
   /** Not busy any more, unless a cancel took over while the request was in flight. */
   const free = (kind: "open" | "bet") => (state.busy === kind ? null : state.busy);
@@ -154,6 +177,8 @@ export function createRoundFlow(o: {
     const cancelIt = abandoned;
     abandoned = false;
     if (cancelIt && isEmptyOwnRound(round)) await withdraw(round.id);
+    else if (round && isSought(round)) accept(round);
+    sought = null;
     return round;
   }
 
@@ -180,11 +205,11 @@ export function createRoundFlow(o: {
   }
 
   /** Opened and closed meanwhile: a later read may already show a bet, so the round goes on. */
-  async function opened(round: RoundView) {
+  async function opened(round: RoundView, walks = true) {
     const known = o.current();
     if (isEmptyOwnRound(round) && (known?.id !== round.id || isEmptyOwnRound(known))) {
       await withdraw(round.id);
-    }
+    } else if (walks) accept(round);
   }
 
   return {
@@ -199,6 +224,7 @@ export function createRoundFlow(o: {
       openRoom = input.roomId;
       const body = held?.body ?? { ...input, requestId: openId };
       set({ busy: "open", failure: null, locked: held, request: { kind: "open", body } });
+      sought = { kind: "open", body };
       const mine = attempt;
       const r = await o.api.open(body);
       // Cancelled while it was on its way: neither the next request's id nor its state is this answer's to change.
@@ -214,8 +240,10 @@ export function createRoundFlow(o: {
         set({ busy: free("open"), locked: null });
         o.onStale();
         const round = r.value.value.round;
-        if (!closeRequested) o.onShow(round.id);
-        else await opened(round);
+        if (!closeRequested) {
+          o.onShow(round.id);
+          accept(round);
+        } else await opened(round);
         return;
       }
       // Nothing was written and nothing is new: the same request, and the same lock, stay.
@@ -239,8 +267,12 @@ export function createRoundFlow(o: {
         if (round?.you === "banker" && isLiveRound(round.status)) {
           openId = o.newId();
           set({ busy: free("open"), locked: null });
-          if (!closeRequested) o.onShow(round.id);
-          else await opened(round);
+          // Shown as before, but a round of another room was not opened by this request: no walk (GAM-16).
+          const walks = round.roomId === body.roomId;
+          if (!closeRequested) {
+            o.onShow(round.id);
+            if (walks) accept(round);
+          } else await opened(round, walks);
           return;
         }
         if (closeRequested) {
@@ -253,6 +285,7 @@ export function createRoundFlow(o: {
         set({ busy: free("open"), failure: r, locked: { kind: "open", body } });
         return;
       }
+      sought = null;
       set({ busy: free("open"), locked: null, failure: closeRequested ? null : r });
       if (r.code === "already_playing") await readMine();
       o.onStale();
@@ -266,6 +299,7 @@ export function createRoundFlow(o: {
         state.locked?.kind === "bet" && state.locked.roundId === roundId ? state.locked : null;
       const body = held?.body ?? { requestId: betId.requestId, bet };
       set({ busy: "bet", failure: null, locked: held, request: { kind: "bet", roundId, body } });
+      sought = { kind: "bet", roundId, body };
       const r = await o.api.bet(roundId, body);
       if (r.ok) {
         stopFinding();
@@ -274,6 +308,7 @@ export function createRoundFlow(o: {
         set({ busy: free("bet"), locked: null });
         o.onStale();
         if (!closeRequested) o.onShow(roundId);
+        accept(r.value.value.round);
         return;
       }
       const nothingWritten =
@@ -301,6 +336,7 @@ export function createRoundFlow(o: {
         );
         return;
       }
+      sought = null;
       set({ busy: free("bet"), locked: null, failure: closeRequested ? null : r });
       if (r.code === "already_playing") await readMine();
       o.onStale();
@@ -328,6 +364,7 @@ export function createRoundFlow(o: {
         attempt += 1;
         openId = o.newId();
       } else if (state.busy) return;
+      sought = null;
       set({ busy: "cancel", failure: null, locked: null, request: null });
       withdrawn.add(roundId);
       let r = await o.api.cancel(roundId);
@@ -355,6 +392,7 @@ export function createRoundFlow(o: {
       if (!lost) return;
       openId = o.newId();
       set({ locked: null, failure: null });
+      sought = lost;
       findTries = 0;
       if (lost.kind === "open") void recover();
       else void findLost();

@@ -27,8 +27,8 @@ import { findPath, pathTo, walkTarget, type Tile, type WalkGrid } from "./walk-p
 export type Rest =
   | { kind: "seat" }
   | { kind: "stand"; tile: Tile; dir: Direction }
-  /** A held spot (PRE-09, PRE-17): sitting, or standing on a standing spot (`pose`). */
-  | { kind: "sit"; tile: Tile; dir: Direction; pose?: "stand" };
+  /** A held spot (PRE-09, PRE-17): sitting, or standing on a standing spot (`pose`). `chair`: GAM-16. */
+  | { kind: "sit"; tile: Tile; dir: Direction; pose?: "stand"; chair?: number };
 
 export type Motion = {
   /** The member the character is (`who.seed`): the key of remote motions, whatever seat or room they are in. */
@@ -259,6 +259,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
   if (r.path === null) return refuse(r.reason === "unreachable" ? "unreachable" : "invalid");
   if (intent.kind === "sit" && r.target.kind !== "sit") return refuse("invalid");
   const { path, target } = r;
+  const chair = c.grid.sitSpots[`${dest.x},${dest.y}`]?.chair;
   const rest: Rest =
     target.kind === "own_seat" || (m.seatId === null && intent.kind === "seat")
       ? { kind: "seat" }
@@ -268,6 +269,7 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
             tile: dest,
             dir: target.dir as Direction,
             ...(target.pose === "stand" ? { pose: "stand" as const } : {}),
+            ...(chair !== undefined ? { chair } : {}),
           }
         : {
             kind: "stand",
@@ -360,11 +362,13 @@ export const seatLook = (m: Motion | null): { seat: string; look: "away" | "vaca
   return { seat, look: arriving ? "away" : "vacant" };
 };
 
-export type RestLabel = { kind: "seat"; seatId: string } | { kind: "room" };
+export type RestLabel = { kind: "seat"; seatId: string } | { kind: "chair" } | { kind: "room" };
 export const restLabel = (m: Motion): RestLabel =>
   m.rest.kind === "seat" && m.seatId !== null
     ? { kind: "seat", seatId: m.seatId }
-    : { kind: "room" };
+    : m.rest.kind === "sit" && m.rest.chair !== undefined
+      ? { kind: "chair" }
+      : { kind: "room" };
 
 /** Where to draw the own character: the walk, a standing or sitting rest, or null at the seat (the static layer draws it). */
 export function motionFrame(m: Motion, now: number): WalkFrame | null {
@@ -411,11 +415,19 @@ export function revalidate(m: Motion, grid: WalkGrid): Motion | null {
   if (home.rest.kind !== "sit") return home;
   // Another item may now own the same tile: the way it is held follows the grid.
   const spot = grid.sitSpots[`${home.rest.tile.x},${home.rest.tile.y}`];
+  // A moved xì dách set can put another chair on the tile: that one is not this sitter's (GAM-16).
+  if (home.rest.chair !== undefined && spot.chair !== home.rest.chair) return atHome(home);
   if (spot.dir === home.rest.dir && spot.pose === home.rest.pose) return home;
   const { tile } = home.rest;
   return {
     ...home,
-    rest: { kind: "sit", tile, dir: spot.dir, ...(spot.pose ? { pose: spot.pose } : {}) },
+    rest: {
+      kind: "sit",
+      tile,
+      dir: spot.dir,
+      ...(spot.pose ? { pose: spot.pose } : {}),
+      ...(spot.chair !== undefined ? { chair: spot.chair } : {}),
+    },
   };
 }
 

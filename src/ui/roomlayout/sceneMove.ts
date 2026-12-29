@@ -96,6 +96,16 @@ export function createSceneMove(o: {
       // PRE-17: an arrow step onto a place held after all, so ask for the next one.
       if (isScenePlace(w.grid, spot)) ask(null, spot);
     },
+    // GAM-16: a chair write was refused (`not_your_chair`): off the chair, unless the member has moved on already.
+    chairRefused(spot: Tile) {
+      const w = o.read();
+      const rest = o.store.get().motion?.rest;
+      if (!w.grid || rest?.kind !== "sit" || rest.tile.x !== spot.x || rest.tile.y !== spot.y)
+        return;
+      const tile = fallbackTile(w.grid, spot, walkStart(w, o.store) ?? spot, w.taken);
+      const out = tile ? o.store.intent({ kind: "goto", tile }) : { ok: false as const };
+      if (!out.ok) o.store.intent({ kind: "seat" });
+    },
     sceneAccepted: ((tile) => o.store.enter(tile)) as MoveHandle["sceneAccepted"],
     sceneRefused: ((spot, any, code) => {
       const w = o.read();

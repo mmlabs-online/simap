@@ -26,9 +26,12 @@ const PILL =
 export function XidachNames({
   places,
   mapWidth,
+  own,
 }: {
   places: readonly NamePlace[];
   mapWidth: number;
+  /** The viewer's own chair (0 = banker): its name lets a click through to the chair (GAM-16). */
+  own?: number;
 }) {
   const [current, setCurrent] = useState(0);
   if (places.length === 0) return null;
@@ -59,7 +62,11 @@ export function XidachNames({
           className={`group pointer-events-none absolute z-10 flex hover:z-30 focus:z-30 focus-visible:outline-2 focus-visible:outline-pixel-primary ${ALIGN[p.grow]}`}
           style={{ left: p.box.x, top: p.box.y, width: p.box.w, height: p.box.h }}
         >
-          <span className={`pointer-events-auto max-w-full truncate ${PILL}`}>{p.name}</span>
+          <span
+            className={`max-w-full truncate ${(p.seat ?? 0) === own ? "" : "pointer-events-auto"} ${PILL}`}
+          >
+            {p.name}
+          </span>
           {/* In full over everything, opening towards the middle of the map. */}
           <span
             aria-hidden="true"
