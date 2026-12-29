@@ -539,7 +539,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-294 | Tug-of-war play sheet and match (GAM-19, GAM-21) | MERGED | P2 | M | ui, ux | SIM-289, SIM-291, SIM-293 | none | 1 | 2026-12-29 |
 | SIM-294.1 | Tug-of-war sheet on the real server: re-send, leaving and refusals (GAM-20, GAM-21) | MERGED | P2 | S | ui, ux | SIM-294 | none | 1 | 2026-12-29 |
 | SIM-295 | The tug-of-war machine on the room map (GAM-21) | MERGED | P2 | S | ui, ux | SIM-291, SIM-293, SIM-294.1 | none | 1 | 2026-12-29 |
-| SIM-295.1 | Play the tug-of-war machine from the room map (GAM-21) | PLANNING | P2 | S | ui, ux | SIM-295 | none | 0 | 2026-12-29 |
+| SIM-295.1 | Play the tug-of-war machine from the room map (GAM-21) | DONE | P2 | S | ui, ux | SIM-295 | none | 1 | 2026-12-29 |
 | SIM-301 | Lay the slack rope on the floor when a tug-of-war match ends (GAM-19, GAM-21) | MERGED | P2 | S | ui | SIM-294 | none | 0 | 2026-12-29 |
 | SIM-296 | Tug-of-war history, Cookie rules and showing the switch (GAM-22, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-292, SIM-293, SIM-294.1, SIM-295.1, SIM-301 | none | 0 | 2026-12-29 |
 | SIM-297 | Tết corner scene item for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | — | plan-approval | 0 | 2026-12-29 |
