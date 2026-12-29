@@ -27,6 +27,8 @@ import {
 import { JUKEBOX_KEY } from "./jukebox";
 import { ARENA_KEY } from "./arena";
 import { KIOSK_KEY } from "./kiosk";
+import { TUG_MACHINE_KEY, tugMachineBusyKey } from "./tug";
+import type { TugOpponentId } from "@/lib/tug/rules";
 import {
   catalogSpecs,
   footprintOfSpec,
@@ -285,6 +287,8 @@ export function buildDrawList(
     kiosk?: true;
     /** Check-in map only: return the pet arena's footprint box (where its button floats, GAM-09). Adds no draw ops. */
     arena?: true;
+    /** GAM-21: the opponent on the screen of each busy tug-of-war machine, by its tile "x,y". */
+    tugScreens?: ReadonlyMap<string, TugOpponentId>;
     /**
      * GAM-11: members whose pet is on the arena. Their static pet is not drawn (idle animation off) but still counts in
      * `bounds`, so the map does not shift; `pets` and `petRests` do not change.
@@ -912,7 +916,12 @@ export function buildDrawList(
         h: size,
       });
     } else {
-      const op = frameOp(item.layer, item.key, item.x, item.y, item.offset);
+      // GAM-21: a busy machine shows its opponent; an atlas without that frame keeps the free one.
+      const screen =
+        item.key === TUG_MACHINE_KEY ? art.tugScreens?.get(`${item.x},${item.y}`) : undefined;
+      const busy = screen && tugMachineBusyKey(screen);
+      const key = busy && manifest.frames[busy] ? busy : item.key;
+      const op = frameOp(item.layer, key, item.x, item.y, item.offset);
       if (!op) return;
       emit(op);
       // "over" frames (steam) ride on the overlay canvas; `replace` waits for GAME-009.1.
