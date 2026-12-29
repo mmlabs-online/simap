@@ -36,8 +36,8 @@ const WALLS = wallRing(
   new Set<string>(Object.values(WALL_TILES)),
 ).tiles.map((t) => at(t.sprite, t.x, t.y));
 
-// A walled room: the scene stands on rows 5 and 6. A seated member and two standing people are behind it, the standing
-// ones partly hidden (the seated one is painted over it, BUG-046), and three people stand on its open front row (dev drawing only: the standing spots are SIM-298).
+// A walled room: the scene stands on rows 5 and 6. A seated member and two standing people are behind it, all hidden or
+// partly hidden, and three people stand on its open front row (dev drawing only: the standing spots are SIM-298).
 const WALLED: Demo = {
   layout: {
     w: 14,

@@ -46,7 +46,7 @@ export function idlePose(mode: SeatShape["mode"], dir: Direction, now: number, s
   return { anim: mode === "chair" ? "sit" : "stand", dir, frame: 0, blink };
 }
 
-/** The idle seats' avatar ops at `now`, as painters for the overlay canvas (a seat facing the viewer carries its desk as mask). */
+/** The idle seats' avatar ops at `now`, as painters for the overlay canvas (each mask: what covers the seat, and its desk when it faces the viewer). */
 export function idlePainters(
   idle: readonly IdleSeat[],
   now: number,
