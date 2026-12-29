@@ -529,7 +529,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-285 | Open and bet sheets for xì dách (GAM-16) | BACKLOG | P2 | S | ui, ux | SIM-283 | none | 0 | 2026-12-29 |
 | SIM-286 | Play sheet and reveal for xì dách (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-284, SIM-285 | none | 0 | 2026-12-29 |
 | SIM-287 | Xì dách on the room map (GAM-16) | BACKLOG | P2 | M | ui, ux | SIM-281, SIM-282, SIM-284, SIM-286 | none | 0 | 2026-12-29 |
-| SIM-288 | Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13) | BACKLOG | P2 | S | ui | SIM-282, SIM-284, SIM-286, SIM-287 | none | 0 | 2026-12-29 |
+| SIM-288 | Xì dách history, Cookie rules and showing the switch (GAM-17, PTS-05, PTS-13) | BACKLOG | P2 | S | ui, api, security | SIM-282, SIM-284, SIM-286, SIM-287 | none | 0 | 2026-12-29 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

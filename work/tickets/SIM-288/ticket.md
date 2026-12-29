@@ -5,7 +5,7 @@
 | State | BACKLOG |
 | Priority | P2 |
 | Size | S |
-| Areas | ui |
+| Areas | ui, api, security |
 | Gate | none |
 | Depends on | SIM-282, SIM-284, SIM-286, SIM-287 |
 | Needs Ming | — |
@@ -34,6 +34,8 @@ Members and Admins can read what each round did to their cookies, and Admins can
 - [ ] The switch is visible in Configurations → Gaming.
 
 ## Technical notes
+- Showing the switch means setting `XIDACH_AVAILABLE` to true (`src/lib/xidach/settings.ts`, SIM-282), which also lifts the server's refusal; the tests that expect the refusal change with it.
+- `pnpm dev:prod` writes to production: with this checkout it could switch the game on there before the release.
 - Last ticket: before merging, check that every other xì dách ticket is on `main`.
 - The plan checks how the history reads the other member's name without exposing hidden data of a running round.
 
