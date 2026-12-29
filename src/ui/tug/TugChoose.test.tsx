@@ -24,7 +24,8 @@ const state = (me: TugMyState, p: Partial<TugState> = {}): TugState => ({
 const noop = () => {};
 const body = (s: TugState) =>
   renderToStaticMarkup(<TugChoose state={s} onSelect={noop} onHold={noop} onRetry={noop} />);
-const footer = (s: TugState) => renderToStaticMarkup(<TugChooseFooter state={s} onPay={noop} />);
+const footer = (s: TugState) =>
+  renderToStaticMarkup(<TugChooseFooter state={s} onPay={noop} onRetry={noop} />);
 const rows = (html: string) => html.split("<label").slice(1);
 const payOff = (html: string) => /<button[^>]*\sdisabled=""/.test(html);
 
@@ -93,5 +94,34 @@ describe("choose sheet", () => {
     const failed = body({ ...CLOSED_TUG, phase: "choosing", loadFailed: true });
     expect(failed).toContain("We could not load this.");
     expect(failed).toContain("Try again");
+  });
+});
+
+describe("choose footer, bad network", () => {
+  const paying = (p: Partial<TugState>) => footer(state(ME, { phase: "paying", ...p }));
+
+  it("shows an unconfirmed start, then Try again", () => {
+    expect(paying({})).not.toContain("could not confirm");
+    const retrying = paying({ net: "retrying" });
+    expect(retrying).toContain("We could not confirm the start. Trying again…");
+    expect(payOff(retrying)).toBe(true);
+    const stuck = paying({ net: "stuck" });
+    expect(stuck).toContain("Try again: you pay only once.");
+    expect(stuck).toContain(">Try again</button>");
+    expect(payOff(stuck)).toBe(false);
+  });
+
+  it("offers a reload for old game rules, in place of Pay", () => {
+    const html = footer(state(ME, { error: "tug_rules_changed" }));
+    expect(html).toContain("Reload the page and try again.");
+    expect(html).toContain(">Reload</button>");
+    expect(html).not.toContain("Pay 50 cookies");
+  });
+
+  it("says how long the last match still runs", () => {
+    const me = { ...ME, busyUntil: "2026-12-29T00:00:10.000Z" };
+    expect(footer(state(me, { busySeconds: 7 }))).toContain(
+      "Your last match is not over yet. Try again in 7 s.",
+    );
   });
 });

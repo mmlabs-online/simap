@@ -85,16 +85,27 @@ describe("result view", () => {
   });
 
   it("shows why a result did not count", () => {
-    expect(view({ phase: "failed", failure: "unavailable" })).toContain(
-      "We could not send the result.",
+    expect(view({ phase: "failed", failure: "unconfirmed" })).toContain(
+      "We could not confirm the result.",
     );
-    expect(view({ phase: "failed", failure: "invalid_timeline" })).toContain(
-      "could not be accepted",
-    );
+    const refused = view({ phase: "failed", failure: "invalid_timeline" });
+    expect(refused).toContain("could not be accepted");
+    expect(refused).toContain("The fee is not returned.");
+  });
+
+  it("offers Close and no new start while the result is sent", () => {
+    const first = view({ phase: "sending", ready: true });
+    expect(first).toMatch(/<button[^>]*disabled=""[^>]*>Play again/);
+    expect(first).toContain(">Close</button>");
+    const again = view({ phase: "sending", net: "retrying", ready: true });
+    expect(again).toContain("No answer yet. Trying again.");
+    expect(again).toContain("Do not close or reload simap. You can close this sheet.");
+    expect(again).not.toContain("Play again");
+    expect(again).not.toContain('disabled=""');
   });
 
   it("turns the buttons off until ready", () => {
-    const off = (ready: boolean) => view({ phase: "failed", failure: "unavailable", ready });
+    const off = (ready: boolean) => view({ phase: "failed", failure: "unconfirmed", ready });
     expect(off(false).match(/disabled=""/g)).toHaveLength(2);
     expect(off(true)).not.toContain('disabled=""');
   });

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createHoldInput, eventTime, type HoldInput } from "@/lib/tug/input";
 import type { TugOpponentId } from "@/lib/tug/rules";
+import { onBeforeUnload } from "../roomlayout/leave-guard";
 import {
   CLOSED_TUG,
   createTugFlow,
@@ -17,6 +18,7 @@ import {
   type TugState,
   type TugTarget,
 } from "./play-flow";
+import { tugResultSender, type ResultSender } from "./result-sender";
 
 /** How often the match is brought up to the clock. A throttled hidden tab still finishes it. */
 const TIMER_MS = 25;
@@ -42,16 +44,29 @@ export type Tug = {
   select: (id: TugOpponentId) => void;
   setHold: (on: boolean) => void;
   pay: () => void;
+  /** "Try again" after a start that nothing answered. */
+  retry: () => void;
+  ask: () => void;
+  stay: () => void;
+  leave: () => void;
 };
 
-/** The tug-of-war sheet of one member. `api` and `newId` are read once. */
-export function useTug(api: TugPlayApi, o: { newId: () => string }): Tug {
+/**
+ * The tug-of-war sheet of one member. `api` and the options are read once. `owner` names one organization's member; a
+ * result still being sent is shown to the same owner only.
+ */
+export function useTug(
+  api: TugPlayApi,
+  o: { newId: () => string; owner: string; sender?: ResultSender },
+): Tug {
   const [state, setState] = useState<TugState>(CLOSED_TUG);
   const [held, setHeld] = useState(false);
   const [flow] = useState(() =>
     createTugFlow({
       api,
       newId: o.newId,
+      owner: o.owner,
+      sender: o.sender ?? tugResultSender,
       perfNow: () => performance.now(),
       storage: () => window.localStorage,
       onChange: setState,
@@ -59,17 +74,34 @@ export function useTug(api: TugPlayApi, o: { newId: () => string }): Tug {
   );
   const input = useRef<HoldInput | null>(null);
 
-  const { phase } = state;
+  // The page of the sheet goes away: the match and a start end with it. A result goes on in the sender.
+  useEffect(() => () => flow.drop(), [flow]);
+
+  const { phase, leaving } = state;
+  const done = phase === "sending" || phase === "result" || phase === "failed";
   const timing =
-    phase === "playing" || ((phase === "result" || phase === "failed") && !state.ready);
+    phase === "playing" ||
+    leaving ||
+    (phase === "paying" && state.net === "retrying") ||
+    state.busySeconds !== null ||
+    (done && !state.ready);
   useEffect(() => {
     if (!timing) return;
     const timer = window.setInterval(() => flow.tick(), TIMER_MS);
     return () => window.clearInterval(timer);
   }, [flow, timing]);
 
-  // Space stays captured while the result is sent, so it neither scrolls nor presses anything.
-  const matching = phase === "playing" || phase === "sending";
+  // A reload or closing the tab now loses the fee; the sender guards the result itself.
+  const running = phase === "paying" || phase === "playing";
+  useEffect(() => {
+    if (!running) return;
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [running]);
+
+  // Space stays captured for a moment after the match, so it neither scrolls nor presses anything. While the question
+  // is up it is free, so that it presses the focused button.
+  const matching = (phase === "playing" && !leaving) || (phase === "sending" && !state.ready);
   useEffect(() => {
     if (!matching) return;
     const held = createHoldInput((down, at) => {
@@ -142,6 +174,10 @@ export function useTug(api: TugPlayApi, o: { newId: () => string }): Tug {
     select: flow.select,
     setHold: flow.setHold,
     pay: () => void flow.pay(),
+    retry: flow.retry,
+    ask: flow.ask,
+    stay: flow.stay,
+    leave: flow.leave,
   };
 }
 
