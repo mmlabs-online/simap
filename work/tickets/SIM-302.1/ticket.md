@@ -45,4 +45,6 @@ The bigger table looks finished, and a round played at it shows each person's ca
 ## Notes / answers from Ming
 Split from SIM-302 at the plan stage (2026-12-29), as that ticket's technical notes allow; no new scope. Ming approved SIM-302 with "Duyệt & tạo 3 ticket".
 
+2026-12-29, Ming, before the plan was written: "Duyệt hết, cho merge". Merge approved (2026-12-29, batch 2026-12-29-3), if the PR is Medium and the merge rule holds.
+
 ## Handoff
