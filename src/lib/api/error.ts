@@ -223,6 +223,14 @@ export const API_ERROR_CODES = [
   "cannot_draw",
   "under_16",
   "xidach_running",
+  "tug_off",
+  "no_machine",
+  "machine_busy",
+  "opponent_locked",
+  "play_closed",
+  "invalid_timeline",
+  "tug_rules_changed",
+  "too_many_tug_requests",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

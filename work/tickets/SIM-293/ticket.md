@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db, security, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/614 |
 
 ## Goal
 A play charges once, the server alone decides the result, and a first win of the week pays once.
@@ -27,13 +27,13 @@ A play charges once, the server alone decides the result, and a first win of the
 - Any UI; detecting auto-clickers.
 
 ## Acceptance criteria
-- [ ] Starting takes 50 cookies and stores the play in one transaction; a refused start charges nothing and the balance never goes below 0.
-- [ ] All GAM-20 refusals of a start come before any write (R7).
-- [ ] The server replays the input and decides; input that is out of order, too long, too large or sent too early is 422 `invalid_timeline`.
-- [ ] Only the first win over an opponent in the week of the start pays, also when two results arrive in parallel; later wins pay nothing.
-- [ ] A machine takes one player and a member one match at a time, also under parallel starts; both are free again as GAM-20 says.
-- [ ] A result is accepted up to 2 minutes after the match, also after a restart, after the member walked away and while the game or points are off; later it is `play_closed`, with no refund.
-- [ ] Re-sent starts and results change nothing and return the first answer; another org's machine or play is 404.
+- [x] Starting takes 50 cookies and stores the play in one transaction; a refused start charges nothing and the balance never goes below 0.
+- [x] All GAM-20 refusals of a start come before any write (R7).
+- [x] The server replays the input and decides; input that is out of order, too long, too large or sent too early is 422 `invalid_timeline`.
+- [x] Only the first win over an opponent in the week of the start pays, also when two results arrive in parallel; later wins pay nothing.
+- [x] A machine takes one player and a member one match at a time, also under parallel starts; both are free again as GAM-20 says.
+- [x] A result is accepted up to 2 minutes after the match, also after a restart, after the member walked away and while the game or points are off; later it is `play_closed`, with no refund.
+- [x] Re-sent starts and results change nothing and return the first answer; another org's machine or play is 404.
 
 ## Technical notes
 - SIM-290 and SIM-293 must both be live in production one release before SIM-296 (D258).
@@ -53,4 +53,18 @@ Ming 2026-12-29 (D256): "ý tôi là game 1 người chơi với máy chứ k ph
 lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có thể đặt nhiều máy trong sảnh". Same day (D257), all
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
+Plan approved, Ming 2026-12-29: "Duyệt plan SIM-293" (all five defaults, D261).
+
 ## Handoff
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3, tokens as reported: api-platform-engineer 108k, database-optimizer 126k, planner 231k
+- Done: two consults and a READY plan; no code, no migration needed.
+- In progress / next: Ming answers the five decisions or approves the defaults, then implement.
+- Gotchas: decision 3 also changes one line of `docs/spec-v1.md`; estimated 600 production and 800 test lines.
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4 more after the plan, tokens as reported (last total of a resumed agent): implementer×2 217k, reviewer 148k, security 143k
+- Done: start, result and reads; review and security review PASS on attempt 1. Attempt 1b is not a rework: two refusal texts and a wait in the DB tests, checked by the orchestrator.
+- In progress / next: Ming merges, then SIM-294.
+- Gotchas: SIM-294 must not offer a new start while a result is being sent (D261) and must send its rules version with a start; SIM-296 needs this live one release earlier (D258).

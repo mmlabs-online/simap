@@ -10,6 +10,7 @@ export const ROOM_SIGNAL_KINDS = [
   "lottery",
   "battle",
   "xidach",
+  "tug",
 ] as const;
 export type RoomSignalKind = (typeof ROOM_SIGNAL_KINDS)[number];
 
