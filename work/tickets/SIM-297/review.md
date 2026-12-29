@@ -35,7 +35,7 @@ None.
 No violations found. Checked: R1 (layers check), R2 (new forward-only file, no applied migration edited), R3, R4, R5, R6 (rows keyed by `org_id`; the rename test shows org B untouched), R7 (domain 422 before any write).
 
 ### Blockers from review agents
-To be filled in by the orchestrator from `security-review.md`, which was written in parallel and not assessed here.
+None: `security-review.md` has no 🔴 and no 🟡, three 💭 notes (filled in by the orchestrator).
 
 ### Nits (do not block)
 - `docs/art/style-guide.md:209`: a comma is missing between "`pnpm sprites:xmas --export`" and "the `decor.tet.*` exports".
