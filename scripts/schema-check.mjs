@@ -1709,21 +1709,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 103 map items",
-    (await itemCount(oldMemberOrg)) === 103 &&
-      (await itemCount(oldRoomOrg)) === 103 &&
-      (await itemCount(stage2Org)) === 102 &&
+    "11 orgs seeded before SIM-042 get 104 map items",
+    (await itemCount(oldMemberOrg)) === 104 &&
+      (await itemCount(oldRoomOrg)) === 104 &&
+      (await itemCount(stage2Org)) === 103 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 103 map items on first member",
-    (await itemCount(itemOrg)) === 103 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 104 map items on first member",
+    (await itemCount(itemOrg)) === 104 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 103);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 104);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1741,7 +1741,17 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 102);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 103);
+
+  check(
+    "11 SIM-297: an org seeded before the migration has scene.tet named 'Tết corner' (3x2)",
+    JSON.stringify(
+      await rows(
+        "select name, group_name, w, h from map_items where org_id = $1 and builtin_key = 'scene.tet'",
+        [oldRoomOrg],
+      ),
+    ) === JSON.stringify([{ name: "Tết corner", group_name: "decor", w: 3, h: 2 }]),
+  );
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1764,7 +1774,7 @@ try {
     "'decor.tet.dao','decor.tet.goat','decor.tet.mai','decor.tet.mam','decor.tet.phao','decor.tet.quat'";
   const sim2551Keys =
     "'decor.tet.banhchung','decor.tet.caudoi','decor.tet.lantern','floor.tet.blossom','floor.tet.red'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet','table.xidach','machine.tug',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery','arena.pet','table.xidach','machine.tug','scene.tet',${sim178Keys},${sim250Keys},${sim255Keys},${sim2551Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -7266,7 +7276,7 @@ try {
       JSON.stringify(
         await rows(
           `select builtin_key, name, w, h, hidden from map_items
-            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet', 'table.xidach', 'machine.tug')
+            where org_id = $1 and builtin_key not in ('kiosk.lottery', 'arena.pet', 'table.xidach', 'machine.tug', 'scene.tet')
               and builtin_key not like 'decor.xmas.%' and builtin_key not like 'decor.tet.%' and builtin_key not like 'floor.tet.%'
             order by builtin_key`,
           [wideOverlapOrg],

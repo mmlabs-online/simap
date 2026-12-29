@@ -1043,6 +1043,40 @@ describe("xì dách table limit (SIM-282)", () => {
   });
 });
 
+describe("scene limit (SIM-297)", () => {
+  const scene = (x: number, y: number) => fx("scene.tet", x, y);
+
+  it("one scene is ok; two give scene_limit (rules and save)", () => {
+    expect(rules({ fixtures: [scene(0, 0)] }).ok).toBe(true);
+    expect(code(save({ fixtures: [scene(0, 0)] }))).toBe("ok");
+    const two = [scene(0, 0), scene(4, 0)];
+    expect(rules({ fixtures: two })).toEqual({ ok: false, code: "scene_limit" });
+    expect(code(save({ fixtures: two }))).toBe("scene_limit");
+  });
+
+  it("an item on any of its six tiles overlaps", () => {
+    for (const x of [4, 5, 6])
+      for (const y of [4, 5])
+        expect(rules({ fixtures: [scene(4, 4), fx("plant.large", x, y)] }), `${x},${y}`).toEqual({
+          ok: false,
+          code: "layout_overlap",
+        });
+    expect(rules({ fixtures: [scene(4, 4), fx("plant.large", 7, 4)] }).ok).toBe(true);
+  });
+
+  it("is out of bounds at the last columns and the last row", () => {
+    expect(rules({ fixtures: [scene(10, 0)] })).toEqual({
+      ok: false,
+      code: "layout_out_of_bounds",
+    });
+    expect(rules({ fixtures: [scene(0, 7)] })).toEqual({
+      ok: false,
+      code: "layout_out_of_bounds",
+    });
+    expect(rules({ fixtures: [scene(9, 6)] }).ok).toBe(true);
+  });
+});
+
 describe("tug-of-war machine limit (SIM-292)", () => {
   /** A machine takes 2x1 tiles: five per row. */
   const machines = (n: number) =>

@@ -651,3 +651,9 @@ The app never migrates.
   image counts rewards as earned); after that, roll forward. SIM-290 and SIM-293 must be live one release before SIM-296
   (D258). A future org purge must drop or disable the guard in its own
   migration. Later seed and ledger changes keep these entries.
+- `20261229120000_map_items_scene_tet.sql` (SIM-297, LAY-07, D262): a replaced `map_items_seed` (104 rows) and one
+  `scene.tet` ("Tết corner", decor, 3 x 2) row per seeded org; no table change. Expand-only: the previous image ignores
+  the unknown catalog key; a scene it finds on a map is dropped on read and deleted at that room's next save, so place
+  it only after rollout. Run the name-clash query in the header before a production deploy. Rollback note: rolling the
+  app back loses placed scenes at the next save of their rooms; forward-only, a later migration deletes the placed
+  fixtures, then the rows, and restores the seed. Later seed changes keep this entry.

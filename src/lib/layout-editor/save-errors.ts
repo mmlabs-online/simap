@@ -18,6 +18,7 @@ const INVALID = [
   "arena_limit",
   "xidach_table_limit",
   "tug_machine_limit",
+  "scene_limit",
   "layout_item_hidden",
   "layout_too_many_seats",
   "invalid_request",

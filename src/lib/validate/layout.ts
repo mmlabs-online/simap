@@ -24,6 +24,7 @@ import {
 } from "@/lib/sprites/item-spec";
 import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
 import { KIOSK_KEY } from "@/lib/sprites/kiosk";
+import { isSceneKey } from "@/lib/sprites/scene";
 import { seatParts, type SeatParts } from "@/lib/sprites/seat-parts";
 import { isCanonicalUuid } from "./uuid";
 
@@ -50,6 +51,7 @@ export type LayoutRuleCode = Extract<
   | "arena_limit"
   | "xidach_table_limit"
   | "tug_machine_limit"
+  | "scene_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -184,6 +186,7 @@ function checkGridSpritesRotations(
     return fail("xidach_table_limit");
   if (layout.fixtures.filter((f) => f.sprite === TUG_MACHINE_KEY).length > TUG_MACHINES_PER_ROOM)
     return fail("tug_machine_limit");
+  if (layout.fixtures.filter((f) => isSceneKey(f.sprite)).length > 1) return fail("scene_limit");
   return null;
 }
 

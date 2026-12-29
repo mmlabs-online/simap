@@ -857,6 +857,21 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
   });
 
+  it("SIM-297: two Tết corners in one room: 422 scene_limit, nothing changed; one per room saves, lobby included", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const two = [fx("scene.tet", 0, 0), fx("scene.tet", 4, 0)];
+    expect(await save(o, val({ fixtures: two }))).toEqual(refused("scene_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: [two[0]!] }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    expect((await save(o, val({ fixtures: [two[0]!] }), roomB)).ok).toBe(true);
+    const lobby = await addRoom(pool, o.orgId, "Lobby", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8, lobby = true where id = $1", [lobby]);
+    expect((await save(o, val({ fixtures: [two[0]!] }), lobby)).ok).toBe(true);
+  });
+
   it("SIM-292: eleven tug-of-war machines: 422, nothing changed; ten in each of two rooms save; a room with eleven saves with one removed", async () => {
     const o = await room();
     const machines = Array.from({ length: 11 }, (_, k) =>

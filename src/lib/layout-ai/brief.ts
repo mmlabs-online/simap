@@ -20,10 +20,15 @@ import type {
 
 const ROLE_ORDER: readonly ItemRole[] = ["door", "window", "floor", "furniture"];
 const SIDES: readonly WallSide[] = ["n", "e", "s", "w"];
-const AI_EXCLUDED_PREFIXES: readonly string[] = ["decor.xmas.", "decor.tet.", "floor.tet."];
+const AI_EXCLUDED_PREFIXES: readonly string[] = [
+  "decor.xmas.",
+  "decor.tet.",
+  "floor.tet.",
+  "scene.",
+];
 
 /**
- * What the model may use an item for, or null when it is not offered (seat and chair kinds, the SiLoteri kiosk, the pet arena, the xì dách table, the tug-of-war machine, seasonal decor.xmas.*, decor.tet.* and floor.tet.* items, no kind).
+ * What the model may use an item for, or null when it is not offered (seat and chair kinds, the SiLoteri kiosk, the pet arena, the xì dách table, the tug-of-war machine, seasonal decor.xmas.*, decor.tet.* and floor.tet.* items, scene.* items, no kind).
  * This is the first behavioural read of `ItemSpec.group`: it reads the registry group of a library row,
  * never the Admin's `group_name` (the catalog row's group).
  */
@@ -33,7 +38,7 @@ export function itemRole(key: string, spec: ItemSpec): ItemRole | null {
     if (key === ARENA_KEY) return null; // LAY-07: nor the pet arena
     if (key === XIDACH_TABLE_KEY) return null; // GAM-13: nor the xì dách table
     if (key === TUG_MACHINE_KEY) return null; // LAY-07: nor the tug-of-war machine
-    // LAY-07: the AI generator never places seasonal decor (SIM-250, SIM-255)
+    // LAY-07: the AI generator never places seasonal decor (SIM-250, SIM-255) or a scene item (SIM-297)
     if (AI_EXCLUDED_PREFIXES.some((p) => key.startsWith(p))) return null;
     if (key === "door") return "door"; // the same test as walk-path.ts: only the sprite `door` is a door
     if (spec.group === "window") return "window";
