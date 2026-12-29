@@ -4,7 +4,7 @@ import type { Placement, RoomLayout, Rotation } from "@/lib/sprites/layout";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import { draftFromLayout } from "./draft";
 import { editorFlags, editorReducer, initEditor, savePayload } from "./editor-state";
-import { draftWarnings, lobbyNoDoor } from "./reachability";
+import { bankerBlocked, draftWarnings, lobbyNoDoor } from "./reachability";
 import type { Draft } from "./types";
 
 const room = (over: Partial<RoomLayout> = {}): RoomLayout => ({
@@ -132,5 +132,35 @@ describe("lobbyNoDoor", () => {
   });
   it("LN4: an empty draft gives true", () => {
     expect(lobbyNoDoorOf(draftOf(room()))).toBe(true);
+  });
+});
+
+describe("bankerBlocked (GAM-13 Room behind the banker)", () => {
+  const set = (x: number, y: number) => fx("t", "table.xidach.large", x, y);
+  const blocked = (fixtures: Placement[], seats: ReturnType<typeof desk>[] = []) =>
+    bankerBlocked(draftOf(room({ w: 9, h: 7, fixtures, seats })), registrySpecs);
+  /** The tiles above columns 2, 3 and 4 of a set at (1, 1). */
+  const behind = [plant("a", 3, 0), plant("b", 4, 0), plant("c", 5, 0)];
+
+  it("a set against the top wall warns; one row below it does not", () => {
+    expect(blocked([set(1, 0)])).toBe(true);
+    expect(blocked([set(1, 1)])).toBe(false);
+  });
+
+  it("furniture on all three tiles warns; one free tile of the three is enough", () => {
+    expect(blocked([set(1, 1), ...behind])).toBe(true);
+    for (let free = 0; free < 3; free++) {
+      expect(blocked([set(1, 1), ...behind.filter((_, i) => i !== free)])).toBe(false);
+    }
+  });
+
+  it("free tiles above the other columns do not help", () => {
+    expect(blocked([set(1, 1), ...behind])).toBe(true);
+  });
+
+  it("works in a room without seats; an old table or no table never warns", () => {
+    expect(warn(draftOf(room({ w: 9, h: 7, fixtures: [set(1, 0)] }))).noDoor).toBe(false);
+    expect(blocked([fx("t", "table.xidach", 1, 0)])).toBe(false);
+    expect(blocked([])).toBe(false);
   });
 });

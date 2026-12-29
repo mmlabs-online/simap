@@ -5,6 +5,7 @@ import type { FloorZone, LayoutResponse, Placement, Rotation } from "./layout";
 import { ROTATION_TO_DIR } from "./frame-key";
 import { footprintOfSpec, registrySpecs, type ItemSpecLookup } from "./item-spec";
 import { seatParts } from "./seat-parts";
+import { coversXidachSet } from "./xidach";
 
 export type StoredPlacement = { sprite: string; x: number; y: number; rotation: number };
 export type StoredSeat = {
@@ -146,6 +147,14 @@ export function resolveLayout(
     }
   }
 
+  // A rug or wall item stored under the large xì dách set is left out, whatever the stored order (GAM-13).
+  const shownFixtures = outFixtures.filter((f) => {
+    const spec = specs(f.sprite)!;
+    if (spec.blocks) return true;
+    const [fw, fd] = footprintOfSpec(spec, f.rotation);
+    return !coversXidachSet(outFixtures, { x: f.x, y: f.y, w: fw, d: fd });
+  });
+
   // One cursor: a rejected slot stays rejected because `occupied` only grows.
   let sx = 0;
   let sy = 0;
@@ -180,7 +189,7 @@ export function resolveLayout(
       h,
       floors: parseStoredFloors(room.floorZones, w, h, specs),
       seats: seats.flatMap((s) => placed.get(s.id) ?? []),
-      fixtures: outFixtures,
+      fixtures: shownFixtures,
     },
     unplaced,
   };

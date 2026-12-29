@@ -54,4 +54,14 @@ describe("EditorWarnings", () => {
       renderToStaticMarkup(<EditorWarnings noDoor={false} unreachable={[]} noDoorLobby={false} />),
     ).toBe("");
   });
+
+  it("shows the GAM-13 banker warning, also as the only one", () => {
+    const html = renderToStaticMarkup(
+      <EditorWarnings noDoor={false} unreachable={[]} bankerBlocked />,
+    );
+    expect(html).toContain('role="status"');
+    expect(html).toContain(
+      "<li>The banker cannot reach their chair. Leave a free row above the table.</li>",
+    );
+  });
 });

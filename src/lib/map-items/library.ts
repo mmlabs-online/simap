@@ -3,7 +3,7 @@ import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { SCENE_TET_BENCH_KEY, SCENE_TET_KEY } from "@/lib/sprites/scene";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_LARGE_KEY, XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import { FIXTURE_GROUPS, footprintOf, spriteInfo } from "@/lib/validate/layout";
 import type { MapItemKind } from "./types";
 
@@ -25,6 +25,7 @@ const FIXED_SIZE_FIXTURES: readonly string[] = [
   KIOSK_KEY,
   ARENA_KEY,
   XIDACH_TABLE_KEY,
+  XIDACH_LARGE_KEY,
   TUG_MACHINE_KEY,
   "decor.tet.dao",
   "decor.tet.mai",

@@ -7,6 +7,7 @@ import { LAYOUT_LIMITS, checkLayoutRulesSpec, type LayoutRuleCode } from "@/lib/
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
+import { OFFERED_XIDACH_TABLE, retiredXidachTable } from "@/lib/sprites/xidach";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { stopJukebox } from "@/server/music/playback";
 import { SPEC_COLS, specRowOf, type SpecRow } from "@/server/map-items/map-items";
@@ -62,6 +63,7 @@ export async function saveRoomLayout(
   sub: string,
   roomId: string,
   value: LayoutSaveValue,
+  offered: string = OFFERED_XIDACH_TABLE,
 ): Promise<SaveResult> {
   const result = await inTx(pool, async (c) => {
     const { rows: rooms } = await orgQuery<{
@@ -183,7 +185,7 @@ export async function saveRoomLayout(
     if (setRows.some((r) => r.seat_id && !switched.has(r.seat_id) && r.unplaced && r.hidden)) {
       throw refuse(422, "layout_item_hidden");
     }
-    await refuseNewHidden(c, scope, roomId, value, catalog);
+    await refuseNewHidden(c, scope, roomId, value, catalog, offered);
 
     if (value.seats.length > 0) {
       await orgQuery(
@@ -285,7 +287,7 @@ export async function saveRoomLayout(
 }
 
 /**
- * LAY-07: a hidden item may stay in a room but not be added. Fixtures: no more copies of a hidden key than
+ * LAY-07: a hidden item may stay in a room but not be added; so may the xì dách table that is not offered. Fixtures: no more copies of a hidden key than
  * the room stores. Floors: a hidden floor must already be shown. Seats are checked by their set, not here.
  */
 async function refuseNewHidden(
@@ -294,8 +296,10 @@ async function refuseNewHidden(
   roomId: string,
   value: LayoutSaveValue,
   catalog: readonly (SpecRow & { hidden: boolean })[],
+  offered: string,
 ): Promise<void> {
   const hidden = new Set(catalog.filter((r) => r.hidden).map((r) => r.builtin_key));
+  hidden.add(retiredXidachTable(offered));
   if (hidden.size === 0) return;
 
   const submitted = new Map<string, number>();

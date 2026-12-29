@@ -10,7 +10,7 @@ import type {
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { ARENA_KEY } from "@/lib/sprites/arena";
 import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
-import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
+import { XIDACH_TABLE_KEYS, coversXidachSet } from "@/lib/sprites/xidach";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { TUG_MACHINES_PER_ROOM } from "@/lib/tug/settings";
 import {
@@ -182,7 +182,7 @@ function checkGridSpritesRotations(
     return fail("jukebox_limit");
   if (layout.fixtures.filter((f) => f.sprite === KIOSK_KEY).length > 1) return fail("kiosk_limit");
   if (layout.fixtures.filter((f) => f.sprite === ARENA_KEY).length > 1) return fail("arena_limit");
-  if (layout.fixtures.filter((f) => f.sprite === XIDACH_TABLE_KEY).length > 1)
+  if (layout.fixtures.filter((f) => XIDACH_TABLE_KEYS.includes(f.sprite)).length > 1)
     return fail("xidach_table_limit");
   if (layout.fixtures.filter((f) => f.sprite === TUG_MACHINE_KEY).length > TUG_MACHINES_PER_ROOM)
     return fail("tug_machine_limit");
@@ -254,6 +254,7 @@ export function checkLayoutRulesSpec(
   type Placed = { x: number; y: number; w: number; d: number; blocks: boolean };
   const placed: Placed[] = [];
   const chairs: { x: number; y: number }[] = [];
+  let onXidachSet = false;
   for (const [kind, list] of [
     ["seat", layout.seats],
     ["fixture", layout.fixtures],
@@ -278,7 +279,12 @@ export function checkLayoutRulesSpec(
       }
       // A chair-only seat's tile is its spot below; it never claims the tile as a desk.
       if (!parts || parts.desk) {
-        placed.push({ x: item.x, y: item.y, w: fp[0], d: fp[1], blocks: spec.blocks });
+        const at = { x: item.x, y: item.y, w: fp[0], d: fp[1] };
+        // A blocking item on the set is refused by the overlap below; rugs and wall decor are refused here (GAM-13).
+        if (kind === "fixture" && !spec.blocks && coversXidachSet(layout.fixtures, at)) {
+          onXidachSet = true;
+        }
+        placed.push({ ...at, blocks: spec.blocks });
       }
       if (parts) chairs.push(parts.spot);
     }
@@ -290,6 +296,7 @@ export function checkLayoutRulesSpec(
     if (!inGrid(c.x, c.y, 1, 1, layout.w, layout.h)) return fail("layout_out_of_bounds");
   }
 
+  if (onXidachSet) return fail("layout_overlap");
   const taken = new Set<number>();
   for (const p of placed) {
     if (!p.blocks) continue;

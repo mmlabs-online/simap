@@ -78,6 +78,21 @@ describe("catalogPalette", () => {
     expect(groups.flatMap((g) => g.entries.map((e) => e.sprite))).toEqual(["plant.large"]);
   });
 
+  it("lists only the offered xì dách table, for both values, and not at all when that one is hidden", () => {
+    const old = (over = {}) => row("table.xidach", "table xidach", "games", over);
+    const large = (over = {}) => row("table.xidach.large", "table xidach large", "games", over);
+    const keys = (rows: MapItemDto[], offered?: string) =>
+      catalogPalette(rows, offered).flatMap((g) => g.entries.map((e) => e.sprite));
+    expect(keys([old(), large()])).toEqual(["table.xidach"]);
+    expect(keys([old(), large()], "table.xidach")).toEqual(["table.xidach"]);
+    expect(keys([old(), large()], "table.xidach.large")).toEqual(["table.xidach.large"]);
+    expect(keys([old(), large({ hidden: true })], "table.xidach.large")).toEqual([]);
+    // An org that hid the old table still gets the new one.
+    expect(keys([old({ hidden: true }), large()], "table.xidach.large")).toEqual([
+      "table.xidach.large",
+    ]);
+  });
+
   it("sorts groups and entries by name, case and accent insensitive, then by exact text and key, whatever the input order", () => {
     const rows = [
       row("k3", "ban", "Bàn"),

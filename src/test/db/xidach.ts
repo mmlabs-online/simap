@@ -15,6 +15,7 @@ import { addFighter, type Fighter, type World } from "./pet-battle";
 
 // Xì dách DB fixtures (SIM-283), on the pet battle member fixtures. The table sits at (5, 5) and is 3 x 2; a player
 // stands at (5, 7), next to it. `available` is passed true here, so these fixtures do not depend on `XIDACH_AVAILABLE`.
+// The 7 x 5 set at the same corner covers x 5..11, y 5..9, so it is in reach from x 3..13, y 3..11.
 
 export async function placeTable(w: Pick<World, "pool" | "orgId">, roomId: string): Promise<void> {
   await w.pool.query("select map_items_seed($1)", [w.orgId]);
@@ -22,6 +23,15 @@ export async function placeTable(w: Pick<World, "pool" | "orgId">, roomId: strin
     `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
      values ($1, $2, null, 5, 5, 0, 'table.xidach')`,
     [w.orgId, roomId],
+  );
+}
+
+/** Swaps the room's table for the 7 x 5 set (SIM-302), with its top left tile at (x, y). */
+export async function enlargeTable(w: World, x = 5, y = 5, room = w.room): Promise<void> {
+  await w.pool.query(
+    `update layout_fixtures set sprite_key = 'table.xidach.large', tile_x = $3, tile_y = $4
+     where org_id = $1 and room_id = $2`,
+    [w.orgId, room, x, y],
   );
 }
 

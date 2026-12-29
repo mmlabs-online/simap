@@ -200,3 +200,17 @@ describe("MapItemEditorAppearance", () => {
     expect(count(html, `> ${ed.changed}<`)).toBe(1);
   });
 });
+
+describe("MapItemEditorAppearance, the large xì dách set (SIM-302)", () => {
+  it("has a line of text instead of the picture controls", () => {
+    for (const source of ["library", "upload"] as const) {
+      const html = render(dto("table.xidach.large"), { source });
+      expect(html).toContain(copy.fixedArt);
+      expect(html).not.toContain(ed.sourceLabel);
+      expect(html).not.toContain(ed.choosePng);
+      expect(html).not.toContain(ed.restore);
+      expect(html).not.toContain('type="file"');
+    }
+    expect(render(dto("table.xidach"))).not.toContain(copy.fixedArt);
+  });
+});

@@ -46,6 +46,8 @@ function readView(body: unknown): XidachSettingsView | undefined {
       roomCode: t.roomCode,
       roomName: t.roomName,
       roomDisabled: t.roomDisabled,
+      // A server from before this field, during a rollout.
+      small: t.small === true,
     })),
   };
 }

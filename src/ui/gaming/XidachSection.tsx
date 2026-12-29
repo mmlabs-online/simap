@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import { POINTS_PATH } from "@/lib/nav";
+import { OFFERED_XIDACH_TABLE, XIDACH_LARGE_KEY } from "@/lib/sprites/xidach";
 import type { XidachTable } from "@/lib/xidach/settings";
 import { apiErrorMessage } from "../copy/api";
 import { xidachSettingsCopy as copy } from "../copy/xidach";
@@ -13,13 +14,20 @@ export type XidachSectionProps = {
   form: XidachForm;
   onChange: (enabled: boolean) => void;
   onSave: () => void;
+  /** The table an Admin can place; the hint for the old one shows only when that is the large set. */
+  offered?: string;
 };
 
 const ROOMS_PATH = "/rooms";
 const LINK = "text-label font-semibold text-text-primary underline";
 
 /** The Xì dách card on the Gaming page: where the tables are, then the switch (GAM-13). Pure. */
-export function XidachSection({ form, onChange, onSave }: XidachSectionProps) {
+export function XidachSection({
+  form,
+  onChange,
+  onSave,
+  offered = OFFERED_XIDACH_TABLE,
+}: XidachSectionProps) {
   const saving = form.status === "saving";
   const headingId = useId();
   const pointsHintId = useId();
@@ -38,7 +46,7 @@ export function XidachSection({ form, onChange, onSave }: XidachSectionProps) {
         </h2>
         <p className="text-body text-text-secondary">{copy.lead}</p>
       </div>
-      <Tables tables={form.saved.tables} />
+      <Tables tables={form.saved.tables} hint={offered === XIDACH_LARGE_KEY} />
       {form.saved.eventRunning && (
         <p id={eventId} className="text-label font-semibold text-text-primary">
           {copy.eventRunning}
@@ -93,7 +101,7 @@ export function XidachSection({ form, onChange, onSave }: XidachSectionProps) {
   );
 }
 
-function Tables({ tables }: { tables: XidachTable[] }) {
+function Tables({ tables, hint }: { tables: XidachTable[]; hint: boolean }) {
   const headingId = useId();
   const open = tables.filter((t) => !t.roomDisabled).map((t) => t.roomCode);
   const closed = tables.filter((t) => t.roomDisabled).map((t) => t.roomCode);
@@ -105,6 +113,14 @@ function Tables({ tables }: { tables: XidachTable[] }) {
       <div className="flex flex-col gap-1 text-label break-words text-text-primary">
         {open.length > 0 && <p>{copy.tables.open(open)}</p>}
         {closed.length > 0 && <p className="text-text-secondary">{copy.tables.closed(closed)}</p>}
+        {hint &&
+          tables
+            .filter((t) => t.small)
+            .map((t) => (
+              <p key={t.roomCode} className="font-semibold">
+                {copy.tables.small(t.roomCode)}
+              </p>
+            ))}
         {open.length === 0 && (
           <>
             <p>{closed.length > 0 ? copy.tables.allClosed : copy.tables.none}</p>

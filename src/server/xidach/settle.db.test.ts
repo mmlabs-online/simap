@@ -16,6 +16,7 @@ import {
   xidachLedger,
   xidachSwitch,
   xidachWorld,
+  enlargeTable,
 } from "@/test/db/xidach";
 import { settleOwnXidachQuietly, settleXidachDue, settleXidachQuietly } from "./settle";
 import { shuffledDeck } from "./shuffle";
@@ -92,6 +93,19 @@ describe("lapse (db)", () => {
     const { w, id } = await round();
     await settleXidachDue(pool, w.scope);
     expect((await roundRow(w, id)).status).toBe("betting");
+  });
+
+  it("the 7 x 5 set is a table too: the round stays; removing it stops the round (SIM-302)", async () => {
+    const { w, id, banker } = await round();
+    await enlargeTable(w);
+    await settleXidachDue(pool, w.scope);
+    expect((await roundRow(w, id)).status).toBe("betting");
+    await pool.query("delete from layout_fixtures where org_id = $1 and room_id = $2", [
+      w.orgId,
+      w.room,
+    ]);
+    await settleXidachDue(pool, w.scope);
+    await returned(w, id, banker);
   });
 
   it("an overdue round without a bet ends at its deadline and returns the bank", async () => {

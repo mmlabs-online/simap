@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 105 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(105);
+  it("registrySpecs matches the library for all 106 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(106);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -87,6 +87,17 @@ describe("registrySpecs", () => {
       group: "games",
       w: 3,
       h: 2,
+      blocks: true,
+      directional: false,
+    });
+  });
+
+  it("SIM-302 specs: table.xidach.large fixture, 7 x 5, blocking, not directional", () => {
+    expect(registrySpecs("table.xidach.large")).toMatchObject({
+      kind: "fixture",
+      group: "games",
+      w: 7,
+      h: 5,
       blocks: true,
       directional: false,
     });

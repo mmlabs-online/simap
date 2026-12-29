@@ -28,7 +28,7 @@ import {
 import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
 import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
-import { draftWarnings, lobbyNoDoor } from "@/lib/layout-editor/reachability";
+import { bankerBlocked, draftWarnings, lobbyNoDoor } from "@/lib/layout-editor/reachability";
 import { AI_SETTINGS_PATH, roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
@@ -310,6 +310,7 @@ export function LayoutEditor({
     () => lobby && lobbyNoDoor(draft, state.specs),
     [lobby, draft, state.specs],
   );
+  const noRoomForBanker = useMemo(() => bankerBlocked(draft, state.specs), [draft, state.specs]);
   const { tool } = state;
   const frozen = state.readOnly || saving;
   const resizeRefused = state.notice?.kind === "refused" && state.notice.code === "resize_cut";
@@ -445,6 +446,7 @@ export function LayoutEditor({
         noDoor={warnings.noDoor}
         unreachable={warnings.unreachable}
         noDoorLobby={noDoorLobby}
+        bankerBlocked={noRoomForBanker}
         hiddenSets={hiddenSets}
       />
       <div className="grid grid-cols-[minmax(0,1fr)_--spacing(72)] items-start gap-4">
