@@ -65,13 +65,13 @@ export function useRoomTug(
       sync.stop();
     };
   }, [sync, o.active]);
-  // After `start`, which reads already: only a later change of this room's layout reads again.
+  // Turning active reads already (`start`): only a later change of this room's layout reads again.
   const seen = useRef<{ sync: unknown; version: number | null }>({ sync: null, version: null });
   useEffect(() => {
     const last = seen.current;
-    seen.current = { sync, version: o.layoutVersion };
-    if (last.sync === sync && last.version !== o.layoutVersion) sync?.refresh();
-  }, [sync, o.layoutVersion]);
+    seen.current = { sync: o.active ? sync : null, version: o.layoutVersion };
+    if (o.active && last.sync === sync && last.version !== o.layoutVersion) sync?.refresh();
+  }, [sync, o.active, o.layoutVersion]);
   const refresh = useCallback(() => {
     sync?.refresh();
   }, [sync]);

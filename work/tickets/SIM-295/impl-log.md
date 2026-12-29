@@ -117,3 +117,79 @@ The screenshots and timings were taken before that one demo rewrite, which place
 ### Scope self-check
 - Could the diff be smaller? No sensible cut found. Production code is larger than the plan's estimate (about 420).
 - Diff size: production +589 / -6, demo +255 / -6, tests +1035.
+
+## Attempt 2 — 2026-12-29 (rework: the two issues of review Attempt 1)
+
+### Fixed
+1. **Tags over the opponent (blocker).**
+   - `tugKeepOut` gives one box per busy machine: its screen and, in the same box, its name pill, so a tag passing a
+     row is moved to one height, not two.
+   - `follow.ts`: `FollowAvoid.screens`. A tag at such a box is lifted above it; with no room to lift it goes below
+     the feet (walking down past anything else there). The bubble of a tag moved below stays above the head. The test
+     "am I at a screen" ignores the step bob, so the tag cannot toggle while walking.
+   - Seat tags get the same boxes through the xì dách `table` list of `layoutTags`, which already has a go-below case.
+     With no busy machine that list is what it was.
+   - Found while measuring: on the top row **my own name pill**, held at the map's edge, covered 21 to 53% of the
+     screen at zoom 0.6 and 0.5. It is now left off when it cannot clear the screen (top row: drawn from zoom 0.7,
+     tile row 0 from 1.8). Elsewhere the pill is placed as before.
+2. **Two reads.** `useRoomTug` refreshes on a layout change only if it was already active. One read on entering a
+   room with a machine and on a room change.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/follow.ts` | Issue 1: screens, the below-the-feet case, bob-free decision (not a SIM-298 file) |
+| `src/lib/sprites/tug-board.ts` | `TUG_SCREEN`, `tugKeepOut`, top-row pill |
+| `src/ui/roomlayout/RoomMap.tsx` (+10 / -3) | Pass the boxes to seat and follow tags; ask `followPoints` for feet; comment nit |
+| `src/ui/tug/useRoomTug.ts` | Issue 2 |
+| `src/app/dev/tug/map/{page,TugMapDemo}.tsx` | `row`, `near=side\|pair\|walk`, `status`, `zoom=fit` |
+| `screenshots/` | `ten-machines-1x`, `phone-390-win` replaced; `phone-390-fit`, `ten-machines-07`, `top-row-zoom-06`, `top-row-zoom-1` new |
+
+### Tests added
+- `follow.tug.test.ts` (new; out of the plan's list): tag and pill clear of the screen at zoom 0.5 to 2 on machine
+  rows 1, 2, 3, with and without a status pill, player below, two next to each other, and beside; below the feet;
+  lifted above the pill; no change of height with the step bob; placement unchanged with no or a far-away busy machine.
+- `tug-board.test.ts`: top-row pill, `tugKeepOut`.
+- `RoomMap.tug.test.tsx`: follow-tag and seat-tag inputs equal without a read, game off, other room, free machines;
+  with a play, the screen box reaches both and the table's own boxes are unchanged.
+- `useRoomTug.test.ts`: `active` and `layoutVersion` change together (one read; also on a room change).
+
+### Placement compared with `origin/main`
+One-off test (not kept): `applyFollow` here against a copy of `origin/main`'s `follow.ts`, 100,000 random tags,
+boxes and `over` rects, with an empty screen list: every element's transform and visibility equal. Passed.
+
+### Share of the opponent's face covered (`/dev/tug/map`, Chromium, tags, status pills and name pills counted)
+Worst of five machines, at zoom 0.5, 0.6, 0.7, 0.8, 1, 1.2 and 2:
+
+| Machine row | Player below | Below, two next to each other | Beside |
+|---|---|---|---|
+| 3 (middle) | 0% at all | 0% at all | 0% at all |
+| 1 (top) | 0% at all | 0% at all | 0% at all |
+
+The same with a status pill. (Before the top-row pill fix, "beside" on row 1 was 53% at 0.5 and 21% at 0.6.)
+
+**Walking player** (one crossing under one and under three machines, every frame, rows 1 and 3, all seven zooms):
+each crossing moved the tag at most once, and no move was undone within 8 frames, so no flicker. At zoom 0.5 and 0.6,
+some crossings had a single frame with 4 to 8% covered; all others 0%.
+
+### Checks (final code)
+- format:check: pass; typecheck: pass; check:layers: 2985 files, no violations
+- test: 1173 files passed, 1 skipped; 12907 tests passed, 7 skipped; one run, no timeout
+- build: pass; check:dev-bundle: clean
+
+The dev server was stopped. Frame times were not measured again: the change adds no work per frame in a room without
+a machine, and in one with machines a few rectangle tests per tag.
+
+### Not verified
+As in Attempt 1. Also: tags over a screen with chat bubbles, emotes or a seated member's tag were not measured in a
+browser (seat tags: covered by the `RoomMap` test that the boxes are passed; `layoutTags` is best effort and can
+still overlap in a crowded place).
+
+### Noticed, not done
+- A chat bubble of a tag moved below the feet sits above the head and can cover the screen while it shows.
+- Tags lifted or moved below side by side cover each other more than before in a row of machines (as neighbours' tags
+  already do on `origin/main`).
+- At zoom 0.7 the pills of side-by-side machines cut short names ("Mi...", "H..."): 43 px of room.
+
+### Scope self-check
+- Could the diff be smaller? No sensible cut found.

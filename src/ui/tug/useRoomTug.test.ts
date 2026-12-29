@@ -114,6 +114,22 @@ describe("useRoomTug", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it("reads once when a room's layout arrives: active and the version change together", async () => {
+    const { api, read } = fake();
+    run(api, "r", { active: false, layoutVersion: 0 });
+    run(api, "r", { layoutVersion: 3 });
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+    // Another room: inactive until its layout is there.
+    run(api, "other", { active: false, layoutVersion: 0 });
+    run(api, "other", { layoutVersion: 5 });
+    await settle();
+    expect(read.mock.calls.map((c) => c[0])).toEqual(["r", "other"]);
+    run(api, "other", { layoutVersion: 6 });
+    await settle();
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   it("does not show another room's answer, and keeps the last one after a failed read", async () => {
     const { api, server } = fake();
     run(api, "r");

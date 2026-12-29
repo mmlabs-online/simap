@@ -18,8 +18,10 @@ import { canvasSize, screenRect } from "./zoom";
 
 /** The machine art has 16 px of headroom above its 2 x 1 footprint (style guide §8). */
 export const TUG_HEADROOM = 16;
+/** The opponent's picture on the machine art, in art px from its top left (art top = footprint top - headroom). */
+export const TUG_SCREEN = { x: 9, y: 10, w: 24, h: 19 } as const;
 /** Art rows above the screen's frame: what a pill may cover of its own machine. */
-export const TUG_SCREEN_TOP = 10;
+export const TUG_SCREEN_TOP = TUG_SCREEN.y;
 export const TUG_LABEL = { h: PILL_H, max: 160, min: 40 } as const;
 export const TUG_WIN = { h: TAG_H, max: 180 } as const;
 /** A generous estimate: the pill itself is only as wide as its words, so short names are never cut. */
@@ -121,11 +123,10 @@ export function tugPlaces(i: {
         i.zoom,
       );
       const under = i.machines.some((o) => o.y === m.y - 1 && Math.abs(o.x - m.x) < m.w);
-      const label = !under
-        ? Math.max(0, s.top - GAP - TUG_LABEL.h)
-        : headFits
-          ? Math.max(0, s.top)
-          : null;
+      const above = s.top - GAP - TUG_LABEL.h;
+      // On the top row the pill is held at the map's edge, and left off when that would reach the screen.
+      const atEdge = s.top + TUG_SCREEN_TOP * i.zoom >= TUG_LABEL.h ? 0 : null;
+      const label = under ? (headFits ? Math.max(0, s.top) : null) : above >= 0 ? above : atEdge;
       return [tileKey(m), { cx: s.left + s.width / 2, top: s.top, label }];
     }),
   );
@@ -166,4 +167,44 @@ export function tugPlaces(i: {
     return [{ ...e, box }];
   });
   return { labels, wins };
+}
+
+/**
+ * What name tags keep off: per busy machine its screen and, in the same box, its name pill, so that a tag passing a
+ * row of machines is moved to one height and not to two.
+ */
+export function tugKeepOut(
+  machines: readonly TugBox[],
+  labels: readonly TugLabel[],
+  scene: TugMapScene,
+  bounds: Rect,
+  zoom: Zoom,
+): Box[] {
+  return scene.busy.flatMap((e) => {
+    const m = machines.find((b) => tileKey(b) === tileKey(e));
+    if (!m) return [];
+    const s = screenRect(
+      {
+        x: m.x * TILE + TUG_SCREEN.x,
+        y: m.y * TILE - TUG_HEADROOM + TUG_SCREEN.y,
+        w: TUG_SCREEN.w,
+        h: TUG_SCREEN.h,
+      },
+      bounds,
+      zoom,
+    );
+    const screen = { x: s.left, y: s.top, w: s.width, h: s.height };
+    const pill = labels.find((l) => tileKey(l) === tileKey(e))?.box;
+    if (!pill) return [screen];
+    const x = Math.min(screen.x, pill.x);
+    const y = Math.min(screen.y, pill.y);
+    return [
+      {
+        x,
+        y,
+        w: Math.max(screen.x + screen.w, pill.x + pill.w) - x,
+        h: screen.y + screen.h - y,
+      },
+    ];
+  });
 }

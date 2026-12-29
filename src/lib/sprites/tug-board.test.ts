@@ -9,6 +9,8 @@ import {
   TUG_SCREEN_TOP,
   tugBoxes,
   tugFacing,
+  tugKeepOut,
+  TUG_SCREEN,
   tugPlaces,
   tugScreenKey,
   tugScreensOf,
@@ -208,5 +210,50 @@ describe("tugPlaces", () => {
     insideMap(boxes, machines, zoom);
     // A small map has no room for all ten; with room, none covers another or an avoided box.
     if (zoom >= 1) noOverlap([...boxes, ...avoid]);
+  });
+});
+
+describe("top row pill", () => {
+  it.each([
+    [1, 0.5, false],
+    [1, 0.6, false],
+    [1, 0.7, true],
+    [1, 2, true],
+    [0, 1, false],
+    [0, 2, true],
+  ])("row %s at zoom %s: drawn only where it stays off the screen: %s", (row, zoom, drawn) => {
+    const top = row === 0 ? -16 : 0;
+    const out = tugPlaces({
+      machines: [box(3, row)],
+      scene: scene([entry(3, row)]),
+      bounds: { x: 0, y: top, w: 320, h: 320 - top },
+      zoom,
+      labelText: (e) => e.name,
+      winText: (e) => e.name,
+    });
+    expect(out.labels).toHaveLength(drawn ? 1 : 0);
+    if (drawn) {
+      const screenTop = (row * TILE - 16 + TUG_SCREEN.y - top) * zoom;
+      expect(out.labels[0]!.box.y + TUG_LABEL.h).toBeLessThanOrEqual(screenTop);
+    }
+  });
+});
+
+describe("tugKeepOut", () => {
+  const machines = [box(1, 3), box(5, 3)];
+  const bounds = { x: 0, y: 0, w: 320, h: 320 };
+  const screen = { x: 1 * TILE + 9, y: 3 * TILE - 6, w: 24, h: 19 };
+
+  it("is the screen alone without a pill, and nothing for a free machine", () => {
+    expect(tugKeepOut(machines, [], scene([entry(1, 3)]), bounds, 1)).toEqual([screen]);
+    expect(tugKeepOut(machines, [], scene([]), bounds, 1)).toEqual([]);
+  });
+
+  it("is one box from the pill's top to the screen's bottom, as wide as the wider one", () => {
+    const pill = { x: 40, y: 58, w: 50, h: 18 };
+    const labels = [{ ...entry(1, 3), box: pill }];
+    expect(tugKeepOut(machines, labels, scene([entry(1, 3)]), bounds, 1)).toEqual([
+      { x: 40, y: 58, w: 50, h: screen.y + screen.h - 58 },
+    ]);
   });
 });

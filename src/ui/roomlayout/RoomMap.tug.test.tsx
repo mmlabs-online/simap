@@ -14,7 +14,18 @@ import { RoomMap, type PresenceMapProps } from "./RoomMap";
 const seen = vi.hoisted(() => ({
   remote: [] as unknown[],
   drawn: [] as unknown[],
+  avoid: undefined as import("@/lib/sprites/follow").FollowAvoid | undefined,
 }));
+vi.mock("./FollowTags", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./FollowTags")>();
+  return {
+    ...m,
+    FollowTags: ({ store }: { store: import("./FollowTags").FollowStore }) => {
+      seen.avoid = store.avoid;
+      return null;
+    },
+  };
+});
 vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
 vi.mock("./useAtlas", () => ({
   useAtlas: () => ({
@@ -130,6 +141,7 @@ function draw(tug?: PresenceMapProps["tug"]) {
     screens: vi.mocked(buildDrawList).mock.calls.at(-1)![5]!.tugScreens,
     tags: vi.mocked(layoutTags).mock.calls.at(-1)![0],
     table: vi.mocked(xidachPlaces).mock.calls.at(-1)![3],
+    follow: seen.avoid!,
     remote: seen.drawn as Motion[],
   };
 }
@@ -158,6 +170,9 @@ describe("RoomMap tug-of-war (SIM-295)", () => {
       expect(after.screens).toBeUndefined();
       expect(after.tags).toEqual(before.tags);
       expect(after.table).toEqual(before.table);
+      // Follow tags give way to the table as before, and to no machine.
+      expect(after.follow).toEqual(before.follow);
+      expect(after.follow.screens).toEqual([]);
       expect(after.remote[0]).toBe(player);
       expect(after.html).not.toContain("data-map-tug-name");
       expect(after.html).not.toContain("data-map-tug-state");
@@ -180,5 +195,10 @@ describe("RoomMap tug-of-war (SIM-295)", () => {
     );
     expect(added).toHaveLength(1);
     expect(out.tags.obstacles).toContainEqual(added[0]);
+    // Follow tags and seat tags keep off the screen; the table's own boxes are as before.
+    expect(out.follow.screens).toHaveLength(1);
+    expect(out.tags.table).toContainEqual(out.follow.screens![0]);
+    expect(out.follow.over).toEqual(before.follow.over);
+    expect(out.follow.boxes).toHaveLength(before.follow.boxes.length);
   });
 });

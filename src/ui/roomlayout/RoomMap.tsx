@@ -49,6 +49,7 @@ import { useXidachScene } from "./useXidachScene";
 import {
   tugBoxes,
   tugFacing,
+  tugKeepOut,
   tugPlaces,
   tugScreenKey,
   tugScreensOf,
@@ -706,7 +707,6 @@ export function RoomMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petRestKey]);
   const pets = useMemo(() => restingPets(list?.pets, sleepers), [list?.pets, sleepers]);
-  // A character walking behind the table is cut at the cards too.
   // A player near their machine is drawn facing it; the stores keep where and how they stand.
   const ownFaced = useMemo(
     () => ownMotion && tugFacing(ownMotion, tugScene, machines),
@@ -716,6 +716,7 @@ export function RoomMap({
     () => remoteList.map((m) => tugFacing(m, tugScene, machines)),
     [remoteList, tugScene, machines],
   );
+  // A character walking behind the table is cut at the cards too.
   const occluders = useMemo(
     () =>
       tableScene && tablePx
@@ -936,11 +937,16 @@ export function RoomMap({
     cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
   }
   // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
-  const tableObstacles = cardsBox ? [...tableBoxes, cardsBox] : [];
+  // GAM-21: no name tag over the screen of a busy machine; a seat tag may go below its head for that too.
+  const screens = tugShows
+    ? tugKeepOut(machines, tugShown.labels, tugScene, list.bounds, effective)
+    : [];
+  const tableObstacles = [...(cardsBox ? [...tableBoxes, cardsBox] : []), ...screens];
   const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes), ...tugLabels];
   followStore.current.avoid = {
-    boxes: [...tableBoxes, ...tugLabels],
+    boxes: [...tableBoxes, ...tugShown.wins.map((w) => w.box)],
     over: cardsBox ? [cardsBox] : [],
+    screens,
   };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -984,6 +990,7 @@ export function RoomMap({
       atlas.manifest,
       list.bounds,
       effective,
+      machines.length > 0,
     );
     applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };

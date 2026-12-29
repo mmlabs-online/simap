@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LobbyMember } from "@/lib/presence/home";
 import type { RoomLayout, Zoom } from "@/lib/sprites/layout";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
@@ -27,26 +27,49 @@ const LONG = [
   "Huỳnh Thị Mỹ Duyên",
 ];
 
+/** Where the players stand: below their machine, beside it, two next to each other below it, far, or walking past. */
+export type Near = "below" | "side" | "pair" | "far" | "walk";
+const WALK_EVERY_MS = 6000;
+
 type Props = {
   state: string;
   n: number;
   rows: 1 | 2;
-  zoom: Zoom;
+  /** The tile row of the (upper) machines. */
+  row: number;
+  zoom: Zoom | "fit";
   long: boolean;
-  near: boolean;
+  near: Near;
+  status: boolean;
 };
 
 /** Machines side by side; with two rows the second is directly below the first (the tightest case). */
-function machines(n: number, rows: 1 | 2) {
+function machines(n: number, rows: 1 | 2, row: number, step: number) {
   const first = rows === 2 ? Math.ceil(n / 2) : n;
   return Array.from({ length: n }, (_, i) => {
     const lower = Math.floor(i / first);
-    return { x: 1 + 2 * (i - lower * first), y: 3 + lower };
+    return { x: 1 + step * (i - lower * first), y: row + lower };
   });
 }
 
-function Demo({ state, n, rows, zoom, long, near }: Props) {
-  const places = useMemo(() => machines(n, rows), [n, rows]);
+function Demo({ state, n, rows, row, zoom, long, near, status }: Props) {
+  // Beside: a free tile between machines, for the player.
+  const places = useMemo(
+    () => machines(n, rows, row, near === "side" ? 3 : 2),
+    [n, rows, row, near],
+  );
+  const [fitted, setFitted] = useState<Zoom | null>(null);
+  const [leg, setLeg] = useState(0);
+  useEffect(() => {
+    if (near !== "walk") return;
+    const id = setInterval(() => setLeg((l) => l + 1), WALK_EVERY_MS);
+    // The first leg starts soon after the machines are drawn.
+    const first = setTimeout(() => setLeg(1), 1500);
+    return () => {
+      clearInterval(id);
+      clearTimeout(first);
+    };
+  }, [near]);
   const names = long ? LONG : NAMES;
   const api = useMemo<RoomTugApi>(() => {
     let start: number | null = null;
@@ -112,17 +135,27 @@ function Demo({ state, n, rows, zoom, long, near }: Props) {
   }, [places]);
   // One player per machine, just below it (above it in the upper of two rows).
   const players = places.map((p, i) => {
-    const above = rows === 2 && p.y === 3;
-    return {
-      memberId: `p${i}`,
-      x: p.x + (i % 2),
-      y: near ? p.y + (above ? -1 : 1) : 8,
-    };
+    const above = rows === 2 && p.y === row;
+    const under = p.y + (above ? -1 : 1);
+    if (near === "side") return { memberId: `p${i}`, x: p.x + 2, y: p.y };
+    if (near === "pair") return { memberId: `p${i}`, x: p.x, y: under };
+    if (near === "far") return { memberId: `p${i}`, x: p.x, y: 8 };
+    // Walking: the first player goes to and fro below the whole row, the others are away.
+    if (near === "walk") {
+      return i === 0
+        ? { memberId: "p0", x: leg % 2 ? layout.w - 1 : 0, y: row + rows }
+        : { memberId: `p${i}`, x: p.x, y: 8 };
+    }
+    return { memberId: `p${i}`, x: p.x + (i % 2), y: under };
   });
-  const lobby: LobbyMember[] = players.map((p, i) => ({
+  // `pair`: a colleague right beside each player.
+  const extra =
+    near === "pair" ? players.map((p, i) => ({ ...p, memberId: `q${i}`, x: p.x + 1 })) : [];
+  const standing = [...players, ...extra];
+  const lobby: LobbyMember[] = standing.map((p, i) => ({
     memberId: p.memberId,
     name: names[i % names.length]!,
-    status: null,
+    status: status ? "in_call" : null,
     who: { seed: p.memberId, look: null },
   }));
   return (
@@ -130,8 +163,9 @@ function Demo({ state, n, rows, zoom, long, near }: Props) {
       layout={layout}
       seatViews={{}}
       items={[]}
-      zoom={zoom}
+      zoom={zoom === "fit" ? (fitted ?? 1) : zoom}
       minZoom={0.4}
+      onFit={zoom === "fit" && fitted === null ? (z) => setFitted(z ?? 1) : undefined}
       presenceView={{
         roomId: ROOM,
         openTags: [],
@@ -140,7 +174,7 @@ function Demo({ state, n, rows, zoom, long, near }: Props) {
         focusSeat: null,
         lobby,
         positions: Object.fromEntries(
-          players.map((p) => [p.memberId, { x: p.x, y: p.y, sit: false }]),
+          standing.map((p) => [p.memberId, { x: p.x, y: p.y, sit: false }]),
         ),
         tug: { snapshot },
       }}
