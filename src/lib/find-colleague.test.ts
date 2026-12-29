@@ -3,6 +3,7 @@ import type { SeatHit } from "@/lib/search/types";
 import {
   focusPlan,
   matchesName,
+  readsOutcome,
   readyToFocus,
   seatRows,
   type FindTarget,
@@ -176,5 +177,85 @@ describe("lobby target memberId", () => {
       navigateTo: null,
       focusNow: true,
     });
+  });
+});
+
+describe("failed reads (BUG-041)", () => {
+  const ok = { ok: true } as const;
+  const no = (code: string) => ({ ok: false, code }) as const;
+  const lobby: FoundLobby = { roomId: "r-L", roomCode: "L", name: "Sảnh" };
+  const bao = { id: "m2", displayName: "Bảo" };
+  const failed = (roomIds: string[] = [], seatMemberIds: string[] = []) => ({
+    roomIds: new Set(roomIds),
+    seatMemberIds: new Set(seatMemberIds),
+  });
+
+  it("L1 readsOutcome: error when all failed or on an access code, partial when some failed", () => {
+    expect(readsOutcome([])).toBe("complete");
+    expect(readsOutcome([ok, ok])).toBe("complete");
+    expect(readsOutcome([ok, no("unavailable")])).toBe("partial");
+    expect(readsOutcome([no("unavailable"), no("internal")])).toBe("error");
+    for (const code of [
+      "unauthenticated",
+      "org_required",
+      "forbidden",
+      "member_deactivated",
+      "org_maintenance",
+    ]) {
+      expect(readsOutcome([ok, no(code)])).toBe("error");
+    }
+  });
+
+  it("L2 a failed seat room gives an unknown check-in, never 'not in'", () => {
+    const rows = seatRows({
+      members: [ann],
+      seatHits: [hit("s1", "A1", "A", "m1")],
+      presence: [],
+      failed: failed(["r-A"]),
+    });
+    expect(rows.map((r) => r.checkedIn)).toEqual([null]);
+  });
+
+  it("L3 a failed lobby: unknown for a member found nowhere, a found member keeps true and false", () => {
+    const rows = seatRows({
+      members: [ann, bao],
+      seatHits: [hit("s1", "A1", "A", "m1"), hit("s2", "A2", "A", "m1")],
+      presence: [{ memberId: "m1", seatId: "s1", roomId: "r-A" }],
+      lobbies: [lobby],
+      failed: failed(["r-L"]),
+    });
+    expect(rows.map((r) => [r.member.id, r.seat?.id ?? null, r.checkedIn])).toEqual([
+      ["m1", "s1", true],
+      ["m1", "s2", false],
+      ["m2", null, null],
+    ]);
+  });
+
+  it("L4 a failed seat search gives no 'No seat' row; a lobby presence still gives the lobby row", () => {
+    const input = { members: [bao], seatHits: [], lobbies: [lobby], failed: failed([], ["m2"]) };
+    expect(seatRows({ ...input, presence: [] })).toEqual([]);
+    const rows = seatRows({
+      ...input,
+      presence: [{ memberId: "m2", seatId: null, roomId: "r-L" }],
+    });
+    expect(rows.map((r) => [r.lobby?.roomCode, r.seat, r.checkedIn])).toEqual([["L", null, true]]);
+  });
+
+  it("L5 the checked-in seat still sorts first", () => {
+    const rows = seatRows({
+      members: [bao, ann],
+      seatHits: [
+        hit("s3", "B2", "A", "m1"),
+        hit("s1", "A1", "B", "m1"),
+        hit("s2", "C1", "C", "m2"),
+      ],
+      presence: [{ memberId: "m1", seatId: "s1", roomId: "r-B" }],
+      failed: failed(["r-C"]),
+    });
+    expect(rows.map((r) => [r.seat?.id, r.checkedIn])).toEqual([
+      ["s2", null],
+      ["s1", true],
+      ["s3", false],
+    ]);
   });
 });
