@@ -314,3 +314,46 @@ describe("BUG-015 regression", () => {
     },
   );
 });
+
+describe("layoutTags and the xì dách table (GAM-16)", () => {
+  const area = { w: 400, h: 400 };
+  const seat = { id: "a", ax: 200, ay: 200, text: "Lan" };
+  const head = seat.ay - 2;
+  const one = (o: { obstacles?: Rect[]; table?: Rect[] }) =>
+    layoutTags({ seats: [seat], area, ...o })[0]!;
+  /** Fills every row above the head but the lowest `gap` px of the lowest one. */
+  const board = (gap: number): Rect => ({ x: 0, y: 0, w: 400, h: head - gap });
+
+  it("goes below the head when the table's boxes fill every row above it", () => {
+    expect(one({ table: [board(0)] }).top).toBeGreaterThanOrEqual(head);
+  });
+
+  it("keeps a tag above under an arena board or a Move here button that leaves it 1 px short", () => {
+    expect(one({ obstacles: [board(TAG_H - 1)] }).top).toBe(head - TAG_H);
+    const open = openTagRect(
+      { left: 168, top: head - 2 * TAG_H - 4, w: 64, h: 32 },
+      area,
+      "Move here",
+    );
+    const wall = { x: 0, y: 0, w: 400, h: open.y };
+    expect(open.y + open.h).toBe(head - TAG_H + 1);
+    expect(one({ obstacles: [wall, { ...open, x: 0, w: 400 }] }).top).toBe(head - TAG_H);
+    expect(one({ obstacles: [board(0)] }).top).toBeLessThan(head);
+  });
+
+  it("keeps a tag above when the table covers only a little of it", () => {
+    expect(one({ table: [board(TAG_H - 1)] }).top).toBe(head - TAG_H);
+  });
+
+  it("leaves the slot of a later seat free below", () => {
+    const later = { id: "b", ax: 200, ay: head + 2 * TAG_H + 2, text: "Minh" };
+    const [a, b] = layoutTags({ seats: [seat, later], area, table: [board(0)] });
+    expect(
+      a!.top >= b!.top + TAG_H ||
+        a!.top + TAG_H <= b!.top ||
+        a!.left + a!.width <= b!.left ||
+        b!.left + b!.width <= a!.left,
+    ).toBe(true);
+    expect(b!.top).toBe(later.ay - 2 - TAG_H);
+  });
+});

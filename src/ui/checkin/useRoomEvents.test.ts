@@ -113,3 +113,23 @@ describe("dispatchSignal battle", () => {
     for (const f of Object.values(h)) expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe("dispatchSignal xidach (GAM-16)", () => {
+  const handlers = () => ({
+    onPresence: vi.fn(),
+    onChat: vi.fn(),
+    onPositions: vi.fn(),
+    onEmotes: vi.fn(),
+    onReady: vi.fn(),
+  });
+
+  it("calls only onXidach, and nothing without it", () => {
+    const h = { ...handlers(), onXidach: vi.fn() };
+    dispatchSignal("xidach", h);
+    expect(h.onXidach).toHaveBeenCalledTimes(1);
+    expect(
+      [h.onPresence, h.onChat, h.onPositions, h.onEmotes].flatMap((f) => f.mock.calls),
+    ).toEqual([]);
+    expect(() => dispatchSignal("xidach", handlers())).not.toThrow();
+  });
+});

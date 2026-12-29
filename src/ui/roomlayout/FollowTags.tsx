@@ -2,7 +2,12 @@
 
 import type { SeatBubble } from "@/lib/chat/bubbles";
 import { useLayoutEffect } from "react";
-import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
+import {
+  applyFollow,
+  type FollowAvoid,
+  type FollowEls,
+  type FollowPoint,
+} from "@/lib/sprites/follow";
 import type { Emote } from "@/lib/realtime/emotes";
 import { EMOTE_BOX } from "@/lib/sprites/emote-layout";
 import { PRESENCE_DOT } from "@/lib/sprites/overlay";
@@ -15,7 +20,11 @@ import { EmoteBadge } from "./EmoteBadge";
 import { BUBBLE_H, CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
 
 /** What the per-frame callback writes into: the elements by seat id, and the last known positions. */
-export type FollowStore = { els: Map<string, FollowEls>; points: FollowPoint[] };
+export type FollowStore = {
+  els: Map<string, FollowEls>;
+  points: FollowPoint[];
+  avoid?: FollowAvoid;
+};
 
 export const newFollowStore = (): FollowStore => ({ els: new Map(), points: [] });
 
@@ -42,7 +51,7 @@ export function FollowTags({
   area: { w: number; h: number };
 }) {
   useLayoutEffect(() => {
-    applyFollow(store.els, store.points, area);
+    applyFollow(store.els, store.points, area, store.avoid);
   });
 
   return (

@@ -89,11 +89,9 @@ describe("card art", () => {
     }
   });
 
-  it('only "10" is squeezed, to the room of one letter', () => {
-    for (const variant of VARIANTS) {
-      expect(cardFace("10S", variant).rank.maxWidth).toBeGreaterThan(0);
-      expect(cardFace("KS", variant).rank.maxWidth).toBeUndefined();
-    }
+  it('on the sheet only "10" is squeezed, to the room of one letter', () => {
+    expect(cardFace("10S", "full").rank.maxWidth).toBeGreaterThan(0);
+    expect(cardFace("KS", "full").rank.maxWidth).toBeUndefined();
   });
 
   it("the map face stays in the strip that the next card of a fanned hand leaves uncovered", () => {
@@ -101,7 +99,7 @@ describe("card art", () => {
     for (const card of newDeck()) {
       const { rank, marks } = cardFace(card, "mini");
       for (const m of marks) expect(m.x + m.size / 2).toBeLessThanOrEqual(visible);
-      if (rank.maxWidth) expect(rank.x + rank.maxWidth / 2).toBeLessThanOrEqual(visible);
+      expect(rank.x + rank.maxWidth! / 2).toBeLessThanOrEqual(visible);
     }
   });
 

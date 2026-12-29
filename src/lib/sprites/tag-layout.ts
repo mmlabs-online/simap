@@ -67,17 +67,21 @@ export function openTagRect(
  * The first that hits no placed tag or pill, no obstacle and no minimum slot reserved for a later seat wins (else the
  * first that hits no placed tag and no obstacle). In an impossibly dense layout the truncated candidate with
  * the least overlap is used, so a tag never loses its text.
+ * `table` (GAM-16: the label, button and cards of a round) are obstacles too. Only when they are what leaves no place
+ * above, and the least covered one there is more than a tenth covered, the tag goes to a free place below.
  */
 export function layoutTags({
   seats,
   area,
   obstacles = [],
+  table = [],
 }: {
   seats: readonly TagSeat[];
   area: { w: number; h: number };
   obstacles?: readonly Rect[];
+  table?: readonly Rect[];
 }): PlacedTag[] {
-  const taken: Rect[] = [...obstacles];
+  const taken: Rect[] = [...obstacles, ...table];
   const rect = (x: number, y: number, w: number, h: number, minY = 0): Rect => ({
     x: clamp(Math.round(x), 0, Math.max(0, area.w - w)),
     y: clamp(Math.round(y), minY, Math.max(0, area.h - h)),
@@ -138,6 +142,18 @@ export function layoutTags({
     if (!r) {
       const forced = candidates.filter((c) => c.tag.w === short && (!c.pill || c.compact));
       r = forced.reduce((best, c) => (hits(c, taken) < hits(best, taken) ? c : best), forced[0]);
+      const others = taken.filter((t) => !table.includes(t));
+      if (hits(r, taken) > (short * TAG_H) / 10 && candidates.some((c) => hits(c, others) === 0)) {
+        const below = [false, true]
+          .slice(0, s.pillW ? 2 : 1)
+          .flatMap((compact) =>
+            [-1, -2, -3].flatMap((row) => [full.width, short].flatMap((w) => at(row, w, compact))),
+          );
+        r =
+          below.find((c) => hits(c, taken) === 0 && hits(c, reserved) === 0) ??
+          below.find((c) => hits(c, taken) === 0) ??
+          r;
+      }
     }
     taken.push(...block(r));
     return {

@@ -38,7 +38,17 @@ import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
-import { arenaRect, arenaStandTile } from "@/lib/sprites/arena";
+import { ARENA_HEADROOM, arenaRect, arenaStandTile } from "@/lib/sprites/arena";
+import type { Occluder } from "@/lib/sprites/depth";
+import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
+import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
+import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
+import { cardOccluders } from "@/lib/xidach/table-art";
+import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
+import { useXidachScene } from "./useXidachScene";
+import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
+import { XidachCards } from "./XidachCards";
+import { XidachOverlay } from "./XidachOverlay";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
@@ -77,7 +87,7 @@ import { ArenaAnnouncer, ArenaBoard, ArenaStateLine } from "./ArenaBoard";
 import { ArenaOverlay } from "./ArenaOverlay";
 import { useArenaScene, useArenaStage, type ArenaSnapshot } from "./useArenaScene";
 import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
-import { KioskOverlay } from "./KioskOverlay";
+import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
@@ -198,6 +208,15 @@ export type PresenceMapProps = {
     /** The read of this room's arena (GAM-11): its challenge or match is shown to every viewer of the map. */
     snapshot?: ArenaSnapshot | null;
   };
+  /**
+   * The xì dách table of the shown room (GAM-16): `button` is null when the member's own screen shows none. The read
+   * shows its round to every viewer of the map.
+   */
+  xidach?: {
+    button: "open" | "join" | null;
+    onPress: () => void;
+    snapshot: RoomXidachSnapshot | null;
+  };
 };
 
 type Props = {
@@ -240,6 +259,8 @@ type Props = {
   /** Covers the scroll area while set (the fake terminal, D211); the map stays mounted and `inert`. */
   cover?: ReactNode;
 };
+
+const NO_OCCLUDERS: readonly Occluder[] = [];
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
 export function RoomMap({
@@ -597,6 +618,16 @@ export function RoomMap({
   const jukeboxPlaying = presenceView?.jukebox?.playing;
   const kioskOn = presenceView?.kiosk !== undefined;
   const arenaOn = presenceView?.arena !== undefined;
+  // GAM-16: the round at this room's table; a read of another room is never drawn.
+  const xidach = presenceView?.xidach;
+  const tableRead =
+    xidach?.snapshot && xidach.snapshot.roomId === presenceView?.roomId ? xidach.snapshot : null;
+  const tableScene = useXidachScene(tableRead);
+  const tableOn = xidach !== undefined;
+  const tablePx = useMemo(() => {
+    const t = tableOn ? xidachTableRect(layout.fixtures, specs) : null;
+    return t && { x: t.tileX * TILE, y: t.tileY * TILE, w: t.w * TILE, h: t.h * TILE };
+  }, [layout, specs, tableOn]);
   const list = useMemo(
     () =>
       atlas
@@ -647,6 +678,14 @@ export function RoomMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petRestKey]);
   const pets = useMemo(() => restingPets(list?.pets, sleepers), [list?.pets, sleepers]);
+  // A character walking behind the table is cut at the cards too.
+  const occluders = useMemo(
+    () =>
+      tableScene && tablePx
+        ? [...(list?.occluders ?? []), ...cardOccluders(tableScene, tablePx)]
+        : (list?.occluders ?? NO_OCCLUDERS),
+    [list?.occluders, tableScene, tablePx],
+  );
   const idle = list?.idle ?? [];
   const ambient = list?.ambient ?? [];
 
@@ -786,6 +825,69 @@ export function RoomMap({
       ...ARENA_HEARTS,
     })),
   ];
+  // GAM-16: the table's label and button give way to the arena, the kiosk's Buy button and the jukebox.
+  const table = tablePx && tableRead ? tablePx : null;
+  const avoid: Box[] = [];
+  if (table) {
+    avoid.push(...(boardRects ?? []));
+    if (arenaPx && list.arena) {
+      const art = screenRect(
+        { ...arenaPx, y: arenaPx.y - ARENA_HEADROOM, h: arenaPx.h + ARENA_HEADROOM },
+        list.bounds,
+        effective,
+      );
+      avoid.push({ x: art.left, y: art.top, w: art.width, h: art.height });
+      if (arenaButton !== null || buttonRoom) {
+        const at = kioskBuyAnchor(list.arena, list.bounds, effective, {
+          width: 72,
+          height: 44,
+          gap: 4,
+          lift: Math.max(presenceView?.arena?.lift ?? 0, board?.lift ?? 0),
+          headroom: ARENA_HEADROOM,
+        });
+        avoid.push({ x: at.left, y: at.top, w: 72, h: 44 });
+      }
+    }
+    if (presenceView?.kiosk?.buy && list.kiosk) {
+      const at = kioskBuyAnchor(list.kiosk, list.bounds, effective, {
+        width: 64,
+        height: 44,
+        gap: 4,
+        lift: kioskBuyLift(presenceView.kiosk.buy.lifted, effective),
+      });
+      avoid.push({ x: at.left, y: at.top, w: 64, h: 44 });
+    }
+    if (presenceView?.jukebox && list.jukebox) {
+      const at = screenRect(list.jukebox, list.bounds, effective);
+      avoid.push({ x: at.left, y: at.top, w: at.width, h: at.height });
+    }
+  }
+  const tablePlacesShown = table
+    ? xidachPlaces(table, list.bounds, effective, {
+        label: tableScene !== null,
+        // A viewer who can walk here can get the button at any moment, so the label keeps room for it.
+        button: xidach!.button !== null || presenceView?.move !== undefined,
+        avoid,
+      })
+    : null;
+  const tableBoxes = [
+    ...(tablePlacesShown?.label ? [tablePlacesShown.label] : []),
+    ...(tablePlacesShown?.button && xidach?.button ? [tablePlacesShown.button] : []),
+  ];
+  // While a round is on the table, no tag is moved onto its cards.
+  let cardsBox: Box | null = null;
+  if (table && tableScene) {
+    const r = screenRect(
+      { ...table, y: table.y - XIDACH_HEADROOM, h: table.h + XIDACH_HEADROOM },
+      list.bounds,
+      effective,
+    );
+    cardsBox = { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
+  // A round's boxes go in their own list: a seat tag may go below its head to leave them free.
+  const tableObstacles = cardsBox ? [...tableBoxes, cardsBox] : [];
+  const obstacles = [...(boardRects ?? []), ...(cardsBox ? [] : tableBoxes)];
+  followStore.current.avoid = { boxes: tableBoxes, over: cardsBox ? [cardsBox] : [] };
   const corner = zoomPlacement === "corner";
   const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!move || !grid) return;
@@ -829,7 +931,7 @@ export function RoomMap({
       list.bounds,
       effective,
     );
-    applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
+    applyFollow(store.els, store.points, canvasSize(list.bounds, effective), store.avoid);
   };
   // GAME-042: the clickable pets' boxes go straight to their buttons, like the follow tags.
   // Pets drawn on the static canvas (idle animation off) have no WalkLayer painter, so their boxes come from the
@@ -869,6 +971,7 @@ export function RoomMap({
       ref={scrollRef}
       role="region"
       tabIndex={0}
+      data-map-frame=""
       aria-label={roomlayoutCopy.regionLabel}
       inert={cover ? true : undefined}
       className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"} isolate overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
@@ -888,6 +991,18 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
+          {table && tableScene && (
+            <XidachCards
+              scene={tableScene}
+              table={table}
+              bounds={list.bounds}
+              zoom={effective}
+              atlas={atlas}
+              occluders={list.occluders ?? NO_OCCLUDERS}
+              images={catalogImages?.source}
+              imagesVersion={catalogImages?.version}
+            />
+          )}
           {(walks.length > 0 ||
             idle.length > 0 ||
             waves.size > 0 ||
@@ -909,7 +1024,7 @@ export function RoomMap({
               offSeat={offSeat}
               waves={waves}
               ambient={ambient}
-              occluders={list.occluders ?? []}
+              occluders={occluders}
               top={list.top ?? []}
               images={catalogImages?.source}
               bounds={list.bounds}
@@ -986,8 +1101,23 @@ export function RoomMap({
               loaded={snapshot !== null}
             />
           )}
+          {tableScene && tableRead && tablePlacesShown?.label && (
+            <>
+              <XidachStateLine scene={tableScene} />
+              <XidachBoard scene={tableScene} at={tablePlacesShown.label} clock={tableRead.clock} />
+            </>
+          )}
+          {xidach && tablePx && (
+            <XidachAnnouncer
+              // Its own key: the arena's announcer beside it is keyed by the room.
+              key={`xidach:${presenceView.roomId}`}
+              scene={tableScene}
+              loaded={tableRead !== null}
+            />
+          )}
           <SeatOverlay
-            obstacles={boardRects ?? undefined}
+            obstacles={obstacles.length > 0 ? obstacles : undefined}
+            tableObstacles={tableObstacles.length > 0 ? tableObstacles : undefined}
             list={list}
             views={seatViews}
             zoom={effective}
@@ -1031,6 +1161,13 @@ export function RoomMap({
               onPress={presenceView.arena.onPress}
               // The button stays off the board.
               lift={Math.max(presenceView.arena.lift ?? 0, board?.lift ?? 0)}
+            />
+          )}
+          {tablePlacesShown?.button && (
+            <XidachOverlay
+              at={tablePlacesShown.button}
+              button={xidach!.button}
+              onPress={xidach!.onPress}
             />
           )}
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
@@ -1111,6 +1248,7 @@ export function RoomMap({
           {topRight && (
             <div
               data-map-top-right
+              data-covered={cover ? "" : undefined}
               className={
                 cover
                   ? "absolute top-3 right-5 z-30 flex flex-col items-end gap-1"

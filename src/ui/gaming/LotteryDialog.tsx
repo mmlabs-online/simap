@@ -5,6 +5,23 @@ import { IconButton } from "../Button";
 import { lotteryCopy } from "../copy/lottery";
 
 /**
+ * Where a closing dialog puts the focus: the element that opened it while that is still there, else the first of
+ * `fallback` that matches. A list is tried in its own order (a comma selector would take document order).
+ */
+export function focusTarget(
+  previous: HTMLElement | null,
+  fallback: string | readonly string[],
+  doc: Pick<Document, "body" | "querySelector">,
+): HTMLElement | null {
+  if (previous && previous.isConnected && previous !== doc.body) return previous;
+  for (const selector of typeof fallback === "string" ? [fallback] : fallback) {
+    const found = doc.querySelector<HTMLElement>(selector);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
  * The modal shell of the SiLoteri panel and the Buy sheet (GAM-05): a native dialog opened with `showModal`, closed by
  * Escape or a press on the scrim, with focus returned to the previous element (else the kiosk button). The body
  * scrolls; the optional footer stays in view. The pet battle sheets use the same shell (GAM-09).
@@ -18,8 +35,8 @@ export function LotteryDialog(p: {
   /** `lg` fits a row of ten balls from `sm` up. */
   size?: "md" | "lg";
   closeLabel?: string;
-  /** Where focus goes when the element that opened the dialog is gone. */
-  fallbackFocus?: string;
+  /** Where focus goes when the element that opened the dialog is gone; a list is tried in order. */
+  fallbackFocus?: string | readonly string[];
   /** false = a press beside the dialog does nothing. */
   scrimCloses?: boolean;
   /**
@@ -42,11 +59,7 @@ export function LotteryDialog(p: {
     el.showModal();
     return () => {
       el.close();
-      const target =
-        previous && previous.isConnected && previous !== document.body
-          ? previous
-          : document.querySelector<HTMLElement>(fallbackRef.current);
-      target?.focus?.();
+      focusTarget(previous, fallbackRef.current, document)?.focus?.();
     };
   }, [p.open]);
 

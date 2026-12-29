@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-281, SIM-282, SIM-284, SIM-286 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T04:29:21Z |
+| Claimed by | |
 | PR | — |
 
 ## Goal
@@ -27,11 +27,11 @@ Everyone in the room can see a round at the table, and a member nearby can open 
 - Spectator bets, a list of past rounds.
 
 ## Acceptance criteria
-- [ ] A near member sees Open a round at a free table and Join while betting is open; the button can be reached by keyboard.
-- [ ] Every viewer sees the banker, the range while betting is open, the players and card backs, then all hands and who won.
-- [ ] Bets and the bank are never shown to other viewers.
-- [ ] The view follows the room signal, and its fallback while the stream is down.
-- [ ] Reduced motion and the VIS-05 performance bar hold with seven people at the table.
+- [x] A near member sees Open a round at a free table and Join while betting is open; the button can be reached by keyboard.
+- [x] Every viewer sees the banker, the range while betting is open, the players and card backs, then all hands and who won.
+- [x] Bets and the bank are never shown to other viewers.
+- [x] The view follows the room signal, and its fallback while the stream is down.
+- [x] Reduced motion and the VIS-05 performance bar hold with seven people at the table.
 
 ## Technical notes
 - From SIM-281: seven five-card hands cover most of the table and leave no room for names, the range or results, so the map layout needs its own design (consult `ux-architect`); cards go on a separate canvas at device resolution; check the ranks with Windows and macOS fonts.
@@ -48,3 +48,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 2026-12-29, Ming: "Duyệt hết, cho merge". Plan approved (2026-12-29, batch 2026-12-29-2), every default accepted. Merge approved (2026-12-29, batch 2026-12-29-2).
 
 ## Handoff
+- 2026-12-29 09:15 — built and reviewed in batch 2026-12-29-2: REWORK twice, then PASS. The second-tab case is an acceptance criterion of SIM-288. After merge: check the card fonts on Windows and macOS. Next: SIM-288.

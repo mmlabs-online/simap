@@ -1,5 +1,8 @@
+import type { Card } from "@/lib/xidach/rules";
+import type { XidachScene } from "@/lib/xidach/scene";
 import type { SpectatorBattle } from "@/lib/pet-battle/view";
 import { ARENA_KEY } from "@/lib/sprites/arena";
+import { XIDACH_TABLE_KEY } from "@/lib/sprites/xidach";
 import type { Placement, RoomLayout, SeatDevice, SeatView } from "@/lib/sprites/layout";
 import { PET_IDS } from "@/lib/sprites/wardrobe";
 
@@ -8,6 +11,8 @@ export const BUSY_W = 64;
 export const BUSY_H = 48;
 /** `?battle=1`: the pet arena's tile, clear of the desks. */
 export const BUSY_ARENA = { x: 61, y: 20 };
+/** `?xidach=1`: the table's tile, in the aisle between two desk rows, in view without scrolling. */
+export const BUSY_TABLE = { x: 7, y: 8 };
 
 const DESK_COLS = 15;
 const DESK_ROWS = 7;
@@ -15,7 +20,7 @@ const DESK_ROWS = 7;
 const seatId = (row: number, col: number) => `seat-${row}-${col}`;
 
 /** Desk columns every 4 tiles, desk rows every 6; odd rows face the other way, so characters sit on both sides. */
-export function busyLayout(battle = false): RoomLayout {
+export function busyLayout(battle = false, xidach = false): RoomLayout {
   const seats: RoomLayout["seats"] = [];
   const fixtures: Placement[] = [];
   for (let x = 0; x < BUSY_W; x++) {
@@ -43,6 +48,9 @@ export function busyLayout(battle = false): RoomLayout {
     }
   }
   if (battle) fixtures.push({ id: "arena", sprite: ARENA_KEY, ...BUSY_ARENA, rotation: 0 });
+  if (xidach) {
+    fixtures.push({ id: "xidach", sprite: XIDACH_TABLE_KEY, ...BUSY_TABLE, rotation: 0 });
+  }
   return {
     w: BUSY_W,
     h: BUSY_H,
@@ -127,5 +135,25 @@ export function busyBattle(step: number, now: number): SpectatorBattle {
       },
     ],
     result: null,
+  };
+}
+
+/** A finished round with six players and seven five-card hands: the most cards the table can hold. */
+export function busyXidach(): XidachScene {
+  const hand: Card[] = ["10H", "QC", "KD", "AS", "8D"];
+  const person = (name: string) => ({ name, cardCount: hand.length, cards: hand });
+  return {
+    key: "busy",
+    roomId: "busy",
+    roundId: "busy",
+    phase: "finished",
+    you: "spectator",
+    until: null,
+    banker: person("Lan"),
+    players: [1, 2, 3, 4, 5, 6].map((seat) => ({
+      seat,
+      ...person(`P${seat}`),
+      result: seat % 2 ? "win" : "lose",
+    })),
   };
 }
