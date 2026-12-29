@@ -38,6 +38,8 @@ export type TugTarget = { roomId: string; x: number; y: number; opponent?: TugOp
 export type TugGame = {
   play: TugStartAnswer["play"];
   mode: TugMode;
+  /** The opponent was beaten this week when the member paid: the play pays nothing, whatever `play.reward` says. */
+  beaten: boolean;
   match: TugMatch;
   /** Pulls counted so far. */
   pulls: number;
@@ -201,6 +203,7 @@ export function createTugFlow(o: {
         opponent: selected,
         rulesVersion: TUG_RULES_VERSION,
       };
+      const beaten = me.opponents.some((x) => x.id === selected && x.state === "beaten");
       set({ phase: "paying", error: null });
       const res = await o.api.start(body);
       if (!res.ok) return set({ phase: "choosing", error: res.code });
@@ -214,7 +217,7 @@ export function createTugFlow(o: {
       );
       set({
         phase: "playing",
-        game: { play, mode, match: runner.match(), pulls: 0, countdown: 3 },
+        game: { play, mode, beaten, match: runner.match(), pulls: 0, countdown: 3 },
       });
     },
 

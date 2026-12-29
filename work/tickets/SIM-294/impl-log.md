@@ -89,3 +89,47 @@ before the runs above.
 - Could the diff be smaller? no: what is added beyond the plan is listed above, each for a fault seen on screen or a repo
   guard.
 - Diff size: 40 files changed, 3230 insertions(+), 1 deletion(-) (without `work/`)
+
+## Attempt 2 (rework of review attempt 1) — 2026-12-29
+
+### Files touched
+- `src/ui/tug/play-flow.ts`, `tug-fixtures.ts`: required because of issue 1. `TugGame.beaten` is fixed at Pay from the ladder.
+- `src/ui/tug/TugMatch.tsx`: required because of issue 1 (`TugHeading` says "Pays nothing", also used by the result) and issue 3 (countdown on an opaque dark plate at the top left of the stage, over the member's side).
+- `src/ui/tug/TugResult.tsx`: required because of issues 1 and 4 (the focused heading is described by the line under it).
+- `src/ui/tug/announce.ts`: required because of issue 4. The live region is empty for a result and a failure.
+- `src/ui/tug/TugChoose.tsx`: required because of issue 2 (reason line, focus on the first choice) and issue 5 (focus back on Pay with the refusal).
+- `src/ui/copy/tug.ts`: required because of issues 1 and 2 (`paysNone`, `allBeaten`).
+- `src/app/dev/tug/demo-server.ts`: required because of issue 1 (a beaten opponent is not paid) and to show issue 2: new demo state `?state=beaten`. `page.tsx` and `README.md` list it.
+- Screenshots: `countdown-390.png` and `match.gif` replaced; added `countdown-1280`, `state-ladder-match-*`, `state-ladder-result-*`, `state-beaten-*` (390 and 1280).
+
+### Tests added
+`play-flow` (beaten fixed at Pay), `TugMatch` (heading, countdown plate), `TugResult` (heading while checking and won, description of the h3), `TugChoose` (all five beaten), `demo-server` (ladder cat pays nothing, `beaten` state). `announce` adjusted: nothing said for a result.
+
+### Check results (real output)
+- `format:check`: "All matched files use the correct format." exit 0
+- `check:layers`: "check-layers: 2911 files, no violations" exit 0
+- `typecheck`: exit 0
+- `test`: "Test Files 1135 passed | 1 skipped (1136)", "Tests 12405 passed | 7 skipped (12412)" exit 0
+- `build`: "Compiled successfully in 2.5s" exit 0
+- `check:dev-bundle`: "no dev-token strings in .next/static" exit 0
+- `demo:tug`: `.cache/tug-demo.html` (1033 KB)
+- `test:db`: not run, `src/server` untouched.
+
+### Playwright (demo file from file://, offline, 390 and 1280 px)
+- Ladder cat: match and result say "Pays nothing"; result line "No cookies: you already beat the sleepy cat this week."
+- Result: live region empty, focus on the h3, `aria-describedby` resolves to the line under it. No screen reader was run.
+- All five beaten: the reason shows, focus on the first radio, Space chooses it and turns Pay on.
+- Refused start by keyboard, twice: focus is on Pay again.
+- Countdown: the plate ends left of the opponent's box and above the rope at that box; looked at cat, dragon (390, 320x568) and elephant (844x390).
+- No requests, no console errors.
+
+### Out-of-plan files
+None. `?state=beaten` is a small addition to the plan's demo states.
+
+### Follow-ups
+Unchanged: the slack-rope hump and the rope slope (need the SIM-291 art, Ming decides); the review's three nits (844x390 result footer, Space after the result, Enter in Hold mode).
+
+### Scope self-check
+Only the five listed issues. No change to rules, timing, difficulty or `src/server`. No new dependency.
+- Could the diff be smaller? No.
+- Diff size (code, tests and README): +141 / -38 lines.

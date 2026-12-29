@@ -30,6 +30,20 @@ describe("demo server", () => {
     expect(onMatch).toHaveBeenCalledWith(expect.objectContaining({ input: bot.input }));
   });
 
+  it("pays nothing for the cat that the ladder shows as beaten", async () => {
+    const api = createDemoTugApi({ state: "ladder", latencyMs: 0, random: () => 0.25 });
+    const started = await api.start(start("cat"));
+    if (!started.ok) throw new Error("no start");
+    const { play } = started.value.value;
+    const bot = playTugBot(TUG_BOTS.react6, { version: 1, opponent: "cat", seed: play.seed });
+    expect(bot.winner).toBe("member");
+    const res = await api.result(play.id, { hold: false, input: bot.input });
+    expect(res).toMatchObject({
+      ok: true,
+      value: { value: { play: { status: "won", rewardPaid: false } } },
+    });
+  });
+
   it("opens all five, and the other states show their sheet", async () => {
     const mine = async (state?: string) => {
       const res = await createDemoTugApi({ state, latencyMs: 0 }).mine();
@@ -44,6 +58,7 @@ describe("demo server", () => {
       "locked",
       "locked",
     ]);
+    expect((await mine("beaten")).opponents.map((o) => o.state)).toEqual(Array(5).fill("beaten"));
     expect((await mine("poor")).balance).toBeLessThan(50);
     expect((await mine("event")).eventRunning).toBe(true);
     const refused = createDemoTugApi({ state: "refused", latencyMs: 0 });

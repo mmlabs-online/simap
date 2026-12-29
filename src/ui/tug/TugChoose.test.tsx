@@ -64,6 +64,17 @@ describe("choose sheet", () => {
     expect(html).toContain(words);
   });
 
+  it("says why nothing is chosen with all five beaten", () => {
+    const me = { ...ME, opponents: ME.opponents.map((o) => ({ ...o, state: "beaten" as const })) };
+    const words = "You beat all five this week. Choose one to play for nothing.";
+    const none = footer(state(me));
+    expect(none).toContain(words);
+    expect(payOff(none)).toBe(true);
+    expect(footer(state(me, { selected: "cat" }))).not.toContain(words);
+    // Another reason for Pay being off is said instead.
+    expect(footer(state({ ...me, balance: 10 }))).not.toContain(words);
+  });
+
   it("shows the reason of a refused start and locks the choices while paying", () => {
     expect(footer(state(ME, { error: "machine_busy" }))).toContain("This machine is busy");
     const paying = state(ME, { phase: "paying" });

@@ -23,7 +23,7 @@ function said(states: TugState[]): string[] {
 }
 
 describe("announcements", () => {
-  it("say the countdown, Go, each warning and the result once, and nothing per tick or for the act", () => {
+  it("say the countdown, Go and each warning once, and nothing per tick or for the act", () => {
     const states = [
       ...[3, 2, 1].map((countdown) => playing({ countdown })),
       ...Array.from({ length: TUG_MATCH_TICKS }, (_, tick) => playing({ tick })),
@@ -43,7 +43,7 @@ describe("announcements", () => {
     expect(announceTug(playing({ tick: at, mode: "hold" }))).toBe("Yank coming. Let go!");
   });
 
-  it("says the result, and nothing while choosing or checking", () => {
+  it("says nothing while choosing or checking, and leaves the result to its focused heading", () => {
     const base: TugState = { ...CLOSED_TUG, game: game() };
     const result = {
       id: "p",
@@ -54,14 +54,7 @@ describe("announcements", () => {
     };
     expect(announceTug({ ...base, phase: "choosing" })).toBe("");
     expect(announceTug({ ...base, phase: "sending" })).toBe("");
-    expect(announceTug({ ...base, phase: "result", result })).toBe("You won! +100 cookies");
-    expect(
-      announceTug({
-        ...base,
-        phase: "result",
-        result: { ...result, status: "lost", reward: 0, rewardPaid: false },
-      }),
-    ).toBe("The buffalo won. 50 cookies spent.");
-    expect(announceTug({ ...base, phase: "failed", failure: "play_closed" })).toMatch(/closed/);
+    expect(announceTug({ ...base, phase: "result", result })).toBe("");
+    expect(announceTug({ ...base, phase: "failed", failure: "play_closed" })).toBe("");
   });
 });

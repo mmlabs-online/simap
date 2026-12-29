@@ -1,7 +1,7 @@
 /**
  * A made-up server for the tug-of-war demo: the real rules (`tugReplay`), no sign-in, no database and no network. All
  * five opponents are always open and the balance never runs out. `state` shows other sheets for screenshots:
- * `ladder|poor|event|refused|failed`.
+ * `ladder|beaten|poor|event|refused|failed`.
  */
 import { tugReplay, type TugMode } from "@/lib/tug/match";
 import type { TugMyState, TugPlayStatus } from "@/lib/tug/play";
@@ -49,7 +49,12 @@ export function createDemoTugApi(
     TUG_OPPONENTS.map(({ id, reward }, i) => ({
       id,
       reward,
-      state: state !== "ladder" ? "open" : i === 0 ? "beaten" : i === 1 ? "open" : "locked",
+      state:
+        state === "beaten" || (state === "ladder" && i === 0)
+          ? "beaten"
+          : state !== "ladder" || i === 1
+            ? "open"
+            : "locked",
     }));
 
   return {
@@ -105,13 +110,14 @@ export function createDemoTugApi(
         if (!replay.ok) return { ok: false, code: replay.error, status: 422 };
         o.onMatch?.({ version, opponent, seed, mode, input: body.input as number[] });
         const won = replay.winner === "member";
+        const beaten = opponents().some((x) => x.id === opponent && x.state === "beaten");
         return answer({
           play: {
             id,
             opponent,
             status: won ? ("won" as const) : ("lost" as const),
             reward: won ? reward : 0,
-            rewardPaid: won,
+            rewardPaid: won && !beaten,
           },
         });
       }),

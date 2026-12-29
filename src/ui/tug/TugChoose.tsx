@@ -44,7 +44,13 @@ export function TugChoose(p: {
   const list = useRef<HTMLFieldSetElement>(null);
   const loaded = me !== null;
   useEffect(() => {
-    if (loaded) list.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    if (!loaded) return;
+    // With all five beaten nothing is checked: the first choice then.
+    const radios = list.current;
+    const to =
+      radios?.querySelector<HTMLInputElement>("input:checked") ??
+      radios?.querySelector<HTMLInputElement>("input:not(:disabled)");
+    to?.focus();
   }, [loaded]);
 
   if (loadFailed)
@@ -136,6 +142,11 @@ export function TugChoose(p: {
 /** How to play, why Pay is off and Pay itself; a beaten opponent says here that it pays nothing. */
 export function TugChooseFooter(p: { state: TugState; onPay: () => void }) {
   const { me, selected, hold, error, phase } = p.state;
+  const pay = useRef<HTMLDivElement>(null);
+  // Pay is off while paying, so the browser drops the focus: give it back with the refusal.
+  useEffect(() => {
+    if (phase === "choosing" && error) pay.current?.querySelector("button")?.focus();
+  }, [phase, error]);
   if (!me) return null;
   const blocked = payBlock(me);
   const why = blocked ?? error;
@@ -149,19 +160,22 @@ export function TugChooseFooter(p: { state: TugState; onPay: () => void }) {
           {refusal(why)}
         </p>
       )}
+      {!why && !selected && <p className="text-label text-warning">{copy.allBeaten}</p>}
       {beaten && selected && (
         <p data-tug-pays-nothing="" className="text-label text-warning">
           {copy.paysNothing(selected)}
         </p>
       )}
-      <Button
-        size="lg"
-        fullWidth
-        disabled={blocked !== null || !selected || phase === "paying"}
-        onClick={p.onPay}
-      >
-        {phase === "paying" ? copy.paying : copy.pay}
-      </Button>
+      <div ref={pay} className="contents">
+        <Button
+          size="lg"
+          fullWidth
+          disabled={blocked !== null || !selected || phase === "paying"}
+          onClick={p.onPay}
+        >
+          {phase === "paying" ? copy.paying : copy.pay}
+        </Button>
+      </div>
     </>
   );
 }

@@ -38,6 +38,7 @@ export function game(
       reward: 100,
     },
     mode,
+    beaten: false,
     match: { ...match, tick: o.tick ?? 0 },
     pulls: 0,
     countdown: o.countdown ?? 0,

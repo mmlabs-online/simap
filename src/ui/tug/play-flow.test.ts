@@ -143,6 +143,19 @@ describe("tug flow", () => {
     expect(h.state().game!.match.tick).toBe(1);
   });
 
+  it.each([
+    ["beaten", true],
+    ["open", false],
+  ] as const)("fixes at Pay that a %s opponent pays nothing: %s", async (rung, beaten) => {
+    const me = { ...ME, opponents: ME.opponents.map((o) => ({ ...o, state: rung })) };
+    const h = harness({ me });
+    await h.open();
+    h.flow.select("cat");
+    void h.flow.pay();
+    await h.started("cat");
+    expect(h.state().game!.beaten).toBe(beaten);
+  });
+
   it("shows the answer, not the local winner, and no win or loss while checking", async () => {
     const h = harness();
     await h.open();

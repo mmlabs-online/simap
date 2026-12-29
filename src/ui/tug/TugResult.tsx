@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { WAVE_FRAME_MS } from "@/lib/sprites/wave";
 import { tugSheetCopy as copy } from "../copy/tug";
 import { Button } from "../Button";
@@ -39,7 +39,7 @@ export function TugResult(p: { state: TugState; art: TugArt; reducedMotion: bool
         : { pose: "pull.0", member: "stand" as MemberPose };
   return (
     <>
-      <TugHeading opponent={game.play.opponent} reward={game.play.reward} />
+      <TugHeading game={game} />
       <TimeBar tick={game.match.tick} />
       <TugStage
         art={p.art}
@@ -61,6 +61,7 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
   const status = state.phase === "result" ? state.result?.status : undefined;
   const words = resultWords(state);
   const heading = useRef<HTMLHeadingElement>(null);
+  const detailId = useId();
   const title = words?.title;
   // The heading and not a button: a player who is still pressing Space must not dismiss or pay again.
   useEffect(() => {
@@ -73,6 +74,7 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
         <h3
           ref={heading}
           tabIndex={-1}
+          aria-describedby={words?.detail ? detailId : undefined}
           className={`text-balance outline-none ${
             status === "won"
               ? "text-title font-bold text-success"
@@ -83,7 +85,11 @@ export function TugResultFooter(p: { state: TugState; onAgain: () => void; onDon
         >
           {words ? words.title : copy.checking}
         </h3>
-        {words?.detail && <p className="text-body text-text-secondary">{words.detail}</p>}
+        {words?.detail && (
+          <p id={detailId} className="text-body text-text-secondary">
+            {words.detail}
+          </p>
+        )}
       </div>
       <Button size="lg" fullWidth disabled={!state.ready} onClick={p.onAgain}>
         {copy.again}

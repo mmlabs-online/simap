@@ -66,11 +66,14 @@ export function matchPoses(
 }
 
 /** The opponent's name over the drawing. */
-export function TugHeading({ opponent, reward }: { opponent: TugOpponentId; reward: number }) {
+export function TugHeading({ game }: { game: TugGame }) {
+  const { opponent, reward } = game.play;
   return (
     <p className="flex flex-none items-baseline justify-between gap-2 squat:hidden">
       <span className="text-subtitle">{tugOpponentNames[opponent]}</span>
-      <span className="text-label text-text-secondary">{copy.pays(reward)}</span>
+      <span className="text-label text-text-secondary">
+        {game.beaten ? copy.paysNone : copy.pays(reward)}
+      </span>
     </p>
   );
 }
@@ -136,7 +139,7 @@ export function TugMatch(p: { game: TugGame; art: TugArt; reducedMotion: boolean
   const { pose, member } = matchPoses(p.game, p.reducedMotion);
   return (
     <>
-      <TugHeading opponent={play.opponent} reward={play.reward} />
+      <TugHeading game={p.game} />
       <TimeBar tick={match.tick} />
       <TugStage
         art={p.art}
@@ -151,10 +154,10 @@ export function TugMatch(p: { game: TugGame; art: TugArt; reducedMotion: boolean
           <span
             aria-hidden="true"
             data-tug-countdown={countdown}
-            className="absolute inset-0 flex flex-col items-center justify-center bg-scrim text-surface"
+            className="absolute top-1 left-2 flex flex-col items-center rounded-xl bg-text-primary px-4 py-1 text-surface"
           >
             <span className="text-display font-bold">{countdown}</span>
-            <span className="text-subtitle">{copy.getReady}</span>
+            <span className="text-label">{copy.getReady}</span>
           </span>
         )}
         {countdown === 0 && match.tick < 12 && !cue && (

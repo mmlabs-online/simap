@@ -48,7 +48,7 @@ from Node and writes a token outside the repo; under `pnpm dev` the server adds 
    local org-admin-api: issue a local key for it, and never put a real key in a file you commit.
 8. After `pnpm build`, run `pnpm check:dev-bundle`: it fails if dev-token code, the dev:prod flag, a badge label or the room map demo
    fixture is in the client bundle.
-9. `/dev/tug` (`next dev`) plays tug-of-war with no sign-in or database; `?state=ladder|poor|event|refused|failed`.
+9. `/dev/tug` (`next dev`) plays tug-of-war with no sign-in or database; `?state=ladder|beaten|poor|event|refused|failed`.
    `pnpm demo:tug` writes the same demo to `.cache/tug-demo.html`, one file that plays offline (it downloads the fonts while building).
 
 ## Production database (dev)

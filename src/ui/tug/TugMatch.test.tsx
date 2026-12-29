@@ -71,6 +71,19 @@ describe("match view", () => {
     expect(html).toContain("Braced");
   });
 
+  it("says that a beaten opponent pays nothing", () => {
+    expect(body(game())).toContain("Pays 100 cookies");
+    const html = body({ ...game(), beaten: true });
+    expect(html).toContain("Pays nothing");
+    expect(html).not.toContain("Pays 100 cookies");
+  });
+
+  it("counts down on an opaque plate", () => {
+    const plate = body(game({ countdown: 2 })).match(/data-tug-countdown="2" class="([^"]*)"/)![1];
+    expect(plate).toContain("bg-text-primary");
+    expect(plate).not.toContain("bg-scrim");
+  });
+
   it("names the button for the mode", () => {
     expect(footer(game())).toContain("Tap to pull · hold to brace");
     expect(footer(game({ mode: "hold" }))).toContain("Hold to pull · let go to brace");

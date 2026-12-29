@@ -28,10 +28,7 @@ const GO_TICKS = 20;
  */
 export function announceTug(state: TugState): string {
   const { phase, game } = state;
-  if (phase === "result" || phase === "failed") {
-    const words = resultWords(state);
-    return words ? [words.title, words.detail].filter(Boolean).join(" ") : "";
-  }
+  // A result is read from its heading, which takes the focus: saying it here too would say it twice.
   if (phase !== "playing" || !game) return "";
   if (game.countdown > 0) return copy.getReady;
   const cue = tugCue(game.match.schedule, game.match.tick);

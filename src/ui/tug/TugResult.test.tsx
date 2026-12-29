@@ -44,6 +44,32 @@ describe("result view", () => {
     expect(html).not.toContain("+1");
   });
 
+  it("says that a beaten opponent pays nothing, checking and won", () => {
+    const beaten = { ...game({ tick: 100 }), beaten: true };
+    const won = view({
+      game: beaten,
+      phase: "result",
+      result: {
+        id: "play-1",
+        opponent: "buffalo",
+        status: "won",
+        reward: 100,
+        rewardPaid: false,
+      },
+    });
+    for (const html of [view({ game: beaten, phase: "sending" }), won]) {
+      expect(html).toContain("Pays nothing");
+      expect(html).not.toContain("100 cookies");
+    }
+  });
+
+  it("describes the focused heading by the line under it", () => {
+    const html = result({ status: "lost", reward: 0, rewardPaid: false });
+    const id = html.match(/<h3[^>]*aria-describedby="([^"]+)"/)![1];
+    expect(html).toContain(`<p id="${id}"`);
+    expect(result({})).not.toContain("aria-describedby");
+  });
+
   it("shows a loss", () => {
     const html = result({ status: "lost", reward: 0, rewardPaid: false });
     expect(html).toContain("The buffalo won.");
