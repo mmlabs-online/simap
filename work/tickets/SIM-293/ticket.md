@@ -36,7 +36,8 @@ A play charges once, the server alone decides the result, and a first win of the
 - [ ] Re-sent starts and results change nothing and return the first answer; another org's machine or play is 404.
 
 ## Technical notes
-- Do not release before SIM-290 is live in production.
+- SIM-290 and SIM-293 must both be live in production one release before SIM-296 (D258).
+- One player per machine is a lock here, not a database rule (D258). Start, in this order: (1) own member row `for no key update`; (2) `pg_advisory_xact_lock(hashtextextended('simap.tug_machine:' || org || ':' || room || ':' || x || ':' || y, 0))`; (3) in a separate, later statement: busy when a play on this org, room and tile is `running` with `match_ends_at > now()`; (4) close the own overdue play, insert the play, write the fee. Never write another member's play. Test parallel starts on one machine.
 - Plan approval although no High path is expected: this creates cookies.
 - Reuse `src/server/lottery/near.ts`, `src/server/pet-battle/{tx,in-flight,store}.ts` and the lock order of SIM-264. The arena lookup takes one per room; machines need a lookup by room and tile.
 - The weekly limit is the real protection against scripts (D257); the input checks stop only crude cheating.

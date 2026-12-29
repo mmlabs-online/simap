@@ -33,6 +33,7 @@ Members can read what a play cost and paid, and an Admin can turn the game on.
 - [ ] No notification and no pop-up is sent for a play or a win.
 
 ## Technical notes
+- Set `TUG_AVAILABLE` to true (SIM-292). SIM-290 and SIM-293 must already be live in production, one release earlier (D258).
 - Last ticket: merge only when SIM-292 to SIM-295 are merged and Ming has tried the match.
 - Edits the same files as SIM-288.
 
