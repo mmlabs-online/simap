@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-29 |
-| Claimed by | claude@2026-12-29T01:27:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/603 |
 
 ## Goal
 The match exists once, as pure code that the browser and the server share, and a simulation shows that every opponent can be beaten.
@@ -49,3 +49,9 @@ lần luọc là 50 100 200 300 500 cookie, 1 lượt chơi tốn 50 cookie. Có
 defaults accepted and these tickets approved: "Duyệt & tạo 8 ticket".
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 71k tokens, implementer×1 sonnet 61k, reviewer×1 opus, usage not reported here)
+- Done: match rules, opponents, ladder and balance simulation in `src/lib/tug/`; review PASS on attempt 1; PR open.
+- In progress / next: Ming merges. SIM-290 waits for SIM-280.
+- Gotchas: the elephant is beaten by steady tapping without bracing (Ming to decide); count at most one tap per tick before release; SIM-290 needs `rules_version` and a `bigint` seed; SIM-293 needs `hold`.
