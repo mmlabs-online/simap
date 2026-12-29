@@ -20,7 +20,8 @@ const PILL =
 
 /**
  * The names at the places of the 7 x 5 set (GAM-16). One tab stop for all of them, arrow keys move between them; a
- * shortened name shows in full on hover, focus or a tap. They are buttons, so a click never starts a walk.
+ * shortened name shows in full on hover, focus or a tap. They are buttons, so a click on a name never starts a walk.
+ * Only the name takes the pointer: the rest of its box lets a click through to the map.
  */
 export function XidachNames({
   places,
@@ -55,10 +56,10 @@ export function XidachNames({
             const all = e.currentTarget.parentElement?.querySelectorAll("button");
             all?.[next]?.focus();
           }}
-          className={`group absolute z-10 flex hover:z-30 focus:z-30 focus-visible:outline-2 focus-visible:outline-pixel-primary ${ALIGN[p.grow]}`}
+          className={`group pointer-events-none absolute z-10 flex hover:z-30 focus:z-30 focus-visible:outline-2 focus-visible:outline-pixel-primary ${ALIGN[p.grow]}`}
           style={{ left: p.box.x, top: p.box.y, width: p.box.w, height: p.box.h }}
         >
-          <span className={`max-w-full truncate ${PILL}`}>{p.name}</span>
+          <span className={`pointer-events-auto max-w-full truncate ${PILL}`}>{p.name}</span>
           {/* In full over everything, opening towards the middle of the map. */}
           <span
             aria-hidden="true"

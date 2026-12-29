@@ -60,6 +60,15 @@ describe("XidachNames", () => {
     expect(all[2]!.props.children[1]!.props.className).toContain("right-0");
   });
 
+  it("takes the pointer on the name only, so a click beside it reaches the map", () => {
+    for (const b of buttons()) {
+      const [pill, full] = b.props.children;
+      expect(b.props.className.split(" ")).toContain("pointer-events-none");
+      expect(pill!.props.className.split(" ")).toContain("pointer-events-auto");
+      expect(full!.props.className.split(" ")).toContain("pointer-events-none");
+    }
+  });
+
   it("moves between the names with the arrow keys, and leaves other keys alone", () => {
     expect(press(0, "ArrowRight").focused).toEqual([1]);
     expect(press(0, "ArrowUp").focused).toEqual([2]);

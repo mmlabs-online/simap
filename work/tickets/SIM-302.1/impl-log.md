@@ -73,3 +73,15 @@ Reasons above.
 ### Scope self-check
 - Could the diff be smaller? No: beyond the plan there is only what is listed under *Out-of-plan files*.
 - Diff size: see `git diff --stat`; most of it is the drawing script, tests and `office.json`.
+
+## Fixes after review — 2026-12-29
+
+- Review issue 1 (should-fix): a name button took the pointer over its whole box. The button is now
+  `pointer-events-none` and the visible name `pointer-events-auto`, so a click or hover beside a short name reaches the
+  map. Test added in `XidachNames.test.tsx`. Nits left as they are.
+- Chromium on `/dev/xidach/map?table=large&cards=5&zoom=2`, the name "An" (24 px pill in a 120 px button): beside it
+  `elementFromPoint` and the click hit the map canvas and the full name stays hidden; on the pill the click hits the
+  button and focuses it, hover shows the full name, ArrowRight moves to the next name. A touch tap on the pill at
+  390 px focuses it and shows the full name.
+- Checks: typecheck exit 0; check:layers no violations; format:check clean; test 1180 files passed, 1 skipped
+  (13082 tests passed, 7 skipped); build exit 0.
