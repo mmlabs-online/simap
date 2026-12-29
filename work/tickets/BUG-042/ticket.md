@@ -62,6 +62,7 @@ SIM-229.2 impl-log (2026-12-17): a full `pnpm test:db` run failed 2 tests, `src/
   - Fix idea: put the select in a `with … as materialized` clause, so it runs once.
   - Effect in production: only rows that are already expired are deleted, but one request can delete more than its batch
     limit. No live data is lost.
+- Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge". Question 2: default (the notifications delete is fixed here too).
 
 ## Handoff
 - 2026-12-23 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/577

@@ -52,5 +52,6 @@ SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open 
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
+- Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge". Question 1: default ("Check-in unknown" and the notice).
 
 ## Handoff

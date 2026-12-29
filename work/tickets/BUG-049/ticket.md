@@ -56,5 +56,6 @@ pushes its key, and with it the screen, past the key of the person on the screen
 
 ## Notes / answers from Ming
 Ming 2026-12-29: "Mở PR BUG-046", accepting this case as its own bug.
+- Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge".
 
 ## Handoff
