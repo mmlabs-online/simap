@@ -13,7 +13,7 @@ Status: READY
 - *Bet* (4166): "simap holds **2 × the bet**, the most the player can lose, and the sheet says so before they confirm. [...] A bet is final."
 - *Start* (4171): "The banker may deal earlier once there is a bet [...] The banker may cancel only before the first bet; closing the waiting sheet then cancels too."
 - *Timeout or leaving* (4187): "Closing the tab, losing the connection, walking away or checking out ends nothing".
-- D259: the highest bet still covered goes "only to a member near the table who is in no round".
+- D260: the highest bet still covered goes "only to a member near the table who is in no round".
 
 D36, D168, D255; R1, R4, R5.
 

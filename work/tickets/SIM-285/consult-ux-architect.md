@@ -31,7 +31,7 @@ Use one `XidachSheet` host on `LotteryDialog`, following `/home/user/simap/src/u
 
 ### Findings
 - The API has open, bet and cancel routes; there is no deal route yet (only `rounds`, `rounds/[id]/bets`, `rounds/[id]/cancel`). "Deal now" depends on SIM-284, which this ticket does not list as a dependency.
-- `betCap` is optional in the view. Under D259 it is absent when the viewer is not near or is already in a round. 0 means the bank cannot cover even the lowest bet.
+- `betCap` is optional in the view. Under D260 it is absent when the viewer is not near or is already in a round. 0 means the bank cannot cover even the lowest bet.
 - `openRefusal`, `betCap` and `betRefusal` in `/home/user/simap/src/lib/xidach/round.ts` can drive inline validation.
 
 ### Recommendations

@@ -14,7 +14,7 @@ Status: READY
 - *Words* (4213): copy in `src/ui/copy/xidach.ts`; "Xì dách" and the hand names stay Vietnamese.
 
 VIS-05 (2779): "a busy room (8 walkers plus ambient animation) stays smooth [...] the overlay canvas repaints only when a frame changes".
-D259: the highest bet still covered goes "only to a member near the table who is in no round".
+D260: the highest bet still covered goes "only to a member near the table who is in no round".
 `consult-ux-architect.md`, *Orchestrator decision* (settled): "during play compact stacks with seat digits; at the reveal the faces on the table for the 10 s with `paintCard`, inside the sprite box plus the banker's row as in SIM-281; names, range, phase and results in the label above and the list beside the map. No reveal board over the map."
 
 ## Acceptance criteria → verification

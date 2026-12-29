@@ -25,7 +25,7 @@
 - The open replay is keyed by banker and request id, the bet replay by member and request id. Both return the first write even if the amounts were since edited.
 - `LotteryDialog` and `useServerNow` in `src/ui/gaming/` are the shell. Refusal texts already exist in `src/ui/copy/api.ts`.
 - `src/ui/gaming/xidach-api.ts` is the settings API, so pick another name.
-- D259 changes `betCap` visibility and the empty-round limit (code still says `max: 10`).
+- D260 changes `betCap` visibility and the empty-round limit (code still says `max: 10`).
 
 **Recommendations**
 - **Files.**

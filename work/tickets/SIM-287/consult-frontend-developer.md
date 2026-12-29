@@ -45,4 +45,4 @@
 
 **Open questions**
 - For `ux-architect`: board above or below the table on narrow screens, whether hands at reveal are also listed in the board, and whether the night tint covers cards.
-- May the map show Join when `betCap` is absent or zero (bank fully covered)? With D259 other viewers cannot tell, so Join followed by a refusal is possible.
+- May the map show Join when `betCap` is absent or zero (bank fully covered)? With D260 other viewers cannot tell, so Join followed by a refusal is possible.

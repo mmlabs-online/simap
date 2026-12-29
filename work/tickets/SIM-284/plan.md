@@ -26,7 +26,7 @@ Status: READY
 - *Ledger* (4239): "`xidach_return` (+ what is left after the result; no row when nothing is left) [...] The rows of a round sum to 0."
 - *Event hold* (4245), PTS-02 (3021): "Starting a hold first resolves every overdue round. If a round in the org is still open or running it is refused with 409 `xidach_running`, also when a round opens at the same moment [...] Returning a hold is never blocked."
 
-D259: the highest bet still covered goes "only to a member near the table who is in no round"; "at most 5 opened rounds without a bet per member in 10 minutes". D168, D254, D255; R1, R3, R6, R7.
+D260: the highest bet still covered goes "only to a member near the table who is in no round"; "at most 5 opened rounds without a bet per member in 10 minutes". D168, D254, D255; R1, R3, R6, R7.
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
@@ -39,7 +39,7 @@ D259: the highest bet still covered goes "only to a member near the table who is
 | 6 | Pays once under parallel requests, rows sum to 0 | `play.db.test.ts` › "parallel settlement", "random rounds" |
 | 7 | An overdue round gives the same result whenever it is read | `phases.test.ts` › "one step or many"; `settle.db.test.ts` › "late reads", maintenance, points off, deactivated |
 | 8 | Event hold resolves overdue rounds, then 409 `xidach_running`; return never blocked | `rounds.db.test.ts` › event hold; `admin-points-routes.test.ts`; `EventHoldCard.test.tsx` |
-| 9 | D259: `betCap` for a near member in no round; the sixth empty round refused | `read.db.test.ts` › betCap; `round.test.ts`; `rounds.db.test.ts` › too many rounds |
+| 9 | D260: `betCap` for a near member in no round; the sixth empty round refused | `read.db.test.ts` › betCap; `round.test.ts`; `rounds.db.test.ts` › too many rounds |
 
 ## Ming verification after merge
 None now. Before SIM-288 is released: SIM-280 and this ticket were both live one release earlier.
@@ -109,7 +109,7 @@ export type RoundView = {
     amount?: number;            // finished, its player and the banker only: +bet, +2*bet, -bet, -2*bet or 0
   })[];
   handEnded?: boolean;          // status players or banker, only when `you` is "player": the caller's own hand
-  betCap?: number;              // betting, only a near member in no round (D259), and only in the room read
+  betCap?: number;              // betting, only a near member in no round (D260), and only in the room read
 };
 export type XidachAnswer = { serverNow: string; round: RoundView };          // unchanged
 export type RoomXidachState = { serverNow; hasTable; enabled; round };       // unchanged; `round` = live, or in its reveal
@@ -238,7 +238,7 @@ Lock order, added to the comment in `rounds.ts`: deal, draw, stand and resolver:
 1. Pure code first: `phases.ts`, `round.ts`, `view.ts`, validator, codes and messages, with tests (R1).
 2. `shuffle.ts`: Fisher-Yates with `randomInt(0, i + 1)` from `node:crypto`.
 3. `play.ts`, then `settle.ts`, then the sixth bet in `rounds.ts` (after the hold row, before the signal; exactly one signal), then `actions.ts`. `settle.ts` and `play.ts` must not import `rounds.ts` or `event-hold.ts` (import cycle).
-4. Reads and D259; then the event hold.
+4. Reads and D260; then the event hold.
 5. Routes in the shape of `bets/route.ts`: validate → budget → resolver with `{ sub, roundId }` → service.
 6. Grep `src/server/**`: no write to `xidach_participants`, no delete from `xidach_hands`, `deck` selected only in `play.ts`.
 7. All Checks and `pnpm test:db`; repeat the xì dách DB tests about 8 times. PR body: no screenshot, because only one error text changes.
@@ -250,7 +250,7 @@ No consult exists for SIM-284 itself; the SIM-280 and SIM-283 consults cover it.
 - `SIM-280/consult-software-architect.md`: **adopted:** states, deadlines from stored times, lock order, no signal on a stand, hold check after the key, own latest result after the reveal.
 - `SIM-283/consult-api-platform-engineer.md`: **adopted:** the three routes and bodies, shared budget. **Changed:** `tableFreeAt` is dropped, because `deadlineAt` now carries the end of the reveal.
 - `SIM-280/security-review.md` 2, 3, 5, 6, 7: **adopted** in *Settlement* and step 6.
-- `SIM-283` reviews: **adopted:** D259 and the event hold. **Not adopted:** 404 for a stranger's cancel (💭 4, same org, needs the round id).
+- `SIM-283` reviews: **adopted:** D260 and the event hold. **Not adopted:** 404 for a stranger's cancel (💭 4, same org, needs the round id).
 - Frontend consults of SIM-285 to SIM-287: see the table of six requests. UX consult of SIM-286: `multiplier` and `value` are not sent (`settle` and `evaluateHand` give them).
 
 ## Assumptions
@@ -270,5 +270,5 @@ None. One default for Ming to confirm with the approval: the last result stays r
 **One PR recommended.** Estimate: about 800 production lines and 1,300 test lines, over the 400-line guide but below SIM-283 (about 1,150 and 1,800, also size M). Phases, settlement and viewer rules have to be reviewed together.
 
 If a smaller diff is wanted, the safe cut is:
-- **SIM-284:** phases, deal at the sixth bet and at the deadline, timeouts, settlement, reads, D259, event hold. Every round finishes by itself, so it can be released alone.
+- **SIM-284:** phases, deal at the sixth bet and at the deadline, timeouts, settlement, reads, D260, event hold. Every round finishes by itself, so it can be released alone.
 - **SIM-284.1:** the deal, draw and stand endpoints with their re-send tests (about 250 production lines). SIM-285 and SIM-286 then wait for it.

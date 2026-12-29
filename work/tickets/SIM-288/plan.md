@@ -18,7 +18,7 @@ SIM-284 to SIM-287 are **not built yet**. Their names here come from their plans
 - PTS-05 (3085): "xì dách rows the banker or the players". PTS-13 (3340): "Read from the public xì dách setting (GAM-13)." PTS-14 (3398): xì dách rows are not celebrated.
 - D255: "the history names the other member"; "Xì dách" and the hand names stay Vietnamese. OQ-371 default: no notification or report of large results.
 
-D259 (highest bet, five empty rounds) is built in SIM-284. It is only a precondition here.
+D260 (highest bet, five empty rounds) is built in SIM-284. It is only a precondition here.
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
@@ -193,7 +193,7 @@ Built in `entryLabel`, in the third person so that it reads the same for the mem
 Set `XIDACH_AVAILABLE` to `true` **as the last commit**. New comment: "The game can be switched on. `false` hides the section and refuses the switch, new rounds and bets; running rounds still finish."
 
 ### 7. Before opening the PR
-Rebase; check that SIM-284 (with D259 and the event hold check), SIM-285, SIM-286 and SIM-287 are on `main`; compare ledger refs, `amount` sign and test helpers with the merged code. If one is missing, stop. Run all Checks, `pnpm test:db`, and `pnpm check:dev-bundle` after the build.
+Rebase; check that SIM-284 (with D260 and the event hold check), SIM-285, SIM-286 and SIM-287 are on `main`; compare ledger refs, `amount` sign and test helpers with the merged code. If one is missing, stop. Run all Checks, `pnpm test:db`, and `pnpm check:dev-bundle` after the build.
 
 ### 8. Screenshots
 `next dev` and Playwright, 1280 and 390 px: `/dev/xidach/cookies` (member history, Admin history, a banker row with six long Vietnamese names, rules) and `/dev/gaming` for the section. The PR body repeats the merge condition at the top.

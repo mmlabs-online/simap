@@ -15,7 +15,7 @@ Fills the `play` and `result` cases that SIM-285 leaves empty. Size M, one PR. N
 - *Timeout or leaving* (4187): "A member who comes back in time plays on."
 - GAM-17 *Hidden cards* (4234): "The banker gets no more than the others: never a player's cards or total, whether a hand is over 21, has ended, is a special hand or was played by the server."
 
-D168, D254, D255, D259; R1, R4, R5.
+D168, D254, D255, D260; R1, R4, R5.
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
