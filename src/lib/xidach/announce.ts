@@ -5,7 +5,7 @@ import type { RoundView } from "./view";
 
 export type Said =
   | { kind: "dealt"; cards: Card[]; seconds: number | null }
-  /** `byServer`: the time had ended and simap drew them. */
+  /** `byServer`: the time had ended; who drew each of them is not known. */
   | { kind: "drew"; cards: Card[]; byServer?: true }
   | { kind: "turn"; seconds: number | null }
   | { kind: "ten" }
@@ -17,7 +17,7 @@ export function announce(i: {
   round: RoundView;
   /** The seconds left of the phase; null while unknown. */
   seconds: number | null;
-  /** The server played this hand when its time ended. */
+  /** The time of this hand ran out (`playedByServer`). */
   serverDrew?: boolean;
 }): { events: Said[]; keys: string[] } {
   const { said, round, seconds } = i;

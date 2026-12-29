@@ -225,3 +225,18 @@ describe("toHistoryItem battle (GAM-12)", () => {
     }
   });
 });
+
+describe("toHistoryItem xidach (GAM-17)", () => {
+  it("is present for both roles and an empty list, absent when the column is null", () => {
+    const hold = row({ source: "xidach_hold", reason: null });
+    for (const xidach of [
+      { role: "banker" as const, others: [] },
+      { role: "player" as const, others: [{ displayName: "Lan", amount: null }] },
+    ]) {
+      expect(toHistoryItem({ ...hold, xidach }).xidach).toEqual(xidach);
+    }
+    for (const none of [hold, { ...hold, xidach: null }]) {
+      expect("xidach" in toHistoryItem(none)).toBe(false);
+    }
+  });
+});

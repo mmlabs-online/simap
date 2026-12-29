@@ -49,3 +49,4 @@ cho cái quy định". Same day (D255), all defaults accepted and these tickets 
 
 ## Handoff
 - 2026-12-29 09:15 — built and reviewed in batch 2026-12-29-2: REWORK twice, then PASS. The second-tab case is an acceptance criterion of SIM-288. After merge: check the card fonts on Windows and macOS. Next: SIM-288.
+- 2026-12-29 09:25 — merged by the agent as [#619](https://github.com/mmlabs-online/simap/pull/619) (CI green, review PASS, Ming: "Duyệt hết, cho merge").

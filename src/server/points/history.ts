@@ -78,6 +78,31 @@ const HISTORY_BATTLE_JOIN = `left join pet_battles pb on pb.org_id = l.org_id
   left join members bm on bm.org_id = l.org_id
     and bm.id = case when l.member_id = pb.challenger_id then pb.opponent_id else pb.challenger_id end`;
 
+/**
+ * GAM-17 *History*: a xì dách row names the other side of its round, for the banker the players in seat order, for a
+ * player the banker. The banker's `ref` is the round, a player's the hand; the row's own member must be that banker or
+ * that hand's member. Every joined row stays in the ledger row's org (R6). An amount is from the row member's side and
+ * only of a finished round; no card, bet, seat or `ended` is read.
+ */
+const HISTORY_XIDACH_REF = `case when l.source in ('xidach_hold', 'xidach_return') then l.ref::uuid end`;
+const HISTORY_XIDACH_COLUMNS = `, x.xidach`;
+const HISTORY_XIDACH_JOIN = `left join lateral (
+    select jsonb_build_object('role', 'banker', 'others', coalesce((
+        select jsonb_agg(jsonb_build_object('displayName', xm.display_name,
+            'amount', case when xr.status = 'finished' then -xh.amount end) order by xh.seat)
+        from xidach_hands xh join members xm on xm.org_id = l.org_id and xm.id = xh.member_id
+        where xh.org_id = l.org_id and xh.round_id = xr.id), '[]'::jsonb)) as xidach
+    from xidach_rounds xr
+    where xr.org_id = l.org_id and xr.id = ${HISTORY_XIDACH_REF} and xr.banker_id = l.member_id
+    union all
+    select jsonb_build_object('role', 'player', 'others', jsonb_build_array(jsonb_build_object(
+        'displayName', xm.display_name, 'amount', case when xr.status = 'finished' then xh.amount end)))
+    from xidach_hands xh
+      join xidach_rounds xr on xr.org_id = l.org_id and xr.id = xh.round_id
+      join members xm on xm.org_id = l.org_id and xm.id = xr.banker_id
+    where xh.org_id = l.org_id and xh.id = ${HISTORY_XIDACH_REF} and xh.member_id = l.member_id
+  ) x on true`;
+
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
   return !(await readPointsSettings(db, scope)).enabled;
@@ -118,9 +143,9 @@ async function memberPage(
   const { rows } = await orgQuery<PointsHistoryRow>(
     db,
     scope,
-    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${HISTORY_BATTLE_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
+    `select ${HISTORY_COLUMNS}${HISTORY_GIFT_COLUMNS}${HISTORY_BATTLE_COLUMNS}${HISTORY_XIDACH_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
      from points_ledger l ${HISTORY_ACTOR_JOIN} ${HISTORY_GIFT_JOIN} ${HISTORY_BATTLE_JOIN}
-       ${own ? HISTORY_LOTTERY_JOIN : ""}
+       ${HISTORY_XIDACH_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
      where l.org_id = $1 and l.member_id = $2
        and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
             where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))

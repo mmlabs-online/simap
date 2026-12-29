@@ -6,6 +6,7 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { createWardrobeApi } from "../characters/wardrobe-api";
 import { useLoaded } from "../characters/useLoaded";
 import { createPetBattleApi } from "../gaming/pet-battle-api";
+import { createXidachApi } from "../gaming/xidach-api";
 import { createMissionsApi } from "../missions/missions-api";
 import {
   battleRule,
@@ -14,6 +15,7 @@ import {
   type LotteryRule,
   type OpenMissions,
   type PricedItem,
+  xidachRule,
 } from "./cookie-rules-rows";
 import { CookieRulesView } from "./CookieRulesView";
 import { usePointsGate } from "./points-gate";
@@ -25,6 +27,7 @@ type Loaded = {
   items: PricedItem[] | null;
   lottery: LotteryRule | null;
   battle: BattleRule | null;
+  xidach: boolean;
 };
 
 /** Cookie rules (PTS-13): the public settings, the open missions, the wardrobe prices and the game settings, read when the page opens. No write. */
@@ -34,15 +37,17 @@ export function CookieRulesPage() {
   const missionsApi = useMemo(() => createMissionsApi(apiFetch), [apiFetch]);
   const wardrobeApi = useMemo(() => createWardrobeApi(apiFetch), [apiFetch]);
   const petBattleApi = useMemo(() => createPetBattleApi(apiFetch), [apiFetch]);
+  const xidachApi = useMemo(() => createXidachApi(apiFetch), [apiFetch]);
   const gate = usePointsGate();
 
   const load = useCallback(async () => {
-    const [settings, missions, wardrobe, lottery, battle] = await Promise.all([
+    const [settings, missions, wardrobe, lottery, battle, xidach] = await Promise.all([
       api.publicSettings(),
       missionsApi.open(),
       wardrobeApi.load(),
       api.lotteryRules(),
       petBattleApi.get(),
+      xidachApi.get(),
     ]);
     if (!settings.ok) return { ok: false as const, code: settings.code };
     if (!missions.ok && missions.code === "points_off") {
@@ -58,10 +63,11 @@ export function CookieRulesPage() {
         : null,
       lottery: lottery.ok ? lottery.value.on : null,
       battle: battle.ok ? battleRule(battle.value) : null,
+      xidach: xidach.ok && xidachRule(xidach.value),
       items: wardrobe.ok ? Object.values(wardrobe.value.items).flat() : null,
     };
     return { ok: true as const, value };
-  }, [api, missionsApi, wardrobeApi, petBattleApi]);
+  }, [api, missionsApi, wardrobeApi, petBattleApi, xidachApi]);
   const loaded = useLoaded(load);
 
   const markOff = gate.markOff;
@@ -79,6 +85,7 @@ export function CookieRulesPage() {
             loaded.data.items,
             loaded.data.lottery,
             loaded.data.battle,
+            loaded.data.xidach,
           )
         : null,
     [loaded.data],

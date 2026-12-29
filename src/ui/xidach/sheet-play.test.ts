@@ -8,6 +8,7 @@ import {
   moneyOf,
   opening,
   playedByServer,
+  unfollowedRound,
   turnOf,
 } from "@/lib/xidach/sheet";
 import type { RoundView } from "@/lib/xidach/view";
@@ -118,26 +119,64 @@ describe("moneyOf", () => {
 });
 
 describe("playedByServer", () => {
-  const read = (o: Parameters<typeof fx.dealtFixture>[0], serverNow = fx.FIXTURE_NOW) => ({
-    serverNow,
-    round: fx.viewFixture(fx.MINH.memberId, fx.dealtFixture(o)),
+  const read = (o: Parameters<typeof fx.dealtFixture>[0], viewer = fx.MINH.memberId) => ({
+    serverNow: fx.FIXTURE_NOW,
+    round: fx.viewFixture(viewer, fx.dealtFixture(o)),
   });
-  const after = "2026-12-29T03:00:33.000Z";
   const before = read({ mine: ["2S", "3H"] });
   const more: Card[] = ["2S", "3H", "4D"];
+  /** The players' time ends 32 s from now; the banker's 30 s count from there only when it ran out. */
+  const ranOut = read({ status: "banker", mine: more, left: 62 });
 
-  it("is true when cards came after the time had ended", () => {
-    expect(playedByServer(before, read({ status: "banker", mine: more }, after))).toBe(true);
-    expect(playedByServer(before, read({ status: "finished", mine: more }, after))).toBe(true);
+  it("is true when cards came and the players' time ran out", () => {
+    expect(playedByServer(before, ranOut)).toBe(true);
   });
 
-  it("is false for an own stand before the end, without new cards, or while the hand plays", () => {
+  it("is false for an own stand before the end, however late it is read", () => {
+    const early = read({ status: "banker", mine: more, left: 45 });
+    expect(playedByServer(before, { ...early, serverNow: "2026-12-29T03:00:40.000Z" })).toBe(false);
+  });
+
+  it("is false without new cards, while the hand plays, and after a reload", () => {
     expect(playedByServer(before, read({ ended: true, mine: more }))).toBe(false);
-    expect(playedByServer(before, read({ status: "banker", mine: ["2S", "3H"] }, after))).toBe(
+    expect(playedByServer(before, read({ status: "banker", mine: ["2S", "3H"], left: 62 }))).toBe(
       false,
     );
-    expect(playedByServer(before, read({ mine: more }, after))).toBe(false);
-    expect(playedByServer(null, read({ status: "banker", mine: more }, after))).toBe(false);
+    expect(playedByServer(before, read({ mine: more }))).toBe(false);
+    expect(playedByServer(null, ranOut)).toBe(false);
+  });
+
+  it("is false for a player once the round is finished, as that cannot be known", () => {
+    expect(playedByServer(before, read({ status: "finished", mine: more }))).toBe(false);
+  });
+
+  it("is true for a banker whose own time ran out, not for one who stood", () => {
+    const lan = fx.LAN.memberId;
+    const turn = read({ status: "banker", banker: ["2S", "3H"] }, lan);
+    const finished = (seconds: number) => {
+      const r = read({ status: "finished", banker: ["2S", "3H", "4D"] }, lan);
+      const deadlineAt = new Date(Date.parse(turn.round.deadlineAt!) + seconds * 1000);
+      return { ...r, round: { ...r.round, deadlineAt: deadlineAt.toISOString() } };
+    };
+    expect(playedByServer(turn, finished(10))).toBe(true);
+    expect(playedByServer(turn, finished(-5))).toBe(false);
+  });
+});
+
+describe("unfollowedRound", () => {
+  const as = (viewer: string) => fx.viewFixture(viewer, fx.dealtFixture());
+
+  it("keys a round of the viewer's that is not followed by its id and phase", () => {
+    const round = as(fx.MINH.memberId);
+    expect(unfollowedRound(round, null)).toBe(`${round.id}:players`);
+    expect(unfollowedRound(as(fx.LAN.memberId), "another")).toBe(`${round.id}:players`);
+  });
+
+  it("is null for the followed round, a spectator and an empty table", () => {
+    const round = as(fx.MINH.memberId);
+    expect(unfollowedRound(round, round.id)).toBeNull();
+    expect(unfollowedRound(as("someone-else"), null)).toBeNull();
+    expect(unfollowedRound(null, null)).toBeNull();
   });
 });
 

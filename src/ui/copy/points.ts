@@ -175,6 +175,18 @@ export const pointsCopy = {
     giftFrom: (name: string) => `Gift from ${name}`,
     /** GAM-12: a pet battle row, "Pet battle won · vs Lan". */
     versus: (label: string, name: string) => `${label} · vs ${name}`,
+    /** GAM-17: the parts of a card game row, joined with " · ", in the third person for the member and an Admin. */
+    xidach: {
+      someone: "a colleague",
+      banker: (name: string) => `banker ${name}`,
+      asBanker: "as banker",
+      players: (names: string[]) => `with ${names.join(", ")}`,
+      noBets: "no bets",
+      won: (n: number, name: string) => `won ${cookieNumber(n)} from ${name}`,
+      lost: (n: number, name: string) => `lost ${cookieNumber(n)} to ${name}`,
+      tie: (name: string) => `tie with ${name}`,
+      lostAll: (n: number) => `lost ${cookieNumber(n)}`,
+    },
   },
   sources: {
     checkin: "First check-in",

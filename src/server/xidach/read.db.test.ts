@@ -21,7 +21,7 @@ import {
   xidachSwitch,
   xidachWorld,
 } from "@/test/db/xidach";
-import { createPositionStore } from "@/server/realtime/positions";
+import { createGridCache, createPositionStore } from "@/server/realtime/positions";
 import { readMyXidach, readRoomXidach } from "./read";
 import { settleXidachDue } from "./settle";
 import { shuffledDeck } from "./shuffle";
@@ -333,5 +333,38 @@ describe("who gets betCap (db, D260)", () => {
     const deps = { ...w.deps, store: createPositionStore({ now: () => Date.now() }) };
     const bySeat = await readRoomXidach(pool, w.scope, near.caller, w.room, deps);
     expect(bySeat).toMatchObject({ ok: true, value: { round: { status: "betting" } } });
+  });
+
+  it("keeps the walk grid per room and layout stamp for members without a stored position", async () => {
+    const { w } = await table();
+    const near = await addPlayer(w);
+    await pool.query(
+      "update seats set tile_x = 5, tile_y = 7, tile_rotation = 0, sprite_key = 'desk.single' where id = $1",
+      [near.seat],
+    );
+    // A saved tile layout, so that the seat stands where it was put.
+    await pool.query(
+      "update rooms set layout_version = 1, floor_zones = '[]', grid_w = 20, grid_h = 20 where id = $1",
+      [w.room],
+    );
+    const deps = {
+      ...w.deps,
+      store: createPositionStore({ now: () => Date.now() }),
+      grids: createGridCache(),
+    };
+    const built = vi.spyOn(deps.grids, "set");
+    const cap = async () => {
+      const r = await readRoomXidach(pool, w.scope, near.caller, w.room, deps);
+      return r.ok ? r.value.round!.betCap : r.code;
+    };
+    expect(await cap()).toBe(26);
+    expect(await cap()).toBe(26);
+    expect(built).toHaveBeenCalledTimes(1);
+    // A changed layout builds it again.
+    await pool.query("update rooms set layout_version = layout_version + 1 where id = $1", [
+      w.room,
+    ]);
+    expect(await cap()).toBe(26);
+    expect(built).toHaveBeenCalledTimes(2);
   });
 });

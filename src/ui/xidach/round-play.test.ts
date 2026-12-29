@@ -18,7 +18,8 @@ const two = round({ mine: ["2S", "3H"] });
 const three = round({ mine: ["2S", "3H", "4D"] });
 const stood = round({ mine: ["10S", "7H"], ended: true });
 const sixteen = round({ mine: ["10S", "7H"] });
-const timedOut = round({ status: "banker", mine: ["2S", "3H", "4D", "9C"] });
+/** The players' time ran out: the banker's 30 s count from its end. */
+const timedOut = round({ status: "banker", mine: ["2S", "3H", "4D", "9C"], left: 62 });
 
 const ok = <T>(value: T): BattleResult<T> => ({
   ok: true,
@@ -145,6 +146,14 @@ describe("draw", () => {
   it("an own stand before the time ended is not a time-out", async () => {
     // A stand that landed unseen, or one on another device.
     const t = setup(sixteen, { draw: [answer(stood), refuse("hand_ended")], mine: [mine(stood)] });
+    await t.play.draw(ID, 2);
+    expect(t.state().timedOut).toBeNull();
+  });
+
+  it("a phase that ended early is not a time-out, also when read after its old end", async () => {
+    // Stood on another device; the others' stands started the banker's turn before the players' time was up.
+    const early = round({ status: "banker", mine: ["10S", "7H"], left: 50 });
+    const t = setup(sixteen, { draw: [lost], mine: [mine(early, AFTER)] });
     await t.play.draw(ID, 2);
     expect(t.state().timedOut).toBeNull();
   });
