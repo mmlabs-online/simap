@@ -25,11 +25,12 @@ const art = (rect: typeof table, b: typeof bounds, zoom: number, headroom = 16) 
   boxOf(screenRect({ ...rect, y: rect.y - headroom, h: rect.h + headroom }, b, zoom));
 
 describe("xidachPlaces", () => {
-  it("stacks the button over the label over the table", () => {
+  it("puts the button on the middle of the table and the label above it", () => {
     const { label, button } = xidachPlaces(table, bounds, 2, both);
-    const top = art(table, bounds, 2).y;
-    expect(label!.y + label!.h).toBeLessThan(top);
-    expect(button!.y + button!.h).toBeLessThan(label!.y);
+    const top = art(table, bounds, 2, 0);
+    expect(button!.x + button!.w / 2).toBe(top.x + top.w / 2);
+    expect(button!.y + button!.h / 2).toBe(top.y + top.h / 2);
+    expect(label!.y + label!.h).toBeLessThan(art(table, bounds, 2).y);
   });
 
   it("moves a little sideways rather than leaving the top", () => {
@@ -49,10 +50,10 @@ describe("xidachPlaces", () => {
     expect(area(label!, button!)).toBe(0);
   });
 
-  it("puts a lone button next to the table", () => {
+  it("puts a lone button at the same place", () => {
     const { label, button } = xidachPlaces(table, bounds, 2, { label: false, button: true });
     expect(label).toBeNull();
-    expect(button!.y + button!.h).toBe(art(table, bounds, 2).y - 4);
+    expect(button).toEqual(xidachPlaces(table, bounds, 2, both).button);
   });
 
   it.each([0.1, 0.4, 1, 2, 4])("stays inside the map at zoom %s, a narrow map too", (zoom) => {
@@ -76,7 +77,7 @@ describe("xidachPlaces", () => {
   ])("with a pet arena to the %s", (_, x) => {
     const arena = { x, y: 256, w: 96, h: 64 };
 
-    it.each([0.4, 1, 2])("keeps off its board, hearts and button at zoom %s", (zoom) => {
+    it.each([0.4, 1, 2])("keeps the label off its board, hearts and button at zoom %s", (zoom) => {
       for (const kind of ["open", "match"] as const) {
         const board = arenaBoardRect(arena, bounds, zoom, { kind, button: true });
         const at = kioskBuyAnchor(arena, bounds, zoom, {
@@ -98,17 +99,16 @@ describe("xidachPlaces", () => {
           { x: at.left, y: at.top, w: 72, h: 44 },
         ];
         const places = xidachPlaces(table, bounds, zoom, { ...both, avoid });
-        for (const p of [places.label!, places.button!]) {
-          for (const a of avoid) expect(area(p, a), `${kind}`).toBe(0);
-        }
+        for (const a of avoid) expect(area(places.label!, a), `${kind}`).toBe(0);
+        expect(area(places.label!, places.button!)).toBe(0);
       }
     });
   });
 
   it("copes with ten machines in the way", () => {
     const avoid = Array.from({ length: 10 }, (_, i) => ({ x: i * 120, y: 380, w: 60, h: 80 }));
-    const { label, button } = xidachPlaces(table, bounds, 2, { ...both, avoid });
-    for (const a of avoid) expect(area(label!, a) + area(button!, a)).toBe(0);
+    const { label } = xidachPlaces(table, bounds, 2, { ...both, avoid });
+    for (const a of avoid) expect(area(label!, a)).toBe(0);
   });
 });
 
@@ -123,11 +123,12 @@ describe("xidachPlaces round the 7 x 5 set (SIM-302.1)", () => {
     const at = { x: tile.x * 32, y: tile.y * 32, ...set };
     const screen = art(at, b, zoom);
     const cards = cardBoxes(at).map((c) => boxOf(screenRect(c, b, zoom)));
-    const places = xidachPlaces(at, b, zoom, { ...both, art: screen, cards });
+    // No button comes while cards lie on the table.
+    const places = xidachPlaces(at, b, zoom, { label: true, button: false, art: screen, cards });
     return { places, screen, cards };
   };
   const covered = (p: { label: Box | null; button: Box | null }, boxes: Box[]) =>
-    boxes.reduce((n, c) => n + area(p.label!, c) + area(p.button!, c), 0);
+    boxes.reduce((n, c) => n + area(p.label!, c), 0);
 
   it.each([
     [3, 3],
@@ -143,7 +144,6 @@ describe("xidachPlaces round the 7 x 5 set (SIM-302.1)", () => {
     for (const zoom of [1, 2]) {
       const { places, cards } = run({ x, y }, zoom);
       expect(covered(places, cards), `${zoom}`).toBe(0);
-      expect(area(places.label!, places.button!)).toBe(0);
     }
   });
 
