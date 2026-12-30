@@ -1,4 +1,4 @@
-/** The request header that carries the security-check token of a chat post (D270). Never put the token in a URL. */
+/** The request header that carries the security-check token of a chat post (D272). Never put the token in a URL. */
 export const CHAT_CHECK_HEADER = "x-turnstile-token";
 
 /** Tokens live 300 s; an unused one is dropped before that. */

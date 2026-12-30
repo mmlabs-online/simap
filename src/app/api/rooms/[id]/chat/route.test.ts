@@ -292,7 +292,7 @@ describe("POST /api/rooms/[id]/chat", () => {
   });
 });
 
-describe("security check (D270)", () => {
+describe("security check (D272)", () => {
   const SITE = "0x4AAAAAAAsitekey000001";
   const SECRET = "0x4AAAAAAAsecretcanary0000000000001";
   const configure = (site: string, secret: string) => {

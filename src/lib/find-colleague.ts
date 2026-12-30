@@ -16,8 +16,28 @@ export type FindRow<M> = {
   member: FoundMember<M>;
   seat: FoundSeat | null;
   lobby: FoundLobby | null;
-  checkedIn: boolean;
+  /** `null`: not found, and a read that could have found the member failed. */
+  checkedIn: boolean | null;
 };
+
+/** A refusal of the caller, not of one room: rows from the other reads are not shown. */
+const REFUSALS: readonly string[] = [
+  "unauthenticated",
+  "org_required",
+  "forbidden",
+  "member_deactivated",
+  "org_maintenance",
+];
+
+export function readsOutcome(
+  reads: readonly ({ ok: true } | { ok: false; code: string })[],
+): "complete" | "partial" | "error" {
+  const codes = reads.flatMap((r) => (r.ok ? [] : [r.code]));
+  if (codes.length === 0) return "complete";
+  return codes.length === reads.length || codes.some((c) => REFUSALS.includes(c))
+    ? "error"
+    : "partial";
+}
 
 /** Case and diacritics are ignored (DSH-02). An empty query matches nothing. */
 export function matchesName(query: string, displayName: string): boolean {
@@ -32,17 +52,22 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * (never matched by name). A seat is "checked in" only when the room presence lists the member at that seat (PRE-06).
  * The checked-in seat comes first, then room code and seat code. A member checked in to a lobby (a presence row with
  * no seat in a lobby room) gets that lobby as the first row, checked in, and has no "No seat" row (PRE-16).
+ * With `failed` reads, a member the presence does not list is unknown (`null`) if one of those reads could have
+ * listed them, and a member with no row whose seat search failed is left out (never "No seat").
  */
 export function seatRows<M>({
   members,
   seatHits,
   presence,
   lobbies = [],
+  failed,
 }: {
   members: readonly FoundMember<M>[];
   seatHits: readonly SeatHit[];
   presence: readonly { memberId: string; seatId: string | null; roomId: string }[];
   lobbies?: readonly FoundLobby[];
+  /** Members whose seat search failed, and rooms (lobbies included) whose presence read failed. */
+  failed?: { seatMemberIds: ReadonlySet<string>; roomIds: ReadonlySet<string> };
 }): FindRow<M>[] {
   const here = new Set(presence.map((p) => `${p.memberId}:${p.seatId}`));
   return members.flatMap((member): FindRow<M>[] => {
@@ -52,20 +77,26 @@ export function seatRows<M>({
     const lobbyRows: FindRow<M>[] = lobby
       ? [{ key: `${member.id}:lobby:${lobby.roomId}`, member, seat: null, lobby, checkedIn: true }]
       : [];
-    const seats = seatHits
-      .filter((h) => h.occupant?.id === member.id)
+    const hits = seatHits.filter((h) => h.occupant?.id === member.id);
+    const searchFailed = failed?.seatMemberIds.has(member.id) ?? false;
+    const unknown =
+      !presence.some((p) => p.memberId === member.id) &&
+      (searchFailed || [...lobbies, ...hits].some((r) => failed?.roomIds.has(r.roomId) ?? false));
+    const seats = hits
       .map((h) => ({
         seat: { id: h.id, code: h.code, roomId: h.roomId, roomCode: h.roomCode },
-        checkedIn: here.has(`${member.id}:${h.id}`),
+        checkedIn: unknown ? null : here.has(`${member.id}:${h.id}`),
       }))
       .sort(
         (a, b) =>
-          Number(b.checkedIn) - Number(a.checkedIn) ||
+          Number(b.checkedIn === true) - Number(a.checkedIn === true) ||
           byText(a.seat.roomCode, b.seat.roomCode) ||
           byText(a.seat.code, b.seat.code),
       );
     if (seats.length === 0 && lobbyRows.length === 0) {
-      return [{ key: member.id, member, seat: null, lobby: null, checkedIn: false }];
+      if (searchFailed) return [];
+      const checkedIn = unknown ? null : false;
+      return [{ key: member.id, member, seat: null, lobby: null, checkedIn }];
     }
     return [
       ...lobbyRows,

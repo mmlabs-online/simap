@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMap, RoomMapStatus, type PresenceMapProps } from "./RoomMap";
+import { FollowTags } from "./FollowTags";
+import { XidachNames } from "./XidachNames";
+import { atLobby } from "@/lib/sprites/move";
+import { XIDACH_CHAIRS } from "@/lib/sprites/xidach";
+import { chairTags, chairTagSlots } from "@/lib/xidach/name-places";
 import { zoomLevels } from "@/lib/sprites/zoom";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
@@ -21,6 +26,40 @@ import { dealtFixture, FIXTURE_NOW, roomStateFixture } from "../xidach/xidach-fi
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
+/** The motions of the others and of the viewer, which a server render never gets from the stores. */
+const sitting = vi.hoisted(() => ({
+  motions: null as ReadonlyMap<string, unknown> | null,
+  own: null as unknown,
+}));
+vi.mock("./ownMove", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./ownMove")>();
+  return {
+    ...m,
+    useOwnMove: (...args: Parameters<typeof m.useOwnMove>) => {
+      const real = m.useOwnMove(...args);
+      const motion = sitting.own as typeof real.snap.motion;
+      return motion ? { ...real, snap: { ...real.snap, motion } } : real;
+    },
+  };
+});
+vi.mock("./remoteMove", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./remoteMove")>();
+  return {
+    ...m,
+    useRemoteMoves: () => {
+      const real = m.useRemoteMoves();
+      return { ...real, motions: (sitting.motions as typeof real.motions) ?? real.motions };
+    },
+  };
+});
+vi.mock("./XidachNames", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./XidachNames")>();
+  return { ...m, XidachNames: vi.fn(m.XidachNames) };
+});
+vi.mock("./FollowTags", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./FollowTags")>();
+  return { ...m, FollowTags: vi.fn(m.FollowTags) };
+});
 // The sheet store needs the signed-in provider; these tests draw the base atlas.
 vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
 vi.mock("./useAtlas", () => ({
@@ -869,24 +908,41 @@ describe("RoomMap xì dách (GAM-16)", () => {
     expect(out).not.toContain('data-map-xidach=""');
   });
 
-  it("on the 7 x 5 set the cards canvas covers the old 3 x 2 area in the middle of the top (SIM-302)", () => {
-    const large: RoomLayout = {
-      ...layout,
-      fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 1, rotation: 0 }],
+  const setLayout: RoomLayout = {
+    ...layout,
+    fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 1, rotation: 0 }],
+  };
+
+  it("on the 7 x 5 set the cards canvas covers the table top, with the names on the map", () => {
+    const out = html(xidach(null), setLayout);
+    const style = /<canvas[^>]*data-map-xidach-cards=""[^>]*style="([^"]*)"/.exec(out)![1]!;
+    expect(style).toContain("width:320px");
+    expect(style).toContain("height:224px");
+    expect(out.match(/data-map-xidach-name=/g)).toHaveLength(7);
+    expect(html(xidach(null))).not.toContain("data-map-xidach-name");
+  });
+
+  it("on the 7 x 5 set tags are kept off seven card places, not off the whole set", () => {
+    loaded.on = true;
+    vi.mocked(layoutTags).mockClear();
+    const seated: RoomLayout = {
+      ...setLayout,
+      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 0, y: 6, rotation: 0 }],
     };
-    const canvasOf = (markup: string) =>
-      /<canvas[^>]*data-map-xidach-cards=""[^>]*style="([^"]*)"/.exec(markup)![1]!;
-    const size = (style: string) =>
-      [/width:(\d+)px/, /height:(\d+)px/].map((r) => r.exec(style)![1]);
-    const pos = (style: string) =>
-      [/left:(\d+)px/, /top:(\d+)px/].map((r) => Number(r.exec(style)![1]));
-    const old = canvasOf(html(xidach(null)));
-    const set = canvasOf(html(xidach(null), large));
-    expect(size(set)).toEqual(size(old));
-    // Old table at tile (4, 3); the set's card area starts 2 tiles right of and 1.5 tiles below tile (2, 1).
-    const [ox, oy] = pos(old);
-    const [sx, sy] = pos(set);
-    expect([sx! - ox!, sy! - oy!]).toEqual([0, (1 + 1.5 - 3) * 32 * 2]);
+    renderToStaticMarkup(
+      <RoomMap
+        layout={seated}
+        seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
+        items={[]}
+        zoom={2}
+        presenceView={{ ...view(xidach(null)), presence: { s: "present" } }}
+      />,
+    );
+    const table = vi.mocked(layoutTags).mock.calls.at(-1)![0].table ?? [];
+    // 46 x 19.6 room px at zoom 2.
+    const places = table.filter((b) => b.w === 92);
+    expect(places).toHaveLength(7);
+    expect(table.every((b) => b.w < 7 * 32 * 2)).toBe(true);
   });
 
   it("marks the map frame for the focus", () => {
@@ -967,6 +1023,253 @@ describe("RoomMap xì dách (GAM-16)", () => {
   it("shows the button only when there is one", () => {
     expect(html(xidach("join"))).toContain('data-map-xidach=""');
   });
+
+  describe("with people on the chairs (SIM-304.1)", () => {
+    /** The bounds of this room's map, as the draw list has them. */
+    const bounds = () => {
+      const manifest = JSON.parse(
+        readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+      );
+      return buildDrawList(setLayout, {}, manifest, {}, () => false, { depth: true }).bounds;
+    };
+    const set = { x: 2 * 32, y: 32, w: 7 * 32, h: 5 * 32 };
+    const scene = read("r").state.round!;
+    const banker = scene.banker.memberId;
+    const seatOne = scene.players[0]!;
+    const motion = (id: string, chair: number, at = { x: 2, y: 1 }) => {
+      const c = XIDACH_CHAIRS[chair]!;
+      return {
+        ...atLobby({ seed: id, look: null }, { x: 0, y: 0 }),
+        rest: {
+          kind: "sit" as const,
+          tile: { x: at.x + c.x, y: at.y + c.y },
+          dir: c.dir,
+          chair,
+        },
+      };
+    };
+    const member = (memberId: string, name: string, status: "busy" | null = null) => ({
+      memberId,
+      name,
+      status,
+      who: { seed: memberId, look: null },
+    });
+    const lobby = [member(banker, "Lan Ngồi", "busy"), member(seatOne.memberId, "Đang Đi")];
+    const render = (table: PresenceMapProps["xidach"], map = setLayout, zoom = 2) => {
+      loaded.on = true;
+      vi.mocked(FollowTags).mockClear();
+      vi.mocked(layoutTags).mockClear();
+      vi.mocked(xidachPlaces).mockClear();
+      return renderToStaticMarkup(
+        <RoomMap
+          layout={map}
+          seatViews={{}}
+          items={[]}
+          zoom={zoom}
+          minZoom={0.5}
+          presenceView={{ ...view(table), arena: undefined, lobby }}
+        />,
+      );
+    };
+    afterEach(() => {
+      sitting.motions = null;
+      sitting.own = null;
+    });
+    const names = (out: string) =>
+      [...out.matchAll(/<button[^>]*data-map-xidach-name="([^"]*)"[^>]*><span[^>]*>([^<]*)</g)].map(
+        (m) => [m[1], m[2]],
+      );
+
+    it("shows a seated participant's tag instead of the place name, and one still away at the place", () => {
+      sitting.motions = new Map([[banker, motion(banker, 0)]]);
+      const out = render(xidach(null));
+      expect(names(out)).toHaveLength(7);
+      expect(names(out)[0]).toEqual(["banker", "Lan Ngồi"]);
+      expect(names(out)[1]).toEqual(["1", seatOne.name]);
+      expect(out).toContain(`data-follow-tag="${banker}"`);
+      expect(out.match(/data-follow-tag=/g)).toHaveLength(2);
+    });
+
+    it("shows the viewer's own tag once they sit on a chair", () => {
+      sitting.own = motion(banker, 0);
+      const out = render(xidach(null));
+      expect(names(out)[0]).toEqual(["banker", "Lan Ngồi"]);
+      const seats = vi.mocked(FollowTags).mock.calls.at(-1)![0].seats;
+      expect(seats.find((s) => s.id === banker)!.chair!.tag).not.toBeNull();
+    });
+
+    it("keeps a status pill off the name of a participant still away", () => {
+      const three = scene.players.find((p) => p.seat === 3)!;
+      sitting.motions = new Map([[three.memberId, motion(three.memberId, 3)]]);
+      loaded.on = true;
+      vi.mocked(FollowTags).mockClear();
+      vi.mocked(XidachNames).mockClear();
+      renderToStaticMarkup(
+        <RoomMap
+          layout={setLayout}
+          seatViews={{}}
+          items={[]}
+          zoom={1}
+          presenceView={{
+            ...view(xidach(null)),
+            arena: undefined,
+            lobby: [member(three.memberId, "Ba Bận", "busy")],
+          }}
+        />,
+      );
+      const seats = vi.mocked(FollowTags).mock.calls.at(-1)![0].seats;
+      const { pill } = seats.find((s) => s.id === three.memberId)!.chair!;
+      const away = vi
+        .mocked(XidachNames)
+        .mock.calls.at(-1)![0]
+        .places.find((n) => n.chair === 1)!.box;
+      expect(
+        pill === null ||
+          pill.x + pill.w <= away.x ||
+          away.x + away.w <= pill.x ||
+          pill.y + pill.h <= away.y ||
+          away.y + away.h <= pill.y,
+      ).toBe(true);
+    });
+
+    it("gives FollowTags the boxes of a seated person, and only of them", () => {
+      sitting.motions = new Map([[banker, motion(banker, 0)]]);
+      render(xidach(null));
+      const seats = vi.mocked(FollowTags).mock.calls.at(-1)![0].seats;
+      const [tag] = chairTags([{ chair: 0, name: "Lan Ngồi", pillW: 60 }], set, bounds(), 2);
+      expect(seats.find((s) => s.id === banker)!.chair!.tag).toEqual(tag!.box);
+      expect(seats.find((s) => s.id === banker)!.chair!.pill).not.toBeNull();
+      expect(seats.find((s) => s.id === seatOne.memberId)!.chair).toBeUndefined();
+    });
+
+    it("keeps the seat tags off the chair tags and pills, also with no round", () => {
+      sitting.motions = new Map([[banker, motion(banker, 0)]]);
+      const seated: RoomLayout = {
+        ...setLayout,
+        seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 0, y: 6, rotation: 0 }],
+      };
+      loaded.on = true;
+      vi.mocked(layoutTags).mockClear();
+      const out = renderToStaticMarkup(
+        <RoomMap
+          layout={seated}
+          seatViews={{ s: { state: "occupied", avatarSeed: "s", name: "Vy", look: null } }}
+          items={[]}
+          zoom={2}
+          presenceView={{
+            ...view(undefined),
+            arena: undefined,
+            lobby,
+            presence: { s: "present" },
+            xidach: { button: null, onPress: () => {}, snapshot: null },
+          }}
+        />,
+      );
+      const tags = names(out);
+      expect(tags).toEqual([["banker", "Lan Ngồi"]]);
+      const table = vi.mocked(layoutTags).mock.calls.at(-1)![0].table ?? [];
+      expect(table).toHaveLength(2);
+      expect(table[0]).toMatchObject({ w: 120, h: 16 });
+      expect(table[1]).toMatchObject({ h: 18 });
+    });
+
+    it("asks for the label alone over dealt cards, and with the button while bets are made", () => {
+      const args = (status: "betting" | "players") => {
+        const table = xidach(null);
+        table.snapshot.state.round!.status = status;
+        loaded.on = true;
+        vi.mocked(xidachPlaces).mockClear();
+        renderToStaticMarkup(
+          <RoomMap
+            layout={setLayout}
+            seatViews={{}}
+            items={[]}
+            zoom={2}
+            presenceView={{
+              ...view(table),
+              arena: undefined,
+              move: { ownSeatId: null, onAwayChange: () => {}, handle: { current: null } },
+            }}
+          />,
+        );
+        return vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!;
+      };
+      expect(args("players")).toMatchObject({ button: false, cards: { length: 7 } });
+      expect(args("betting")).toMatchObject({ button: true, cards: [] });
+    });
+
+    it("gives the label the slots of all seven chairs, seated or not, and the pills shown", () => {
+      const args = () => vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!;
+      render(xidach(null));
+      const empty = args();
+      const slots = chairTagSlots(set, bounds(), 2);
+      for (const slot of slots.slice(3)) expect(empty.avoid).toContainEqual(slot);
+      expect(empty.art!.y).toBe(Math.min(...slots.slice(0, 3).map((s) => s.y)));
+      sitting.motions = new Map([[banker, motion(banker, 0)]]);
+      render(xidach(null));
+      const taken = args();
+      // The banker's pill raises the set; everything kept off stays where it was.
+      expect(taken.art!.y).toBeLessThan(empty.art!.y);
+      expect(taken.avoid).toEqual([...empty.avoid!, expect.objectContaining({ h: 18 })]);
+    });
+
+    it("keeps the label off a side participant's place after they sit", () => {
+      const three = scene.players.find((p) => p.seat === 3)!;
+      const avoid = () => vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!.avoid!;
+      render(xidach(null));
+      const empty = avoid();
+      sitting.motions = new Map([[three.memberId, motion(three.memberId, 3)]]);
+      const out = render(xidach(null));
+      // Seated but not in the lobby of this render: no character, so no tag.
+      expect(names(out)[3]).toEqual(["3", three.name]);
+      lobby.push(member(three.memberId, "Ba Ngồi"));
+      const seated = render(xidach(null));
+      lobby.pop();
+      expect(names(seated)[3]).toEqual(["3", "Ba Ngồi"]);
+      expect(avoid()).toEqual(empty);
+    });
+
+    it("names a guest beside the away participant, and at the top wall the guest's tag alone", () => {
+      sitting.motions = new Map([[banker, motion(banker, 1)]]);
+      const both = render(xidach(null));
+      expect(names(both)).toHaveLength(8);
+      const places = vi.mocked(XidachNames).mock.calls.at(-1)![0].places;
+      expect(places.filter((p) => p.guest).map((p) => [p.chair, p.name])).toEqual([
+        [1, "Lan Ngồi"],
+      ]);
+      expect(names(both).filter((n) => n[0] === "1")).toEqual([
+        ["1", seatOne.name],
+        ["1", "Lan Ngồi"],
+      ]);
+      const top: RoomLayout = {
+        ...setLayout,
+        fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 0, rotation: 0 }],
+      };
+      sitting.motions = new Map([[banker, motion(banker, 1, { x: 2, y: 0 })]]);
+      const walled = render(xidach(null), top);
+      expect(names(walled).filter((n) => n[0] === "1")).toEqual([["1", "Lan Ngồi"]]);
+    });
+
+    it("zoomed out, leaves a raised name out only where a guest sits on that chair", () => {
+      const lower: RoomLayout = {
+        ...setLayout,
+        h: 10,
+        fixtures: [{ id: "t", sprite: "table.xidach.large", x: 2, y: 3, rotation: 0 }],
+      };
+      sitting.motions = new Map([[banker, motion(banker, 1, { x: 2, y: 3 })]]);
+      const guest = render(xidach(null), lower, 0.6);
+      expect(names(guest).filter((n) => n[0] === "1")).toEqual([["1", "Lan Ngồi"]]);
+      expect(names(guest).filter((n) => n[0] === "2")).toHaveLength(1);
+    });
+
+    it("leaves the old table's arguments as they were", () => {
+      render(xidach(null), layout);
+      const args = vi.mocked(xidachPlaces).mock.calls.at(-1)![3]!;
+      expect(args.avoid).toEqual([]);
+      expect(args.art).toBeUndefined();
+      expect(args.cards).toBeUndefined();
+    });
+  });
 });
 
 describe("RoomMap scene control (SIM-298)", () => {
@@ -1001,5 +1304,10 @@ describe("RoomMap scene control (SIM-298)", () => {
   it("is not on the room page or without a scene", () => {
     expect(html(room("scene.tet"))).not.toContain("Tết corner");
     expect(html(room("bin.trash"), view)).not.toContain("Tết");
+  });
+
+  it("draws the same with and without the picture's two fields (SIM-299)", () => {
+    const fields = { sceneCast: { current: null }, onScenePlace: () => {} };
+    expect(html(room("scene.tet"), { ...view, ...fields })).toBe(html(room("scene.tet"), view));
   });
 });

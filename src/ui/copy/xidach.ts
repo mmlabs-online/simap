@@ -38,7 +38,7 @@ export const xidachSettingsCopy = {
       `${codes.length === 1 ? "Table" : "Tables"} in ${codes.join(", ")}`,
     closed: (codes: string[]): string => `Closed, room disabled: ${codes.join(", ")}`,
     small: (code: string): string =>
-      `${code}: Small table without chairs. Replace it with the new one to sit around it.`,
+      `${code}: Small table without chairs. Replace it with the new one to sit around it. It cannot be placed again once removed.`,
     none: "No xì dách table is placed. Nobody can play until you place one in a room's layout.",
     allClosed: "Every room with a table is disabled, so nobody can play.",
     roomsLink: gamingCopy.status.roomsLink,
@@ -249,6 +249,8 @@ const listNames = (names: readonly string[]): string =>
 
 /** The table on the room map (GAM-16 *On the map*). No bet, bank or amount is ever said here. */
 export const xidachMapCopy = {
+  /** The group of names at the places of the large set. */
+  names: `Players at the ${xidachSettingsCopy.title} table`,
   /** On the disc of the banker's hand. */
   bankerMark: "B",
   button: {

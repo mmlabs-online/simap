@@ -45,6 +45,18 @@ describe("sitSpotsOf", () => {
       delete (SIT_RULES as Record<string, unknown>).__rot;
     }
   });
+  it("SIM-303: the large xì dách set gives the seven chairs of GAM-13; the old table gives none", () => {
+    expect(sitSpotsOf("table.xidach.large", 2, 3, 7, 5, 0)).toEqual([
+      { x: 5, y: 3, dir: "s", chair: 0 },
+      { x: 3, y: 3, dir: "s", chair: 1 },
+      { x: 7, y: 3, dir: "s", chair: 2 },
+      { x: 2, y: 5, dir: "e", chair: 3 },
+      { x: 8, y: 5, dir: "w", chair: 4 },
+      { x: 4, y: 7, dir: "n", chair: 5 },
+      { x: 6, y: 7, dir: "n", chair: 6 },
+    ]);
+    expect(sitSpotsOf("table.xidach", 2, 3, 3, 2, 0)).toEqual([]);
+  });
   it("unknown key gives no spots", () => {
     expect(sitSpotsOf("desk.single", 0, 0, 1, 1, 0)).toEqual([]);
     expect(sitSpotsOf(null, 0, 0, 1, 1, 0)).toEqual([]);

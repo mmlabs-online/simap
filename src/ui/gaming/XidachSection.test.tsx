@@ -72,14 +72,13 @@ describe("XidachSection", () => {
     }
   });
 
-  it("small table hint: one line per small room, only when the large table is offered", () => {
+  it("small table hint: one line per small room, only while the large table is offered", () => {
     const tables = [table("C210", true, true), table("C302", false, true), table("C401")];
     const form = initialForm(view({ tables }));
-    const hint = "Small table without chairs. Replace it with the new one to sit around it.";
-    for (const shipped of [render(form), render(form, "table.xidach")]) {
-      expect(shipped).not.toContain(hint);
-    }
-    const flipped = render(form, "table.xidach.large");
+    const hint =
+      "Small table without chairs. Replace it with the new one to sit around it. It cannot be placed again once removed.";
+    expect(render(form, "table.xidach")).not.toContain(hint);
+    const flipped = render(form);
     expect(count(flipped, hint)).toBe(2);
     expect(flipped).toContain(`C210: ${hint}`);
     expect(flipped).toContain(`C302: ${hint}`);

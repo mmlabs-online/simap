@@ -36,6 +36,7 @@ function setup(script: Partial<Record<Call, Queued[]>>, visible: () => boolean =
   let state: FlowState = IDLE_FLOW;
   let current: RoundView | null = null;
   let ids = 0;
+  const accepted: RoundView[] = [];
   const next = (call: Call, detail = "") => {
     log.push(detail ? `${call} ${detail}` : call);
     const queue = script[call];
@@ -67,6 +68,7 @@ function setup(script: Partial<Record<Call, Queued[]>>, visible: () => boolean =
       current = m.value.round;
     },
     onShow: (id) => log.push(`show ${id}`),
+    onAccepted: (round) => accepted.push(round),
     onClose: () => log.push("close"),
     onStale: () => {},
     onChange: (s) => {
@@ -77,6 +79,7 @@ function setup(script: Partial<Record<Call, Queued[]>>, visible: () => boolean =
   return {
     flow,
     log,
+    accepted,
     bodies,
     state: () => state,
     setCurrent: (r: RoundView) => {
@@ -540,5 +543,168 @@ describe("the repeated read", () => {
     await t.flow.bet(ID, 5);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(calls(t.log, "mine")).toBe(2);
+  });
+});
+
+describe("onAccepted: the walk to the chair (GAM-16)", () => {
+  const playing = fx.viewFixture(fx.MINH.memberId, fx.recordFixture([{ ...fx.MINH, bet: 5 }]));
+  const ids = (t: ReturnType<typeof setup>) => t.accepted.map((r) => r.id);
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["an open", { open: [answer(empty)] }, "open"],
+    ["a re-sent open", { open: [lost, answer(empty)], mine: [mine(null)] }, "open twice"],
+    ["an open found by the read", { open: [lost], mine: [mine(empty)] }, "open"],
+    ["a bet", { bet: [answer(playing)] }, "bet"],
+    ["a re-sent bet", { bet: [lost, answer(playing)], mine: [mine(null)] }, "bet twice"],
+    ["a bet found by the read", { bet: [lost], mine: [mine(playing)] }, "bet"],
+  ])("%s fires once", async (_name, script, how) => {
+    const t = setup(script);
+    const send = () => (how.startsWith("open") ? t.flow.open(TERMS) : t.flow.bet(ID, 5));
+    await send();
+    if (how.endsWith("twice")) await send();
+    expect(ids(t)).toEqual([ID]);
+  });
+
+  it("once per round, also when the same round is answered again", async () => {
+    const t = setup({ open: [answer(empty), answer(empty)] });
+    await t.flow.open(TERMS);
+    await t.flow.open(TERMS);
+    expect(ids(t)).toEqual([ID]);
+  });
+
+  it("an answer recovered by the repeated read, with the sheet closed, fires", async () => {
+    vi.useFakeTimers();
+    const t = setup({ bet: [lost], mine: [lost, mine(playing)] });
+    await t.flow.bet(ID, 5);
+    t.flow.sheetClosed();
+    expect(ids(t)).toEqual([]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(ids(t)).toEqual([ID]);
+  });
+
+  it("the sixth bet, already dealt or finished, still fires", async () => {
+    const dealt = fx.viewFixture(
+      fx.MINH.memberId,
+      fx.dealtFixture({ status: "finished", players: 6 }),
+    );
+    const t = setup({ bet: [answer(dealt)] });
+    await t.flow.bet(ID, 5);
+    expect(ids(t)).toEqual([ID]);
+  });
+
+  it("a bet whose sheet closed in flight fires", async () => {
+    const wait = held<BattleResult<XidachAnswer>>();
+    const t = setup({ bet: [wait.promise] });
+    const sending = t.flow.bet(ID, 5);
+    t.flow.sheetClosed();
+    wait.release(answer(playing));
+    await sending;
+    expect(ids(t)).toEqual([ID]);
+  });
+
+  it("a refused open or bet does not fire", async () => {
+    const t = setup({
+      open: [refuse("not_checked_in_here")],
+      bet: [refuse("not_checked_in")],
+    });
+    await t.flow.open(TERMS);
+    await t.flow.bet(ID, 5);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("an open cancelled meanwhile, or an empty round being withdrawn, does not fire", async () => {
+    const wait = held<BattleResult<XidachAnswer>>();
+    const t = setup({ open: [wait.promise], cancel: [answer(cancelled)] });
+    const opening = t.flow.open(TERMS);
+    await t.flow.cancel(ID);
+    wait.release(answer(empty));
+    await opening;
+    expect(ids(t)).toEqual([]);
+
+    const closed = held<BattleResult<XidachAnswer>>();
+    const u = setup({ open: [closed.promise], cancel: [answer(cancelled)] });
+    const sending = u.flow.open(TERMS);
+    u.flow.sheetClosed();
+    closed.release(answer(empty));
+    await sending;
+    expect(ids(u)).toEqual([]);
+
+    const v = setup({ open: [lost], mine: [mine(empty)], cancel: [answer(cancelled)] });
+    const lostOpen = v.flow.open(TERMS);
+    v.flow.sheetClosed();
+    await lostOpen;
+    expect(ids(v)).toEqual([]);
+  });
+
+  it("a cancelled round returned by a re-send does not fire", async () => {
+    const t = setup({ open: [answer(cancelled)] });
+    await t.flow.open(TERMS);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("another tab's bet, read after a refusal of this one, does not fire", async () => {
+    const t = setup({ bet: [refuse("already_playing")], mine: [mine(playing)] });
+    await t.flow.bet(ID, 5);
+    expect(calls(t.log, "mine")).toBe(1);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it.each([
+    ["another round the viewer plays in", { ...playing, id: "other-round" }],
+    ["the same round without the viewer", { ...playing, you: "spectator" as const }],
+  ])("a lost bet: the read finds %s, no walk", async (_name, found) => {
+    const t = setup({ bet: [lost], mine: [mine(found)] });
+    await t.flow.bet(ID, 5);
+    expect(calls(t.log, "mine")).toBe(1);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("a lost open: the read finds an own round of another room, no walk", async () => {
+    const t = setup({ open: [lost], mine: [mine({ ...empty, roomId: "other-room" })] });
+    await t.flow.open(TERMS);
+    expect(calls(t.log, "mine")).toBe(1);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("a lost open cancelled during the read does not fire", async () => {
+    const wait = held<BattleResult<MyXidachState>>();
+    const t = setup({ open: [lost], mine: [wait.promise], cancel: [answer(cancelled)] });
+    const sending = t.flow.open(TERMS);
+    await vi.waitFor(() => expect(calls(t.log, "mine")).toBe(1));
+    await t.flow.cancel(ID);
+    wait.release(mine(withBet));
+    await sending;
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("a lost open closed during the read, the round still empty: withdrawn, no walk", async () => {
+    const wait = held<BattleResult<MyXidachState>>();
+    const t = setup({ open: [lost], mine: [wait.promise], cancel: [answer(cancelled)] });
+    const sending = t.flow.open(TERMS);
+    await vi.waitFor(() => expect(calls(t.log, "mine")).toBe(1));
+    t.flow.sheetClosed();
+    wait.release(mine(empty));
+    await sending;
+    expect(calls(t.log, "cancel")).toBe(1);
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("a locked bet whose sheet is closed fires once when the read then finds the round", async () => {
+    const t = setup({ bet: [lost], mine: [mine(null), mine(playing)] });
+    await t.flow.bet(ID, 5);
+    expect(ids(t)).toEqual([]);
+    t.flow.sheetClosed();
+    await vi.waitFor(() => expect(ids(t)).toEqual([ID]));
+  });
+
+  it("nothing fires after the page is left", async () => {
+    const wait = held<BattleResult<XidachAnswer>>();
+    const t = setup({ bet: [wait.promise] });
+    const sending = t.flow.bet(ID, 5);
+    t.flow.dispose();
+    wait.release(answer(playing));
+    await sending;
+    expect(ids(t)).toEqual([]);
   });
 });

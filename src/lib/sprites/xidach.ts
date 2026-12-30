@@ -9,8 +9,8 @@ export const XIDACH_LARGE_KEY = "table.xidach.large";
 /** Either of them is the room's xì dách table. */
 export const XIDACH_TABLE_KEYS: readonly string[] = [XIDACH_TABLE_KEY, XIDACH_LARGE_KEY];
 
-/** The table an Admin can place. SIM-304 sets it to `XIDACH_LARGE_KEY`, when people can sit at the set. */
-export const OFFERED_XIDACH_TABLE: string = XIDACH_TABLE_KEY;
+/** The table an Admin can place: the set people sit at. The old one stays where it is placed (GAM-13). */
+export const OFFERED_XIDACH_TABLE: string = XIDACH_LARGE_KEY;
 
 /** The table that is not in the palette and cannot be placed anew; a placed one stays. */
 export const retiredXidachTable = (offered: string = OFFERED_XIDACH_TABLE): string =>
@@ -33,6 +33,38 @@ export const XIDACH_CHAIRS: readonly { x: number; y: number; dir: Direction }[] 
 const LARGE = { w: 7, h: 5 };
 /** The table top of the large set: columns 1 to 5, rows 1 to 3. */
 const TOP = { x: 1, y: 1, w: 5, h: 3 };
+
+export type XidachPart = {
+  /** Unique in the set. */
+  id: string;
+  /** Its atlas frame, a variant of `XIDACH_LARGE_KEY`. */
+  frame: string;
+  /** Its footprint in tiles from the set's top left corner. */
+  x: number;
+  y: number;
+  /** Drawn in front of a sitter of its own row. */
+  front: boolean;
+};
+
+const part = (name: string, x: number, y: number, front = false): XidachPart => ({
+  id: `${name}-${x}-${y}`,
+  frame: `${XIDACH_LARGE_KEY}.${name}`,
+  x,
+  y,
+  front,
+});
+
+/**
+ * The large set as the map draws it (SIM-302.1): the table top and each chair sort by their own bottom row, so an upper
+ * or side sitter is behind the top and a lower sitter in front of it, and behind the backrest of the own chair.
+ */
+export const XIDACH_LARGE_PARTS: readonly XidachPart[] = [
+  part("top", TOP.x, TOP.y),
+  ...XIDACH_CHAIRS.flatMap((c) => [
+    part(`chair-${c.dir}`, c.x, c.y),
+    ...(c.dir === "n" ? [part("chair-n-back", c.x, c.y, true)] : []),
+  ]),
+];
 
 /**
  * Whether tile (dx, dy) of an item's footprint blocks walking, for an item that blocks: every tile of every item,

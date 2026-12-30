@@ -209,18 +209,23 @@ describe("sprite registry", () => {
       "machine.tug.on.dragon",
       "machine.tug.on.elephant",
       "machine.tug.on.monkey",
+      // SIM-302.1: the parts of the 7 x 5 set, each with its own footprint inside it.
+      "table.xidach.large.chair-e",
+      "table.xidach.large.chair-n",
+      "table.xidach.large.chair-n-back",
+      "table.xidach.large.chair-s",
+      "table.xidach.large.chair-w",
+      "table.xidach.large.top",
     ]);
     for (const k of variants) {
       const v = REGISTRY[k];
       const base = REGISTRY[v.variantOf!];
       expect(base, k).toBeDefined();
       expect(base.variantOf, k).toBeUndefined();
-      expect([v.optional, v.dir, v.layer, v.tiles], k).toEqual([
-        true,
-        null,
-        base.layer,
-        base.tiles,
-      ]);
+      expect([v.optional, v.dir, v.layer], k).toEqual([true, null, base.layer]);
+      const part = v.variantOf === "table.xidach.large";
+      if (!part) expect(v.tiles, k).toEqual(base.tiles);
+      else expect(v.tiles![0] <= base.tiles![0] && v.tiles![1] <= base.tiles![1], k).toBe(true);
       expect(v.states ?? v.anim, k).toBeUndefined();
     }
     for (const [k, e] of Object.entries(REGISTRY)) {

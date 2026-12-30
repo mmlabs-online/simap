@@ -311,3 +311,25 @@ describe("xì dách rows are not celebrated (GAM-17)", () => {
     });
   });
 });
+
+describe("tug-of-war rows are not celebrated (GAM-22)", () => {
+  const play = row({ id: "p", source: "tug_play", amount: -50 });
+  const reward = row({ id: "r", source: "tug_reward", amount: 100 });
+
+  it("neither row qualifies, and alone they only move the marker", () => {
+    expect(isCelebratedCredit(play)).toBe(false);
+    expect(isCelebratedCredit(reward)).toBe(false);
+    expect(sel([reward, play, row({ id: "m" })], at("m"))).toEqual({
+      kind: "move",
+      newestId: "r",
+    });
+  });
+
+  it("beside a grant only the grant counts", () => {
+    const grant = row({ id: "g", source: "grant", amount: 3 });
+    expect(sel([reward, grant, row({ id: "m" })], at("m"))).toMatchObject({
+      kind: "celebrate",
+      total: 3,
+    });
+  });
+});

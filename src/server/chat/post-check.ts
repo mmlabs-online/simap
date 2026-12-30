@@ -68,7 +68,7 @@ function limiter() {
   return globalThis.__simapChatCheckLimiter;
 }
 
-/** The security check of one chat post (D270). Null = go on. Call it before the transaction, never inside. */
+/** The security check of one chat post (D272). Null = go on. Call it before the transaction, never inside. */
 export async function checkChatPost(
   req: Request,
   orgId: string,

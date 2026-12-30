@@ -4,6 +4,7 @@ import type { SeatBubble } from "@/lib/chat/bubbles";
 import { useLayoutEffect } from "react";
 import {
   applyFollow,
+  type ChairSlot,
   type FollowAvoid,
   type FollowEls,
   type FollowPoint,
@@ -11,7 +12,7 @@ import {
 import type { Emote } from "@/lib/realtime/emotes";
 import { EMOTE_BOX } from "@/lib/sprites/emote-layout";
 import { PRESENCE_DOT } from "@/lib/sprites/overlay";
-import { pillWidth, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
+import { PILL_COMPACT_W, pillWidth, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
 import type { PresenceStatus } from "@/lib/presence/status";
 import { presenceCopy } from "../copy/presence";
 import { StatusPill } from "../presence/StatusPill";
@@ -32,7 +33,8 @@ export const newFollowStore = (): FollowStore => ({ els: new Map(), points: [] }
  * The name tag and chat bubble of members whose character is off its seat (PRE-06, PRE-09). Display-only like the
  * always-visible tag: the seat button stays the keyboard and click target. React renders the markup once; the
  * positions are written to the elements by `applyFollow` (no state per frame), and re-applied after each render so a
- * newly mounted element gets the last known position.
+ * newly mounted element gets the last known position. A sitter on a xì dách chair (`chair`) has their name drawn by
+ * `XidachNames`: here only a hidden element registers their pill, bubble and emote.
  */
 export function FollowTags({
   seats,
@@ -46,6 +48,7 @@ export function FollowTags({
     status?: PresenceStatus;
     emote?: { emote: Emote; seq: number };
     confetti?: { drawId: string };
+    chair?: ChairSlot;
   }[];
   store: FollowStore;
   area: { w: number; h: number };
@@ -59,41 +62,54 @@ export function FollowTags({
       {seats.map((s) => {
         const width = s.bubble ? bubbleWidth(s.bubble.text, s.bubble.image) : 0;
         const tagW = tagWidth(s.name).width;
-        const pillW = s.status ? pillWidth(presenceCopy.status.pill[s.status]) : 0;
+        const compact = s.chair?.pill?.w === PILL_COMPACT_W;
+        const pillW = !s.status
+          ? 0
+          : compact
+            ? PILL_COMPACT_W
+            : pillWidth(presenceCopy.status.pill[s.status]);
+        const register = (el: HTMLSpanElement | null) => {
+          if (el)
+            store.els.set(s.id, {
+              tag: el,
+              bubble: null,
+              bubbleW: width,
+              bubbleH: BUBBLE_H,
+              tagW,
+              pill: null,
+              pillW,
+              emote: null,
+              confetti: null,
+              ...(s.chair ? { chair: s.chair } : {}),
+            });
+          else store.els.delete(s.id);
+        };
         return (
           <span key={s.id} className="contents">
-            <span
-              aria-hidden="true"
-              data-follow-tag={s.id}
-              ref={(el) => {
-                if (el)
-                  store.els.set(s.id, {
-                    tag: el,
-                    bubble: null,
-                    bubbleW: width,
-                    bubbleH: BUBBLE_H,
-                    tagW,
-                    pill: null,
-                    pillW,
-                    emote: null,
-                    confetti: null,
-                  });
-                else store.els.delete(s.id);
-              }}
-              className="pointer-events-none absolute top-0 left-0 z-10 flex invisible -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-text-primary px-3 py-1 text-caption font-semibold whitespace-nowrap text-surface"
-              style={{ height: TAG_H }}
-            >
+            {s.chair ? (
+              <span key="chair" hidden ref={register} />
+            ) : (
               <span
-                data-marker="dot"
-                className="size-2 shrink-0 rounded-full ring-1 ring-surface"
-                style={{ backgroundColor: PRESENCE_DOT.present }}
-              />
-              <span>{s.name}</span>
-            </span>
-            {s.status ? (
+                key="tag"
+                aria-hidden="true"
+                data-follow-tag={s.id}
+                ref={register}
+                className="pointer-events-none absolute top-0 left-0 z-10 flex invisible -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-text-primary px-3 py-1 text-caption font-semibold whitespace-nowrap text-surface"
+                style={{ height: TAG_H }}
+              >
+                <span
+                  data-marker="dot"
+                  className="size-2 shrink-0 rounded-full ring-1 ring-surface"
+                  style={{ backgroundColor: PRESENCE_DOT.present }}
+                />
+                <span>{s.name}</span>
+              </span>
+            )}
+            {s.status && (!s.chair || s.chair.pill) ? (
               <StatusPill
                 status={s.status}
                 width={pillW}
+                compact={compact}
                 data-follow-pill={s.id}
                 ref={(el) => {
                   const e = store.els.get(s.id);

@@ -2110,7 +2110,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
-- [ ] **Security check (D270).** When the server has a Turnstile site key and secret, every text and image post needs a
+- [ ] **Security check (D272).** When the server has a Turnstile site key and secret, every text and image post needs a
   fresh, single-use Cloudflare Turnstile token, obtained by the composer and sent in the `X-Turnstile-Token` header,
   never in a URL. The server checks it with Cloudflare after validating the post and before the transaction, including
   its action (`chat-post`) and hostname. Refusals write nothing: 422 `chat_check_required` (no token), 422
@@ -2192,7 +2192,7 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
   locked, the server inserts the message (empty body, has image) and its `chat_image` row, deletes the room's expired
   rows (bounded, as a text post) and up to 20 expired image messages of the whole org (OQ-223). A re-send with the
   same request id by the same author returns the stored message and writes nothing (D168 precedent). A re-send needs
-  its own new security-check token (D270). The response is
+  its own new security-check token (D272). The response is
   the message DTO; the room signal is sent as for a text post. The message DTO gains `image: {width, height} | null`
   (null for text and unsent messages). Captions and mentions never travel in the query string.
 - [ ] **Storage and serving** (OQ-221, D192). The bytes live in Postgres, in the org-scoped `chat_image` table (§4),
@@ -2353,7 +2353,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Walks use the PRE-07 speed and VIS-02 frames (`stand`, `walk`, `sit`; `sit↔stand` when VIS phase 3 ships).
   With `prefers-reduced-motion` the character jumps to the destination (own and others'), with no walk frames.
 - [ ] A chat bubble (PRE-08) and the always-visible name tag (PRE-06, D80) follow the character's current position. On the two
-  lower chairs of a xì dách table the tag sits below the character, so it covers no card (GAM-16).
+  lower chairs of a xì dách table the tag sits below the character, so it covers no card; on all seven chairs the tag
+  has a fixed place (GAM-16 *Cards and names*).
 
 *Shared positions* (ephemeral, org-scoped)
 - [ ] When the member starts a walk, the client sends the destination (tile and, when sitting, the sit spot) to the
@@ -2745,15 +2746,18 @@ only be looked at: a member cannot stand in it or take away a memory of it.
   walking to it). The map's Capture button is unchanged.
 - [ ] It starts a 3-2-1 countdown, then a short flash, then opens the preview. Countdown and flash show in that browser
   only; nothing is sent. Esc or a Cancel control stops the countdown, and so does losing the spot (moved, taken over,
-  scene removed, check-out): no picture is made.
+  scene removed, check-out): no picture is made. Switching to another tab or app during the countdown stops it too.
 - [ ] Reduced motion: no flash and no animated numbers; the countdown is plain text. Screen readers hear the
   countdown and "Picture ready".
 - [ ] **What is in it** (OQ-389). The scene and every character standing on its spots at the flash, with their pets, all
   in still poses, in a polaroid-style frame with the item's catalog name and the date (UTC+7). Not in it: anyone else in
   the room, characters still walking to a spot, chat bubbles, statuses, emotes, other furniture, and the time-of-day tint
-  or season effects. Only pixel characters are drawn, never a profile photo (POR-05, LAY-06).
+  or season effects. Only pixel characters are drawn, never a profile photo (POR-05, LAY-06). Behind them is a plain
+  cream backdrop with a floor strip, the same in every room, not the room's floor. A Butterfly is drawn a little higher
+  than on the map and in front of its owner, so hair and headwear do not hide it.
 - [ ] **Names** are off each time the preview opens. A "Show names" switch adds the display names of everyone in the
-  picture (diacritics kept, long names shortened) and redraws it without a new countdown.
+  picture (diacritics kept, long names shortened) and redraws it without a new countdown. Each name is under the
+  picture, below its own person, on up to two lines.
 - [ ] The preview is a dialog (focus kept inside, Esc closes) with **Download**, **Copy**, **Retake** and Close. The PNG
   is scaled by a whole number with sharp pixels, its long edge between 800 and 1,600 px. Closing discards it. An open
   preview stays usable when the member leaves the scene or the scene is removed; Retake is then disabled.
@@ -4261,8 +4265,8 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 - [ ] **Old 3 × 2 tables** (OQ-394, default). A placed `table.xidach` stays where it is and is played as before this change: same
   size, reach, card places and buttons, no chairs and no automatic walk. It leaves the palette when the new item appears and
   cannot be placed again; saving a room that already has one still works. The **Xì dách** section marks each room that
-  has one: "Small table without chairs. Replace it with the new one to sit around it." Replacing it in one layout
-  save counts as moving the table (*Stopping*).
+  has one: "Small table without chairs. Replace it with the new one to sit around it. It cannot be placed again once
+  removed." Replacing it in one layout save counts as moving the table (*Stopping*).
 - [ ] **Settings.** Configurations → Gaming gets a section **Xì dách**: an on/off switch only (default **off**, no row = off).
   There is no bet limit to set (decision 4). Only an Admin changes the switch, any member may read it, and every change
   writes one audit row (SYS-03).
@@ -4377,14 +4381,19 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   `not_checked_in_here`) leaves the character where it is.
 - [ ] **The walk never decides the game.** The open or bet stands and the round never waits for the walk: cards are
   dealt to the place at once. No path: the character stays and the PRE-09 "can't reach" cue shows on the chair. Position
-  write refused or lost, or the page closed before it was sent: the character stays. A page closed later leaves it
-  seated (D170). In each case the member may go to their chair later (*Walking away and back*).
+  write lost, or the page closed before it was sent: the character stays where it is, and a click on the chair or **Back
+  to my chair** sends the write again. Write refused because the chair is not theirs (409 `not_your_chair`): the
+  character moves to a free tile beside the chair, or home without one. A page closed later leaves it seated (D170). In
+  each case the member may go to their chair later (*Walking away and back*).
 - [ ] **One owner per chair.** During a round, until the reveal is over, the server lets only the participant a chair belongs
-  to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). Two bets at once get
-  two seat numbers, so two chairs. If someone from an earlier round still sits on the chair, the owner gets it and the
-  other character stands on the nearest free tile beside it, or returns to its own seat when there is none.
+  to sit down on it; anyone else, and everyone when no round is on, gets 409 `not_your_chair` (R7). A repeated position of
+  someone who already sits on the chair is accepted and changes nothing. Two bets at once get two seat numbers, so two
+  chairs. If someone from an earlier round still sits on the chair, the owner gets it and the other character stands on the
+  nearest free tile beside it (one of its four neighbours that can be reached from their own seat), or returns to its own
+  seat when there is none. That member reads once "A player in the new round has this chair, so you stood up.".
 - [ ] **Not playing.** A member of the room who clicks a chair that is not theirs does not move and reads "Chairs are for
-  players. Open or join a round to sit here."; arrow keys treat it as blocked. Everyone may stand on the set's open floor.
+  players. Open or join a round to sit here."; a participant of the round reads "That chair is another player's." instead.
+  Arrow keys treat it as blocked. Everyone may stand on the set's open floor.
 - [ ] **Walking away and back.** A participant may walk anywhere during the round. Their cards and name stay at their
   place and nobody else can take the chair. They return by clicking their chair, stepping onto it with an arrow key, or
   with a **Back to my chair** button beside "Back to my seat", shown only while they are in the round, checked in to
@@ -4397,10 +4406,18 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   place and participants can go back to their chairs. After a removal: GAM-13 *Stopping*. A server restart empties the
   chairs and changes nothing in the round.
 - [ ] **Cards and names.** Each place's cards lie on the table top in front of its chair, before and at the reveal, with
-  up to five cards. While the participant is not on the chair, their name shows at the place. At rest, no character,
-  pet, name tag, status pill, state label or button covers a card, with 7 people, long Vietnamese names and at every
-  zoom; long names are shortened, in full on hover or focus. For the two lower chairs the name tag and status pill
-  therefore sit below the character. Chat bubbles, emotes, people walking past and a Butterfly may cover a card for a moment.
+  up to five cards. At the table each person has one name: while the participant is not on the chair, their name shows
+  at the place (left out only where a person from an earlier round sits on that very chair and their tag or face is in
+  the way; the list beside the map has it); once a person rests on a chair, their own tag shows round it instead (above the two upper side chairs
+  and the banker, outwards from the two side chairs, below the two lower ones). Someone who walks elsewhere keeps the
+  name tag on the character (PRE-09). At rest, no character, pet, name tag, status pill, state label or button covers
+  a card, with 7 people, long Vietnamese names and at every zoom; long names are shortened, in full on hover or focus.
+  For the two lower chairs the name tag and status pill therefore sit below the character. A chair's tag is as tall as
+  a place name and has no presence dot. The status pill becomes its icon, then hides, where it would cover another
+  label or leave the map. Against a wall with no room above an upper chair the tag lies over the body, under a lower
+  chair over the legs, and that person has no status pill. In a room hardly larger than the set, below zoom 0.9, the
+  state label and button may cover a card. Chat bubbles, emotes, people walking past and a Butterfly may cover a card
+  for a moment. Below zoom 0.5 the names, tags and pills are hidden on the map; the list beside it shows the names.
 - [ ] **Pets** rest by the VIS-08 rule, but never on the table top.
 - [ ] Reduced motion: the character appears on its chair without a walk.
 - [ ] **Keyboard, screen reader, phone.** The chairs are not seven extra tab stops: **Back to my chair** is the one
@@ -6364,8 +6381,13 @@ New questions get the next free number (OQ-398).
 
 | Date | Change |
 |---|---|
-| 2026-12-29 | D270 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
+| 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
+| 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
+| 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
+| 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
 | 2026-12-29 | SIM-302 (Ming: "Duyệt 2 plan, mặc định"): LAY-07 *Xì dách table*: the 7 × 5 set takes no custom art. GAM-13 *Chairs*: rugs and wall decor are refused on the set's tiles, floor zones are allowed. |
+| 2026-12-29 | SIM-304.1 (plan and defaults approved by Ming: "Duyệt plan SIM-304.1, mặc định, cho merge"): GAM-16 *Cards and names* gives each person at the table one name (place name, then their own tag), says where the tags of the seven chairs go, when the status pill shrinks or hides, what a wall changes and that tags and pills hide below zoom 0.5; PRE-09 points to it. GAM-13: the old-table hint adds "It cannot be placed again once removed."; the large set is now the one the palette offers. |
+| 2026-12-29 | SIM-304 (plan defaults approved by Ming): GAM-16 *Sitting at the table* adds two texts, "That chair is another player's." for a participant who clicks another chair, and "A player in the new round has this chair, so you stood up." for a displaced sitter. *The walk never decides the game* now separates a lost write (the character stays; a click or **Back to my chair** sends again) from a `not_your_chair` refusal (beside the chair, or home without a free tile). |
 | 2026-12-29 | D269 (Ming: "Theo đề xuất, viết spec"): a bigger xì dách table (7 × 5 with a 5 × 3 table top and 7 chairs) where the banker and players sit. GAM-13 *Fixture*, new *Chairs*, *Room behind the banker* and *Old 3 × 2 tables*; GAM-15 *Where*; GAM-16 new *Sitting at the table*; LAY-07 *Xì dách table*, *Sittable items* and the size limit; PRE-09; §4 MapItem, Room position and XidachHand amended. OQ-394 to OQ-397 opened with PM defaults and accepted the same day (Ming: "Duyệt & tạo 3 ticket"); SIM-302 to SIM-304. |
 | 2026-12-29 | D268 (Ming: "Duyệt plan SIM-298"): PRE-17 gives the bamboo bench's texts and draws a big pet partly behind its owner. |
 | 2026-12-29 | D264 (Ming: "Thêm cảnh chõng tre"): a second Tết scene, `scene.tet.bench`, with three sit spots. LAY-07 *Scene items*, PRE-17 and §10 amended. Ticket SIM-300. |

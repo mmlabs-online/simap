@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-302.1, SIM-303 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | [#638](https://github.com/mmlabs-online/simap/pull/638) |
 
 ## Goal
 Opening a round or betting walks the member's character to its own chair, so everyone sees who is playing around the table.
@@ -22,10 +22,10 @@ Opening a round or betting walks the member's character to its own chair, so eve
 
 ## Scope
 - The automatic walk, sitting poses in three directions, walking away and coming back.
-- Name tags of the lower chairs, pets, reduced motion, keyboard, screen reader and phone.
-- Showing the new item in the palette, if SIM-302 kept it out.
+- Reduced motion, keyboard, screen reader and phone.
 
 ## Out of scope
+- Names, tags, hats and pets against the cards, and offering the table to Admins: SIM-304.1.
 - Choosing or swapping chairs; chairs for spectators.
 - The old 3 × 2 table: no chairs and no walk.
 
@@ -34,7 +34,6 @@ Opening a round or betting walks the member's character to its own chair, so eve
 - [ ] Only the tab that sent the request starts the walk, once per round; never a reload or another tab. The round never waits for it, also with no path or a closed page.
 - [ ] A participant who walked away returns by clicking their chair, stepping onto it with an arrow key, or with **Back to my chair**; nobody is pulled back.
 - [ ] Clicking a chair that is not theirs moves nobody and shows the GAM-16 text.
-- [ ] With seven people, long Vietnamese names and five cards, no character, pet, tag or button at rest covers a card, at every zoom; the two lower chairs have their tag below the character.
 - [ ] Reduced motion puts the character on its chair without a walk; the live region says once "You are at the xì dách table".
 - [ ] At 390 px the whole set can be panned into view and both Back buttons fit.
 
@@ -49,4 +48,15 @@ Opening a round or betting walks the member's character to its own chair, so eve
 ## Notes / answers from Ming
 2026-12-29, Ming: "tôi muốn bàn xì dách to hơn để chacter của người tham gia có thể ngồi xung quanh", then "Theo đề xuất, viết spec" (D269), then "Duyệt & tạo 3 ticket": OQ-394 to OQ-397 at their defaults and these tickets approved.
 
+Split at the plan stage (2026-12-29), larger than M: names, cards and offering the table are SIM-304.1.
+
+Plan approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge".
+Defaults taken: a displaced member reads "A player in the new round has this chair, so you stood up."; a player who clicks another player's chair reads "That chair is another player's."; the sheet stays open after a bet; two PRs (SIM-304.1).
+
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 6 (consults 178k and 65k, implementer 293k over two runs, reviewer 155k plus a second run; the plan was shared with SIM-303).
+- Done: built; REWORK for missing tests at attempt 1 (one defect found and fixed while writing them), PASS at attempt 2.
+- For SIM-304.1: names and tags cover seated characters; the zoom control covers the table label at 390 px.
+- Follow-ups, not started: duplicate React key between `MoveMarker` and `MoveCue` (older).

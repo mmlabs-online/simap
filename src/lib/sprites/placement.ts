@@ -37,6 +37,7 @@ import {
   type ItemSpecLookup,
 } from "./item-spec";
 import { sitSpotsOf } from "./sit-spots";
+import { XIDACH_LARGE_KEY, XIDACH_LARGE_PARTS } from "./xidach";
 import type {
   LayoutItem,
   RoomLayout,
@@ -589,6 +590,19 @@ export function buildDrawList(
     }
     const found = libraryOf(fx.sprite, fx.rotation);
     if (!found) continue;
+    // SIM-302.1: the large set in parts. An atlas without all of them draws the one picture.
+    if (
+      found.key === XIDACH_LARGE_KEY &&
+      XIDACH_LARGE_PARTS.every((p) => manifest.frames[p.frame])
+    ) {
+      for (const p of XIDACH_LARGE_PARTS) {
+        addItem(`${fx.id}:${p.id}`, p.frame, fx.x + p.x, fx.y + p.y, {
+          // One pixel line under its row: in front of that row's sitter.
+          ...(p.front && { hostRow: fx.y + p.y + 1 / TILE }),
+        });
+      }
+      continue;
+    }
     const row = rows.get(fx.sprite);
     if (row) {
       addRowItem(

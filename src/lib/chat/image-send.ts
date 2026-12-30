@@ -15,7 +15,7 @@ export type SendOutcome = {
 /**
  * Image first, then the field text as its own message (PRE-08). A refused image sends no text. The text waits for the
  * 1 message per second limit and gets one retry on a short 429 `too_many_messages`. Every attempt takes its own
- * security-check token first (D270); check refusals are never retried.
+ * security-check token first (D272); check refusals are never retried.
  */
 export async function sendComposed({
   hasImage,

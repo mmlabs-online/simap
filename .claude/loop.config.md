@@ -90,7 +90,7 @@ impl-log when that level cannot see the bug.
 - Batch size: `5`
 - Auto-merge Low: `off` — mirror of `auto_merge` in spaceM `bootstrap/projects.yaml`; only Ming changes it.
 - Merge method: `squash`
-- Parallel batches: `1` — open batches allowed at the same time in this project; only Ming raises it. `2` or more: each
+- Parallel batches: `2` — open batches allowed at the same time in this project; only Ming raises it. `2` or more: each
   batch works in its own checkout, `.claude/worktrees/batch-<id>`, in its own session. Before raising it: two sessions must not
   use the local Postgres (`compose.dev.yml`, fixed port 5432, one database) at the same time.
 - Migration paths: `db/migrations/**` — comma-separated globs. Two open batches never build migrations at the same time.

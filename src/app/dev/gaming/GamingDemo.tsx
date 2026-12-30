@@ -40,6 +40,8 @@ const TABLES: Record<string, XidachTable[]> = {
   placed: [table("C302"), table("C401")],
   none: [],
   closed: [table("C210", true)],
+  // A room with the old table, to see its hint.
+  small: [{ ...table("C302"), small: true }],
 };
 
 const tug = (roomCode: string, machines: number, roomDisabled = false): TugRoom => ({

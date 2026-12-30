@@ -81,5 +81,5 @@ asked for it on 2026-12-29, so this ticket adds the rule to PRE-08 and a decisio
 ### 2026-12-29 — claude — DONE
 - Agent calls: planner 187k, implementer 182k, security review 90k tokens; reviewer 91k after attempt 1, attempt 2 not known.
 - Done: attempt 1 REWORK (token reuse), attempt 2 PASS; security review has no open blocker.
-- In progress / next: PR when Ming asks for it; D270 row in `work/decisions.md` and the board row on `main`.
+- In progress / next: PR when Ming asks for it; D272 row in `work/decisions.md` and the board row on `main`.
 - Gotchas: Ming adds two names to `.env.example` before merge. Real Cloudflare and `test:db` not run here.

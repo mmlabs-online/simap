@@ -16,7 +16,8 @@ import { enablePoints } from "./lottery";
 import { addFighter, type Fighter, type World } from "./pet-battle";
 
 // Tug-of-war DB fixtures (SIM-293), on the pet battle member fixtures. The machine sits at (5, 5) and is 2 x 1; a
-// player stands at (5, 7), next to it. `available` is passed true here: `TUG_AVAILABLE` stays false until SIM-296.
+// player stands at (5, 7), next to it. `start` passes `available` true, so these fixtures do not depend on
+// `TUG_AVAILABLE`.
 
 export async function placeMachine(
   w: Pick<World, "pool" | "orgId">,
@@ -38,7 +39,7 @@ export async function addMachineRoom(w: World, code: string): Promise<string> {
   return room;
 }
 
-/** The stored switch, written directly: the service refuses turning it on. */
+/** The stored switch, written directly. */
 export async function tugSwitch(w: Pick<World, "pool" | "orgId">, enabled: boolean): Promise<void> {
   await w.pool.query(
     `insert into tug_settings (org_id, enabled) values ($1, $2)

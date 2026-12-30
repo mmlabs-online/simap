@@ -98,6 +98,7 @@ export const API_ERROR_CODES = [
   "chat_images_full",
   "position_invalid",
   "spot_taken",
+  "not_your_chair",
   "too_many_moves",
   "invalid_emote",
   "too_many_emotes",

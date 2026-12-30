@@ -161,7 +161,7 @@ export function useChatPanel(
   );
   const images = useChatImages(api, roomId, chat.messages);
   const onNotCheckedIn = useCallback(() => void refreshChat(), [refreshChat]);
-  // The security check of a post (D270): the composer's slot attaches its widget to this source.
+  // The security check of a post (D272): the composer's slot attaches its widget to this source.
   const [challengeOpen, setChallengeOpen] = useState(false);
   const tokens = useMemo(() => createPostTokenSource({ onChallenge: setChallengeOpen }), []);
   const composer = {

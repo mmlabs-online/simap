@@ -68,7 +68,7 @@ export type ChatComposerProps = {
   atlas?: Atlas | null;
   /** PRE-08 Images: paste attaches an image; no image state = text only. */
   image?: ComposerImage;
-  /** D270: the security check of a post. No site key (or no prop) = no widget. `open` = a challenge is shown. */
+  /** D272: the security check of a post. No site key (or no prop) = no widget. `open` = a challenge is shown. */
   check?: { siteKey: string | null; source: PostTokenSource; open: boolean };
 };
 

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | MERGED |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-17 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/640 |
 
 ## Report
 SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open lobby; one failed read turns the whole search into an error and hides the seat rows that were found.
@@ -40,9 +40,9 @@ SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open 
 - Fix the cause above; nothing else.
 
 ## Acceptance criteria
-- [ ] A failed lobby or room read keeps the rows from the other reads and shows a short notice that some rooms could not be checked.
-- [ ] When every read fails the current error stays.
-- [ ] No lobby read is sent when no member matches the name (review nit 1).
+- [x] A failed lobby or room read keeps the rows from the other reads and shows a short notice that some rooms could not be checked.
+- [x] When every read fails the current error stays.
+- [x] No lobby read is sent when no member matches the name (review nit 1).
 
 ## Technical notes
 - Files: `src/ui/checkin/useFindColleague.ts`, `src/lib/find-colleague.ts`, `src/ui/checkin/FindColleague.tsx`, `src/ui/copy/find-colleague.ts`
@@ -52,5 +52,12 @@ SIM-229.1 review (2026-12-17): find a colleague reads the presence of each open 
 
 ## Notes / answers from Ming
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
+- Plan approved (2026-12-29, batch 2026-12-29-4). Merge approved (2026-12-29, batch 2026-12-29-4). Ming: "Duyệt hết, cho merge". Question 1: default ("Check-in unknown" and the notice).
 
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 68k, implementer×1 83k, reviewer×1 (see the batch file)
+- Done: partial results with a notice; review PASS on attempt 1.
+- In progress / next: merge under the batch rule once CI is green.
+- Gotchas: three follow-ups on existing behaviour are listed in the PR.

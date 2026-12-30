@@ -129,7 +129,7 @@ Runbooks (this checklist links to them and does not repeat their steps):
     (A6). Go-live is complete when SIM-021.1 is MERGED and this item is ticked.
   - Refs: D6, A6
 
-## Chat security check (D270, SIM-305)
+## Chat security check (D272, SIM-305)
 
 Env names: `TURNSTILE_CHAT_SITE_KEY` and `TURNSTILE_CHAT_SECRET` (both unset = chat posts are not checked). Wherever the
 deployment repo lists env names, add both. Ming only, in this order:

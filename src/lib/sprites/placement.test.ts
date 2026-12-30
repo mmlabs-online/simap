@@ -28,6 +28,7 @@ import { walkGrid } from "./walk-path";
 import { masksFor } from "./depth";
 import { defaultLayout } from "./default-layout";
 import { checkLayoutRules } from "@/lib/validate/layout";
+import { XIDACH_CHAIRS } from "./xidach";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { emptySetArt } from "@/lib/seat-sets/art";
@@ -2714,6 +2715,26 @@ describe("BUG-046 seated characters behind tall items", () => {
     expect(indexOfKey(off, "prop.papers")).toBeGreaterThan(indexOfKey(off, "device.pc"));
   });
 
+  // Seat "b" sits a row behind "a" and moves the screen after its own desk; "a" is on the screen's row.
+  it("BUG-049: a screen moved for the row behind does not cover the sitter on its own row", () => {
+    const layout = room({
+      w: 6,
+      h: 5,
+      // Keep this seat order: it is what triggered the bug.
+      seats: [seatAt("a", 3, 2), seatAt("b", 1, 2, 90)],
+      fixtures: [place("t", "screen.projector", 2, 3, 180)],
+    });
+    expect(checkLayoutRules(layout)).toEqual({ ok: true });
+    const dv = [{ type: "Monitor" }, { type: "PC" }] as SeatDevice[];
+    const { off, on } = both(layout, {}, { a: dv, b: dv });
+    const screen = indexOfKey(off, "screen.projector");
+    expect(avatarsOf(layout, off, "a").first).toBeGreaterThan(screen);
+    expect(avatarsOf(layout, off, "b").last).toBeLessThan(screen);
+    const shown = on.ops[indexOfKey(on, "screen.projector")];
+    expect(on.idle!.find((i) => i.seatId === "a")!.mask).not.toContain(shown);
+    expect(on.idle!.find((i) => i.seatId === "b")!.mask).toContain(shown);
+  });
+
   it("generated rooms: no sitter puts a thing over an overlapping one in front of it (idle off)", () => {
     let seed = 1;
     const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -2809,5 +2830,54 @@ describe("BUG-046 seated characters behind tall items", () => {
     const lastFurniture = off.ops.findLastIndex((o) => o.layer === "furniture");
     expect(off.ops.findIndex(isAvatar)).toBeGreaterThan(lastFurniture);
     for (const i of on.idle!) expect(i.mask).toEqual([]);
+  });
+});
+
+describe("the 7 x 5 xì dách set in parts (SIM-302.1)", () => {
+  const layout = room({ fixtures: [place("t", "table.xidach.large", 1, 1)] });
+  const draw = (m: SpriteManifest = manifest) =>
+    buildDrawList(layout, {}, m, {}, undefined, {
+      depth: true,
+    });
+  const lineOf = (list: ReturnType<typeof draw>, key: string) => [
+    ...new Set(
+      (list.occluders ?? []).flatMap((o) =>
+        o.op.type === "frame" && o.op.key === `table.xidach.large.${key}` ? [o.baseY - 32] : [],
+      ),
+    ),
+  ];
+
+  it("has each part's depth line at its own bottom row, the backrest one pixel lower", () => {
+    const list = draw();
+    expect(lineOf(list, "chair-s")).toEqual([32]);
+    expect(lineOf(list, "chair-e")).toEqual([96]);
+    expect(lineOf(list, "chair-w")).toEqual([96]);
+    expect(lineOf(list, "top")).toEqual([128]);
+    expect(lineOf(list, "chair-n")).toEqual([160]);
+    expect(lineOf(list, "chair-n-back")).toEqual([161]);
+    expect(frames(list.ops)).not.toContain("table.xidach.large");
+  });
+
+  it("an upper or side figure is behind the top, a lower one in front of it and behind its backrest", () => {
+    const list = draw();
+    const keys = (x: number, y: number) =>
+      masksFor(list.occluders ?? [], (y + 2) * 32, {
+        x: (x + 1) * 32,
+        y: (y + 1) * 32 - 8,
+        w: 32,
+        h: 32,
+      }).map((op) => (op.type === "frame" ? op.key.replace("table.xidach.large.", "") : ""));
+    for (const c of XIDACH_CHAIRS) {
+      const hidden = keys(c.x, c.y);
+      // An upper figure's box meets the headroom of the top; a side figure's is beside it.
+      const want = { n: ["chair-n-back"], s: ["top"], e: [], w: [] }[c.dir];
+      expect(hidden, `${c.x},${c.y}`).toEqual(want);
+    }
+  });
+
+  it("draws the one picture when a part frame is missing", () => {
+    const m = clone();
+    delete m.frames["table.xidach.large.chair-w"];
+    expect(frames(draw(m).ops)).toEqual(["table.xidach.large"]);
   });
 });

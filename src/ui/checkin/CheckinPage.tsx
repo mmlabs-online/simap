@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { checkedInToday, firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
@@ -59,6 +59,9 @@ import { RoomSwitcherView } from "../RoomSwitcher";
 import { findColleagueCopy } from "../copy/find-colleague";
 import { FindColleague } from "./FindColleague";
 import { RoomMapSection } from "../roomlayout";
+import { ScenePictureButton } from "../scene-picture/ScenePictureButton";
+import { ScenePictureHost } from "../scene-picture/ScenePictureHost";
+import { useScenePicture } from "../scene-picture/useScenePicture";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useCatalogImages } from "../roomlayout/useCatalogImages";
 import { useWornSheets } from "../roomlayout/useWornSheets";
@@ -125,12 +128,16 @@ import { useThanks } from "../kudos/useThanks";
 import { createXidachApi } from "../xidach/table-api";
 import { useRoomXidach } from "../xidach/useRoomXidach";
 import { useXidach } from "../xidach/useXidach";
+import { BackToChairButton } from "./BackToChairButton";
+import { useXidachChair, type XidachChair } from "./useXidachChair";
 import { XidachHost } from "../xidach/XidachHost";
 import { XidachTableList } from "./XidachTableList";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { TUG_AVAILABLE } from "@/lib/tug/settings";
 import { createRoomTugApi } from "../tug/room-api";
+import { TugSheet, type TugSheetHandle } from "../tug/TugSheet";
 import { useRoomTug } from "../tug/useRoomTug";
+import { tugViewer } from "@/lib/tug/map-scene";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -143,7 +150,14 @@ import { WhosHere } from "./WhosHere";
 const walkText = (n: PetBattle["notice"]): string =>
   n === null ? "" : n === "gone" ? petBattleCopy.sheet.ended.gone : petBattleCopy.map.walk[n];
 
-function CheckinPageInner() {
+/** The page's tug-of-war sheet (GAM-21): how to open it, what to read again after a match, and whether it is open. */
+type TugLink = {
+  handle: RefObject<TugSheetHandle | null>;
+  refresh: RefObject<() => void>;
+  open: boolean;
+};
+
+function CheckinPageInner({ tug }: { tug: TugLink }) {
   const apiFetch = useApiFetch();
   const thanks = useThanks();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
@@ -315,6 +329,7 @@ function CheckinPageInner() {
       },
       tug: () => roomTug.refresh(),
     };
+    tug.refresh.current = roomTug.refresh;
   });
   const { atlas: office } = useAtlas();
   // PRE-02 (D109): "Choose a seat" starts browse mode, which stays for the page load.
@@ -428,9 +443,16 @@ function CheckinPageInner() {
   const positionsApi = useMemo(() => createPositionsApi(apiFetch), [apiFetch]);
   // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
   // `usePositions` re-reads the positions after any refusal.
+  // GAM-16: the own xì dách chair hears of the writes too; its hook is created further down.
+  const chairRef = useRef<XidachChair | null>(null);
   const positions = usePositions(positionsApi, roomId, {
     live: events.live,
-    ...positionAnswers({ map: () => moveHandle.current, battle: () => battleRef.current }),
+    layoutVersion: mapView && map.roomId === roomId ? mapView.version : null,
+    ...positionAnswers({
+      map: () => moveHandle.current,
+      battle: () => battleRef.current,
+      chair: () => chairRef.current,
+    }),
   });
   refreshPositions.current = positions.refresh;
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
@@ -503,6 +525,13 @@ function CheckinPageInner() {
   const adoptOwn = positions.adopt;
   useEffect(() => {
     if (!ownRemote) return;
+    // Read before the adoption replaces what this tab had there.
+    chairRef.current?.adopted({
+      ack: positions.own.ack,
+      entry: ownRemote,
+      positions: hold.positions,
+      ownMemberId: ownMemberId!,
+    });
     adoptOwn(ownRemote);
     battleRef.current?.moved(ownRemote, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -633,7 +662,9 @@ function CheckinPageInner() {
     send: positions.write,
   });
   battleRef.current = petBattle;
-  const petBattleHost = <PetBattleHost battle={petBattle} />;
+  // A pet battle sheet that opens by itself would cover a running tug-of-war match: it waits until that sheet closes.
+  // Its state is in `usePetBattle`, so nothing is lost.
+  const petBattleHost = tug.open ? null : <PetBattleHost battle={petBattle} />;
   // Xì dách (GAM-16): the table is read only in a room that has one; near is a hint, the server decides.
   const xidachTable = useMemo(
     () =>
@@ -660,7 +691,17 @@ function CheckinPageInner() {
       kiosk: xidachTable,
     }),
     refreshRoom: roomXidach.refresh,
+    onAccepted: (c) => chairRef.current?.accepted(c),
   });
+  const chair = useXidachChair({
+    map: moveHandle,
+    roomId,
+    steer,
+    table: xidachTable,
+    chair: xidach.chair,
+    sheetOpen: xidach.sheet.kind !== "closed",
+  });
+  chairRef.current = chair;
   // GAM-21: read only for a room with a machine, and not before the game is available.
   const tugHere =
     TUG_AVAILABLE &&
@@ -673,11 +714,14 @@ function CheckinPageInner() {
     layoutVersion: mapView?.version ?? null,
   });
   // One dialog and its chip, placed in each of the page's three returns.
-  const xidachHost = <XidachHost xidach={xidach} />;
+  const xidachHost = <XidachHost xidach={xidach} arrival={chair.arrival} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
+  // PRE-17: the picture of a scene. Its host is in each of the page's three returns, so a preview outlives a view change.
+  const picture = useScenePicture();
+  const pictureHost = <ScenePictureHost picture={picture} />;
   const [musicOpen, setMusicOpen] = useState(false);
   useEffect(() => setMusicOpen(false), [roomId]);
   const [lotteryOpen, setLotteryOpen] = useState(false);
@@ -737,6 +781,8 @@ function CheckinPageInner() {
           emotes: emoteBySeat,
           confetti: winner?.confetti,
           positions: remote,
+          sceneCast: picture.sceneCast,
+          onScenePlace: picture.onScenePlace,
           jukebox: {
             playing:
               music.snapshot?.state.status === "playing" &&
@@ -767,13 +813,27 @@ function CheckinPageInner() {
           xidach: xidachTable
             ? { button: xidach.button, onPress: xidach.press, snapshot: roomXidach.snapshot }
             : undefined,
-          tug: tugHere ? { snapshot: roomTug.snapshot } : undefined,
+          tug: tugHere
+            ? {
+                snapshot: roomTug.snapshot,
+                viewer: tugViewer({
+                  steer,
+                  superAdmin: !!session?.superAdmin,
+                  memberId: ownMemberId,
+                  roomId,
+                  tile: ownTile,
+                }),
+                onPlay: (t: { x: number; y: number }) =>
+                  tug.handle.current?.open({ roomId, x: t.x, y: t.y }),
+              }
+            : undefined,
           move:
             steer && my
               ? {
                   ownSeatId: my.seatId,
                   ownMemberId,
                   takenSitSpots,
+                  ...chair.move,
                   onAwayChange: setAway,
                   onDestination: (w: PositionWrite) => {
                     battleRef.current?.moved(w);
@@ -890,6 +950,7 @@ function CheckinPageInner() {
             router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });
           }}
         />
+        {pictureHost}
         {petBattleHost}
         {xidachHost}
       </>
@@ -914,6 +975,7 @@ function CheckinPageInner() {
             ) : null
           }
         />
+        {pictureHost}
         {petBattleHost}
         {xidachHost}
       </>
@@ -970,6 +1032,8 @@ function CheckinPageInner() {
                   {movementCopy.backToSeat}
                 </Button>
               ) : null}
+              {chair.showBack ? <BackToChairButton onPress={chair.back} /> : null}
+              <ScenePictureButton picture={picture} />
               {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) ? (
                 <PresenceStatusPicker
                   current={my?.status ?? null}
@@ -1203,6 +1267,7 @@ function CheckinPageInner() {
           }
         />
       )}
+      {pictureHost}
       {petBattleHost}
       {xidachHost}
     </>
@@ -1211,17 +1276,33 @@ function CheckinPageInner() {
 
 /** The check-in room view. `useSearchParams` sits inside `<Suspense>`. Renders only below `AuthGate`. */
 export function CheckinPage() {
+  const session = useSession();
+  const handle = useRef<TugSheetHandle | null>(null);
+  const refresh = useRef(() => {});
+  const [tugOpen, setTugOpen] = useState(false);
+  // One organization's member (not the member id, which is unknown during a room change).
+  const owner = `${session?.orgId ?? ""}/${session?.email ?? ""}`;
   return (
-    <Suspense
-      fallback={
-        <div className="page-content max-w-none!">
-          <Card className="h-48 animate-pulse">
-            <div aria-busy="true" />
-          </Card>
-        </div>
-      }
-    >
-      <CheckinPageInner />
-    </Suspense>
+    <>
+      {/* Outside the views below, so that none of them can unmount a running match. */}
+      <TugSheet
+        key={owner}
+        owner={owner}
+        handle={handle}
+        onOpenChange={setTugOpen}
+        onMatch={() => refresh.current()}
+      />
+      <Suspense
+        fallback={
+          <div className="page-content max-w-none!">
+            <Card className="h-48 animate-pulse">
+              <div aria-busy="true" />
+            </Card>
+          </div>
+        }
+      >
+        <CheckinPageInner tug={{ handle, refresh, open: tugOpen }} />
+      </Suspense>
+    </>
   );
 }

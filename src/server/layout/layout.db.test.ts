@@ -921,6 +921,9 @@ describe("catalog footprints and hidden items (db)", () => {
   it("SIM-282: two xì dách tables in one room: 422, nothing changed; one per room saves; a room with two saves with one removed", async () => {
     const o = await room();
     const before = await snapshotOf(o.orgId);
+    // The old table is no longer offered (SIM-304.1), so these saves name it as the offered one.
+    const save = (s: O, v: LayoutSaveValue, roomId = s.roomId) =>
+      saveRoomLayout(pool as never, s.scope, randomUUID(), roomId, v, "table.xidach");
     const two = [fx("table.xidach", 0, 0), fx("table.xidach", 4, 0)];
     expect(await save(o, val({ fixtures: two }))).toEqual(refused("xidach_table_limit"));
     expect(await snapshotOf(o.orgId)).toBe(before);
@@ -940,8 +943,8 @@ describe("catalog footprints and hidden items (db)", () => {
   });
 
   describe.each([
-    ["shipped: the old table offered", "table.xidach", "table.xidach.large"],
-    ["flipped: the large set offered", "table.xidach.large", "table.xidach"],
+    ["before SIM-304.1: the old table offered", "table.xidach", "table.xidach.large"],
+    ["shipped: the large set offered", "table.xidach.large", "table.xidach"],
   ])("SIM-302, %s", (_name, offered, retired) => {
     const saveAt = (o: O, v: LayoutSaveValue) =>
       saveRoomLayout(pool as never, o.scope, randomUUID(), o.roomId, v, offered);
@@ -969,11 +972,19 @@ describe("catalog footprints and hidden items (db)", () => {
     });
   });
 
-  it("SIM-302: by default the large set cannot be placed yet", async () => {
+  it("SIM-304.1: by default the large set is placed, a new old table is refused, a stored one is saved and moved", async () => {
     const o = await room();
-    expect(await save(o, val({ fixtures: [fx("table.xidach.large", 0, 0)] }))).toEqual(
+    expect(await save(o, val({ fixtures: [fx("table.xidach", 0, 0)] }))).toEqual(
       refused("layout_item_hidden"),
     );
+    expect((await save(o, val({ fixtures: [fx("table.xidach.large", 0, 0)] }))).ok).toBe(true);
+    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
+    await addFixture(o.orgId, roomB, "table.xidach", 0, 0);
+    expect((await save(o, val({ fixtures: [fx("table.xidach", 0, 0)] }), roomB)).ok).toBe(true);
+    expect(
+      (await save(o, val({ baseVersion: 1, fixtures: [fx("table.xidach", 2, 1)] }), roomB)).ok,
+    ).toBe(true);
   });
 
   it("SIM-302: swapping the old table for the large set during a round keeps the round and its bets", async () => {

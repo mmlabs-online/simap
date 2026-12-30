@@ -65,7 +65,15 @@ export type FollowEls = {
   emote?: FollowEl | null;
   /** The winner's confetti (GAM-04), at the head point. */
   confetti?: FollowEl | null;
+  /** A sitter on a xì dách chair (GAM-16). */
+  chair?: ChairSlot;
 };
+
+/**
+ * A chair sitter's tag and status pill have fixed boxes, drawn with the place names: `tag` is theirs (null: none shows),
+ * `pill` null where the pill does not fit. The `tag` element stays hidden; bubble and emote go around the two boxes.
+ */
+export type ChairSlot = { tag: Rect | null; pill: Rect | null };
 
 const put = (el: FollowEl, x: number | string, y: number) => {
   el.style.transform = `translate3d(${typeof x === "number" ? `${x}px` : x}, ${y}px, 0)`;
@@ -85,11 +93,14 @@ const centreInside = (centre: number, areaW: number) =>
  * above it. A lifted tag also clears `over` (the cards), which alone never lifts one.
  * `screens` (GAM-21): the busy tug-of-war machines. A tag is lifted off them too and, with no room to lift it, goes
  * below the character's feet.
+ * `cards` (the 7 x 5 xì dách set): a tag that would lie on one goes below the character's feet, so it stays by its
+ * character; only with no room there is it lifted.
  */
 export type FollowAvoid = {
   boxes: readonly Rect[];
   over?: readonly Rect[];
   screens?: readonly Rect[];
+  cards?: readonly Rect[];
 };
 
 const meets = (x: number, w: number, h: number, bottom: number) => (b: Rect) =>
@@ -113,10 +124,11 @@ function tagBottom(y: number, x: number, w: number, h: number, avoid: FollowAvoi
 }
 
 /**
- * The bottom of a tag at a busy machine's screen, or null for any other tag. It is judged without the step bob, so it
- * does not jump back and forth while the character walks; `w` is the wider of the tag and its pill.
+ * The bottom of a tag at a busy machine's screen or at the cards of the set, or null for any other tag. It is judged
+ * without the step bob, so it does not jump back and forth while the character walks; `w` is the wider of the tag and
+ * its pill.
  */
-function screenTagBottom(
+function keptOffTagBottom(
   p: FollowPoint,
   w: number,
   h: number,
@@ -124,18 +136,23 @@ function screenTagBottom(
   avoid: FollowAvoid,
 ): number | null {
   const screens = avoid.screens ?? [];
+  const cards = avoid.cards ?? [];
   const x = leftInside(p.x, w, area.w);
   const rest = (p.still ?? p.y) - FOLLOW_GAP;
-  if (!screens.some(meets(x, w, h, rest))) return null;
-  const all = [...avoid.boxes, ...screens, ...(avoid.over ?? [])];
-  const up = liftedBottom(rest, x, w, h, all);
-  if (up - h >= 0) return up;
-  if (p.feet === undefined) return null;
-  let bottom = p.feet + FOLLOW_GAP + h;
-  for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
-    bottom = hit.y + hit.h + FOLLOW_GAP + h;
+  const onCards = cards.some(meets(x, w, h, rest));
+  if (!onCards && !screens.some(meets(x, w, h, rest))) return null;
+  const all = [...avoid.boxes, ...screens, ...cards, ...(avoid.over ?? [])];
+  const lifted = liftedBottom(rest, x, w, h, all);
+  const up = lifted - h >= 0 ? lifted : null;
+  let below: number | null = null;
+  if (p.feet !== undefined) {
+    let bottom = p.feet + FOLLOW_GAP + h;
+    for (let hit = all.find(meets(x, w, h, bottom)); hit; hit = all.find(meets(x, w, h, bottom))) {
+      bottom = hit.y + hit.h + FOLLOW_GAP + h;
+    }
+    if (bottom <= area.h) below = bottom;
   }
-  return bottom <= area.h ? bottom : null;
+  return onCards ? (below ?? up) : (up ?? below);
 }
 
 /**
@@ -161,13 +178,17 @@ export function applyFollow(
       if (e.confetti) e.confetti.style.visibility = "hidden";
       continue;
     }
+    if (e.chair) {
+      followChair(e, e.chair, p, area);
+      continue;
+    }
     // The tag's rect by its estimated width; the pill is centred on it and the emote avoids it.
     const tagX = leftInside(p.x, e.tagW, area.w);
     const headTop = p.y - FOLLOW_GAP;
     const blockH = TAG_H + (e.pill ? FOLLOW_GAP + PILL_H : 0);
     const wide = Math.max(e.tagW, e.pill ? (e.pillW ?? 0) : 0);
     const tagY = avoid
-      ? (screenTagBottom(p, wide, blockH, area, avoid) ??
+      ? (keptOffTagBottom(p, wide, blockH, area, avoid) ??
         tagBottom(headTop, tagX, e.tagW, blockH, avoid))
       : headTop;
     put(e.tag, centreInside(p.x, area.w), tagY);
@@ -199,5 +220,39 @@ export function applyFollow(
       });
       put(e.emote, r.x, r.y);
     }
+  }
+}
+
+/** The bubble, pill, emote and confetti of a chair sitter: above the pill or tag, or above the head where those are
+ * not above it (the two lower chairs, and an upper one against the top wall). */
+function followChair(
+  e: FollowEls,
+  { tag, pill }: ChairSlot,
+  p: FollowPoint,
+  area: { w: number; h: number },
+): void {
+  if (e.pill) {
+    if (pill) put(e.pill, pill.x + pill.w / 2, pill.y + PILL_H);
+    else e.pill.style.visibility = "hidden";
+  }
+  const top = pill ?? tag;
+  const over = top !== null && top.y < p.y ? top : null;
+  let bubbleRect: Rect | null = null;
+  if (e.bubble) {
+    const left = leftInside(p.x, e.bubbleW, area.w);
+    const bottom = Math.max(0, (over ? over.y : p.y) - FOLLOW_GAP);
+    put(e.bubble, left, bottom);
+    bubbleRect = { x: left, y: bottom - e.bubbleH, w: e.bubbleW, h: e.bubbleH };
+  }
+  if (e.confetti) put(e.confetti, p.x, p.y);
+  if (e.emote) {
+    const r = emoteRect({
+      anchor: { x: p.x, y: p.y },
+      tag: over ? tag : null,
+      pill: over ? pill : null,
+      bubble: bubbleRect,
+      area,
+    });
+    put(e.emote, r.x, r.y);
   }
 }

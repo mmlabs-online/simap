@@ -6,6 +6,8 @@ export const findColleagueCopy = {
   noSeat: "No seat",
   checkedIn: "Checked in today",
   notIn: "Not in today",
+  checkInUnknown: "Check-in unknown",
+  partial: "Some rooms could not be checked. Results may be incomplete.",
   loading: "Searching…",
   empty: "No colleague with that name",
   error: "Could not search. Try again.",

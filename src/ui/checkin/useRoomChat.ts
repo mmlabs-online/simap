@@ -21,7 +21,7 @@ export type RoomChatState = {
   unread: number;
   lastReadId: string | null;
   canPost: boolean;
-  /** Site key of the post check (D270), from the latest list answer; null = none. */
+  /** Site key of the post check (D272), from the latest list answer; null = none. */
   postCheckSiteKey: string | null;
   deletedCursor: string | null;
   loadingOlder: boolean;

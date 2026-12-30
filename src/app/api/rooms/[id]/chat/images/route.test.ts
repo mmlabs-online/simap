@@ -229,7 +229,7 @@ describe("POST /api/rooms/[id]/chat/images", () => {
   });
 });
 
-describe("security check (D270)", () => {
+describe("security check (D272)", () => {
   const enforce = () => {
     vi.stubEnv("TURNSTILE_CHAT_SITE_KEY", "0x4AAAAAAAsitekey000001");
     vi.stubEnv("TURNSTILE_CHAT_SECRET", "0x4AAAAAAAsecret00000000000001");

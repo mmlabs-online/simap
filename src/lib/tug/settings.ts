@@ -1,6 +1,6 @@
-/** False until every tug-of-war screen is on `main`: the server refuses turning the game on and the UI hides the
- *  section. SIM-296 sets it to true. */
-export const TUG_AVAILABLE: boolean = false;
+/** The game can be switched on. `false` hides the section and the map, and refuses the switch and new plays; a
+ *  running play still finishes. */
+export const TUG_AVAILABLE: boolean = true;
 
 /** GAM-18: how many tug-of-war machines one room may hold. */
 export const TUG_MACHINES_PER_ROOM = 10;

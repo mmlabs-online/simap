@@ -652,3 +652,171 @@ describe("enter a given scene place (SIM-298)", () => {
     }
   });
 });
+
+describe("the xì dách chair (SIM-304, GAM-16)", () => {
+  // The large set at (1,0): chair 0 at (4,0), chair 1 at (2,0), chair 3 at (1,2). Seat a is below, out of the way.
+  const room: RoomLayout = {
+    w: 9,
+    h: 8,
+    floors: [],
+    seats: [desk("a", 0, 5)],
+    fixtures: [{ id: "x", sprite: "table.xidach.large", x: 1, y: 0, rotation: 0 }],
+  };
+  const table = walkGrid(room, registrySpecs);
+  const mine = { x: 2, y: 0 };
+  const theirs = { x: 4, y: 0 };
+  const write = { kind: "move", ...mine, sit: true };
+
+  function at(over: Partial<OwnSync> = {}, onChairArrival?: () => boolean) {
+    let t = 1000;
+    const writes: PositionWrite[] = [];
+    const store = createOwnMove({
+      now: () => t,
+      onAway: () => {},
+      onDestination: (w) => writes.push(w),
+      onChairArrival,
+    });
+    const input: OwnSync = {
+      roomId: "r1",
+      ownSeatId: "a",
+      views: { a: view("m1") },
+      presence: { a: "present" },
+      grid: table,
+      reduced: false,
+      transition: true,
+      codes: { a: "A" },
+      ownChair: "2,0",
+      ...over,
+    };
+    store.sync(input);
+    const arrive = () => {
+      const m = store.get().motion!;
+      if (!m.walk) return;
+      t = end(m);
+      store.settle();
+    };
+    return {
+      store,
+      writes,
+      arrive,
+      input,
+      rest: () => store.get().motion!.rest,
+      said: () => store.get().said,
+    };
+  }
+
+  it("toChair walks, writes once at the start and announces the table once on arrival", () => {
+    const s = at();
+    expect(s.store.toChair(mine)).toEqual({ ok: true });
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: mine, chair: 1, dir: "s" });
+    expect(s.writes).toEqual([write]);
+    expect(s.said()).toBeNull();
+    s.arrive();
+    expect(s.said()).toBe("You are at the xì dách table");
+    expect(s.store.get().saidN).toBe(1);
+  });
+
+  it("a running walk is re-routed to the chair", () => {
+    const s = at();
+    s.store.intent({ kind: "goto", tile: { x: 8, y: 7 } });
+    s.store.toChair(mine);
+    s.arrive();
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: mine });
+  });
+
+  it("no path: stays where it is and writes nothing", () => {
+    // Plants wall the chair in: it is reached from above, left or right only.
+    const walled = walkGrid(
+      {
+        ...room,
+        fixtures: [...room.fixtures, { id: "d", sprite: "divider.h", x: 0, y: 0, rotation: 0 }],
+      },
+      registrySpecs,
+    );
+    const blocked = { ...walled, free: walled.free.slice() };
+    for (const i of [1, 3]) blocked.free[i] = 0;
+    const s = at({ grid: blocked });
+    expect(s.store.toChair(mine)).toEqual({ ok: false, reason: "unreachable" });
+    expect(s.rest()).toEqual({ kind: "seat" });
+    expect(s.writes).toEqual([]);
+  });
+
+  it.each([false, true])(
+    "already on the chair: the write goes again, with no second announcement (reduced %s)",
+    (reduced) => {
+      const s = at({ reduced });
+      s.store.toChair(mine);
+      s.arrive();
+      const n = s.store.get().saidN;
+      expect(s.store.toChair(mine)).toEqual({ ok: true });
+      expect(s.writes).toEqual([write, write]);
+      expect(s.store.get().saidN).toBe(n);
+    },
+  );
+
+  it("reduced motion: placed at once and announced once", () => {
+    const s = at({ reduced: true });
+    s.store.toChair(mine);
+    expect(s.store.get().motion!.walk).toBeNull();
+    expect(s.said()).toBe("You are at the xì dách table");
+    expect(s.store.get().saidN).toBe(1);
+  });
+
+  it("one arrival announcement: the open sheet takes it, the closed one leaves it to the map", () => {
+    for (const open of [true, false]) {
+      const heard: string[] = [];
+      const s = at({}, () => {
+        if (open) heard.push("sheet");
+        return open;
+      });
+      s.store.toChair(mine);
+      s.arrive();
+      expect(heard.length + (s.said() ? 1 : 0)).toBe(1);
+      expect(heard.length).toBe(open ? 1 : 0);
+    }
+  });
+
+  it("the own chair is a target although an earlier sitter is drawn there", () => {
+    const s = at({ takenSitSpots: new Set(["2,0"]) });
+    expect(s.store.toChair(mine)).toEqual({ ok: true });
+    s.arrive();
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: mine });
+  });
+
+  it("other chairs are blocked for a click and an arrow key; the own one can be stepped onto", () => {
+    const s = at();
+    expect(s.store.intent({ kind: "sit", spot: theirs })).toMatchObject({ ok: false });
+    // Beside their chair (the west one), then towards it.
+    s.store.intent({ kind: "goto", tile: { x: 0, y: 2 } });
+    s.arrive();
+    expect(s.store.intent({ kind: "step", dir: "e" })).toMatchObject({ ok: false });
+    expect(s.rest()).toMatchObject({ kind: "stand", tile: { x: 0, y: 2 } });
+    s.store.release();
+    s.store.intent({ kind: "goto", tile: { x: 1, y: 0 } });
+    s.arrive();
+    expect(s.store.intent({ kind: "step", dir: "e" })).toEqual({ ok: true });
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: mine });
+  });
+
+  it("without a chair of one's own, every chair is blocked, except the one the character is on", () => {
+    const s = at({ ownChair: null });
+    expect(s.store.intent({ kind: "sit", spot: mine })).toMatchObject({ ok: false });
+    const t = at();
+    t.store.toChair(mine);
+    t.arrive();
+    t.store.sync({ ...t.input, ownChair: null });
+    expect(t.store.intent({ kind: "sit", spot: mine })).toEqual({ ok: true });
+    expect(t.rest()).toMatchObject({ kind: "sit", tile: mine });
+  });
+
+  it("a reload adopts a stored chair with no walk and no announcement, also after the round", () => {
+    for (const ownChair of ["2,0", null]) {
+      const s = at({ ownChair, takenSitSpots: new Set() });
+      s.store.adoptRemote({ kind: "move", ...mine, sit: true }, { instant: true });
+      expect(s.rest()).toMatchObject({ kind: "sit", tile: mine, chair: 1 });
+      expect(s.store.get().motion!.walk).toBeNull();
+      expect(s.said()).toBeNull();
+      expect(s.writes).toEqual([]);
+    }
+  });
+});

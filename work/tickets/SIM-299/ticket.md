@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/633 |
 
 ## Goal
 Members standing in the Tết corner take a group picture of their characters and keep it.
@@ -47,4 +47,17 @@ Members standing in the Tết corner take a group picture of their characters an
 ## Notes / answers from Ming
 Ming 2026-12-29 (D262): "Làm góc Tết trước", then all defaults accepted and these tickets approved: "Duyệt & tạo ticket".
 
+Plan approved (2026-12-29, Ming: "Duyệt plan SIM-299", D270; defaults G1–G4).
+
 ## Handoff
+### 2026-12-29 — claude — DONE
+- Agent calls: 5 in total, about 832k tokens (frontend-developer ×1 140k, ux-architect ×1 72k, planner ×1 199k, implementer ×1 300k, reviewer ×1 121k; default models)
+- Done: attempt 1, review PASS, all checks green, `main` with SIM-295.1 merged in and checks run again (not the DB ones); PR https://github.com/mmlabs-online/simap/pull/633.
+- In progress / next: Ming looks at the frame, merges, and checks on real phones.
+- Gotchas: Copy and Download on iPhone are untested; SIM-302.1 (PR 632) conflicts in the spec only.
+
+### 2026-12-29 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (frontend-developer ×1 140k tokens, ux-architect ×1 72k, planner ×1, not reported when this was written; default models)
+- Done: consult (ui, ux) and plan.md, READY, no blocking questions; no code written, no checks run.
+- In progress / next: Ming approves the plan (G1–G4), then `/run SIM-299` implements it.
+- Gotchas: SIM-302.1 and SIM-295.1 edit `RoomMap.tsx` too (SIM-295.1 also `CheckinPage.tsx`); the plan keeps the edits there small.

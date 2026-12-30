@@ -419,7 +419,14 @@ describe("large xì dách set (SIM-302)", () => {
     ]) {
       expect(isBlocked(g, { x: x!, y: y! }), `${x},${y}`).toBe(true);
     }
-    expect(Object.keys(g.sitSpots)).toEqual([]);
+    // SIM-303: the seven chairs are sit spots and stay blocking.
+    const spots = ["4,1", "2,1", "6,1", "1,3", "7,3", "3,5", "5,5"];
+    expect(Object.keys(g.sitSpots).sort()).toEqual([...spots].sort());
+    for (const k of spots) {
+      const [x, y] = k.split(",").map(Number);
+      expect(isBlocked(g, { x: x!, y: y! }), k).toBe(true);
+      expect(walkTarget(g, { x: x!, y: y! })).toMatchObject({ ok: true, kind: "sit" });
+    }
   });
 
   it("an old table still blocks its 6 tiles", () => {
@@ -430,6 +437,8 @@ describe("large xì dách set (SIM-302)", () => {
     // Columns 0 to 3 and rows 0 to 2 of the set are inside: 6 top tiles, the banker, seat 1 and seat 3.
     const g = grid(room({ w: 4, h: 3, fixtures: [fx("a", "table.xidach.large", 0, 0)] }));
     expect(blockedIn(g)).toBe(9);
+    // Only the chairs inside: the banker, seat 1 and seat 3.
+    expect(Object.keys(g.sitSpots).sort()).toEqual(["0,2", "1,0", "3,0"]);
   });
 });
 

@@ -99,12 +99,13 @@ describe("POST /api/rooms/[id]/position", () => {
       [422, "not_checked_in_here"],
       [422, "position_invalid"],
       [409, "spot_taken"],
+      [409, "not_your_chair"],
     ] as const) {
       globalThis.__simapPositions = undefined;
       setOwnPosition.mockResolvedValueOnce({ ok: false, status, code });
       const r = await post(ID, { x: 1, y: 1 });
       expect(r.status).toBe(status);
-      expect((await r.json()).error.code).toBe(code);
+      expect(await r.json()).toEqual({ error: { code } });
     }
   });
 
