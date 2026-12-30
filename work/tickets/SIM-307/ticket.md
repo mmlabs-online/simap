@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T03:21:37Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,3 +47,4 @@ Players react to the round with one press, also on a phone, where the sheet cove
 2026-12-30, Ming, after reading the spec: "Duyệt, mở PR & plan". OQ-398 to OQ-401 at their defaults.
 
 ## Handoff
+- 2026-12-30 — Claude Code — PLANNING. Done: plan.md READY (branch `claude/eloquent-gauss-sh9mba`), medium, size S. Next: Ming answers its three choices, then build. Usage: 1 agent call, about 169k tokens.
