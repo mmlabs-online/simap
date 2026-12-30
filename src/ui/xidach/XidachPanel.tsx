@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from "react";
+import type { FeltTone } from "@/lib/xidach/look";
 import { IconButton } from "../Button";
 import { xidachPlayCopy, xidachSheetCopy } from "../copy/xidach";
+import { FELT_ICON, feltClass, TimerPill } from "./Felt";
 import { panelKey } from "./panel-rules";
 
 const copy = xidachSheetCopy.panel;
@@ -13,8 +15,14 @@ const copy = xidachSheetCopy.panel;
 export function XidachPanel(p: {
   ref?: Ref<HTMLElement>;
   heading: ReactNode;
-  /** The viewer acts now. */
-  turn: boolean;
+  /** The felt behind the top; null = the plain title row. */
+  tone: FeltTone | null;
+  /** Seen in place of the heading, which then names the content unseen. */
+  lead?: ReactNode;
+  /** More on the felt; a folded panel has none. */
+  header?: ReactNode;
+  /** The last seconds of the viewer's turn. */
+  last?: boolean;
   /** The countdown of the header; null = none here. */
   seconds: number | null;
   /** null = this view does not fold. */
@@ -40,35 +48,52 @@ export function XidachPanel(p: {
       onKeyDown={(e) => panelKey(e, p.onClose)}
       className="absolute right-3 bottom-18 z-10 flex max-h-[max(--spacing(49),min(--spacing(110),100%_-_--spacing(54)))] w-[min(--spacing(90),100%_-_--spacing(6))] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-dialog outline-none! [body:has([data-map-lounge-queue])_&]:max-h-[max(--spacing(49),min(--spacing(110),100%_-_--spacing(66)))]"
     >
-      <div
-        className={`flex flex-none flex-wrap items-center justify-end gap-1 pr-1 pl-4 ${p.turn ? "bg-info-tint" : ""}`}
-      >
-        <h2 className="min-w-20 flex-1 text-label font-semibold text-text-primary">{p.heading}</h2>
-        {p.seconds !== null && (
-          <p role="timer" className="flex-none text-label text-text-primary tabular-nums">
-            {xidachPlayCopy.timeLeft(p.seconds)}
-          </p>
-        )}
-        {p.folded !== null && (
+      {/* One shape with and without the felt, so a focused button stays through a change of view. */}
+      <div className={p.tone ? feltClass(p.tone) : "flex-none"}>
+        <div
+          className={`flex flex-wrap items-center justify-end pl-4 ${p.tone ? `gap-0 pt-1 pr-2 ${p.folded || !p.header ? "pb-1" : ""}` : "gap-1 pr-1"}`}
+        >
+          <h2
+            className={
+              p.lead
+                ? "sr-only"
+                : `min-w-20 flex-1 ${p.tone ? "text-body font-bold" : "text-label font-semibold text-text-primary"}`
+            }
+          >
+            {p.heading}
+          </h2>
+          {p.lead && <div className="flex min-w-0 flex-1 items-center">{p.lead}</div>}
+          {p.seconds !== null &&
+            (p.tone ? (
+              <TimerPill seconds={p.seconds} last={p.last === true} />
+            ) : (
+              <p role="timer" className="flex-none text-label text-text-primary tabular-nums">
+                {xidachPlayCopy.timeLeft(p.seconds)}
+              </p>
+            ))}
+          {p.folded !== null && (
+            <IconButton
+              icon="expand_more"
+              label={p.folded ? copy.unfold : copy.fold}
+              aria-expanded={!p.folded}
+              onClick={() => p.onFold(!p.folded)}
+              className={`${p.folded ? "rotate-180" : ""} ${p.tone ? FELT_ICON : ""}`}
+            />
+          )}
           <IconButton
-            icon="expand_more"
-            label={p.folded ? copy.unfold : copy.fold}
-            aria-expanded={!p.folded}
-            onClick={() => p.onFold(!p.folded)}
-            className={p.folded ? "rotate-180" : ""}
+            icon="close"
+            label={p.closeCancels ? copy.cancelClose : xidachSheetCopy.close}
+            onClick={p.onClose}
+            className={p.tone ? FELT_ICON : ""}
           />
-        )}
-        <IconButton
-          icon="close"
-          label={p.closeCancels ? copy.cancelClose : xidachSheetCopy.close}
-          onClick={p.onClose}
-        />
+        </div>
+        {p.header && !p.folded && <div className="px-4 pb-3 short:pb-2">{p.header}</div>}
       </div>
       {p.body && (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">{p.body}</div>
       )}
       {p.footer && (
-        <div className="flex flex-none flex-col gap-2 border-t border-border px-4 py-2 empty:hidden">
+        <div className="flex flex-none flex-col gap-2 border-t border-border px-4 py-2 short:gap-1 short:py-1 empty:hidden">
           {p.footer}
         </div>
       )}

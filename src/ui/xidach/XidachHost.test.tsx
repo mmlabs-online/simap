@@ -88,4 +88,49 @@ describe("XidachHost quick lines", () => {
     expect(render("play", {}, null)).not.toContain(ROW);
     expect(render("play", { asPanel: true, folded: true })).not.toContain(ROW);
   });
+
+  it.each(["waiting", "play", "result"] as const)("has the same live regions in %s", (kind) => {
+    expect(render(kind).match(/aria-live=/g)).toHaveLength(8);
+    expect(render(kind, { asPanel: true }).match(/aria-live=/g)).toHaveLength(5);
+  });
+
+  it.each([
+    ["play", "Your round", "Your turn"],
+    ["result", "Results", "You won 10 cookies"],
+  ] as const)("keeps the dialog's name in %s", (kind, name, seen) => {
+    const html = render(kind, {
+      sheet: {
+        kind,
+        round:
+          kind === "play"
+            ? play
+            : fx.viewFixture(
+                fx.MINH.memberId,
+                fx.dealtFixture({ status: "finished", mine: ["10S", "KH"] }),
+              ),
+      },
+    });
+    expect(html).toMatch(new RegExp(`<h2 id="[^"]+" class="sr-only">${name}</h2>`));
+    expect(html).toContain(seen);
+  });
+
+  it("says the title of the waiting dialog once", () => {
+    const html = render("waiting");
+    expect(html.match(/<p aria-hidden="true"[^>]*>Waiting for the deal<\/p>/g)).toHaveLength(1);
+    expect(html.match(/Waiting for the deal/g)).toHaveLength(2);
+  });
+
+  it("in the dialog the phase and one countdown are on the felt", () => {
+    const at = (round: typeof play) =>
+      render("play", {
+        sheet: { kind: "play", round },
+        clock: { serverMs: Date.parse(fx.FIXTURE_NOW), atPerf: 0 },
+      });
+    const drawing = fx.viewFixture(fx.MINH.memberId, fx.dealtFixture({ status: "banker" }));
+    expect(at(drawing)).toContain("Banker is drawing");
+    const stood = fx.viewFixture(fx.MINH.memberId, fx.dealtFixture({ ended: true }));
+    expect(at(stood)).toContain("Players are drawing");
+    expect(at(play).match(/role="timer"/g)).toHaveLength(1);
+    expect(at(play)).toContain("32 s left");
+  });
 });

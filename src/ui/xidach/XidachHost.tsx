@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { announce } from "@/lib/xidach/announce";
+import { feltTone, isLastSeconds } from "@/lib/xidach/look";
+import { evaluateHand } from "@/lib/xidach/rules";
 import { openDefaults, ownHand, turnOf } from "@/lib/xidach/sheet";
 import { Button } from "../Button";
 import { xidachPlayCopy, xidachSaidText, xidachSheetCopy } from "../copy/xidach";
 import { focusTarget, LotteryDialog } from "../gaming/LotteryDialog";
 import { useServerNow } from "../gaming/useServerNow";
-import type { ViewParts } from "../pet-battle/StakeViews";
 import { betView } from "./BetView";
+import { FELT_ICON, feltClass, TimerPill, type XidachParts } from "./Felt";
 import { EMPTY_DRAFT, nextDraft } from "./form-draft";
 import { openView } from "./OpenView";
 import { focusMove, type Shell } from "./panel-rules";
@@ -35,6 +37,19 @@ const secondsUntil = (deadlineAt: string | null, now: number | null): number | n
   deadlineAt === null || now === null
     ? null
     : Math.max(0, Math.ceil((Date.parse(deadlineAt) - now) / 1000));
+
+/** The own hand in the folded panel's narrow line: points are the number alone on screen. */
+function FoldedValue({ cards }: { cards: Parameters<typeof evaluateHand>[0] }) {
+  const { kind, total } = evaluateHand(cards);
+  const words = xidachPlayCopy.points(total);
+  if (kind !== "points") return <HandValueText cards={cards} />;
+  return (
+    <>
+      {total}
+      <span className="sr-only">{words.slice(String(total).length)}</span>
+    </>
+  );
+}
 
 /** The one xì dách sheet of the check-in page, dialog or panel, and the chip that returns to an own round (GAM-16). */
 export function XidachHost({
@@ -173,7 +188,7 @@ export function XidachHost({
     }
   }, [waiting]);
 
-  const view = (): { title: string; parts: ViewParts } => {
+  const view = (): { title: string; parts: XidachParts } => {
     const { busy, failure, locked, pending, blocked } = x.flow;
     const panel = x.asPanel ? (x.folded ? "folded" : "open") : undefined;
     switch (sheet.kind) {
@@ -315,7 +330,14 @@ export function XidachHost({
     </>
   ) : null;
 
-  /** The panel's one line at the top: the phase, or the viewer's turn and, folded, their points. */
+  /* The felt of the waiting, play and result sheets (GAM-16 *The look*). */
+  const tone =
+    sheet.kind === "waiting" || sheet.kind === "play" || sheet.kind === "result"
+      ? feltTone(sheet.round)
+      : null;
+  const lastSeconds = sheet.kind === "play" && isLastSeconds(sheet.round, seconds);
+
+  /** The one line at the top: the phase, or the viewer's turn and, folded in the panel, their points. */
   const heading = (title: string) => {
     if (sheet.kind !== "play") return title;
     if (turnOf(sheet.round) !== "act") {
@@ -325,17 +347,44 @@ export function XidachHost({
     }
     const cards = ownHand(sheet.round)?.cards ?? [];
     return (
-      <>
+      <span
+        className={`font-bold uppercase ${x.asPanel && x.folded ? "text-body" : "text-subtitle"}`}
+      >
         {copy.panel.yourTurn}
-        {x.folded && cards.length > 0 && (
+        {x.asPanel && x.folded && cards.length > 0 && (
           <>
             {" · "}
-            <HandValueText cards={cards} />
+            <FoldedValue cards={cards} />
           </>
         )}
-      </>
+      </span>
     );
   };
+
+  /** The dialog's header on the felt. The result has its tape; the others their line. */
+  const chrome = (title: string, parts: XidachParts) =>
+    tone
+      ? {
+          className: feltClass(tone),
+          closeClassName: FELT_ICON,
+          lead:
+            sheet.kind === "result" ? (
+              parts.lead
+            ) : (
+              // While waiting, the dialog's hidden title says the same words.
+              <p
+                aria-hidden={sheet.kind === "waiting" || undefined}
+                className="text-body font-bold"
+              >
+                {heading(title)}
+              </p>
+            ),
+          aside: sheet.kind === "play" && seconds !== null && (
+            <TimerPill seconds={seconds} last={lastSeconds} />
+          ),
+          below: parts.header && <div className="px-6 pb-3 short:pb-2">{parts.header}</div>,
+        }
+      : undefined;
 
   return (
     <>
@@ -384,7 +433,10 @@ export function XidachHost({
           <XidachPanel
             ref={sectionRef}
             heading={heading(shown.title)}
-            turn={sheet.kind === "play" && turnOf(sheet.round) === "act"}
+            tone={tone}
+            lead={shown.parts.lead}
+            header={shown.parts.header}
+            last={lastSeconds}
             // The open waiting view has its own line with the countdown.
             seconds={sheet.kind === "play" || x.folded ? seconds : null}
             folded={sheet.kind === "waiting" || sheet.kind === "play" ? x.folded : null}
@@ -401,6 +453,7 @@ export function XidachHost({
         <LotteryDialog
           open
           title={shown.title}
+          chrome={chrome(shown.title, shown.parts)}
           onClose={x.close}
           footer={shown.parts.footer}
           closeLabel={copy.close}

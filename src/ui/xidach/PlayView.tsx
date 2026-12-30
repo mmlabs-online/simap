@@ -3,7 +3,7 @@ import { actionsFor, ownHand, turnOf, type ActionReason } from "@/lib/xidach/she
 import type { RoundView } from "@/lib/xidach/view";
 import { Button } from "../Button";
 import { xidachPlayCopy, xidachRefusalText } from "../copy/xidach";
-import type { ViewParts } from "../pet-battle/StakeViews";
+import type { XidachParts } from "./Felt";
 import { OwnHand } from "./HandRow";
 import type { PlayState } from "./round-play";
 import { Alert, HandName } from "./sheet-parts";
@@ -59,11 +59,11 @@ export function playView(p: {
   /** The seconds left of the phase; null while unknown. */
   seconds: number | null;
   play: PlayState;
-  /** In the panel, whose header has the phase and the countdown; folded it shows only Draw and Stand. */
+  /** In the panel; folded it shows only Draw and Stand. The shell has the phase and the countdown. */
   panel?: "open" | "folded";
   onDraw: (cardCount: number) => void;
   onStand: () => void;
-}): ViewParts {
+}): XidachParts {
   const { round, seconds, play } = p;
   const turn = turnOf(round);
   const banker = round.you === "banker";
@@ -93,57 +93,44 @@ export function playView(p: {
     <p className="text-caption text-text-secondary tight:hidden">{copy.auto}</p>
   );
 
+  // Points read as a large number over the word; a hand name stays on one line.
+  const named = cards.length > 0 && evaluateHand(cards).kind !== "points";
+
   return {
+    header: folded ? null : (
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+        <OwnHand cards={cards} />
+        {cards.length > 0 && (
+          <p
+            className={
+              named
+                ? "text-title font-bold"
+                : "w-min text-center text-label font-semibold first-line:text-display first-line:font-bold"
+            }
+          >
+            <HandValueText cards={cards} />
+          </p>
+        )}
+      </div>
+    ),
     body: folded ? null : (
       <>
-        {p.panel ? (
-          auto
-        ) : (
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <p className="text-subtitle text-text-primary">
-                {round.status === "players" ? copy.playersDrawing : copy.bankerDrawing}
-              </p>
-              {seconds !== null && (
-                <p role="timer" className="text-subtitle text-text-primary tabular-nums">
-                  {copy.timeLeft(seconds)}
-                </p>
-              )}
-            </div>
-            {auto}
-          </div>
-        )}
-        <ul
-          aria-label={copy.others}
-          // The viewport says nothing about the panel's width: two columns there, one when it is very narrow.
-          className={`grid gap-2 tight:order-1 ${p.panel ? "grid-cols-[repeat(auto-fill,minmax(--spacing(32),1fr))]" : "grid-cols-2 sm:grid-cols-3"}`}
-        >
+        {auto}
+        <ul aria-label={copy.others} className="flex flex-wrap gap-1">
           {others.map((h) => (
-            <li key={h.key} className="min-w-0 rounded-lg border border-border px-2 py-1">
-              <p className="flex gap-1 text-label text-text-primary">
-                <span className="truncate" title={h.name}>
-                  {h.name}
-                </span>
-                {h.isBanker && <span className="shrink-0 text-text-secondary">{copy.banker}</span>}
-              </p>
-              <p className="text-caption text-text-secondary">
-                {copy.cardCount(h.cardCount)}
-                {banker && h.bet !== undefined && ` · ${copy.bet(h.bet)}`}
-              </p>
+            <li
+              key={h.key}
+              className="max-w-full min-w-0 rounded-lg bg-ink-tint px-2 py-1 text-label break-words text-text-primary"
+            >
+              <span className="font-semibold">
+                {h.name}
+                {h.isBanker && ` ${copy.banker}`}
+              </span>{" "}
+              {copy.cardCount(h.cardCount)}
+              {banker && h.bet !== undefined && ` · ${copy.bet(h.bet)}`}
             </li>
           ))}
         </ul>
-        <div className="flex flex-col gap-2 tight:gap-1">
-          <h3 className="text-label text-text-secondary tight:sr-only">{copy.yourCards}</h3>
-          <div className="flex flex-col gap-2 tight:flex-row tight:flex-wrap tight:items-center tight:gap-3">
-            <OwnHand cards={cards} />
-            {cards.length > 0 && (
-              <p className="text-title text-text-primary">
-                <HandValueText cards={cards} />
-              </p>
-            )}
-          </div>
-        </div>
       </>
     ),
     footer: (
@@ -158,10 +145,18 @@ export function playView(p: {
             failure === "unconfirmed" ? copy.notConfirmed : failure && xidachRefusalText(failure)
           }
         />
+        {/* A failure takes the room of the reason on a short screen; the reason stays linked. */}
         {actions ? (
           <>
             {reason && (
-              <p id={REASON_ID} className={folded ? "sr-only" : "text-label text-text-secondary"}>
+              <p
+                id={REASON_ID}
+                className={
+                  folded
+                    ? "sr-only"
+                    : `text-label text-text-secondary ${failure ? "short:sr-only" : ""}`
+                }
+              >
                 {reason}
               </p>
             )}

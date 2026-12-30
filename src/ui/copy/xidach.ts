@@ -1,5 +1,6 @@
 import { waitText } from "@/lib/format";
 import type { Said } from "@/lib/xidach/announce";
+import type { Outcome as TapeKind } from "@/lib/xidach/look";
 import {
   cardRank,
   cardSuit,
@@ -403,6 +404,11 @@ export const xidachPlayCopy = {
   /** Around the hand name. */
   nobodyDrew: { before: (banker: string): string => `${banker} had `, after: ", so nobody drew." },
   results: { win: "Won", lose: "Lost", tie: "Tie" } satisfies Record<Result, string>,
+  /** The viewer's own result, on the felt; `even` = a banker whose net is 0. */
+  tape: { win: "You won", lose: "You lost", tie: "Tie", even: "Even" } satisfies Record<
+    TapeKind,
+    string
+  >,
   signed,
   returned: (n: number): string => `${cookieNumber(n)} returned to your balance`,
   tableFree: (s: number): string => `Table free in ${s} s`,

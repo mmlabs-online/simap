@@ -8,7 +8,7 @@ import { screenRect } from "@/lib/sprites/zoom";
 import {
   CARD_H,
   CARD_MAP_W,
-  CARD_SHEET_SMALL_W,
+  CARD_SHEET_TIGHT_W,
   CARD_SHEET_W,
   CARD_STEP,
   CARD_W,
@@ -149,7 +149,7 @@ export function XidachDemo() {
                   card={card}
                   label={card}
                   // The first hand stands for your own; the rest use the small size.
-                  width={hand === HANDS[0] ? CARD_SHEET_W : CARD_SHEET_SMALL_W}
+                  width={hand === HANDS[0] ? CARD_SHEET_W : CARD_SHEET_TIGHT_W}
                 />
               ))}
             </div>

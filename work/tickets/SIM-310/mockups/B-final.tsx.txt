@@ -1,0 +1,162 @@
+import { PlayingCard } from "@/ui/xidach/PlayingCard";
+import type { Card } from "@/lib/xidach/rules";
+type R = "win" | "lose" | "tie";
+const LINES = ["Hên quá!", "Xui ghê!", "Rút nữa đi!", "Dằn thôi!", "Nhanh lên nào!", "Ván nữa không?"];
+const CLS = { win: "success", lose: "danger", tie: "text-secondary" } as const;
+const v = (r: R) => `var(--color-${CLS[r]})`;
+const tint = (r: R) => (r === "tie" ? "var(--color-ink-tint)" : `var(--color-${CLS[r]}-tint)`);
+const WORD = { win: "Won", lose: "Lost", tie: "Tie" };
+function Mark({ r, s = 18, inv = false }: { r: R; s?: number; inv?: boolean }) {
+  const d = r === "win" ? "M5 10.5l3.2 3.2L15 7" : r === "lose" ? "M6 6l8 8M14 6l-8 8" : "M5.5 8h9M5.5 12h9";
+  return (
+    <svg width={s} height={s} viewBox="0 0 20 20" className="shrink-0">
+      <circle cx="10" cy="10" r="10" fill={inv ? "#fff" : v(r)} />
+      <path d={d} stroke={inv ? v(r) : "var(--color-surface)"} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+const Hand = ({ c, w, step }: { c: Card[]; w: number; step?: number }) => (
+  <span className="flex shrink-0" style={{ gap: step ? 0 : 4 }}>
+    {c.map((x, i) => (
+      <span key={x} className="flex" style={step && i ? { marginLeft: step - w } : undefined}>
+        <PlayingCard card={x} width={w} />
+      </span>
+    ))}
+  </span>
+);
+const Chat = () => (
+  <div className="flex flex-wrap gap-1">
+    {LINES.map((l) => (
+      <span key={l} className="rounded-full border border-border bg-surface px-2 py-0.5 text-[13px] leading-6 font-medium text-text-primary">{l}</span>
+    ))}
+  </div>
+);
+const Btn = ({ t, sub = false }: { t: string; sub?: boolean }) => (
+  <span className={`flex h-11 flex-1 items-center justify-center rounded-lg text-label font-semibold ${sub ? "border border-border bg-surface text-text-primary" : "bg-pixel-primary text-on-action"}`}>{t}</span>
+);
+const Ctl = ({ c = "var(--color-text-secondary)" }: { c?: string }) => (
+  <svg width="58" height="20" viewBox="0 0 58 20" className="shrink-0" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round"><path d="M5 8l5 5 5-5M41 5l10 10M51 5L41 15" /></svg>
+);
+const Cookie = ({ s = 28 }: { s?: number }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src="/sprites/cookie.png" alt="" width={s} height={s} style={{ imageRendering: "pixelated", objectFit: "contain" }} />
+);
+const Shell = ({ cap, children, h = 440 }: { cap: string; children: React.ReactNode; h?: number | "auto" }) => (
+  <div className="flex flex-col gap-2">
+    <p className="text-label font-semibold text-text-secondary">{cap}</p>
+    <div style={{ height: h }} className="flex w-[360px] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-text-primary shadow-dialog">{children}</div>
+  </div>
+);
+const Foot = ({ children }: { children: React.ReactNode }) => <div className="mt-auto flex items-center gap-2 border-t border-border bg-surface px-4 py-2">{children}</div>;
+const OWN: Record<"win" | "lose", { c: Card[]; p: string }> = { win: { c: ["6C", "AD", "5D"], p: "21 points" }, lose: { c: ["9H", "8S"], p: "17 points" } };
+const OTHERS: { n: string; b?: boolean; r: R; p: string; c: Card[]; lose?: boolean }[][] = [
+  [
+    { n: "Lan", b: true, r: "lose", p: "Quắc", c: ["5S", "4S", "3C", "KS"] },
+    { n: "Bình", r: "win", p: "Ngũ linh", c: ["2H", "3D", "2C", "4H", "5C"] },
+    { n: "Khôi", r: "lose", p: "Quắc", c: ["9D", "9C", "6S"] },
+  ],
+  [
+    { n: "Lan", b: true, r: "tie", p: "19 points", c: ["10C", "9S"] },
+    { n: "Bình", r: "win", p: "Ngũ linh", c: ["2H", "3D", "2C", "4H", "5C"] },
+    { n: "Khôi", r: "tie", p: "19 points", c: ["KD", "9C"] },
+  ],
+];
+const amount = { win: "+20", lose: "−20" };
+
+/* A: colour banner */
+const BannerA = ({ r }: { r: "win" | "lose" }) => (
+  <div style={{ background: v(r) }} className="flex items-center gap-3 px-4 py-3 text-surface">
+    <Mark r={r} s={40} inv />
+    <div className="flex-1"><p className="text-title leading-7 font-semibold whitespace-nowrap">{r === "win" ? "You won" : "You lost"}</p><p className="text-label whitespace-nowrap">{r === "win" ? "60 cookies returned" : "Your bet of 20 is gone"}</p></div>
+    <p className="flex items-center gap-1 text-[26px] font-bold tabular-nums">{amount[r]}<Cookie s={24} /></p><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" className="-mr-1 self-start"><path d="M5 5l10 10M15 5L5 15" /></svg>
+  </div>
+);
+const RowsA = ({ k }: { k: number }) => (
+  <ul className="flex flex-col gap-1.5">
+    {OTHERS[k].map((o) => (
+      <li key={o.n} style={{ background: o.b ? "var(--color-ink-tint)" : tint(o.r) }} className="flex items-center gap-2 rounded-lg px-2.5 py-1">
+        {o.b ? <span className="rounded-full bg-text-primary px-2 text-[11px] leading-5 font-semibold text-surface">Banker</span> : <Mark r={o.r} />}
+        <span className="flex-1 text-label"><b className="font-semibold">{o.n}</b> · {o.p}{!o.b && <b style={{ color: v(o.r) }} className="font-semibold"> · {WORD[o.r]}</b>}</span>
+        <Hand c={o.c} w={24} step={16} />
+      </li>
+    ))}
+  </ul>
+);
+const TurnHead = ({ solid, s, pct }: { solid: string; s: string; pct: number }) => (
+  <div style={{ background: solid }} className="text-surface">
+    <div className="flex h-11 items-center gap-3 px-4"><p className="flex-1 text-body font-semibold">Your turn</p><p className="text-title font-bold tabular-nums">{s}</p><Ctl c="var(--color-surface)" /></div>
+    <div className="h-1 bg-black/20"><div style={{ width: `${pct}%` }} className="h-1 bg-surface" /></div>
+  </div>
+);
+const Seats = () => (
+  <div className="flex flex-wrap gap-1 text-[13px] leading-5">
+    {[["Lan (banker)", "2"], ["Bình", "3"], ["Khôi", "2"]].map(([n, c]) => (
+      <span key={n} className="rounded-lg bg-ink-tint px-2 py-0.5"><b className="font-semibold">{n}</b> {c} cards</span>
+    ))}
+  </div>
+);
+const PlayA = ({ last }: { last?: boolean }) => (
+  <Shell cap={last ? "Your turn, last seconds" : "Your turn"}>
+    <TurnHead solid={last ? "var(--color-danger)" : "var(--color-pixel-primary)"} s={last ? "6 s" : "25 s"} pct={last ? 20 : 80} />
+    <div className="flex flex-col gap-3 px-4 py-3">
+      <Seats />
+      <div className="flex items-center gap-4"><Hand c={["AS", "7H"]} w={62} /><p className="text-[30px] leading-8 font-bold">18<span className="block text-label font-medium text-text-secondary">points</span></p></div>
+      <p className="text-caption leading-4 text-text-secondary">If time runs out, simap draws to 16 and stands for you.</p>
+      <Chat />
+    </div>
+    <Foot><Btn t="Draw" /><Btn t="Stand" /></Foot>
+  </Shell>
+);
+const EndA = ({ r, k }: { r: "win" | "lose"; k: number }) => (
+  <Shell cap={r === "win" ? "Won" : "Lost"}>
+    <BannerA r={r} />
+    <div className="flex flex-col gap-2.5 overflow-hidden px-4 py-2.5">
+      <div className="flex items-center gap-3"><Hand c={OWN[r].c} w={40} /><p className="text-subtitle font-semibold">{OWN[r].p}</p></div>
+      <RowsA k={k} />
+      <Chat />
+    </div>
+    <Foot><p className="flex-1 text-label text-text-secondary">Table free in 8 s</p><span className="flex h-10 items-center rounded-lg border border-border px-4 text-label font-semibold">Close</span></Foot>
+  </Shell>
+);
+
+/* B final */
+const FELT = "#2f7a4b", RIM = "inset 0 0 0 5px #a9713c";
+type E = "win" | "lose" | "tie";
+const ST = { win: ["YOU WON", "#f6c445", "#272931", "#ffe08a", FELT], lose: ["YOU LOST", "#8f2f2a", "#fff", "#ffd0cc", "#4a4f4b"], tie: ["TIE", "#e4e7ec", "#272931", "#fff", "#45648f"] } as const;
+const XX = () => <svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" strokeWidth="2" className="absolute top-3 right-3"><path d="M5 5l10 10M15 5L5 15" /></svg>;
+const Row = ({ n, p, r, c, x }: { n: string; p: string; r?: R; c: Card[]; x?: string }) => (
+  <li className="flex items-center gap-1.5 border-b border-border py-1 text-[13px] leading-5"><b className="min-w-0 flex-1 truncate font-semibold">{n}</b><span className="w-[66px]">{p}</span><span className="flex w-[78px] items-center gap-1 font-semibold" style={{ color: r && v(r) }}>{r && <><Mark r={r} s={15} />{WORD[r]}{x && ` ${x}`}</>}</span><span className="flex w-[78px] justify-end"><Hand c={c} w={22} step={14} /></span></li>
+);
+const End = ({ cap, r, c, p, a, rows }: { cap: string; r: E; c: Card[]; p: string; a: string; rows: React.ReactNode }) => {
+  const [t, bg, fg, num, felt] = ST[r];
+  return (
+    <Shell cap={cap}>
+      <div style={{ background: felt, boxShadow: RIM }} className="relative flex flex-none flex-col items-center gap-1.5 px-4 pt-3.5 pb-3 text-white"><XX />
+        <span style={{ background: bg, color: fg, boxShadow: "3px 3px 0 #0005" }} className="-rotate-3 border-2 border-[#272931] px-3 text-[22px] leading-8 font-bold tracking-wide">{t}</span>
+        <div className="flex items-center gap-4"><Hand c={c} w={42} /><p className="flex items-center gap-1 text-[28px] font-bold tabular-nums" style={{ color: num }}>{a}<Cookie s={26} /></p></div>
+        <p className="text-label font-semibold">{p}</p>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 py-1.5"><ul className="flex flex-col">{rows}</ul><Chat /></div>
+      <Foot><p className="flex-1 text-label text-text-secondary">Table free in 8 s</p><span className="flex h-10 items-center rounded-lg border border-border px-4 text-label font-semibold">Close</span></Foot>
+    </Shell>
+  );
+};
+const Head = ({ t, s, last, dim }: { t: string; s: string; last?: boolean; dim?: boolean }) => (
+  <div className="flex w-full items-center gap-3"><p className={`flex-1 font-bold ${dim ? "text-body" : "text-[20px] leading-6"}`}>{t}</p><span style={{ background: last ? "#b44c46" : "#0005" }} className="rounded-full px-3 py-0.5 text-body font-bold tabular-nums">{s}</span><Ctl c="#fff" /></div>
+);
+const Felt = ({ children, g = FELT }: { children: React.ReactNode; g?: string }) => <div style={{ background: g, boxShadow: RIM }} className="flex flex-none flex-col gap-3 px-5 py-4 text-white">{children}</div>;
+const Pts = ({ n }: { n: string }) => <p className="text-[34px] leading-9 font-bold">{n}<span className="block text-label font-medium">points</span></p>;
+const ROWS = (<><Row n="Lan (banker)" p="Quắc" c={["5S", "4S", "3C", "KS"]} /><Row n="Bình" p="Ngũ linh" r="win" c={["2H", "3D", "2C", "4H", "5C"]} /><Row n="Đặng Thị Phương Thảo" p="Quắc" r="lose" c={["9D", "9C", "6S"]} /></>);
+const Final = () => (
+  <div id="mock" className="grid w-max grid-cols-4 gap-x-5 gap-y-6 bg-canvas p-6">
+    <Shell cap="Waiting for bets (banker)"><Felt><Head t="Waiting for players" s="42 s" dim /><p className="text-label">2 of 6 bets in · your bank 200</p></Felt><div className="flex flex-col gap-3 px-4 py-3"><div className="flex flex-wrap gap-1 text-[13px] leading-5"><span className="rounded-lg bg-ink-tint px-2 py-0.5"><b className="font-semibold">Bình</b> bet 20</span><span className="rounded-lg bg-ink-tint px-2 py-0.5"><b className="font-semibold">Khôi</b> bet 10</span></div><Chat /></div><Foot><Btn t="Deal now" /></Foot></Shell>
+    <Shell cap="Your turn, last seconds"><Felt><Head t="YOUR TURN" s="6 s" last /><div className="flex items-center justify-center gap-5"><Hand c={["AS", "7H"]} w={66} /><Pts n="18" /></div></Felt><div className="flex flex-col gap-3 px-4 py-3"><Seats /><p className="text-caption leading-4 text-text-secondary">If time runs out, simap draws to 16 and stands for you.</p><Chat /></div><Foot><Btn t="Draw" /><Btn t="Stand" /></Foot></Shell>
+    <Shell cap="Not your turn"><Felt g="#3b5347"><Head t="Banker is drawing" s="18 s" dim /><div className="flex items-center justify-center gap-5"><Hand c={["AS", "7H"]} w={66} /><Pts n="18" /></div></Felt><div className="flex flex-col gap-3 px-4 py-3"><Seats /><Chat /></div><Foot><p className="py-2 text-label text-text-secondary">You stood. Waiting for the banker.</p></Foot></Shell>
+    <Shell cap="Folded: your turn, and waiting" h="auto"><Felt><Head t="YOUR TURN · 18" s="6 s" last /></Felt><Foot><Btn t="Draw" /><Btn t="Stand" /></Foot></Shell>
+    <End cap="Won" r="win" c={["6C", "AD", "5D"]} p="21 points" a="+20" rows={ROWS} />
+    <End cap="Lost" r="lose" c={["9H", "8S"]} p="17 points" a="−20" rows={<><Row n="Lan (banker)" p="19 points" c={["10C", "9S"]} /><Row n="Bình" p="Ngũ linh" r="win" c={["2H", "3D", "2C", "4H", "5C"]} /><Row n="Khôi" p="19 points" r="tie" c={["KD", "9C"]} /></>} />
+    <End cap="Tie" r="tie" c={["KD", "9C"]} p="19 points" a="0" rows={<><Row n="Lan (banker)" p="19 points" c={["10C", "9S"]} /><Row n="Bình" p="Ngũ linh" r="win" c={["2H", "3D", "2C", "4H", "5C"]} /><Row n="Khôi" p="Quắc" r="lose" c={["9D", "9H", "6S"]} /></>} />
+    <End cap="Banker's own view" r="win" c={["10C", "9S"]} p="19 points · banker" a="+10" rows={<><Row n="Bình" p="18 points" r="lose" x="−20" c={["10H", "8D"]} /><Row n="Khôi" p="21 points" r="win" x="+10" c={["6C", "AD", "5D"]} /><Row n="Minh" p="19 points" r="tie" c={["KD", "9C"]} /></>} />
+  </div>
+);
+export default function Mock() { return <Final />; }

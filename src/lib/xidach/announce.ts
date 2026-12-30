@@ -1,4 +1,5 @@
 /** What the play and result sheets say to a screen reader, each thing once (GAM-16). Pure code; the words are copy. */
+import { LAST_SECONDS } from "./look";
 import type { Card } from "./rules";
 import { ownHand, turnOf } from "./sheet";
 import type { RoundView } from "./view";
@@ -55,7 +56,7 @@ export function announce(i: {
   if (round.you === "banker" && round.status === "banker") {
     once(`${round.id}:turn`, { kind: "turn", seconds });
   }
-  if (turnOf(round) === "act" && seconds !== null && seconds > 0 && seconds <= 10) {
+  if (turnOf(round) === "act" && seconds !== null && seconds > 0 && seconds <= LAST_SECONDS) {
     once(`${round.id}:ten`, { kind: "ten" });
   }
   return { events, keys };

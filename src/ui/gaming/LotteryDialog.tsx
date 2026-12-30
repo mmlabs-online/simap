@@ -50,6 +50,17 @@ export function LotteryDialog(p: {
    * keys working, and on short screens the footer scrolls with the body.
    */
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  /**
+   * A header of its own, such as the xì dách felt (GAM-16): `lead` is seen, `aside` sits beside X, `below` follows.
+   * The title then names the dialog unseen.
+   */
+  chrome?: {
+    className: string;
+    closeClassName: string;
+    lead?: ReactNode;
+    aside?: ReactNode;
+    below?: ReactNode;
+  };
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
@@ -97,14 +108,37 @@ export function LotteryDialog(p: {
         onKeyDown={p.onKeyDown}
         className={`flex max-h-[inherit] flex-col ${p.onKeyDown ? "outline-none tight:overflow-y-auto" : ""}`}
       >
-        <div className="flex flex-none items-center justify-between gap-2 px-6 pt-4 pb-2">
-          <h2 id={titleId} className="text-subtitle text-text-primary">
-            {p.title}
-          </h2>
-          <IconButton icon="close" label={p.closeLabel ?? lotteryCopy.close} onClick={p.onClose} />
-        </div>
+        {p.chrome ? (
+          <div className={p.chrome.className}>
+            <div className="flex items-center justify-end gap-1 pt-1 pr-2 pl-6">
+              <h2 id={titleId} className="sr-only">
+                {p.title}
+              </h2>
+              <div className="flex min-w-0 flex-1 items-center">{p.chrome.lead}</div>
+              {p.chrome.aside}
+              <IconButton
+                icon="close"
+                label={p.closeLabel ?? lotteryCopy.close}
+                onClick={p.onClose}
+                className={p.chrome.closeClassName}
+              />
+            </div>
+            {p.chrome.below}
+          </div>
+        ) : (
+          <div className="flex flex-none items-center justify-between gap-2 px-6 pt-4 pb-2">
+            <h2 id={titleId} className="text-subtitle text-text-primary">
+              {p.title}
+            </h2>
+            <IconButton
+              icon="close"
+              label={p.closeLabel ?? lotteryCopy.close}
+              onClick={p.onClose}
+            />
+          </div>
+        )}
         <div
-          className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 ${p.onKeyDown ? "tight:flex-none tight:overflow-visible" : ""}`}
+          className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6 ${p.chrome ? "pt-3 " : ""}${p.onKeyDown ? "tight:flex-none tight:overflow-visible" : ""}`}
         >
           {p.children}
         </div>

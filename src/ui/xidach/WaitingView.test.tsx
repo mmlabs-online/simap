@@ -16,6 +16,8 @@ const render = (o: Partial<Parameters<typeof waitingView>[0]> = {}) => {
   });
   return renderToStaticMarkup(
     <>
+      {v.lead}
+      {v.header}
       {v.body}
       {v.footer}
     </>,
@@ -50,7 +52,7 @@ describe("waiting sheet", () => {
     const record = fx.recordFixture([...fx.TWO_BETS, { ...fx.MINH, bet: 7 }], { bank: 200 });
     const html = render({ round: fx.viewFixture(fx.MINH.memberId, record) });
     expect(html).toContain("Your bet 7 · 14 held");
-    expect(html).toContain("<li>Bình</li>");
+    expect(html).toContain(">Bình</li>");
     expect(html).not.toContain("bet 10");
     expect(html).not.toContain("200");
     expect(html).not.toContain("<button");
@@ -90,5 +92,24 @@ describe("waiting sheet", () => {
     expect(folded).not.toContain("Players 0 of 6");
     expect(folded).not.toContain("<button");
     expect(folded).not.toContain('role="timer"');
+  });
+
+  it("has the count and the one timer on the felt; folded none", () => {
+    const parts = (panel?: "folded") =>
+      waitingView({
+        round: fx.viewFixture(fx.LAN.memberId, bets),
+        seconds: 42,
+        busy: null,
+        failure: null,
+        closeCancels: false,
+        panel,
+        onDeal: () => {},
+        onCancel: () => {},
+      });
+    const header = renderToStaticMarkup(<>{parts().header}</>);
+    expect(header).toContain("Players 2 of 6");
+    expect(header.match(/role="timer"/g)).toHaveLength(1);
+    expect(renderToStaticMarkup(<>{parts().body}</>)).not.toContain('role="timer"');
+    expect(parts("folded").header).toBeUndefined();
   });
 });

@@ -160,6 +160,15 @@ const TEXT_PAIRS: [string, string][] = [
 for (const f of ["success", "warning", "danger", "info"]) {
   for (const bg of ["surface", "canvas", `${f}-tint`]) TEXT_PAIRS.push([f, bg]);
 }
+// Xì dách felt (SIM-310)
+const FELTS = ["felt", "felt-idle", "felt-lost", "felt-tie"];
+for (const bg of [...FELTS, "felt-pill", "felt-alert"]) TEXT_PAIRS.push(["on-action", bg]);
+TEXT_PAIRS.push(
+  ["felt-alert", "on-action"],
+  ["felt-ink", "tape-win"],
+  ["felt-ink", "tape-tie"],
+  ["amount-lost", "felt-lost"],
+);
 const NON_TEXT_PAIRS: [string, string][] = [
   ["focus", "canvas"],
   ["focus", "surface"],
@@ -175,8 +184,13 @@ const NON_TEXT_PAIRS: [string, string][] = [
   ["pixel-primary", "tile"],
   ["pixel-primary", "surface"],
 ];
+for (const bg of [...FELTS, "felt-rim"]) NON_TEXT_PAIRS.push(["on-action", bg]);
 // serif part of the sign-in headline, Display/Hero >= 24 px (WCAG large text)
-const LARGE_TEXT_PAIRS: [string, string][] = [["pixel-primary", "cream"]];
+// and the xì dách amount of a win, never under 24 px
+const LARGE_TEXT_PAIRS: [string, string][] = [
+  ["pixel-primary", "cream"],
+  ["amount-win", "felt"],
+];
 
 /** The AA pair checks on one resolved token map; shared by the base themes and the season overlays. */
 function checkPairs(theme: string, map: Map<string, string>) {
@@ -207,6 +221,12 @@ describe.each([
 ] as const)("%s theme contrast", (theme, own) => {
   // dark inherits any token it does not override (none today, but stay correct)
   checkPairs(theme, new Map([...lightMap, ...own]));
+});
+
+it("the xì dách felt is the same in light and dark", () => {
+  const felt = [...lightMap.keys()].filter((n) => /^--color-(felt|tape|amount)\b/.test(n));
+  expect(felt).toHaveLength(12);
+  for (const name of felt) expect(darkMap.get(name), name).toBe(lightMap.get(name));
 });
 
 const SEASON_TOKENS = [

@@ -3,7 +3,14 @@ import type { ApiErrorCode } from "@/lib/api/error";
 import { apiCopy } from "./api";
 import { evaluateHand, newDeck, type Card } from "@/lib/xidach/rules";
 import * as fx from "../xidach/xidach-fixtures";
-import { cardName, handText, xidachRefusalText, xidachSaidText, xidachSheetCopy } from "./xidach";
+import {
+  cardName,
+  handText,
+  xidachRefusalText,
+  xidachSaidText,
+  xidachSheetCopy,
+  xidachPlayCopy,
+} from "./xidach";
 
 /** What opening, betting, cancelling and dealing can answer. */
 const CODES: ApiErrorCode[] = [
@@ -96,5 +103,16 @@ describe("cards and hands in words", () => {
     expect(xidachSaidText([{ kind: "result" }], done)).toBe(
       "Results. Your Ngũ linh, Lan 18 points. You won 20 cookies.",
     );
+  });
+});
+
+describe("the result tapes", () => {
+  it("says the four outcomes", () => {
+    expect(xidachPlayCopy.tape).toEqual({
+      win: "You won",
+      lose: "You lost",
+      tie: "Tie",
+      even: "Even",
+    });
   });
 });

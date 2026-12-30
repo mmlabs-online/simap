@@ -49,6 +49,19 @@
   --color-status-call: #2563eb;
   --color-status-chill: #15803d;
   --color-status-help: #b45309;
+  /* Xì dách felt (SIM-310, D276): the table on top of its sheets, under white text; the same in both themes */
+  --color-felt: #2f7a4b;
+  --color-felt-idle: #3b5347;
+  --color-felt-lost: #4a4f4b;
+  --color-felt-tie: #45648f;
+  --color-felt-rim: #a9713c;
+  --color-felt-pill: #1c3527;
+  --color-felt-ink: #272931;
+  --color-felt-alert: #8f2f2a;
+  --color-tape-win: #f6c445;
+  --color-tape-tie: #e4e7ec;
+  --color-amount-win: #ffe08a;
+  --color-amount-lost: #ffd0cc;
   /* Neutral tint: avatar initials background (5 % ink on surface, Q-S3-2) */
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   /* Room map */
@@ -176,6 +189,19 @@
   --color-status-call: #2563eb;
   --color-status-chill: #15803d;
   --color-status-help: #b45309;
+  /* Xì dách felt (SIM-310, D276): the table on top of its sheets, under white text; the same in both themes */
+  --color-felt: #2f7a4b;
+  --color-felt-idle: #3b5347;
+  --color-felt-lost: #4a4f4b;
+  --color-felt-tie: #45648f;
+  --color-felt-rim: #a9713c;
+  --color-felt-pill: #1c3527;
+  --color-felt-ink: #272931;
+  --color-felt-alert: #8f2f2a;
+  --color-tape-win: #f6c445;
+  --color-tape-tie: #e4e7ec;
+  --color-amount-win: #ffe08a;
+  --color-amount-lost: #ffd0cc;
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   --color-room-floor: #3a3226;
   --color-room-green: #2a3222;
@@ -232,6 +258,19 @@
   --color-status-call: #2563eb;
   --color-status-chill: #15803d;
   --color-status-help: #b45309;
+  /* Xì dách felt (SIM-310, D276): the table on top of its sheets, under white text; the same in both themes */
+  --color-felt: #2f7a4b;
+  --color-felt-idle: #3b5347;
+  --color-felt-lost: #4a4f4b;
+  --color-felt-tie: #45648f;
+  --color-felt-rim: #a9713c;
+  --color-felt-pill: #1c3527;
+  --color-felt-ink: #272931;
+  --color-felt-alert: #8f2f2a;
+  --color-tape-win: #f6c445;
+  --color-tape-tie: #e4e7ec;
+  --color-amount-win: #ffe08a;
+  --color-amount-lost: #ffd0cc;
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   --color-room-floor: #e2c8a7;
   --color-room-green: #e9eddf;
