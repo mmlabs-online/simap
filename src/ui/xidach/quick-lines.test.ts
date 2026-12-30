@@ -73,6 +73,19 @@ describe("quick lines", () => {
     expect(q.state().locked).toBe(false);
   });
 
+  it("waits the full Retry-After of a 429 that comes long after the press", async () => {
+    const { q, press } = setup();
+    const c = refused("too_many_messages", 10);
+    c.takeToken = () => new Promise((r) => void setTimeout(() => r("t"), 60_000));
+    void press(c);
+    await wait(60_000);
+    expect(c.post).toHaveBeenCalledTimes(1);
+    await wait(9999);
+    expect(q.state().locked).toBe(true);
+    await wait(1);
+    expect(q.state().locked).toBe(false);
+  });
+
   it.each([
     ["room_disabled", { kind: "refused", code: "room_disabled" }],
     ["unavailable", { kind: "lost" }],

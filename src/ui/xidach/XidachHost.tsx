@@ -299,20 +299,21 @@ export function XidachHost({
   useEffect(() => {
     if (warm) quickRef.current?.warm?.();
   }, [warm]);
-  const body = quickRow ? (
+  // Always the same shape, so the cards and the focus stay when the row comes or goes; no body (folded) stays none.
+  const body = shown?.parts.body ? (
     <>
       {shown.parts.body}
-      <QuickLines
-        state={quickState}
-        challenge={quick.challenge}
-        busy={quick.busy}
-        place={x.asPanel ? "panel" : x.closeCancels ? "dialogCancels" : "dialog"}
-        onPress={(line) => void quickLines.press(() => quickRef.current, quickRound.roomId, line)}
-      />
+      {quickRow && (
+        <QuickLines
+          state={quickState}
+          challenge={quick.challenge}
+          busy={quick.busy}
+          place={x.asPanel ? "panel" : x.closeCancels ? "dialogCancels" : "dialog"}
+          onPress={(line) => void quickLines.press(() => quickRef.current, quickRound.roomId, line)}
+        />
+      )}
     </>
-  ) : (
-    shown?.parts.body
-  );
+  ) : null;
 
   /** The panel's one line at the top: the phase, or the viewer's turn and, folded, their points. */
   const heading = (title: string) => {

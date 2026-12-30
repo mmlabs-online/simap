@@ -34,7 +34,7 @@ describe("QuickLines", () => {
     expect(s).toContain('role="group" aria-label="Quick lines to the room chat"');
     expect(s).toContain("flex-wrap");
     expect(s).not.toContain("overflow-x");
-    expect(s).toMatch(/role="status"[^>]*>Say it in the room chat</);
+    expect(s).toMatch(/role="status"[^>]*><span[^>]*>Say it in the room chat</);
   });
 
   it("locks with aria-disabled, so the focus stays", () => {
@@ -53,6 +53,14 @@ describe("QuickLines", () => {
     expect(html({ notice: { kind: "refused", code: "too_many_messages" } })).toContain(
       "text-danger",
     );
+  });
+
+  it("reads out neither the idle caption nor, in the panel, what the message field says", () => {
+    const asked = { waiting: true, locked: true };
+    expect(html()).toContain('<span aria-hidden="true">Say it');
+    expect(html(asked, true)).toContain('<span aria-hidden="true">Answer');
+    expect(html(asked, true, "dialog")).toContain('<span aria-hidden="false">Close this');
+    expect(html({ notice: { kind: "lost" } })).toContain('<span aria-hidden="false">No answer');
   });
 
   it("says where to answer a security check, only while a line waits", () => {

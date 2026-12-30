@@ -40,7 +40,10 @@ export function QuickLines(p: {
         role="status"
         className={`text-label ${failed ? "font-semibold text-danger" : "text-text-secondary"}`}
       >
-        {status}
+        {/* Not read out: the idle caption, and beside the panel the message field says the same about a check. */}
+        <span aria-hidden={(asking && p.place === "panel") || (!asking && notice === null)}>
+          {status}
+        </span>
       </p>
       <div className="flex flex-wrap gap-2">
         {copy.lines.map((line) => (
