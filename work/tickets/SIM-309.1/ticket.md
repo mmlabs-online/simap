@@ -44,3 +44,6 @@ Members can start, see and join a mute vote in the room chat, and a muted person
 ## Handoff
 ### 2026-12-30 — claude — BLOCKED
 - Plan READY, no High path. Waits for SIM-307 to merge (same chat files) before the code starts; then hide its quick lines while muted.
+
+### 2026-12-30 — claude — unblocked
+- SIM-307 merged. Pause rule settled (B, D275): only those who agreed to the failed vote wait; read the plan with that rule.

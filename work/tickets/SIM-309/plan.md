@@ -3,6 +3,9 @@ Status: READY
 # Plan — SIM-309: Vote to mute a member in the room chat for 15 minutes
 
 ## Choices for Ming
+**Superseded in part (Ming 2026-12-30, "B"):** after a failed vote only those who agreed to it wait 10 minutes, not everyone. Wherever
+this plan states the old rule, `docs/spec-v1.md` and D275 apply.
+
 **Answered 2026-12-30** (ticket, *Notes / answers from Ming*): "G1: vote chỉ mở 60s / G5 không set tối đa". The plan is approved
 with these two changes, the other defaults and all three slices. Recorded as D275 (text below).
 

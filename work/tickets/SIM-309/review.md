@@ -136,3 +136,56 @@ this attempt; the PR should name it as open.
 ### Follow-ups (out of scope)
 - `src/server/identity/sync.ts`: `order by id` on the member lock.
 - The two post transactions do not check that the caller is active (security review, older than this ticket).
+
+## Attempt 3 — 2026-12-30
+Verdict: PASS
+
+Slice 1, after Ming's answer "B": only those who agreed to a failed vote, the starter included, wait 10 minutes to start another
+about that person in that room. Not a rework of a defect. Reviewed at `189bd742` (SIM-307 merged in, D275 added).
+
+### Checks (run by the orchestrator in this checkout; reviewer read the logs, did not re-run)
+- `format:check`, `typecheck`, `build` — exit 0; `check:layers` — exit 0, 3083 files, no violations.
+- `pnpm test` — exit 0; 13566 passed, 7 skipped.
+- `pnpm test:db` — exit 0; 120 files, 2145 tests passed.
+- `pnpm migrate` — up to date; `pnpm schema:check` — exit 0, no failed line.
+
+### Acceptance criteria
+- [x] 1 to 5 and 7 (server part) — unchanged since attempt 2; the same tests are in the passing `test:db` run.
+- [x] 6 A failed vote ends by itself and repeated votes are limited as Ming chose — `lapse`; `pause: 10 minutes after a failed
+  vote, only for those who agreed to it, that person and room`; `pause: anyone else starts again at once, and those who wait
+  can still agree`; `no pause after a mute ends or for a cancelled vote`.
+- Button, vote card and muted composer: slice 2. Ming's check after merge: as in attempt 2.
+
+### Issues
+None.
+
+### What was verified
+- **Pause query** (`src/server/chat/mute-vote.ts:255-266`): refuses only when the caller has an agreement on a `lapsed` vote about
+  the target in this room that ended less than 10 minutes ago. The starter counts because a start writes their agreement. It
+  looks at every such vote, not only the latest, so a newer vote by someone else does not free an earlier voter. It is scoped
+  by org in both parts and runs under the member locks. Agreements live as long as their vote (7 days), so none is missing.
+- **Starting while a vote is open** is still an agreement, checked before the pause, so those who wait can still agree.
+- **Tests**: starter and second voter refused at the end and 1 ms before 10 minutes, allowed at 10 minutes, about another person
+  and in another room; a third member starts at once, which the old query would have refused.
+- **Spec and D275**: PRE-08, the change log row and `work/decisions.md` state rule B and agree with the code.
+- **Merge**: the conflict in the spec change log kept both rows; D275 is the only change to `work/decisions.md`; no conflict
+  markers left; the migration is still the last one.
+- **Old rule**: gone from spec, decisions, code and tests. It remains only in `plan.md`, see the first nit.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None. `security-review.md` #1 is now fixed; #2 to #4 were fixed in attempt 2.
+
+### Nits (do not block)
+- 💭 `plan.md` still states the old rule: G5 row, its D275 draft, *Risks* ("one vote per 11 minutes"), the `› pause` test row and
+  the spec draft. Only `ticket.md` says it is superseded. One line under *Choices for Ming* in `plan.md` would do.
+- 💭 `src/lib/chat/mute.ts:9`: the `pauseMin` comment does not say who waits. "For those who agreed to it" would complete it.
+- 💭 `src/ui/copy/api.ts` `mute_vote_recent` is still true for the person who sees it, but does not say why they wait while others
+  can start. SIM-309.1 plans to keep it; its plan also still calls the rule open.
+
+### Follow-ups (out of scope)
+- Known effect of rule B, for Ming to know: several members can now start failing votes about one person one after another, so
+  the bound "one vote per 11 minutes" in the plan's *Risks* holds per starter, not per target.
+- The two follow-ups of attempt 2 remain.
