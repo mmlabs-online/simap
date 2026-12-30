@@ -46,7 +46,7 @@ type Props = {
   petGrid?: WalkGrid | null;
   /** The allocated rest of every off-seat owner's pet by owner seed (GAME-041.1). */
   offSeat?: Readonly<Record<string, PetRest>>;
-  /** Live `wave` emotes by seat id (SIM-090.2): the 1.2 s wave of a standing character. */
+  /** Live `wave` emotes by seat id, or member id in a lobby (SIM-090.2): the 1.2 s wave of a standing character. */
   waves?: ReadonlyMap<string, Wave>;
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
   ambient: readonly AmbientItem[];
@@ -233,7 +233,6 @@ export function WalkLayer({
           ? {
               who: cur.own.who,
               frame: mine,
-              seatId: cur.own.seatId ?? undefined,
               resting: !cur.own.walk,
               motion: cur.own,
             }

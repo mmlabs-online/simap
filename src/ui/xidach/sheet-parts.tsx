@@ -75,10 +75,15 @@ export function HandName({ hand }: { hand: keyof typeof xidachHandNames }) {
   return <span lang="vi">{xidachHandNames[hand]}</span>;
 }
 
-export function endedView(p: { reason: EndedReason; onClose: () => void }): ViewParts {
+/** `quiet`: the panel's host says the reason from a region that was there before. */
+export function endedView(p: {
+  reason: EndedReason;
+  onClose: () => void;
+  quiet?: boolean;
+}): ViewParts {
   return {
     body: (
-      <p role="status" className="text-body text-text-primary">
+      <p role={p.quiet ? undefined : "status"} className="text-body text-text-primary">
         {copy.ended[p.reason]}
       </p>
     ),

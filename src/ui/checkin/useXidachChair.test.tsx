@@ -34,6 +34,13 @@ function setup(over: Partial<Parameters<typeof useXidachChair>[0]> = {}) {
  * The hook after these acts, one per render: the server renderer runs a render again when it sets its own state.
  */
 function acted(...acts: ((h: XidachChair) => void)[]) {
+  return actedWith({}, ...acts);
+}
+
+function actedWith(
+  over: Partial<Parameters<typeof useXidachChair>[0]>,
+  ...acts: ((h: XidachChair) => void)[]
+) {
   let out!: XidachChair;
   const Probe = () => {
     const next = useRef(0);
@@ -44,6 +51,7 @@ function acted(...acts: ((h: XidachChair) => void)[]) {
       table,
       chair,
       sheetOpen: false,
+      ...over,
     });
     const act = acts[next.current];
     if (act) {
@@ -96,6 +104,16 @@ describe("useXidachChair (GAM-16)", () => {
   it("an open sheet takes the arrival; with it closed the map announces", () => {
     expect(setup({ sheetOpen: true }).hook.move.onChairArrival()).toBe(true);
     expect(setup().hook.move.onChairArrival()).toBe(false);
+  });
+
+  it("clears the arrival line when the member leaves the chair, so a second arrival is heard", () => {
+    const arrive = (h: XidachChair) => void h.move.onChairArrival();
+    const leave = (h: XidachChair) => h.move.onChairAway(true);
+    const walkBack = (h: XidachChair) => h.move.onChairAway(false);
+    expect(actedWith({ sheetOpen: true }, arrive).arrival).not.toBe("");
+    expect(actedWith({ sheetOpen: true }, arrive, walkBack).arrival).not.toBe("");
+    expect(actedWith({ sheetOpen: true }, arrive, leave).arrival).toBe("");
+    expect(actedWith({ sheetOpen: true }, arrive, leave, arrive).arrival).not.toBe("");
   });
 
   it("a refused chair write reaches the map once, unless something newer superseded it", () => {

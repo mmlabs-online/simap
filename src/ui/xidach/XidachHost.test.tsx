@@ -19,4 +19,20 @@ describe("XidachHost", () => {
     const dialog = html.slice(html.indexOf("<dialog"), html.indexOf("</dialog>"));
     expect(dialog).toMatch(/<p aria-live="polite"[^>]*>You are there<\/p>/);
   });
+
+  it("says the arrival once, inside the dialog or outside the panel", () => {
+    const said = (asPanel: boolean) =>
+      renderToStaticMarkup(
+        <XidachHost xidach={{ ...xidach, asPanel }} arrival="You are there" />,
+      ).match(/You are there/g);
+    expect(said(false)).toHaveLength(1);
+    expect(said(true)).toHaveLength(1);
+  });
+
+  it("renders no dialog for a panel without a place, and says that the round ended once", () => {
+    const html = renderToStaticMarkup(<XidachHost xidach={{ ...xidach, asPanel: true }} />);
+    expect(html).not.toContain("<dialog");
+    expect(html.match(/This round was closed before anyone bet/g)).toHaveLength(1);
+    expect(html).toMatch(/aria-live="polite"[^>]*>This round was closed/);
+  });
 });

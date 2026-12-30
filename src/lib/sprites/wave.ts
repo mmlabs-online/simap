@@ -48,7 +48,20 @@ export function waveFrameKey(waves: ReadonlyMap<string, Wave>, now: number): str
 }
 
 /**
- * The live waves by seat id. The start is the emote's start converted to the overlay clock, so every viewer shows the
+ * The emotes that may wave, by the character's follow key (`followKey`): the seat emotes by seat id, and each lobby
+ * member's emote by member id (PRE-16, a lobby character has no seat). The two kinds of id never collide.
+ */
+export function waveEmotes(
+  seatEmotes: Readonly<Record<string, SeatEmote>> | undefined,
+  lobby: readonly { memberId: string; emote?: SeatEmote }[] | undefined,
+): Record<string, SeatEmote> {
+  const out: Record<string, SeatEmote> = { ...seatEmotes };
+  for (const m of lobby ?? []) if (m.emote) out[m.memberId] = m.emote;
+  return out;
+}
+
+/**
+ * The live waves by the same key as `emotes` (seat id, or member id in a lobby). The start is the emote's start converted to the overlay clock, so every viewer shows the
  * same phase; a re-read of the same `seq` keeps the previous start.
  */
 export function wavesFrom(
@@ -59,11 +72,11 @@ export function wavesFrom(
   perfNow: number,
 ): Map<string, Wave> {
   const out = new Map<string, Wave>();
-  for (const [seatId, e] of Object.entries(emotes ?? {})) {
+  for (const [key, e] of Object.entries(emotes ?? {})) {
     if (e.emote !== "wave") continue;
-    const old = prev.get(seatId);
+    const old = prev.get(key);
     const start = old?.seq === e.seq ? old.start : perfNow - (dateNow - e.startedAt);
-    out.set(seatId, { seq: e.seq, start, reduced });
+    out.set(key, { seq: e.seq, start, reduced });
   }
   return out;
 }

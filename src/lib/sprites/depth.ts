@@ -208,11 +208,10 @@ export function layerPainters(o: {
   idle: readonly IdleSeat[];
   ambient: readonly AmbientItem[];
   walkers: readonly { id: string; who: Who; frame: WalkFrame; walk?: ActiveWalk }[];
-  /** `seatId` and `resting` (no walk) tell a standing own character which wave is its own (SIM-090.2). */
+  /** `resting` (no walk) and the key of `motion` tell a standing own character which wave is its own (SIM-090.2). */
   own: {
     who: Who;
     frame: WalkFrame;
-    seatId?: string;
     resting?: boolean;
     /** The own motion: its pet follows the walk, or rests beside a standing or sitting owner (GAME-041). */
     motion?: Motion;
@@ -222,7 +221,7 @@ export function layerPainters(o: {
   occluders: readonly Occluder[];
   manifest: SpriteManifest;
   now: number;
-  /** Live `wave` emotes by seat id (SIM-090.2): standing characters at rest and desk-only seats wave; seated ones facing front wave too (SIM-090.3). */
+  /** Live `wave` emotes by seat id, or member id in a lobby (SIM-090.2, SIM-249): standing characters at rest and desk-only seats wave; seated ones facing front wave too (SIM-090.3). */
   waves?: ReadonlyMap<string, Wave>;
   /** Resting pets (GAME-040) and when each owner was drawn seated (`petKey` -> ms), for the sleep delay. */
   pets?: readonly PetRest[];
@@ -332,8 +331,8 @@ export function layerPainters(o: {
     } else all.push(...petPainters(manifest, p, isAsleep(o.since, p, o.now), occluders, o.now));
   }
   /** A resting standing or front-facing seated character waves in place; a walking one never does. */
-  const waving = (who: Who, frame: WalkFrame, seatId: string | undefined, resting: boolean) => {
-    const wave = seatId === undefined ? undefined : o.waves?.get(seatId);
+  const waving = (who: Who, frame: WalkFrame, key: string | undefined, resting: boolean) => {
+    const wave = key === undefined ? undefined : o.waves?.get(key);
     if (!resting || !wave) return frame;
     return {
       ...frame,
@@ -343,14 +342,15 @@ export function layerPainters(o: {
   for (const m of o.remote ?? []) {
     const frame = motionFrame(m, o.now);
     if (frame) {
-      const f = waving(m.who, frame, m.seatId ?? undefined, m.walk === null);
+      const f = waving(m.who, frame, followKey(m), m.walk === null);
       const painter = characterPainter(manifest, `remote:${followKey(m)}`, m.who, f, occluders);
       all.push(painter);
       follow(`remote:${followKey(m)}`, m.who, m.walk, m, { painter, frame: f });
     } else follow(`remote:${followKey(m)}`, m.who, m.walk, m);
   }
   if (o.own) {
-    const f = waving(o.own.who, o.own.frame, o.own.seatId, o.own.resting === true);
+    const key = o.own.motion && followKey(o.own.motion);
+    const f = waving(o.own.who, o.own.frame, key, o.own.resting === true);
     const painter = characterPainter(manifest, "own", o.own.who, f, occluders);
     all.push(painter);
     follow("own", o.own.who, o.own.motion?.walk, o.own.motion ?? null, { painter, frame: f });

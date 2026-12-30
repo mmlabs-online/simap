@@ -12,6 +12,11 @@ vi.mock("./XidachMapDemo", () => {
   return { XidachMapDemo: () => null };
 });
 
+vi.mock("./XidachPanelDemo", () => {
+  loaded.count += 1;
+  return { XidachPanelDemo: () => null };
+});
+
 import DevXidachMapPage from "./page";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -33,5 +38,14 @@ describe("dev xì dách map page", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(await DevXidachMapPage()).toBeTruthy();
     expect(loaded.count).toBe(1);
+  });
+
+  it("production never loads the panel demo either", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const before = loaded.count;
+    await expect(
+      DevXidachMapPage({ searchParams: Promise.resolve({ panel: "1" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(loaded.count).toBe(before);
   });
 });

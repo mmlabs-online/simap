@@ -116,4 +116,13 @@ describe("CheckinView sidePanel slot", () => {
     expect(html).not.toContain(checkinCopy.whosHerePlaceholder);
     expect(render(room)).toContain(checkinCopy.whosHerePlaceholder);
   });
+
+  it("has the panel's fallback place after the map and before the chat", () => {
+    const html = renderToStaticMarkup(
+      <CheckinView state={room} switcher={null} panelSlot={<i>slot-marker</i>} />,
+    );
+    const at = html.indexOf("slot-marker");
+    expect(at).toBeGreaterThan(html.indexOf("map-marker"));
+    expect(at).toBeLessThan(html.indexOf("<section"));
+  });
 });

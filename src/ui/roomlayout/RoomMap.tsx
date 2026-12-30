@@ -27,7 +27,7 @@ import { seatArtBySeat } from "@/lib/sprites/item-art";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
-import { wavesFrom, type Wave } from "@/lib/sprites/wave";
+import { waveEmotes, wavesFrom, type Wave } from "@/lib/sprites/wave";
 import { centreScroll, followScroll } from "@/lib/sprites/camera-follow";
 import type { LobbyMember } from "@/lib/presence/home";
 import type { SeatEmote } from "@/lib/realtime/emotes";
@@ -306,6 +306,8 @@ type Props = {
   topRight?: ReactNode;
   /** Drawn over the map's bottom-right corner, above the cover (the lights button, D211). */
   bottomRight?: ReactNode;
+  /** The place of the xì dách panel over the map (GAM-16), after the lightbulb in tab order; gone under the cover. */
+  panelSlot?: ReactNode;
   /** Covers the scroll area while set (the fake terminal, D211); the map stays mounted and `inert`. */
   cover?: ReactNode;
 };
@@ -334,6 +336,7 @@ export function RoomMap({
   mapActions,
   topRight,
   bottomRight,
+  panelSlot,
   cover,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
@@ -670,22 +673,28 @@ export function RoomMap({
     failed: ambientFailed,
   });
 
-  // SIM-090.2: live `wave` emotes by seat id; the start is latched per `seq` so a re-read does not restart the wave.
+  // SIM-090.2: live `wave` emotes by seat id, or member id in a lobby (SIM-249); the start is latched per `seq` so a re-read does not restart the wave.
   const waveRef = useRef<Map<string, Wave>>(new Map());
   const emotes = presenceView?.emotes;
   const waves = useMemo(
     () =>
       (waveRef.current = wavesFrom(
-        emotes,
+        waveEmotes(emotes, lobby),
         waveRef.current,
         reduced,
         Date.now(),
         performance.now(),
       )),
-    [emotes, reduced],
+    [emotes, lobby, reduced],
   );
   // Only the static layer draws a still wave frame (idle overlay off); the key keeps the draw list stable otherwise.
-  const wavingKey = idleEnabled ? "" : [...waves.keys()].sort().join("|");
+  // Seats only: a lobby character is never in the static layer.
+  const wavingKey = idleEnabled
+    ? ""
+    : [...waves.keys()]
+        .filter((k) => emotes?.[k])
+        .sort()
+        .join("|");
   const waving = useMemo(
     () => (wavingKey === "" ? undefined : new Set(wavingKey.split("|"))),
     [wavingKey],
@@ -1585,7 +1594,7 @@ export function RoomMap({
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {(onZoom && corner) || topRight || bottomRight || cover ? (
+      {(onZoom && corner) || topRight || bottomRight || panelSlot || cover ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
           {cover && <div className="absolute inset-0 z-20">{cover}</div>}
@@ -1609,6 +1618,7 @@ export function RoomMap({
             </div>
           )}
           {bottomRight && <div className="absolute bottom-3 right-3 z-30">{bottomRight}</div>}
+          {panelSlot && <div hidden={!!cover}>{panelSlot}</div>}
         </div>
       ) : (
         scroll
