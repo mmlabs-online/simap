@@ -78,3 +78,61 @@ Not filled in by this review: `db/`, `migrations/`, `**/*.sql` and `src/server/`
 ### Ming verification after merge
 - Four real accounts in one room: one starts a vote, three decline. The card goes, everyone reads "3 people declined", and the person can
   still post.
+
+## Attempt 2 — 2026-12-30
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0 / exit 0
+- `pnpm test` — exit 0; 1223 files passed, 1 skipped; 13685 tests passed, 7 skipped (same as impl-log)
+- `pnpm build` — exit 0
+- `pnpm test:db`, `pnpm schema:check` — not run: no server, schema or API change since attempt 1, where both passed
+- Demo drive — `/dev/xidach/map?panel=1&chat=mute` and `/dev/chat-mute`, Playwright, Chromium; list answers held, failed or never sent in
+  the browser. No file changed.
+
+### Acceptance criteria
+- [x] 1. Decline instead of agree, one side per person — attempt 1; server unchanged
+- [x] 2. First side to 3 decides — attempt 1; server unchanged
+- [x] 3. Both counts, own choice, everyone sees the end and why — Issues 1 and 2 fixed
+- [x] 4. Refused like agreeing — attempt 1; server unchanged
+- [x] 5. Keyboard, screen reader, 320 px, counts only — attempt 1; Issue 2 fixed
+
+### Issues of attempt 1
+- **Issue 1, layout** — fixed. In the real panel (box 282 px at 1024, 1280 and 1920) one vote takes 110 px, with the long name 170 px, two short
+  names 228 px: nothing scrolls, every button is in view, 128 x 44 px. No sideways scroll there or at 320 px.
+- **Issue 2, announcement** — fixed. Panel and demo, Agree and Decline: exactly one message each, "3 people declined. The vote to mute Lan
+  has ended." or "Lan is muted in chat until <time>.". Focus goes to the message list.
+
+### The extra list request
+`chat.refresh` instead of `refreshNow()` is right: during a poll `refreshNow()` resolves with the older load.
+- **Waiting:** the card stays, pressed button busy, the other unavailable, nothing announced; a second Enter sends nothing.
+- **Older poll answering last:** ignored; the card does not come back and nothing more is said.
+- **Failed request:** the card goes with "The vote to mute Lan has ended."; the next poll shows the muted line.
+- **No answer:** still waiting at 7.5 s, gone at 9 s with the same message, then refetched.
+- **Room change while waiting:** the new room shows its own vote; nothing about the old one is announced, also after 8 s.
+- **Unmount while waiting** (link to another page): no page error from the app in the next 10 s, no interval left. The one timeout is cleared by the
+  answer or ends by itself after 8 s.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. `XidachPanelDemo.tsx` is outside the plan and justified (screenshots asked for in attempt 1).
+
+### Blockers from review agents
+None: `security-review.md` has no findings.
+
+### Nits (do not block)
+- After a room change while the extra request gets no answer, the send guard is still taken: a press on a vote in the new room does
+  nothing, although the button looks available, until the 8 s are over (reproduced). Needs a hanging request and a room change. A new guard
+  per room would solve it.
+- A long and a short name voted on at once: the second card's buttons need scrolling inside the box (288 of 240 px); Tab brings them into view.
+- As the impl-log says, when the extra request fails, a mute by the third agreement is shown but not announced.
+
+### Follow-ups (out of scope)
+- The send guard per room (first nit).
+
+### Ming verification after merge
+- Four real accounts in one room: one starts a vote, three decline. The card goes, everyone reads "3 people declined", and the person can
+  still post.
