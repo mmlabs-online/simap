@@ -461,7 +461,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | MERGED | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | MERGED | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
-| SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-17 |
+| SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | IN_PROGRESS | P2 | S | ui | — | none | 0 | 2026-12-30 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
 | BUG-039 | A character's name tag is clipped at the map's left or right edge | MERGED | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-29 |
@@ -551,7 +551,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-302.1 | Draw the bigger xì dách table, its chairs and seven places for cards and names (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-302 | none | 0 | 2026-12-29 |
 | SIM-303 | Xì dách chairs belong to the people in the round (GAM-16, PRE-09) | MERGED | P2 | S | api, security, architecture | SIM-302, SIM-298 | plan-approval | 1 | 2026-12-29 |
 | SIM-304 | Walk to the chair and sit at the xì dách table (GAM-16) | MERGED | P2 | M | ui, ux | SIM-302.1, SIM-303 | none | 2 | 2026-12-29 |
-| SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | DONE | P2 | M | ui, ux | SIM-304 | none | 1 | 2026-12-29 |
+| SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-304 | none | 1 | 2026-12-30 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
