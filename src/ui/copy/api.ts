@@ -129,6 +129,12 @@ export const apiCopy = {
     invalid_message: "A message must be 1 to 500 characters of plain text.",
     invalid_mention: "A mentioned member is not an active member of this organization.",
     too_many_mentions: "A message can mention at most 5 members.",
+    chat_muted: "You are muted in chat for now. You can still read messages.",
+    already_muted: "This person is already muted.",
+    mute_vote_closed: "This vote has ended.",
+    mute_vote_recent:
+      "A vote about this person just ended. Wait 10 minutes before starting another.",
+    too_many_mute_requests: "Too many mute vote requests at once. Try again in a moment.",
     push_disabled: "Push notifications are not available on this server.",
     invalid_subscription: "This browser's push subscription is not valid.",
     push_service_not_allowed: "This browser's push service is not supported.",

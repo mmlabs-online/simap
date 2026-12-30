@@ -3,6 +3,7 @@ import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { checkChatMentions, normalizeChatBody, parseChatPost } from "@/lib/validate/chat";
 import { parseChatListQuery } from "@/lib/validate/chat-query";
 import { listMessages, postMessage } from "@/server/chat/chat";
+import { isMuted } from "@/server/chat/mute-state";
 import { checkChatPost } from "@/server/chat/post-check";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
@@ -46,6 +47,10 @@ export const POST = withAuth<{ id: string }>(
     if (!m.ok) return apiError(422, m.code);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    // D275: before the security check, so a muted post claims no token; the post transaction checks again.
+    if (ctx.access !== "super_admin" && (await isMuted(pool, ctx.scope, ctx.sub, new Date()))) {
+      return apiError(422, "chat_muted");
+    }
     const refusal = await checkChatPost(req, ctx.scope.orgId, ctx.sub);
     if (refusal) {
       const res = apiError(refusal.status, refusal.code);

@@ -1,3 +1,5 @@
+import { MUTE_LIMITS } from "@/lib/chat/mute";
+
 /** English strings of the room chat and the check-in side panel (D36). Names and message bodies come from data. */
 export const chatCopy = {
   panelTitle: "Room side panel",
@@ -65,6 +67,45 @@ export const chatCopy = {
     image_too_large: "This image is too large to send",
     image_invalid: "Only PNG or JPEG images can be sent",
   } as Readonly<Record<string, string>>,
+  /** PRE-08 *Vote to mute*. Nothing here names who started or agreed. */
+  mute: {
+    start: (name: string) => `Start a vote to mute ${name}`,
+    voteOpen: (name: string) => `A vote to mute ${name} is open`,
+    isMuted: (name: string) => `${name} is muted in chat`,
+    selfMuted: "You cannot start a vote while you are muted",
+    dialogTitle: "Start a vote to mute?",
+    dialogBody: `If ${MUTE_LIMITS.needed} people agree within ${MUTE_LIMITS.voteS} seconds, this person cannot post in the chat of any room for ${MUTE_LIMITS.muteMin} minutes. Your vote counts as one of the ${MUTE_LIMITS.needed}.`,
+    dialogPrivacy: "Members do not see who voted. The audit log keeps a record.",
+    confirm: "Start vote",
+    starting: "Starting",
+    messageGone: "This message is no longer available.",
+    cardsLabel: "Mute votes",
+    voteBefore: "Vote to mute",
+    voteAfter: `for ${MUTE_LIMITS.muteMin} minutes`,
+    aboutYou: "People are voting to mute you in chat",
+    count: (n: number) => `${n} of ${MUTE_LIMITS.needed} agree`,
+    secondsLeft: (s: number) => `${s} s left`,
+    minutesLeft: (m: number) => `${m} min left`,
+    agree: "Agree",
+    agreed: "You agreed",
+    cannotAgree: "You cannot agree while you are muted",
+    mutedUntil: (time: string) => `is muted in chat until ${time}`,
+    end: "End mute",
+    endLabel: (name: string) => `End mute: ${name}`,
+    endYou: "you",
+    newsUnmuted: (name: string) => `${name} can post in chat again.`,
+    note: (time: string) =>
+      `You are muted in chat until ${time}. You can still read and unsend messages.`,
+    newsVote: (name: string, count: number, s: number) =>
+      `Vote to mute ${name} for ${MUTE_LIMITS.muteMin} minutes. ${count} of ${MUTE_LIMITS.needed} agree. ${s} s left.`,
+    newsAboutYou: (s: number) => `People are voting to mute you in chat. ${s} s left.`,
+    newsAgreed: (count: number) => `You agreed. ${count} of ${MUTE_LIMITS.needed} agree.`,
+    newsEnded: (name: string) => `The vote to mute ${name} has ended.`,
+    newsEndedAboutYou: "The vote to mute you has ended.",
+    newsMuted: (name: string, time: string) => `${name} is muted in chat until ${time}.`,
+    newsSelfMuted: (time: string) => `You are muted in chat until ${time}.`,
+    newsSelfEnded: "You can post in chat again.",
+  },
   today: "Today",
   yesterday: "Yesterday",
 } as const;

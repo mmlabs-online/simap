@@ -28,12 +28,15 @@ export function useChatScroll({
   active,
   hasMore,
   onNearTop,
+  layoutKey = "",
 }: {
   roomId: string | null;
   messages: readonly ChatMessageDto[];
   active: boolean;
   hasMore: boolean;
   onNearTop: () => void;
+  /** Changes when something beside the list changes its height (mute cards, the muted note). */
+  layoutKey?: string;
 }): ChatScroll {
   const ref = useRef<HTMLDivElement | null>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -82,6 +85,11 @@ export function useChatScroll({
     prev.current = { roomId, oldest, newest, height: el?.scrollHeight ?? 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, oldest, newest]);
+
+  // The list got shorter or taller: a reader at the bottom stays there.
+  useLayoutEffect(() => {
+    if (pinned.current) toBottom();
+  }, [layoutKey]);
 
   // The hidden Chat panel has no height; pin again when it is shown.
   useEffect(() => {

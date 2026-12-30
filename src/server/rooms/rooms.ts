@@ -308,6 +308,10 @@ export async function getDeleteImpact(
  * 3. then devices / seat_requests.
  * Chat writers (SIM-081): own member row `for no key update` -> room `for share` -> per-room advisory xact lock ->
  * chat rows.
+ * Chat mute votes (SIM-309): the caller's and the target's member rows `for no key update` in one statement, by id ->
+ * room `for share` -> vote rows -> mute row. No per-room chat lock. The member sync locks members in no order, so both
+ * vote transactions run again on a deadlock (`withBattleTx`).
+ * Ending a mute (SIM-309.2): the target's member row -> mute row.
  * Notifications are written last (no FK, no lock) via `writeNotifications`; every new seat-changing path must call it
  * (NTF-01).
  * Never take a seat lock before the room row, never lock a room while holding a seat lock.

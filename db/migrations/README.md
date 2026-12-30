@@ -670,3 +670,6 @@ The app never migrates.
   room's next save, and nobody can open or bet at it. Nobody can place it before SIM-304. Run the name-clash query in
   the header before a production deploy. Rollback note: forward-only, a later migration deletes the placed fixtures, then
   the rows, then restores the seed and the check. Later seed changes keep this entry.
+- `20261230100000_chat_mute.sql` (SIM-309, PRE-08 *Vote to mute*, D275): new tables `chat_mute_vote`, `chat_mute_agree`
+  and `chat_mute`; no existing table changes. Expand-only: the previous image ignores them, so after a rollback mutes are
+  not enforced and nothing breaks. No downgrade; a later migration may drop the tables.

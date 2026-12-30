@@ -15,6 +15,8 @@ vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
 vi.mock("@/server/push/send", () => ({
   sendMentionPushes: (...a: unknown[]) => sendMentionPushes(...a),
 }));
+const isMuted = vi.fn<(...a: unknown[]) => Promise<boolean>>();
+vi.mock("@/server/chat/mute-state", () => ({ isMuted: (...a: unknown[]) => isMuted(...a) }));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/chat/chat", () => ({
   listMessages: (...a: unknown[]) => listMessages(...a),
@@ -80,6 +82,8 @@ beforeEach(() => {
   sendMentionPushes.mockReset();
   sendMentionPushes.mockResolvedValue(undefined);
   verifyChatToken.mockReset();
+  isMuted.mockReset();
+  isMuted.mockResolvedValue(false);
   globalThis.__simapChatCheckLimiter = undefined;
   fakeAuth();
 });
@@ -351,6 +355,20 @@ describe("security check (D272)", () => {
     expect(verifyChatToken).toHaveBeenCalledWith(
       expect.objectContaining({ token: expect.stringMatching(/^tok\d+$/) }),
     );
+  });
+  it("muted: 422 chat_muted, no token checked or used, no post (D275)", async () => {
+    configure(SITE, SECRET);
+    verifyChatToken.mockResolvedValue("ok");
+    postMessage.mockResolvedValue({ ok: true, value: DTO });
+    const token = { ...authz, "x-turnstile-token": "muted-token" };
+    isMuted.mockResolvedValue(true);
+    const r = await postWith({ body: "hi" }, token);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ error: { code: "chat_muted" } });
+    expect(verifyChatToken).not.toHaveBeenCalled();
+    expect(postMessage).not.toHaveBeenCalled();
+    isMuted.mockResolvedValue(false);
+    expect((await postWith({ body: "hi" }, token)).status).toBe(201);
   });
   it("no 401/403 from the check, and Retry-After on its 429", async () => {
     configure(SITE, SECRET);

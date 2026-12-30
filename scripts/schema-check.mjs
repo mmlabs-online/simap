@@ -8764,6 +8764,197 @@ try {
     }
   }
 
+  // 54 chat mute (SIM-309)
+  {
+    const names = (
+      await rows(
+        `select c.relname || ':' || k.conname as n from pg_constraint k join pg_class c on c.oid = k.conrelid
+          where c.relname like 'chat\\_mute%' and k.contype <> 'n'
+          union all
+         select tablename || ':' || indexname from pg_indexes
+          where tablename like 'chat\\_mute%' and (indexname like '%\\_idx' or indexname like '%\\_open\\_key')`,
+      )
+    )
+      .map((r) => r.n)
+      .sort();
+    const expected = Object.entries({
+      chat_mute_vote: [
+        "pkey",
+        "target_key",
+        "room_fkey",
+        "target_fkey",
+        "starter_fkey",
+        "not_self_check",
+        "length_check",
+        "outcome_check",
+        "open_key",
+        "recent_idx",
+      ],
+      chat_mute_agree: ["pkey", "vote_fkey", "member_fkey", "not_self_check"],
+      chat_mute: ["pkey", "member_fkey", "length_check"],
+    })
+      .flatMap(([table, ns]) => ns.map((n) => `${table}:${table}_${n}`))
+      .sort();
+    check(
+      "54 table, constraint and index names",
+      JSON.stringify(names) === JSON.stringify(expected),
+    );
+    const otherMember = seedRows(B).members[0].id;
+    const otherRoom = seedRows(B).uid("5", 1);
+    const vote = (
+      { id = randomUUID(), room = roomA, target = m1.id, starter = m2.id } = {},
+      length = "60 seconds",
+      outcome = /** @type {string | null} */ (null),
+    ) =>
+      c.query(
+        `insert into chat_mute_vote (id, org_id, room_id, target_id, started_by, created_at, ends_at, outcome)
+         values ($1, $2, $3, $4, $5, now(), now() + $6::interval, $7)`,
+        [id, A.org, room, target, starter, length, outcome],
+      );
+    const agreement = (
+      /** @type {string} */ voteId,
+      /** @type {string} */ member,
+      /** @type {string} */ target = m1.id,
+    ) =>
+      c.query(
+        `insert into chat_mute_agree (org_id, vote_id, target_id, member_id, created_at)
+         values ($1, $2, $3, $4, now())`,
+        [A.org, voteId, target, member],
+      );
+    const muted = (/** @type {string} */ member, length = "15 minutes") =>
+      c.query(
+        `insert into chat_mute (org_id, member_id, room_id, vote_id, started_at, ends_at)
+         values ($1, $2, gen_random_uuid(), gen_random_uuid(), now(), now() + $3::interval)`,
+        [A.org, member, length],
+      );
+    const refuses = async (
+      /** @type {string} */ step,
+      /** @type {() => Promise<unknown>} */ fn,
+      /** @type {string} */ code,
+      /** @type {string} */ constraint,
+    ) =>
+      check(
+        `54 ${step} (${constraint})`,
+        refused(await tx(async () => void (await fn()), false), code, constraint),
+      );
+    await refuses(
+      "a vote about oneself refused",
+      () => vote({ starter: m1.id }),
+      "23514",
+      "chat_mute_vote_not_self_check",
+    );
+    await refuses(
+      "a vote of another length refused",
+      () => vote({}, "61 seconds"),
+      "23514",
+      "chat_mute_vote_length_check",
+    );
+    await refuses(
+      "an unknown outcome refused",
+      () => vote({}, "60 seconds", "open"),
+      "23514",
+      "chat_mute_vote_outcome_check",
+    );
+    await refuses(
+      "a second open vote per room and person refused",
+      async () => {
+        await vote();
+        await vote({ starter: m3.id });
+      },
+      "23505",
+      "chat_mute_vote_open_key",
+    );
+    check(
+      "54 a closed vote allows another",
+      (await tx(async () => {
+        await vote({}, "60 seconds", "lapsed");
+        await vote();
+      }, false)) === null,
+    );
+    await refuses(
+      "another org's room refused",
+      () => vote({ room: otherRoom }),
+      "23503",
+      "chat_mute_vote_room_fkey",
+    );
+    await refuses(
+      "another org's target refused",
+      () => vote({ target: otherMember }),
+      "23503",
+      "chat_mute_vote_target_fkey",
+    );
+    await refuses(
+      "another org's starter refused",
+      () => vote({ starter: otherMember }),
+      "23503",
+      "chat_mute_vote_starter_fkey",
+    );
+    const withVote = (/** @type {(id: string) => Promise<unknown>} */ fn) => async () => {
+      const id = randomUUID();
+      await vote({ id });
+      await fn(id);
+    };
+    await refuses(
+      "a second agreement of one member refused",
+      withVote(async (id) => {
+        await agreement(id, m2.id);
+        await agreement(id, m2.id);
+      }),
+      "23505",
+      "chat_mute_agree_pkey",
+    );
+    await refuses(
+      "the target's own agreement refused",
+      withVote((id) => agreement(id, m1.id)),
+      "23514",
+      "chat_mute_agree_not_self_check",
+    );
+    await refuses(
+      "an agreement naming another target refused",
+      withVote((id) => agreement(id, m3.id, m2.id)),
+      "23503",
+      "chat_mute_agree_vote_fkey",
+    );
+    await refuses(
+      "another org's voter refused",
+      withVote((id) => agreement(id, otherMember)),
+      "23503",
+      "chat_mute_agree_member_fkey",
+    );
+    check(
+      "54 deleting a vote deletes its agreements",
+      (await tx(async () => {
+        const id = randomUUID();
+        await vote({ id });
+        await agreement(id, m2.id);
+        await c.query("delete from chat_mute_vote where id = $1", [id]);
+        const left = await rows("select 1 from chat_mute_agree where vote_id = $1", [id]);
+        if (left.length > 0) throw new Error("agreements left");
+      }, false)) === null,
+    );
+    await refuses(
+      "a mute of another length refused",
+      () => muted(m1.id, "16 minutes"),
+      "23514",
+      "chat_mute_length_check",
+    );
+    await refuses(
+      "a second mute of one member refused",
+      async () => {
+        await muted(m1.id);
+        await muted(m1.id);
+      },
+      "23505",
+      "chat_mute_pkey",
+    );
+    await refuses(
+      "another org's muted member refused",
+      () => muted(otherMember),
+      "23503",
+      "chat_mute_member_fkey",
+    );
+  }
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

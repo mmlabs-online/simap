@@ -98,6 +98,13 @@ describe("composerMode", () => {
     expect(composerMode({ ...base, access: "super_admin" })).toBe("readOnly");
     expect(composerMode({ ...base, canPost: false })).toBe("needsCheckin");
   });
+  it("muted comes after hidden and readOnly, and before needsCheckin and compose", () => {
+    const muted = { ...base, muted: true };
+    expect(composerMode({ ...muted, status: "loading" })).toBe("hidden");
+    expect(composerMode({ ...muted, access: "super_admin" })).toBe("readOnly");
+    expect(composerMode({ ...muted, canPost: false })).toBe("muted");
+    expect(composerMode(muted)).toBe("muted");
+  });
 });
 
 describe("composerSendable", () => {

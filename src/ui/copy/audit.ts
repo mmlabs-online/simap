@@ -24,6 +24,14 @@ export const auditCopy = {
     entity: "Entity",
     details: "Details",
   },
+  /** Detail labels of the chat mute rows. */
+  muteDetails: {
+    startedBy: "Started by",
+    voters: "Agreed",
+    endsAt: "Mute ends",
+    /** On the row of an early end. */
+    wouldEnd: "Would have ended",
+  },
   actions: {
     "room.create": "Created a room",
     "room.update": "Updated a room",
@@ -35,6 +43,9 @@ export const auditCopy = {
     "presence.move_room": "Moved a check-in to another room",
     "org_settings.maintenance_set": "Changed maintenance mode",
     "access.super_admin": "Support access (mmlabs)",
+    "chat.mute_vote.start": "Started a vote to mute a member",
+    "chat.mute": "Muted a member in chat by vote",
+    "chat.mute.end": "Ended a chat mute early",
   } as Record<string, string>,
 } as const;
 
