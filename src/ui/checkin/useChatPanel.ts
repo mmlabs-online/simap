@@ -13,6 +13,7 @@ import type { Tier } from "@/lib/tier";
 import { chatCopy } from "../copy/chat";
 import { createChatApi, type ChatMe } from "./chat-api";
 import { useChatComposer } from "./useChatComposer";
+import { useChatMute } from "./useChatMute";
 import { useChatImages } from "./useChatImages";
 import { useChatPoll } from "./useChatPoll";
 import { useChatScroll } from "./useChatScroll";
@@ -77,6 +78,9 @@ export function useChatPanel(
     active: chatOpen,
     hasMore: chat.hasMore,
     onNearTop: () => void chat.loadOlder(),
+    layoutKey: chat.mute
+      ? `${chat.mute.votes.length}:${chat.mute.muted.length}:${chat.mute.mine !== null}`
+      : "",
   });
 
   const access = me?.access ?? null;
@@ -170,12 +174,27 @@ export function useChatPanel(
   // The security check of a post (D272): the composer's slot attaches its widget to this source.
   const [challengeOpen, setChallengeOpen] = useState(false);
   const tokens = useMemo(() => createPostTokenSource({ onChallenge: setChallengeOpen }), []);
+  const mine = chat.mute?.mine ?? null;
+  const muted = mine !== null;
   const composer = {
-    mode: composerMode({ status: chat.status, canPost: chat.canPost, access }),
-    ...useChatComposer({ roomId, post, postImage, onNotCheckedIn, tokens }),
+    mode: composerMode({ status: chat.status, canPost: chat.canPost, access, muted }),
+    ...useChatComposer({ roomId, post, postImage, onNotCheckedIn, tokens, muted }),
+    mutedUntil: mine,
     check: { siteKey: chat.postCheckSiteKey, source: tokens, open: challengeOpen },
     searchMentions: api.mentionable,
   };
+
+  const mute = useChatMute({
+    api,
+    roomId,
+    view: chat.mute,
+    applyMuteVote: chat.applyMuteVote,
+    dropMuteVote: chat.dropMuteVote,
+    expireMute: chat.expireMute,
+    refreshNow,
+    ownId,
+    chatOpen,
+  });
 
   // Delete: confirm inline, one request at a time.
   const [del, dispatch] = useReducer(deleteReducer, DELETE_IDLE);
@@ -230,6 +249,7 @@ export function useChatPanel(
       images,
       scroll,
       announce,
+      mute,
       actions: {
         canDelete: (m: ChatMessageDto) => canDelete({ message: m, ownMemberId: ownId, tier }),
         state: del,

@@ -17,6 +17,7 @@ import { useRoomXidach } from "@/ui/xidach/useRoomXidach";
 import { useXidach } from "@/ui/xidach/useXidach";
 import * as fx from "@/ui/xidach/xidach-fixtures";
 import { XidachHost } from "@/ui/xidach/XidachHost";
+import { DemoMuteChat } from "../../chat-mute/ChatMuteDemo";
 import { DEMO_FIXTURE_MARKER } from "../../roommap/fixture";
 import { demoApi, useDemoQuick } from "../sheets/SheetsDemo";
 
@@ -181,7 +182,13 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
       panelSlot={<div ref={setColumnSlot} />}
       sidePanel={
         <>
-          <Chat lines={lines} onSend={addLine} />
+          {q.chat === "mute" ? (
+            <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-surface p-2">
+              <DemoMuteChat query={{ state: "vote", count: "2" }} />
+            </div>
+          ) : (
+            <Chat lines={lines} onSend={addLine} />
+          )}
           <XidachHost xidach={xidach} panelIn={panelIn} quick={quick} />
         </>
       }
@@ -192,7 +199,7 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
 /**
  * Dev-only (`?panel=1`): the check-in page round the panel, with the real shell, map and controls, a chat and a
  * made-up server (SIM-306). `state` as on `/dev/xidach/sheets` (default `play`), `slow=ms` answers each write late,
- * `music=1` adds the queue button, `map=loading`.
+ * `music=1` adds the queue button, `map=loading`, `chat=mute` shows the mute demo chat with a vote open.
  */
 export function XidachPanelDemo({ query }: { query: Record<string, string | undefined> }) {
   return (

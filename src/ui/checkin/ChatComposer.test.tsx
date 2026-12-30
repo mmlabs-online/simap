@@ -204,3 +204,58 @@ describe("ChatComposer security check", () => {
     },
   );
 });
+
+describe("ChatComposer muted (PRE-08)", () => {
+  const mutedUntil = () => ({
+    endsAt: "2026-12-30T07:32:10.000Z",
+    until: Date.now() + 700_000,
+  });
+  const muted = (over: Partial<ChatComposerProps> = {}) =>
+    render({ mode: "muted", mutedUntil: mutedUntil(), draft: "keep me", ...over });
+  const attached = {
+    attachment: { previewUrl: "blob:p" },
+    preparing: false,
+    error: null,
+    notice: null,
+    attach: () => {},
+    remove: () => {},
+  };
+
+  it("the field is read-only, not disabled, tied to the note, and keeps draft and image", () => {
+    const html = muted({ image: attached });
+    const field = /<textarea[^>]*>/.exec(html)![0];
+    expect(field).toContain('readOnly=""');
+    expect(field).not.toContain("disabled=");
+    const note = /<p id="([^"]+)"[^>]*>You are muted in chat until 14:33\./.exec(html)![1];
+    expect(field).toContain(`aria-describedby="${note}"`);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>12 min left</);
+    expect(html).toContain("keep me</textarea>");
+    expect(html).toContain('aria-label="Remove image"');
+    expect(sendDisabled(html)).toBe(true);
+  });
+
+  it("counts seconds in the last minute", () => {
+    const html = muted({ mutedUntil: { ...mutedUntil(), until: Date.now() + 41_500 } });
+    expect(html).toContain("42 s left");
+  });
+
+  it("has no emoji button, no security check and no check prompt", () => {
+    const html = muted({
+      check: { siteKey: "site", source: createPostTokenSource(), open: true },
+    });
+    expect(html).not.toContain(chatCopy.emojiButton);
+    expect(html).not.toContain(`aria-label="${chatCopy.checkLabel}"`);
+    expect(html).not.toContain(chatCopy.checkPrompt);
+  });
+
+  it("shows one message only: no refusal, no 429 line, no Check in button", () => {
+    const html = muted({
+      errorCode: "chat_muted",
+      lockedUntil: Date.now() + 6500,
+      checkIn: { onPress: () => {}, busy: false, errorCode: "not_checked_in_here" },
+    });
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain("Try again in");
+    expect(html).not.toContain(checkinPopupCopy.button.checkIn);
+  });
+});

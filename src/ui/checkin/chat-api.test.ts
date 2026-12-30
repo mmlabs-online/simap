@@ -256,3 +256,39 @@ describe("chat-api", () => {
     expect(a.calls.map((c) => c[0]).join()).not.toContain("tok-canary");
   });
 });
+
+describe("chat-api mute votes (PRE-08)", () => {
+  const mute = { votes: [], muted: [], mine: null };
+
+  it("sends both calls to encoded paths and parses mute", async () => {
+    const a = fake(() => jsonRes({ mute }));
+    expect(await a.api.startMuteVote("r/1", "7")).toEqual({ ok: true, value: { mute } });
+    expect(await a.api.agreeMuteVote("r/1", "v/2")).toEqual({ ok: true, value: { mute } });
+    expect(a.calls.map((c) => [c[0], c[1]?.method, c[1]?.body])).toEqual([
+      ["/api/rooms/r%2F1/chat/mute-votes", "POST", '{"messageId":"7"}'],
+      ["/api/rooms/r%2F1/chat/mute-votes/v%2F2/agree", "POST", undefined],
+    ]);
+  });
+
+  it("a malformed body gives internal", async () => {
+    for (const body of [{}, { mute: { votes: [] } }, { mute: { votes: [], muted: [] } }]) {
+      expect(await fake(() => jsonRes(body)).api.startMuteVote("r1", "1")).toEqual({
+        ok: false,
+        code: "internal",
+      });
+    }
+  });
+
+  it("a 429 carries the wait", async () => {
+    const res = () =>
+      new Response(JSON.stringify({ error: { code: "too_many_mute_requests" } }), {
+        status: 429,
+        headers: { "retry-after": "3" },
+      });
+    expect(await fake(res).api.agreeMuteVote("r1", "v1")).toEqual({
+      ok: false,
+      code: "too_many_mute_requests",
+      retryAfterS: 3,
+    });
+  });
+});

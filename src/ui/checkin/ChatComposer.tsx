@@ -14,13 +14,13 @@ import {
   composerCheck,
   composerKeyAction,
   composerSendable,
-  retryLeftS,
   type ComposerMode,
 } from "@/lib/chat/composer";
 import { classifyPaste } from "@/lib/chat/image-input";
 import { closesOnFocusOut } from "@/lib/chat/emoji-keys";
 import { insertAtCaret } from "@/lib/chat/emoji-insert";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
+import { untilTime, type MuteView } from "@/lib/chat/mute-view";
 import { activeMentionQuery, applyPick, canAddPick, type MentionPick } from "@/lib/chat/mentions";
 import type { PostTokenSource } from "@/lib/chat/post-token";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
@@ -36,6 +36,7 @@ import { chatErrorMessage } from "./chat-image";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionList, mentionOptionId } from "./MentionList";
 import { useMentionSuggest, type SearchMentions } from "./useMentionSuggest";
+import { useSecondsLeft } from "./useSecondsLeft";
 
 export type ComposerCheckIn = { onPress: () => void; busy: boolean; errorCode: string | null };
 
@@ -70,24 +71,12 @@ export type ChatComposerProps = {
   image?: ComposerImage;
   /** D272: the security check of a post. No site key (or no prop) = no widget. `open` = a challenge is shown. */
   check?: { siteKey: string | null; source: PostTokenSource; open: boolean };
+  /** The viewer's voted mute, for the note of the `muted` mode. */
+  mutedUntil?: MuteView["mine"];
 };
 
 const FIELD =
-  "min-w-0 w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-base text-text-primary field-sizing-content max-h-[6lh] disabled:cursor-not-allowed disabled:opacity-50";
-
-/** One-second tick while a 429 lock runs; null when unlocked. */
-function useRetryLeft(lockedUntil: number | null): number | null {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (lockedUntil === null) return;
-    setNow(Date.now());
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [lockedUntil]);
-  if (lockedUntil === null) return null;
-  const left = retryLeftS(lockedUntil, now);
-  return left > 0 ? left : null;
-}
+  "min-w-0 w-full resize-none rounded-lg border border-border px-3 py-2 text-base text-text-primary field-sizing-content max-h-[6lh] disabled:cursor-not-allowed disabled:opacity-50";
 
 /** The composer under the message list (PRE-08). Pure apart from the lock tick and the focus after check-in. */
 export function ChatComposer({
@@ -106,12 +95,14 @@ export function ChatComposer({
   atlas = null,
   image,
   check: postCheck,
+  mutedUntil = null,
 }: ChatComposerProps) {
   const noteId = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
   const composing = useRef(false);
   const pressed = useRef(false);
-  const left = useRetryLeft(lockedUntil);
+  const left = useSecondsLeft(lockedUntil);
+  const muteLeft = useSecondsLeft(mutedUntil?.until ?? null);
   const suggest = useMentionSuggest(searchMentions);
   const { state: picker, view } = suggest;
   const listId = `${noteId}-mentions`;
@@ -160,7 +151,9 @@ export function ChatComposer({
   }, [emojiOpen]);
 
   useEffect(() => {
-    if (mode !== "compose") setEmojiOpen(false);
+    if (mode === "compose") return;
+    setEmojiOpen(false);
+    suggest.close();
   }, [mode]);
 
   const pickEmoji = (char: string) => {
@@ -192,10 +185,14 @@ export function ChatComposer({
 
   const check = composerCheck(draft);
   const disabledMode = mode === "needsCheckin";
+  const muted = mode === "muted";
   const imageState = image?.preparing ? "preparing" : image?.attachment ? "ready" : "none";
-  const blocked = disabledMode || !composerSendable(check, imageState) || sending || left !== null;
-  const shownError =
-    errorCode ?? image?.error ?? (check.hint !== null && !disabledMode ? check.hint : null);
+  const blocked =
+    disabledMode || muted || !composerSendable(check, imageState) || sending || left !== null;
+  // The note of a mute is the one message of that state.
+  const shownError = muted
+    ? null
+    : (errorCode ?? image?.error ?? (check.hint !== null && !disabledMode ? check.hint : null));
   const imageStatus = image?.notice
     ? image.notice
     : image?.preparing
@@ -204,8 +201,9 @@ export function ChatComposer({
         ? chatCopy.imageAttached
         : null;
 
+  const lockShown = left !== null && !muted;
   const secondRow =
-    (disabledMode && checkIn !== null) || left !== null || (!disabledMode && check.showCount);
+    (disabledMode && checkIn !== null) || lockShown || (!disabledMode && check.showCount);
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const info = {
@@ -264,10 +262,22 @@ export function ChatComposer({
           {chatCopy.notCheckedIn}
         </p>
       )}
+      {muted && mutedUntil && (
+        <p id={noteId} className="text-label text-text-secondary">
+          {chatCopy.mute.note(untilTime(mutedUntil.endsAt))}{" "}
+          {muteLeft !== null && (
+            <span aria-hidden="true" className="whitespace-nowrap">
+              {muteLeft < 60
+                ? chatCopy.mute.secondsLeft(muteLeft)
+                : chatCopy.mute.minutesLeft(Math.ceil(muteLeft / 60))}
+            </span>
+          )}
+        </p>
+      )}
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
-      {image?.attachment && mode === "compose" && (
+      {image?.attachment && (mode === "compose" || muted) && (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-surface p-1">
           <button
             type="button"
@@ -342,7 +352,8 @@ export function ChatComposer({
             rows={1}
             value={draft}
             disabled={disabledMode}
-            aria-describedby={disabledMode ? noteId : undefined}
+            readOnly={muted}
+            aria-describedby={disabledMode || muted ? noteId : undefined}
             placeholder={chatCopy.composerPlaceholder}
             enterKeyHint={view.fresh ? "enter" : "send"}
             role="combobox"
@@ -350,7 +361,7 @@ export function ChatComposer({
             aria-expanded={view.fresh}
             aria-controls={view.fresh ? listId : undefined}
             aria-activedescendant={view.fresh ? mentionOptionId(listId, picker.active) : undefined}
-            className={`${FIELD} flex-1`}
+            className={`${FIELD} flex-1 ${muted ? "bg-disabled-bg" : "bg-surface"}`}
             onChange={(e) => {
               setEmojiOpen(false);
               setDraft(e.target.value);
@@ -439,7 +450,7 @@ export function ChatComposer({
               {checkinPopupCopy.button.checkIn}
             </Button>
           )}
-          {left !== null && (
+          {lockShown && (
             <span aria-hidden="true" className="text-caption text-text-secondary">
               {chatCopy.retryIn(left)}
             </span>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { maxId } from "@/lib/chat/ids";
 import { mergeMessages } from "@/lib/chat/merge";
+import type { ChatMuteState } from "@/lib/chat/mute";
+import { createMuteStore, type MuteView } from "@/lib/chat/mute-view";
 import { rollbackLastRead } from "@/lib/chat/read";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
 import type { ChatApi } from "./chat-api";
@@ -23,6 +25,8 @@ export type RoomChatState = {
   canPost: boolean;
   /** Site key of the post check (D272), from the latest list answer; null = none. */
   postCheckSiteKey: string | null;
+  /** Mute votes and mutes (PRE-08); null = the list answer had none. */
+  mute: MuteView | null;
   deletedCursor: string | null;
   loadingOlder: boolean;
   olderError: string | null;
@@ -40,6 +44,7 @@ const INITIAL: RoomChatState = {
   lastReadId: null,
   canPost: false,
   postCheckSiteKey: null,
+  mute: null,
   deletedCursor: null,
   loadingOlder: false,
   olderError: null,
@@ -57,6 +62,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
   const epoch = useRef(0);
   const mounted = useRef(true);
   const olderBusy = useRef(false);
+  const [mutes] = useState(() => createMuteStore());
 
   useEffect(() => {
     mounted.current = true;
@@ -74,7 +80,9 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     async (id: string): Promise<boolean> => {
       const mine = ++epoch.current;
       olderBusy.current = false;
+      mutes.reset();
       commit({ ...INITIAL, roomId: id });
+      const ticket = mutes.listStarted();
       const r = await api.list(id);
       if (!mounted.current || mine !== epoch.current) return r.ok;
       if (!r.ok) {
@@ -92,11 +100,12 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
         lastReadId: v.lastReadId,
         canPost: v.canPost,
         postCheckSiteKey: v.postCheckSiteKey ?? null,
+        mute: mutes.listAnswered(ticket, v.mute),
         deletedCursor: v.deletedCursor,
       });
       return true;
     },
-    [api, commit],
+    [api, commit, mutes],
   );
 
   useEffect(() => {
@@ -117,6 +126,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     let newest = start.messages.at(-1)?.id ?? null;
     let cursor = start.deletedCursor;
     for (let page = 0; page <= MAX_CATCH_UP; page++) {
+      const ticket = mutes.listStarted();
       const r = await api.list(roomId, {
         ...(newest !== null ? { after: newest } : {}),
         ...(cursor !== null ? { deletedAfter: cursor } : {}),
@@ -136,6 +146,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
         lastReadId: maxId(cur.lastReadId, v.lastReadId),
         canPost: v.canPost,
         postCheckSiteKey: v.postCheckSiteKey ?? null,
+        mute: mutes.listAnswered(ticket, v.mute),
         deletedCursor: v.deletedCursor,
         arrival: fresh.length > 0 ? { seq: cur.arrival.seq + 1, messages: fresh } : cur.arrival,
       });
@@ -145,7 +156,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
       if (v.messages.length > 0) newest = v.messages.at(-1)!.id;
     }
     return initial(roomId);
-  }, [api, roomId, initial, commit]);
+  }, [api, roomId, initial, commit, mutes]);
 
   const loadOlder = useCallback(async (): Promise<void> => {
     const cur = ref.current;
@@ -209,6 +220,30 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     [roomId, commit],
   );
 
+  /** The answer of a vote call: newer than any list request under way. */
+  const applyMuteVote = useCallback(
+    (s: ChatMuteState) => commit({ ...ref.current, mute: mutes.voteAnswered(s) }),
+    [commit, mutes],
+  );
+  const dropMuteVote = useCallback(
+    (id: string) => commit({ ...ref.current, mute: mutes.dropVote(id) }),
+    [commit, mutes],
+  );
+  const expireMute = useCallback(() => {
+    const mute = mutes.expire();
+    if (mute !== ref.current.mute) commit({ ...ref.current, mute });
+    return mute;
+  }, [commit, mutes]);
+
   const shown = state.roomId === roomId && roomId !== null ? state : INITIAL;
-  return { ...shown, refresh, loadOlder, markRead, applyMessage };
+  return {
+    ...shown,
+    refresh,
+    loadOlder,
+    markRead,
+    applyMessage,
+    applyMuteVote,
+    dropMuteVote,
+    expireMute,
+  };
 }

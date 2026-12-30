@@ -523,3 +523,58 @@ describe("RoomChat Gift cookies (PTS-16)", () => {
     expect(render({ messages: [msg("1")] })).not.toContain("Gift cookies to ");
   });
 });
+
+describe("RoomChat mute button (PRE-08)", () => {
+  const mute = (over: Partial<NonNullable<Props["mute"]>> = {}): NonNullable<Props["mute"]> => ({
+    view: { votes: [], muted: [], mine: null },
+    ownId: "m1",
+    dialog: null,
+    onAsk: () => {},
+    onClose: () => {},
+    onStart: () => {},
+    agreeingId: null,
+    agreeError: null,
+    onAgree: () => {},
+    announce: null,
+    ...over,
+  });
+  const START = 'aria-label="Start a vote to mute Nguyễn An"';
+
+  it("follows Thank and Gift, on the first row of a run only", () => {
+    const thank = { can: () => true, open: () => {} };
+    const html = render({ messages: [msg("1"), msg("2")], mute: mute(), thank, gift: thank });
+    expect(html.match(new RegExp(START, "g"))).toHaveLength(1);
+    expect(html.indexOf(START)).toBeGreaterThan(html.indexOf('aria-label="Gift cookies to'));
+  });
+
+  it("is not there on own messages, for an unknown viewer or without mute", () => {
+    expect(render({ mute: mute(), ownMemberId: "m2" })).not.toContain(START);
+    expect(render({ mute: mute({ ownId: "m2" }) })).not.toContain(START);
+    expect(render({ mute: mute({ ownId: null }) })).not.toContain("Start a vote");
+    expect(render()).not.toContain("Start a vote");
+    expect(render()).not.toContain("data-mute-news");
+  });
+
+  it("says in its label why it is unavailable", () => {
+    const vote = {
+      id: "v1",
+      target: { memberId: "m2", displayName: "Nguyễn An" },
+      count: 1,
+      voted: true,
+      until: Date.now() + 1000,
+    };
+    const html = render({ mute: mute({ view: { votes: [vote], muted: [], mine: null } }) });
+    expect(html).toMatch(/aria-label="A vote to mute Nguyễn An is open"[^>]*aria-disabled="true"/);
+  });
+
+  it("shows the cards under the list and before the composer", () => {
+    const view = {
+      votes: [],
+      muted: [{ memberId: "m2", displayName: "An", endsAt: "x", until: 1 }],
+      mine: null,
+    };
+    const html = render({ mute: mute({ view }), composer: <b>COMPOSER</b> });
+    expect(html.indexOf("is muted in chat until")).toBeGreaterThan(html.indexOf("</ol>"));
+    expect(html.indexOf("is muted in chat until")).toBeLessThan(html.indexOf("COMPOSER"));
+  });
+});

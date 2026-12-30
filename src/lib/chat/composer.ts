@@ -70,18 +70,22 @@ export function retryLeftS(lockedUntil: number, now: number): number {
   return Math.max(0, Math.ceil((lockedUntil - now) / 1000));
 }
 
-export type ComposerMode = "hidden" | "compose" | "needsCheckin" | "readOnly";
+export type ComposerMode = "hidden" | "compose" | "needsCheckin" | "readOnly" | "muted";
 
 export function composerMode({
   status,
   canPost,
   access,
+  muted = false,
 }: {
   status: "loading" | "ready" | "error";
   canPost: boolean;
   access: "member" | "super_admin" | null;
+  /** A voted mute (PRE-08); before "needsCheckin", as checking in would not help. */
+  muted?: boolean;
 }): ComposerMode {
   if (status !== "ready" || access === null) return "hidden";
   if (access === "super_admin") return "readOnly";
+  if (muted) return "muted";
   return canPost ? "compose" : "needsCheckin";
 }

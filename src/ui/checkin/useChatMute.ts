@@ -1,0 +1,209 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { retryLeftS } from "@/lib/chat/composer";
+import type { ChatMuteState } from "@/lib/chat/mute";
+import {
+  muteNews,
+  nextDeadline,
+  untilTime,
+  type MuteNews,
+  type MuteView,
+} from "@/lib/chat/mute-view";
+import { createSendGuard } from "@/lib/chat/sender";
+import { chatCopy } from "../copy/chat";
+import { presenceCopy } from "../copy/presence";
+import type { ChatApi } from "./chat-api";
+
+/** The message a vote is started from, and its author. */
+export type MuteTarget = { messageId: string; memberId: string; name: string };
+
+/** What `RoomChat` needs for the mute button, the dialog and the cards. */
+export type RoomChatMute = {
+  view: MuteView;
+  /** The viewer's member id; null for a super-admin or while unknown (no button, no Agree). */
+  ownId: string | null;
+  dialog: { target: MuteTarget; sending: boolean; errorCode: string | null } | null;
+  onAsk: (target: MuteTarget) => void;
+  onClose: () => void;
+  onStart: () => void;
+  agreeingId: string | null;
+  agreeError: { voteId: string; code: string } | null;
+  onAgree: (voteId: string) => void;
+  /** Text for the polite status region; null = silent. */
+  announce: string | null;
+};
+
+/** Refusals that show this browser's list is out of date. */
+const STALE_AFTER = new Set([
+  "chat_muted",
+  "already_muted",
+  "mute_vote_closed",
+  "not_found",
+  "not_allowed",
+  "room_disabled",
+]);
+
+const name = (displayName: string) =>
+  displayName.trim() === "" ? presenceCopy.unnamed : displayName.trim();
+
+function newsText(n: MuteNews, now: number): string {
+  const copy = chatCopy.mute;
+  switch (n.kind) {
+    case "vote":
+      return copy.newsVote(name(n.name), n.count, retryLeftS(n.until, now));
+    case "voteAboutYou":
+      return copy.newsAboutYou(retryLeftS(n.until, now));
+    case "agreed":
+      return copy.newsAgreed(n.count);
+    case "ended":
+      return copy.newsEnded;
+    case "muted":
+      return copy.newsMuted(name(n.name), untilTime(n.endsAt));
+    case "selfMuted":
+      return copy.newsSelfMuted(untilTime(n.endsAt));
+    case "selfEnded":
+      return copy.newsSelfEnded;
+  }
+}
+
+/**
+ * The mute vote of the shown room's chat (PRE-08): the confirm dialog, agreeing, the end of votes and mutes, and what
+ * is announced. No tick of its own: only the cards and the muted note count seconds.
+ */
+export function useChatMute({
+  api,
+  roomId,
+  view,
+  applyMuteVote,
+  dropMuteVote,
+  expireMute,
+  refreshNow,
+  ownId,
+  chatOpen,
+}: {
+  api: ChatApi;
+  roomId: string | null;
+  view: MuteView | null;
+  applyMuteVote: (state: ChatMuteState) => void;
+  dropMuteVote: (id: string) => void;
+  expireMute: () => MuteView | null;
+  refreshNow: () => unknown;
+  ownId: string | null;
+  chatOpen: boolean;
+}): RoomChatMute | undefined {
+  const [target, setTarget] = useState<MuteTarget | null>(null);
+  const [sending, setSending] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [agreeingId, setAgreeingId] = useState<string | null>(null);
+  const [agreeError, setAgreeError] = useState<{ voteId: string; code: string } | null>(null);
+  const [announce, setAnnounce] = useState<string | null>(null);
+  const guard = useMemo(() => createSendGuard(), []);
+  const room = useRef(roomId);
+  room.current = roomId;
+
+  useEffect(() => {
+    setTarget(null);
+    setSending(false);
+    setStartError(null);
+    setAgreeingId(null);
+    setAgreeError(null);
+    setAnnounce(null);
+  }, [roomId]);
+
+  // One timer to the next deadline. Only the end of the own mute asks the server again, so a lapsed vote does not make
+  // every open browser load in the same second.
+  useEffect(() => {
+    const at = nextDeadline(view);
+    if (at === null) return;
+    let t: number;
+    const arm = () => {
+      t = window.setTimeout(
+        () => {
+          const next = expireMute();
+          if (next === view) arm();
+          else if (view?.mine && !next?.mine) void refreshNow();
+        },
+        Math.max(0, at - Date.now()) + 20,
+      );
+    };
+    arm();
+    return () => window.clearTimeout(t);
+  }, [view, expireMute, refreshNow]);
+
+  const before = useRef<{ roomId: string | null; view: MuteView | null }>({ roomId, view });
+  useEffect(() => {
+    const prev = before.current.roomId === roomId ? before.current.view : null;
+    before.current = { roomId, view };
+    const news = muteNews(prev, view, ownId);
+    if (chatOpen && news.length > 0) {
+      const now = Date.now();
+      setAnnounce(news.map((n) => newsText(n, now)).join(" "));
+    }
+  }, [roomId, view, ownId, chatOpen]);
+  useEffect(() => {
+    if (!chatOpen) setAnnounce(null);
+  }, [chatOpen]);
+
+  const onStart = useCallback(() => {
+    if (roomId === null || !target) return;
+    void guard.run(async () => {
+      setSending(true);
+      setStartError(null);
+      const r = await api.startMuteVote(roomId, target.messageId);
+      if (room.current !== roomId) return;
+      setSending(false);
+      if (r.ok) {
+        setTarget(null);
+        applyMuteVote(r.value.mute);
+      } else {
+        setStartError(r.code);
+        if (!STALE_AFTER.has(r.code)) return;
+      }
+      void refreshNow();
+    });
+  }, [api, roomId, target, guard, applyMuteVote, refreshNow]);
+
+  const onAgree = useCallback(
+    (voteId: string) => {
+      if (roomId === null) return;
+      void guard.run(async () => {
+        setAgreeingId(voteId);
+        setAgreeError(null);
+        const r = await api.agreeMuteVote(roomId, voteId);
+        if (room.current !== roomId) return;
+        setAgreeingId(null);
+        if (r.ok) applyMuteVote(r.value.mute);
+        // The vote is over, or its person has left.
+        else if (r.code === "mute_vote_closed" || r.code === "not_found") dropMuteVote(voteId);
+        // The refetch turns the composer muted, which says it.
+        else if (r.code !== "chat_muted") {
+          setAgreeError({ voteId, code: r.code });
+          if (!STALE_AFTER.has(r.code)) return;
+        }
+        void refreshNow();
+      });
+    },
+    [api, roomId, guard, applyMuteVote, dropMuteVote, refreshNow],
+  );
+
+  const onAsk = useCallback((next: MuteTarget) => {
+    setStartError(null);
+    setTarget(next);
+  }, []);
+  const onClose = useCallback(() => setTarget(null), []);
+
+  if (!view) return undefined;
+  return {
+    view,
+    ownId,
+    dialog: target && { target, sending, errorCode: startError },
+    onAsk,
+    onClose,
+    onStart,
+    agreeingId,
+    agreeError,
+    onAgree,
+    announce,
+  };
+}

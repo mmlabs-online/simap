@@ -1,0 +1,161 @@
+import { checkinTime } from "@/lib/presence/whos-here";
+import type { ChatMuteState } from "./mute";
+
+/** The mute state of one room as this browser holds it: every `until` is a deadline of this browser's clock. */
+export type MuteView = {
+  votes: (Omit<ChatMuteState["votes"][number], "endsInS"> & { until: number })[];
+  muted: (Omit<ChatMuteState["muted"][number], "endsInS"> & { until: number })[];
+  mine: { endsAt: string; until: number } | null;
+};
+
+/**
+ * The view of one room's mute state. Server and browser clocks are never compared: a deadline is the receipt time plus
+ * the seconds the server reports, and a later answer never moves a running one later.
+ */
+export function createMuteStore(now: () => number = Date.now) {
+  let view: MuteView | null = null;
+  // Grows with every answer that is newer than the list requests already under way.
+  let era = 0;
+
+  const read = (state: ChatMuteState): MuteView => {
+    const at = now();
+    const deadline = (endsInS: number, old: number | undefined) => {
+      const until = at + endsInS * 1000;
+      return old !== undefined && old > at ? Math.min(old, until) : until;
+    };
+    const mine = state.mine;
+    return {
+      votes: state.votes.map(({ endsInS, ...v }) => ({
+        ...v,
+        until: deadline(endsInS, view?.votes.find((o) => o.id === v.id)?.until),
+      })),
+      muted: state.muted.map(({ endsInS, ...m }) => ({
+        ...m,
+        until: deadline(
+          endsInS,
+          view?.muted.find((o) => o.memberId === m.memberId && o.endsAt === m.endsAt)?.until,
+        ),
+      })),
+      mine: mine && {
+        endsAt: mine.endsAt,
+        until: deadline(
+          mine.endsInS,
+          view?.mine?.endsAt === mine.endsAt ? view.mine.until : undefined,
+        ),
+      },
+    };
+  };
+
+  return {
+    reset(): null {
+      era++;
+      view = null;
+      return view;
+    },
+    /** Call before a list request; give the ticket back with its answer. */
+    listStarted: (): number => era,
+    listAnswered(ticket: number, state: ChatMuteState | undefined): MuteView | null {
+      if (ticket === era) view = state ? read(state) : null;
+      return view;
+    },
+    voteAnswered(state: ChatMuteState): MuteView {
+      era++;
+      view = read(state);
+      return view;
+    },
+    dropVote(id: string): MuteView | null {
+      era++;
+      if (view) view = { ...view, votes: view.votes.filter((v) => v.id !== id) };
+      return view;
+    },
+    /** Removes what has reached its deadline; the same object when nothing has. */
+    expire(): MuteView | null {
+      if (!view) return view;
+      const at = now();
+      const votes = view.votes.filter((v) => v.until > at);
+      const muted = view.muted.filter((m) => m.until > at);
+      const mine = view.mine && view.mine.until > at ? view.mine : null;
+      const same =
+        votes.length === view.votes.length &&
+        muted.length === view.muted.length &&
+        mine === view.mine;
+      if (!same) view = { votes, muted, mine };
+      return view;
+    },
+  };
+}
+
+/** The earliest deadline of the view, or null. */
+export function nextDeadline(view: MuteView | null): number | null {
+  if (!view) return null;
+  const all = [...view.votes, ...view.muted, ...(view.mine ? [view.mine] : [])];
+  return all.length === 0 ? null : Math.min(...all.map((e) => e.until));
+}
+
+export type MuteButtonState = "hidden" | "ready" | "voteOpen" | "muted" | "selfMuted";
+
+/** The mute button beside the author of a message; `ownId` is null for a super-admin or while unknown. */
+export function muteButtonState(
+  view: MuteView | null,
+  authorId: string,
+  ownId: string | null,
+): MuteButtonState {
+  if (!view || ownId === null || authorId === ownId) return "hidden";
+  if (view.mine) return "selfMuted";
+  if (view.votes.some((v) => v.target.memberId === authorId)) return "voteOpen";
+  return view.muted.some((m) => m.memberId === authorId) ? "muted" : "ready";
+}
+
+export type MuteNews =
+  | { kind: "vote"; name: string; count: number; until: number }
+  | { kind: "voteAboutYou"; until: number }
+  | { kind: "agreed"; count: number }
+  | { kind: "ended" }
+  | { kind: "muted"; name: string; endsAt: string }
+  | { kind: "selfMuted"; endsAt: string }
+  | { kind: "selfEnded" };
+
+/**
+ * What is worth saying about a change of the view. Nothing for the first view of a room, a passing second or another
+ * person's agreement; "muted" only for a person whose vote was in the earlier view.
+ */
+export function muteNews(
+  prev: MuteView | null,
+  next: MuteView | null,
+  ownId: string | null,
+): MuteNews[] {
+  if (!prev || !next) return [];
+  const news: MuteNews[] = [];
+  if (next.mine && !prev.mine) news.push({ kind: "selfMuted", endsAt: next.mine.endsAt });
+  if (!next.mine && prev.mine) news.push({ kind: "selfEnded" });
+  for (const v of next.votes) {
+    const old = prev.votes.find((o) => o.id === v.id);
+    if (old) {
+      if (v.voted && !old.voted) news.push({ kind: "agreed", count: v.count });
+    } else if (v.target.memberId === ownId) {
+      news.push({ kind: "voteAboutYou", until: v.until });
+    } else {
+      news.push({ kind: "vote", name: v.target.displayName, count: v.count, until: v.until });
+    }
+  }
+  for (const v of prev.votes) {
+    if (next.votes.some((o) => o.id === v.id)) continue;
+    // A vote about the viewer that muted them is told by "selfMuted".
+    if (v.target.memberId === ownId && next.mine) continue;
+    const muted = next.muted.find((m) => m.memberId === v.target.memberId);
+    news.push(
+      muted ? { kind: "muted", name: muted.displayName, endsAt: muted.endsAt } : { kind: "ended" },
+    );
+  }
+  return news;
+}
+
+const MINUTE_MS = 60_000;
+
+/** The clock time shown for an end (UTC+7), rounded up to a minute so it is never before the real one. */
+export function untilTime(endsAt: string): string {
+  const t = Date.parse(endsAt);
+  return Number.isNaN(t)
+    ? endsAt
+    : checkinTime(new Date(Math.ceil(t / MINUTE_MS) * MINUTE_MS).toISOString());
+}
