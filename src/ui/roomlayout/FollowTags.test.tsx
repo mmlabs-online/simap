@@ -93,3 +93,31 @@ describe("FollowTags", () => {
     expect(html).not.toContain("transform:");
   });
 });
+
+describe("FollowTags for a chair sitter (GAM-16)", () => {
+  const tag = { x: 0, y: 0, w: 60, h: 16 };
+  const chair = (pill: { x: number; y: number; w: number; h: number } | null) => ({
+    id: "a",
+    name: "Nguyễn Thị Ánh",
+    status: "busy" as const,
+    bubble: { text: "Xin chào", image: false },
+    chair: { tag, pill },
+  });
+  const seat = (pill: Parameters<typeof chair>[0]) =>
+    renderToStaticMarkup(<FollowTags seats={[chair(pill)]} store={newFollowStore()} area={area} />);
+
+  it("has no second name and no tag to flash here, but keeps the pill and the bubble", () => {
+    const html = seat({ x: 0, y: 0, w: 60, h: 18 });
+    expect(html).not.toContain("data-follow-tag");
+    expect(html).not.toContain("Nguyễn Thị Ánh");
+    expect(html).toContain('<span hidden=""></span>');
+    expect(html).toContain("data-follow-pill");
+    expect(html).toContain("Xin chào");
+  });
+
+  it("draws the pill as its icon only, or not at all, as the chair's slot says", () => {
+    expect(seat({ x: 0, y: 0, w: 28, h: 18 })).toContain('data-compact=""');
+    expect(seat({ x: 0, y: 0, w: 60, h: 18 })).not.toContain("data-compact");
+    expect(seat(null)).not.toContain("data-follow-pill");
+  });
+});

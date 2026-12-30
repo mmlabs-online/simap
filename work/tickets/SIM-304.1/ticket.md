@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-304 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-29 |
 | Claimed by | — |
-| PR | — |
+| PR | [#642](https://github.com/mmlabs-online/simap/pull/642) |
 
 ## Goal
 With seven people seated every card and name stays readable, and Admins can place the new table.
@@ -48,4 +48,12 @@ Split from SIM-304 at the plan stage (2026-12-29); no new scope. Ming approved S
 Outline approved (2026-12-29, batch 2026-12-29-3). Merge approved (2026-12-29, batch 2026-12-29-3): Ming "Duyệt hết, cho merge". Stop and ask if the final plan differs from the outline or the tier is high.
 Default taken: the old-table hint adds "It cannot be placed again once removed."
 
+2026-12-29, Ming, after reading the plan: "Duyệt plan SIM-304.1, mặc định, cho merge". Plan approved (2026-12-29, batch 2026-12-29-3), with its differences from the outline and the three choices at their default. Merge approved (2026-12-29, batch 2026-12-29-3), with green CI.
+
 ## Handoff
+
+### 2026-12-29 — claude — DONE
+- Agent calls: 4 agents (planner 282k; implementer 365k, 97k, 140k over three runs; reviewer 167k plus two short runs; security review 110k tokens).
+- Done: built, PASS at attempt 1; two fixes after the review (Join on the round's label, an away player's name lost when zoomed out), both looked at again by the reviewer.
+- Waits for Ming: the limits players can see (end of `review.md`), then the merge.
+- Before the release: query 2 of M-302. Follow-ups: zoom control over the round's label; a walker's tag over a seated name.

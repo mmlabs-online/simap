@@ -1,9 +1,11 @@
 /**
  * The member's own side of GAM-16 *Sitting at the table*: which chair of the large set is theirs and whether someone
- * else now has the chair this tab sat on. The server decides who may sit; this only drives the map. Pure code.
+ * else now has the chair this tab sat on; and who is drawn on which chair. The server decides who may sit; this only
+ * drives the map. Pure code.
  */
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { RoomPositionDto } from "@/lib/realtime/positions";
+import { followKey, type Motion } from "@/lib/sprites/move";
 import type { Tile } from "@/lib/sprites/walk-path";
 import { XIDACH_CHAIRS, XIDACH_LARGE_KEY } from "@/lib/sprites/xidach";
 import { ownHand } from "./sheet";
@@ -72,4 +74,33 @@ export function lostChair(i: {
     return false;
   if (entry.kind === "move" && at(entry)) return false;
   return i.positions.some((p) => p.memberId !== i.ownMemberId && p.sit && at(p));
+}
+
+export type ChairPerson = {
+  chair: number;
+  /** The key of the character's follow elements (`followKey`). */
+  key: string;
+  /** The round's participant of this chair: their name leaves the place. */
+  participant: boolean;
+};
+
+/**
+ * Who rests on which chair, in chair order: one person a chair, its participant before anyone else. A character that
+ * still walks is on none.
+ */
+export function chairPeople(
+  motions: readonly Motion[],
+  round: Pick<RoundView, "banker" | "players"> | null,
+): ChairPerson[] {
+  const owner = (chair: number) =>
+    chair === 0 ? round?.banker.memberId : round?.players.find((p) => p.seat === chair)?.memberId;
+  const byChair = new Map<number, ChairPerson>();
+  for (const m of motions) {
+    if (m.walk !== null || m.rest.kind !== "sit" || m.rest.chair === undefined) continue;
+    const chair = m.rest.chair;
+    const participant = owner(chair) === m.memberId;
+    if (byChair.has(chair) && !participant) continue;
+    byChair.set(chair, { chair, key: followKey(m), participant });
+  }
+  return [...byChair.values()].sort((a, b) => a.chair - b.chair);
 }

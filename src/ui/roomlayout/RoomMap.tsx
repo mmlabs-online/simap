@@ -35,15 +35,17 @@ import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { listenerRestTile } from "@/lib/music/falloff";
 import { motionFrame, seatLook, type Motion } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
-import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
+import { followPoints, applyFollow, type ChairSlot, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { hiddenPetsOf } from "@/lib/pet-battle/arena-scene";
 import { ARENA_HEADROOM, arenaRect, arenaStandTile } from "@/lib/sprites/arena";
 import type { Occluder } from "@/lib/sprites/depth";
 import { kioskBuyAnchor } from "@/lib/sprites/kiosk";
 import { XIDACH_HEADROOM, xidachTableRect } from "@/lib/sprites/xidach";
-import { chairClick } from "@/lib/xidach/chairs";
-import { namePlaces } from "@/lib/xidach/name-places";
+import { chairClick, chairPeople } from "@/lib/xidach/chairs";
+import { chairTags, chairTagSlots, meets, namePlaces } from "@/lib/xidach/name-places";
+import { pillWidth } from "@/lib/sprites/tag-layout";
+import { presenceCopy } from "../copy/presence";
 import { xidachPlaces, type Box } from "@/lib/sprites/xidach-board";
 import { cardBoxes, cardOccluders, cardTable } from "@/lib/xidach/table-art";
 import type { RoomXidachSnapshot } from "../xidach/useRoomXidach";
@@ -66,7 +68,7 @@ import { TugPlayButton } from "./TugPlayButton";
 import { useTugScene } from "./useTugScene";
 import { XidachAnnouncer, XidachBoard, XidachStateLine } from "./XidachBoard";
 import { XidachCards } from "./XidachCards";
-import { XidachNames } from "./XidachNames";
+import { XidachNames, type ChairName } from "./XidachNames";
 import { XidachOverlay } from "./XidachOverlay";
 import { ARENA_HEARTS, arenaBoardRect } from "@/lib/sprites/arena-board";
 import { buildDrawList, TILE, type Rect } from "@/lib/sprites/placement";
@@ -1067,28 +1069,121 @@ export function RoomMap({
     : NO_TUG_PLACES;
   const tugLabels = [...tugShown.labels, ...tugShown.wins].map((p) => p.box);
   avoid.push(...tugLabels);
-  // GAM-16: the 7 x 5 set shows each participant's name at their place, and has seven card places.
+  const lobbyIds = new Set(lobbyMap ? lobby?.map((m) => m.memberId) : []);
+  // The characters that are off their seat, with what follows each (PRE-06, PRE-09).
+  const followers = presenceView
+    ? [
+        ...list.seats
+          .filter((seat) => vacant.has(seat.id))
+          .map((seat) => ({
+            id: seat.id,
+            name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
+            bubble: presenceView.bubbles?.[seat.id],
+            status: presenceView.statuses?.[seat.id],
+            emote: presenceView.emotes?.[seat.id],
+            confetti: presenceView.confetti?.[seat.id],
+          })),
+        ...(lobbyMap ? (lobby ?? []) : []).map((m) => ({
+          id: m.memberId,
+          name: m.name.trim() === "" ? roomlayoutCopy.presence.unnamed : m.name,
+          bubble: m.bubble,
+          status: m.status ?? undefined,
+          emote: m.emote,
+          confetti: undefined,
+        })),
+      ]
+    : [];
+  // GAM-16: the 7 x 5 set shows a name at each participant's place until they sit, then their own tag round the chair;
+  // the tags need only the placed set. It has seven card places.
   const cards = table && cardTable(table);
-  const names = table && tableScene ? namePlaces(tableScene, table, list.bounds, effective) : [];
+  const chairSet = tablePx && cardTable(tablePx).large ? tablePx : null;
+  const followerById = new Map(followers.map((f) => [f.id, f]));
+  const sitters = chairSet
+    ? chairPeople(
+        ownMotion ? [ownMotion, ...remoteList] : remoteList,
+        tableScene ? (tableRead?.state.round ?? null) : null,
+      ).filter((p) => followerById.has(p.key))
+    : [];
+  // Every participant's place, also of the seated: the label keeps off these, so it does not move as they sit.
+  const places = table && tableScene ? namePlaces(tableScene, table, list.bounds, effective) : [];
+  const sat = new Set(sitters.filter((p) => p.participant).map((p) => p.chair));
+  const emptyPlaces = places.filter((n) => !sat.has(n.seat ?? 0));
+  const tags = chairSet
+    ? chairTags(
+        sitters.map((p) => {
+          const f = followerById.get(p.key)!;
+          return {
+            chair: p.chair,
+            name: f.name,
+            pillW: f.status ? pillWidth(presenceCopy.status.pill[f.status]) : undefined,
+          };
+        }),
+        chairSet,
+        list.bounds,
+        effective,
+        emptyPlaces.map((n) => n.box),
+      )
+    : [];
+  const pills = tags.flatMap((t) => (t.pill ? [t.pill] : []));
+  const sitterAt = new Map(sitters.map((p) => [p.chair, p]));
+  const chairNames: ChairName[] = [
+    // A place name gives way to someone else's tag on the same spot (an upper chair against the top wall).
+    ...emptyPlaces
+      // A raised name would lie over the face of someone sitting on that very chair from an earlier round.
+      .filter((n) => !(n.raised && sitterAt.has(n.seat!)) && !tags.some((t) => meets(t.box, n.box)))
+      .map((n) => ({ chair: n.seat ?? 0, name: n.name, box: n.box, grow: n.grow })),
+    ...tags.map((t) => ({
+      chair: t.chair,
+      name: t.name,
+      box: t.box,
+      grow: t.grow,
+      followKey: sitterAt.get(t.chair)!.key,
+    })),
+  ].sort((a, b) => a.chair - b.chair);
+  for (const [i, n] of chairNames.entries())
+    if (i > 0 && chairNames[i - 1]!.chair === n.chair) chairNames[i] = { ...n, guest: true };
+  // What `FollowTags` does for a chair sitter: no tag of its own, and these boxes for the rest.
+  const chairSlots = new Map<string, ChairSlot>(
+    sitters.map((p) => {
+      const t = tags.find((t) => t.chair === p.chair);
+      return [p.key, { tag: t?.box ?? null, pill: t?.pill ?? null }];
+    }),
+  );
   const onScreen = (r: Rect): Box => {
     const s = screenRect(r, list.bounds, effective);
     return { x: s.left, y: s.top, w: s.width, h: s.height };
   };
   const cardPlaces = table && tableScene ? cardBoxes(table).map(onScreen) : [];
   let setArt: Box | undefined;
+  // Room for the tag of every chair, taken or not: the upper ones raise the set, the others are kept off.
+  const slots = table && cards?.large ? chairTagSlots(table, list.bounds, effective) : [];
   if (table && cards?.large) {
     const art = onScreen({ ...table, y: table.y - XIDACH_HEADROOM, h: table.h + XIDACH_HEADROOM });
-    const y = Math.min(art.y, ...names.map((n) => n.box.y));
+    const y = Math.min(
+      art.y,
+      ...[...places, ...tags].flatMap((n) => (n.grow === "up" ? [n.box.y] : [])),
+      ...slots.slice(0, 3).map((b) => b.y),
+      ...pills.map((b) => b.y),
+    );
     setArt = { ...art, y, h: art.y + art.h - y };
   }
+  // **Join** and **Open a round** show only while no card lies on the table.
+  const dealt = tableScene !== null && tableScene.phase !== "betting";
   const tablePlacesShown = table
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
         // A viewer who can walk here can get the button at any moment, so the label keeps room for it.
-        button: xidach!.button !== null || presenceView?.move !== undefined,
-        avoid: [...avoid, ...names.filter((n) => n.grow !== "up").map((n) => n.box)],
+        // On the set the dealt cards need that room, and no button can come while they lie there.
+        button:
+          xidach!.button !== null || (presenceView?.move !== undefined && !(cards?.large && dealt)),
+        avoid: [
+          ...avoid,
+          ...places.filter((n) => n.grow !== "up").map((n) => n.box),
+          ...slots.slice(3),
+          ...pills,
+        ],
         art: setArt,
-        cards: cards?.large ? cardPlaces : undefined,
+        cards: cards?.large ? (dealt ? cardPlaces : []) : undefined,
       })
     : null;
   const tableBoxes = [
@@ -1102,7 +1197,12 @@ export function RoomMap({
     : [];
   // While a round is on the table, no tag is moved onto its cards.
   const onTable = cardPlaces.length > 0;
-  const tableObstacles = [...(onTable ? [...tableBoxes, ...cardPlaces] : []), ...screens];
+  const tableObstacles = [
+    ...(onTable ? [...tableBoxes, ...cardPlaces] : []),
+    ...screens,
+    ...tags.map((t) => t.box),
+    ...pills,
+  ];
   const obstacles = [
     ...(boardRects ?? []),
     ...(onTable ? [] : tableBoxes),
@@ -1168,7 +1268,6 @@ export function RoomMap({
       el.scrollTop = to.top;
     }
   };
-  const lobbyIds = new Set(lobbyMap ? lobby?.map((m) => m.memberId) : []);
   // Positions go straight to the elements (no React state per frame).
   const onFollow = (f: readonly Follower[]) => {
     const store = followStore.current;
@@ -1435,31 +1534,13 @@ export function RoomMap({
             />
           )}
           <XidachNames
-            places={names}
+            places={chairNames}
             mapWidth={width}
             own={ownChair ? grid?.sitSpots[ownChair]?.chair : undefined}
           />
           {presenceView && (vacant.size > 0 || lobbyIds.size > 0) && (
             <FollowTags
-              seats={[
-                ...list.seats
-                  .filter((seat) => vacant.has(seat.id))
-                  .map((seat) => ({
-                    id: seat.id,
-                    name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
-                    bubble: presenceView.bubbles?.[seat.id],
-                    status: presenceView.statuses?.[seat.id],
-                    emote: presenceView.emotes?.[seat.id],
-                    confetti: presenceView.confetti?.[seat.id],
-                  })),
-                ...(lobbyMap ? (lobby ?? []) : []).map((m) => ({
-                  id: m.memberId,
-                  name: m.name.trim() === "" ? roomlayoutCopy.presence.unnamed : m.name,
-                  bubble: m.bubble,
-                  status: m.status ?? undefined,
-                  emote: m.emote,
-                })),
-              ]}
+              seats={followers.map((f) => ({ ...f, chair: chairSlots.get(f.id) }))}
               store={followStore.current}
               area={canvasSize(list.bounds, effective)}
             />

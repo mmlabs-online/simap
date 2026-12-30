@@ -83,7 +83,7 @@ describe("catalogPalette", () => {
     const large = (over = {}) => row("table.xidach.large", "table xidach large", "games", over);
     const keys = (rows: MapItemDto[], offered?: string) =>
       catalogPalette(rows, offered).flatMap((g) => g.entries.map((e) => e.sprite));
-    expect(keys([old(), large()])).toEqual(["table.xidach"]);
+    expect(keys([old(), large()])).toEqual(["table.xidach.large"]);
     expect(keys([old(), large()], "table.xidach")).toEqual(["table.xidach"]);
     expect(keys([old(), large()], "table.xidach.large")).toEqual(["table.xidach.large"]);
     expect(keys([old(), large({ hidden: true })], "table.xidach.large")).toEqual([]);

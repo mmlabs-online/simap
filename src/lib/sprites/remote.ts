@@ -94,6 +94,8 @@ export function reconcile(
     if (!r.outcome.ok) {
       const tile: Tile = { x: t.x, y: t.y };
       const g = walkTarget(c.grid, tile, { ownSeatId: seatId });
+      // A chair no walk reaches (a set against a wall) is still that chair (GAM-16).
+      const chair = c.grid.sitSpots[`${t.x},${t.y}`]?.chair;
       next =
         r.outcome.reason === "unreachable" && g.ok && g.kind === (t.sit ? "sit" : "free")
           ? {
@@ -104,6 +106,7 @@ export function reconcile(
                     tile,
                     dir: g.dir ?? "s",
                     ...(g.pose === "stand" ? { pose: "stand" } : {}),
+                    ...(chair !== undefined ? { chair } : {}),
                   }
                 : { kind: "stand", tile, dir: "s" },
             }

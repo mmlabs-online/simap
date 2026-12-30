@@ -9,8 +9,8 @@ export const XIDACH_LARGE_KEY = "table.xidach.large";
 /** Either of them is the room's xì dách table. */
 export const XIDACH_TABLE_KEYS: readonly string[] = [XIDACH_TABLE_KEY, XIDACH_LARGE_KEY];
 
-/** The table an Admin can place. SIM-304 sets it to `XIDACH_LARGE_KEY`, when people can sit at the set. */
-export const OFFERED_XIDACH_TABLE: string = XIDACH_TABLE_KEY;
+/** The table an Admin can place: the set people sit at. The old one stays where it is placed (GAM-13). */
+export const OFFERED_XIDACH_TABLE: string = XIDACH_LARGE_KEY;
 
 /** The table that is not in the palette and cannot be placed anew; a placed one stays. */
 export const retiredXidachTable = (offered: string = OFFERED_XIDACH_TABLE): string =>

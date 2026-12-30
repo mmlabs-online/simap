@@ -283,3 +283,78 @@ describe("applyFollow and the card places of the 7 x 5 set (SIM-302.1)", () => {
     expect(at(180, 230)).toBe(180 - FOLLOW_GAP);
   });
 });
+
+describe("applyFollow for a chair sitter (GAM-16)", () => {
+  const el = (): FollowEl => ({ style: { transform: "", visibility: "" } });
+  const area = { w: 800, h: 600 };
+  const run = (
+    chair: FollowEls["chair"],
+    over: { avoid?: Parameters<typeof applyFollow>[3] } = {},
+  ) => {
+    const e = {
+      tag: el(),
+      pill: el(),
+      bubble: el(),
+      emote: el(),
+      confetti: el(),
+      bubbleW: 100,
+      bubbleH: 40,
+      tagW: 60,
+      pillW: 70,
+      chair,
+    };
+    applyFollow(new Map([["a", e]]), [{ seatId: "a", x: 300, y: 200 }], area, over.avoid);
+    return e;
+  };
+  const at = (e: FollowEl) =>
+    /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(e.style.transform)!.slice(1).map(Number);
+
+  it("never shows its own tag, and puts the pill at its box", () => {
+    const tag = { x: 240, y: 180, w: 120, h: 16 };
+    const e = run(
+      { tag, pill: { x: 265, y: 160, w: 70, h: PILL_H } },
+      { avoid: { boxes: [], cards: [{ x: 0, y: 0, w: 800, h: 600 }] } },
+    );
+    expect(e.tag.style).toEqual({ transform: "", visibility: "" });
+    expect(at(e.pill)).toEqual([300, 160 + PILL_H]);
+    expect(e.pill.style.visibility).toBe("visible");
+    expect(at(e.confetti)).toEqual([300, 200]);
+  });
+
+  it("hides the pill when there is no box for it", () => {
+    const e = run({ tag: null, pill: null });
+    expect(e.pill.style.visibility).toBe("hidden");
+    expect(at(e.bubble)).toEqual([250, 200 - FOLLOW_GAP]);
+  });
+
+  it("puts the bubble above the pill or tag of an upper sitter, the emote beside them", () => {
+    const tag = { x: 240, y: 180, w: 120, h: 16 };
+    const pill = { x: 265, y: 160, w: 70, h: PILL_H };
+    expect(at(run({ tag, pill }).bubble)).toEqual([250, pill.y - FOLLOW_GAP]);
+    expect(at(run({ tag, pill: null }).bubble)).toEqual([250, tag.y - FOLLOW_GAP]);
+    // With a bubble the badge goes beside the tag.
+    expect(at(run({ tag, pill }).emote)).toEqual([tag.x + tag.w + 2, tag.y + tag.h / 2 - 14]);
+  });
+
+  it("keeps the bubble and the emote above the head when pill and tag are below it", () => {
+    const e = run({
+      tag: { x: 240, y: 262, w: 120, h: 16 },
+      pill: { x: 265, y: 242, w: 70, h: PILL_H },
+    });
+    expect(at(e.bubble)).toEqual([250, 200 - FOLLOW_GAP]);
+    expect(at(e.emote)[1]!).toBeLessThan(200);
+  });
+
+  it("hides everything without a point", () => {
+    const e = {
+      tag: el(),
+      pill: el(),
+      bubbleW: 0,
+      bubbleH: 0,
+      tagW: 0,
+      chair: { tag: null, pill: null },
+    };
+    applyFollow(new Map([["a", e]]), [], area);
+    expect(e.pill.style.visibility).toBe("hidden");
+  });
+});
