@@ -1429,7 +1429,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
   hash or the image's size, D192). Starting a mute vote, a mute and its early end by an Admin are
   audited; a single agreement is not, and the mute's row lists who agreed (D275). The audit screen shows the names of the
-  people in these rows. Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
+  people in these rows with the first 8 characters of their member id, because members choose their display name. Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
   points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).

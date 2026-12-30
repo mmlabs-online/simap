@@ -70,3 +70,6 @@ None.
 ### Scope self-check
 - Could the diff be smaller? no
 - Diff size: +548 / -25 lines in changed files plus 389 new (tests and demo included, screenshots and this log not)
+
+## After the review (2026-12-30, orchestrator)
+- `personLabel` (`src/ui/audit/audit-state.ts`) adds the short member id (security-review.md); two tests, the SYS-03 sentence and `audit-1280.png` updated.

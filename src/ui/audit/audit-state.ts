@@ -50,10 +50,13 @@ export function actorLabel(actor: AuditActor): string {
 
 const isMuteRow = (action: string | undefined) => action?.startsWith("chat.mute") === true;
 
-/** A member named in a chat mute row; without a name, "Unknown member" and the first 8 chars of the id. */
+/**
+ * A member named in a chat mute row: the name and the first 8 chars of the id, because members choose their own display
+ * name and could take a colleague's. Without a name, "Unknown member" and the same 8 chars.
+ */
 export function personLabel(id: string, people: Record<string, string> = {}): string {
   return Object.hasOwn(people, id) && people[id]!.trim() !== ""
-    ? people[id]!
+    ? `${people[id]!} (${id.slice(0, 8)})`
     : `${auditCopy.unknownMember} ${id.slice(0, 8)}`;
 }
 

@@ -88,8 +88,11 @@ describe("audit chat mute rows (SIM-309.2)", () => {
   it("names the starter and voters, never cut, and reads the end time", () => {
     expect(metaEntries(meta, "chat.mute", people)).toEqual([
       ["voteId", "v"],
-      ["Started by", long],
-      ["Agreed", `${long}, ${long}, Unknown member cccccccc`],
+      ["Started by", `${long} (${ids[0]!.slice(0, 8)})`],
+      [
+        "Agreed",
+        `${long} (${ids[0]!.slice(0, 8)}), ${long} (${ids[1]!.slice(0, 8)}), Unknown member cccccccc`,
+      ],
       ["Mute ends", "30 Dec 2026, 14:32"],
     ]);
   });

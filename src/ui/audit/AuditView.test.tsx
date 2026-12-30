@@ -155,6 +155,6 @@ describe("AuditView chat mute rows (SIM-309.2)", () => {
       ],
     });
     expect(html).toContain(label);
-    expect(html).toMatch(new RegExp(`<bdi>An</bdi></span><span[^>]*>${id}<`));
+    expect(html).toMatch(new RegExp(`<bdi>An \\(44444444\\)</bdi></span><span[^>]*>${id}<`));
   });
 });
