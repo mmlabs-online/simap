@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-298, SIM-299, SIM-300 |
-| Needs Ming | — |
+| Needs Ming | M-308 |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T01:25:37Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -58,5 +58,11 @@ An Admin can place several scenes, such as the Tết corner and the Tết bamboo
 - Manual: two scenes in one room with two accounts, on a phone too; screenshots in the PR.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (P1 gate; `plan.md`, G1 to G6).
 
 ## Handoff
+### 2026-12-30 — claude — BLOCKED (plan approval)
+- Agent calls: 3, about 399k tokens (ux-architect ×1 80k, frontend-developer ×1 123k, planner ×1 196k; default models)
+- Done: consult and plan (READY); six choices with defaults, G1 to G6.
+- In progress / next: Ming approves the plan; then write the decision row on `main` and implement.
+- Gotchas: SIM-306 is in progress and may also change `RoomMap.tsx`; after a rollback the old image refuses layout saves in rooms with several scenes.
