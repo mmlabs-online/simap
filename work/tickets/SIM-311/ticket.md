@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, ux, security |
@@ -40,6 +40,6 @@ Members who think a mute is unfair can say so: three declines end the vote befor
 ## Notes / answers from Ming
 - 2026-12-30 — Ming: "thêm 1 nút từ chối mute". Asked what declining does (3 declines cancel the vote / each decline takes one
   agreement off / only hides the card): "3 từ chối thì hủy vote".
+- 2026-12-30 — Ming: "Duyệt plan SIM-311", with both defaults (no changing sides; those who agreed wait 10 minutes).
 
 ## Handoff
-Waiting for Ming: plan approval (High tier)
