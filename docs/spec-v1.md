@@ -4394,8 +4394,8 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 **GAM-16 The table on the map and the sheets** (OQ-366, OQ-369)
 - [ ] **Words.** "Xì dách" and the hand names stay Vietnamese in the English UI (exception to D36, D255); buttons and the
   rest are English, in `src/ui/copy/xidach.ts`.
-- [ ] **Open and join.** On the near member's own screen a button floats on the table: **Open a round** when it is free, **Join**
-  while betting is open. The open sheet asks for the range and the bank, with the balance and "You can lose up to N
+- [ ] **Open and join.** On the near member's own screen a button lies on the middle of the table: **Open a round** when it
+  is free, **Join** while betting is open; the label with the banker never covers it. The open sheet asks for the range and the bank, with the balance and "You can lose up to N
   cookies". The bet sheet shows the banker's name, the range, the highest bet the bank still covers, the balance, the bet
   and the same line. Both say "Just for fun. Cookies have no cash value."
 - [ ] **Play sheet.** Own cards and total, each other person's name and number of cards, whose phase it is, the countdown,

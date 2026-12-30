@@ -18,16 +18,16 @@ const area = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /**
- * Covering a card costs this many times covering a chair or a name: in effect a card goes last (SIM-304.1 sweep). On the
- * set the label and the button lying on each other costs as much.
+ * Covering a card or the button costs this many times covering a chair or a name: in effect they go last (SIM-304.1
+ * sweep).
  */
 const CARD_COST = 1000;
 
 /**
- * An arrangement that stays in the map and covers neither the table, anything in `avoid`, nor each other, else the one
- * that covers least. Above the table (the button over the label) comes first, also moved sideways by up to the table's
- * width; then the label under the table, both under it, or lifted over what is in the way. `table` is the footprint
- * in room px.
+ * The button lies on the middle of the table, where everyone looks. The label stays in the map and covers neither the
+ * table, anything in `avoid`, nor the button, else it goes where it covers least: above the table comes first, also
+ * moved sideways by up to the table's width; then under the table, or lifted over what is in the way. `table` is the
+ * footprint in room px.
  */
 export function xidachPlaces(
   table: Rect,
@@ -57,57 +57,51 @@ export function xidachPlaces(
   const avoid = o.avoid ?? [];
   const lw = Math.min(XIDACH_LABEL.w, canvas.w);
   const bw = Math.min(XIDACH_BUTTON.w, canvas.w);
-  const lh = o.label ? XIDACH_LABEL.h : 0;
-  const bh = o.button ? XIDACH_BUTTON.h : 0;
-  const between = o.label && o.button ? GAP : 0;
-  const middle = art.x + art.w / 2;
-  const under = art.y + art.h + GAP;
-  /** Label and button tops for a stack whose lowest edge is `bottom`, the button on top. */
-  const above = (bottom: number) => ({
-    label: bottom - lh,
-    button: bottom - lh - between - bh,
-  });
-  const tops = [
-    above(art.y - GAP),
-    { label: under, button: art.y - GAP - bh },
-    { label: under + bh + between, button: under },
-    ...avoid.filter((a) => a.y < art.y + art.h).map((a) => above(Math.min(art.y, a.y) - GAP)),
-    ...avoid.map((a) => ({ label: a.y + a.h + GAP + bh + between, button: a.y + a.h + GAP })),
-  ];
-  if (cards.length > 0) {
-    // Just over and just under the cards, for a map with no room beside the set.
-    const top = Math.min(...cards.map((c) => c.y)) - GAP;
-    const bottom = Math.max(...cards.map((c) => c.y + c.h)) + GAP;
-    tops.push({ label: top - lh, button: bottom }, { label: bottom, button: top - bh });
-  }
-  const centres = [
-    middle,
-    ...avoid.flatMap((a) => [a.x - GAP - lw / 2, a.x + a.w + GAP + lw / 2]),
-    ...avoid.flatMap((a) => [a.x - GAP - bw / 2, a.x + a.w + GAP + bw / 2]),
-  ];
+  const lh = XIDACH_LABEL.h;
+  const bh = XIDACH_BUTTON.h;
   const fit = (centre: number, top: number, w: number, h: number): Box => ({
     x: Math.round(Math.max(0, Math.min(centre - w / 2, canvas.w - w))),
     y: Math.round(Math.max(0, Math.min(top, canvas.h - h))),
     w,
     h,
   });
+  const top = screenRect(table, bounds, zoom);
+  let by = top.top + top.height / 2 - bh / 2;
+  // A map too low for the label on either side of the middle: the button gives way to it.
+  if (o.label && Math.max(by, canvas.h - by - bh) < lh + GAP) by = lh + GAP;
+  const button = o.button ? fit(top.left + top.width / 2, by, bw, bh) : null;
+  if (!o.label) return { label: null, button };
+
+  const middle = art.x + art.w / 2;
+  const tops = [
+    art.y - GAP - lh,
+    art.y + art.h + GAP,
+    ...avoid.filter((a) => a.y < art.y + art.h).map((a) => Math.min(art.y, a.y) - GAP - lh),
+    ...avoid.map((a) => a.y + a.h + GAP),
+  ];
+  // Just over and just under the cards or the button, for a map with no room beside the set.
+  const keep = button ? [...cards, button] : cards;
+  if (keep.length > 0) {
+    tops.push(
+      Math.min(...keep.map((c) => c.y)) - GAP - lh,
+      Math.max(...keep.map((c) => c.y + c.h)) + GAP,
+    );
+  }
+  const centres = [middle, ...avoid.flatMap((a) => [a.x - GAP - lw / 2, a.x + a.w + GAP + lw / 2])];
   const blocked = [art, ...avoid];
-  let best: { places: XidachPlaces; cost: number; far: number } | null = null;
+  let best: { label: Box; cost: number; far: number } | null = null;
   for (const centre of centres) {
-    for (const [i, top] of tops.entries()) {
-      const label = o.label ? fit(centre, top.label, lw, lh) : null;
-      const button = o.button ? fit(centre, top.button, bw, bh) : null;
-      let cost = label && button ? area(label, button) * (o.cards ? CARD_COST : 4) : 0;
-      for (const b of blocked)
-        cost += (label ? area(label, b) : 0) + (button ? area(button, b) : 0);
-      for (const c of cards)
-        cost += ((label ? area(label, c) : 0) + (button ? area(button, c) : 0)) * CARD_COST;
+    for (const [i, y] of tops.entries()) {
+      const label = fit(centre, y, lw, lh);
+      let cost = 0;
+      for (const b of blocked) cost += area(label, b);
+      for (const k of keep) cost += area(label, k) * CARD_COST;
       // How far from the usual place: leaving the top counts as one table width.
       const far = Math.abs(centre - middle) + (i === 0 ? 0 : art.w);
       if (!best || cost < best.cost || (cost === best.cost && far < best.far)) {
-        best = { places: { label, button }, cost, far };
+        best = { label, cost, far };
       }
     }
   }
-  return best!.places;
+  return { label: best!.label, button };
 }

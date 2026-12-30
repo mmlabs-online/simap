@@ -1189,7 +1189,7 @@ export function RoomMap({
     ? xidachPlaces(table, list.bounds, effective, {
         label: tableScene !== null,
         // A viewer who can walk here can get the button at any moment, so the label keeps room for it.
-        // On the set the dealt cards need that room, and no button can come while they lie there.
+        // On the set the dealt cards lie there, and no button can come while they do.
         button:
           xidach!.button !== null || (presenceView?.move !== undefined && !(cards?.large && dealt)),
         avoid: [
