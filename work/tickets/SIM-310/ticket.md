@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
