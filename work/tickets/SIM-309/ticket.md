@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | L (the plan proposes a split) |
 | Areas | db, api, ui, ux, security |
 | Gate | plan-approval |
 | Depends on | SIM-305 |
 | Needs Ming | M-309 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-30 |
 | Claimed by | — |
 | PR | — |

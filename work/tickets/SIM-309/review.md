@@ -1,0 +1,81 @@
+# SIM-309 review
+
+## Attempt 1 — 2026-12-30
+Verdict: REWORK
+
+Slice 1 only (database, server, API, spec). One 🟡 issue with a small fix; no 🔴 blocker.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 3076 files, no violations.
+- `pnpm test` — exit 0; 13533 passed, 7 skipped.
+- `pnpm build` — exit 0.
+- `pnpm test:db` (Postgres 17) — exit 0; 120 files, 2140 tests passed.
+- `pnpm migrate` — up to date; `pnpm schema:check` — exit 0, section 54 all pass.
+- All agree with impl-log.md.
+
+### Acceptance criteria
+Test names are in `src/server/chat/mute-vote.db.test.ts` unless noted.
+- [x] 1 Start on another member; never on oneself — `start`, `self`. Button: slice 2.
+- [x] 2 Target, count, each person once — `each person counts once`, `list state`. Card: slice 2.
+- [ ] 3 The third agreement mutes for exactly 15 minutes, once, also in parallel — `parallel agreements` and schema check 54
+  pass, but the third agreement fails with an unhandled error when it overlaps a member sync, see Issue 1.
+- [x] 4 Text and image refused with 422 `chat_muted`; reading and unsend work — `posts while muted`, `a post racing the third
+  agreement`, `muted` in both route tests.
+- [x] 5 `mine` in the list; posting works at exactly 15 minutes — `list state`, `boundaries`. Composer: slice 2.
+- [x] 6 Lapse and pause — `lapse`, `pause`, `no pause after a mute ends or for a cancelled vote`, `no maximum`.
+- [x] 7 Another org's room, message or vote is 404 — `org scope`.
+
+Ming verification after merge (not reviewed; the PR carries it): on production with three accounts after slice 2, vote within
+60 seconds, mute, composer back after 15 minutes. Release slices 1 and 2 together.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — concurrency (deadlock with the member sync)
+- **Where**: `src/server/chat/mute-vote.ts`, `startMuteVote` and `agreeMuteVote` (`inTx`), `lockVoter`; other side
+  `src/server/identity/sync.ts:122-124`.
+- **Expected**: a vote that meets a member sync succeeds or gets a domain answer. The repo already knows this hazard: "the
+  member sync locks members in no order" (`src/server/pet-battle/tx.ts`). Pet battle, tug and xì dách retry on 40P01 through
+  `withBattleTx`, covered by `challenge.db.test.ts:518`.
+- **Actual**: a vote now locks two member rows in id order, while the sync locks every member `for update` without `order by`.
+  `inTx` does not retry, so Postgres can abort the vote with 40P01 and the caller gets an unhandled server error.
+  Reproduced against `agreeMuteVote`: another transaction holds the target, the third agreement holds the voter and waits,
+  then the other transaction locks the voter. Result: error `40P01`, `chat_mute` has 0 rows. Rare (the sync is short: daily,
+  or started by hand) and pressing again works, but a lost third agreement can let a 60-second vote lapse and start the
+  10-minute pause.
+- **Fix instruction**: in `mute-vote.ts` run both transactions through `withBattleTx` (`@/server/pet-battle/tx`), keeping the
+  `Abort` to refusal mapping of `inTx`, e.g. a local helper `inVoteTx`. A repeat is safe: all writes and `pg_notify` roll back.
+  Do not change `inTx` for the other chat paths; they lock one member row. Add a DB test modelled on
+  `challenge.db.test.ts:518`: the opposite lock order aborts one attempt, and the third agreement still gives one mute, one
+  `chat.mute` audit row and 3 agreements. Add the retry to the SIM-309 lock-order note in `src/server/rooms/rooms.ts`.
+
+### Reviewed closely, no defect found
+- **Other lock paths**: gifts, kudos, tug and xì dách lock the caller `for no key update` and others `for key share`, which does
+  not conflict. Pet battle accept, event hold, group delete and seat requests lock several members by id. Deactivation goes
+  member, then rooms. Room disable, delete, layout save and resize hold the room `for update` and take at most
+  `for key share` on members. Room delete against the `cancelled` update waits in one direction only.
+- **Clock and boundaries**: the app server's clock, as the rest of chat, taken before the locks. "Open" is `ends_at > now` and
+  "lapsed" `ends_at <= now`, so no gap. Tested at 60 s, 15 min and the 10 min pause, each also 1 ms before.
+- **Mute during a post**: the check runs after the post holds its own member row, as a new statement, so it sees a
+  committed mute. The route's first check only saves the token.
+- **Image replay**: refused while muted, before the replay lookup; replays normally afterwards.
+- **Sweeps and cascade**: bounded, `skip locked`, org-scoped. Deleting a room deletes its votes and keeps the mute.
+- **Chat poll cost**: two more queries per list call, none on `before` pages. With 40,000 closed votes in one room, the vote
+  query used the partial index `chat_mute_vote_open_key`: 1 buffer, 0.05 ms. The mute query reads at most one row per member
+  of the org through the primary key prefix (by reading, not measured).
+- **Deviations**: all three accepted. Agree answering 409 for an already muted target covers a late request; leaving lapsed
+  votes unmarked by a mute keeps their pause correct; the changed race test fixes the order of the two requests.
+- **Scope**: every changed file is in the plan. The migration is the only High path and the plan names it.
+
+### Rules (CLAUDE.md)
+No violations found (R1, R2, R4, R5, R6, R7 checked).
+
+### Blockers from review agents
+None recorded here; the orchestrator adds `security-review.md` findings.
+
+### Nits (do not block)
+- 💭 No test reaches `vote.target_muted` in `agree` (deviation 1): in `parallel agreements` the vote is already closed by its
+  outcome.
+
+### Follow-ups (out of scope)
+- `src/server/identity/sync.ts:124`: adding `order by id` would remove this hazard for every path that locks members by id.
+- The spec says an Admin can end a mute early; that is only true after slice 3 (SIM-309.2).
