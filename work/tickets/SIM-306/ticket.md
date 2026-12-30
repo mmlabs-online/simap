@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-30T01:25:15Z |
 | PR | — |
 
 ## Goal
@@ -47,6 +47,7 @@ On a wide screen a member can chat, look at the map and play xì dách at the sa
 ## Notes / answers from Ming
 2026-12-30, Ming, after a first test on production ("làm sao user có thể vừa chơi vừa chat được?") and three options: "làm A và C".
 2026-12-30, Ming, after reading the spec: "Duyệt, mở PR & plan". OQ-398 to OQ-401 at their defaults.
+Plan approved (2026-12-30): "Duyệt plan, mặc định"; the four choices at their defaults.
 
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: UI and UX consults, plan.md READY (branch `claude/eloquent-gauss-sh9mba`, PR #645), medium, upper end of M. Next: Ming approves the plan and answers its four choices, then build. PR #630 does not touch `CheckinPage.tsx`. Usage: 3 agent calls, about 433k tokens (UX 85k, UI 132k, planner 216k).
