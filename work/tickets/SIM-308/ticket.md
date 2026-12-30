@@ -49,7 +49,7 @@ An Admin can place several scenes, such as the Tết corner and the Tết bamboo
   - `src/lib/scene-picture/cast.ts` (`sceneCast`) and `src/ui/roomlayout/useSceneCast.ts` (`readSceneCast` takes the first scene fixture).
   - `src/ui/roomlayout/sceneMove.ts` and `RoomMap.tsx` (one `place`, one text, one `SceneOverlay`).
 - Places need to know which placed scene they belong to, not only its kind.
-- Risks: a page still open with the old code during a deploy asks for "any place"; the server must keep it in the scene of the tile it sent. A scene's backdrop reaches 4 tiles up and can hide the people in a scene right behind it; the Admin sees this in the editor.
+- Risks: a page still open with the old code during a deploy asks for "any place"; the server must keep it in the scene of the tile it sent. A scene's backdrop reaches 2 tiles above its footprint and can hide the people in a scene right behind it; the Admin sees this in the editor.
 - Assumption to confirm at plan approval: no maximum number, because Ming asked for several without a limit.
 
 ## Test plan
