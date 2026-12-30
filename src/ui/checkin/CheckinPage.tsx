@@ -131,6 +131,7 @@ import { useXidach } from "../xidach/useXidach";
 import { BackToChairButton } from "./BackToChairButton";
 import { useXidachChair, type XidachChair } from "./useXidachChair";
 import { XidachHost } from "../xidach/XidachHost";
+import { useIsDesktop } from "../useIsDesktop";
 import { XidachTableList } from "./XidachTableList";
 import { TUG_MACHINE_KEY } from "@/lib/sprites/tug";
 import { TUG_AVAILABLE } from "@/lib/tug/settings";
@@ -674,6 +675,12 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
     [mapView, map.roomId, roomId],
   );
   const xidachApi = useMemo(() => createXidachApi(apiFetch), [apiFetch]);
+  // On a wide screen an own round is a panel over the map; while there is no map, over its column. The views without
+  // a chat have neither place and keep the dialog.
+  const desktop = useIsDesktop();
+  const [mapSlot, setMapSlot] = useState<HTMLDivElement | null>(null);
+  const [columnSlot, setColumnSlot] = useState<HTMLDivElement | null>(null);
+  const panelIn = desktop === true ? (mapSlot ?? columnSlot) : null;
   const roomXidach = useRoomXidach(xidachApi, roomId, {
     active: xidachTable !== null,
     live: events.live,
@@ -691,6 +698,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
       kiosk: xidachTable,
     }),
     refreshRoom: roomXidach.refresh,
+    panel: panelIn !== null,
     onAccepted: (c) => chairRef.current?.accepted(c),
   });
   const chair = useXidachChair({
@@ -714,7 +722,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
     layoutVersion: mapView?.version ?? null,
   });
   // One dialog and its chip, placed in each of the page's three returns.
-  const xidachHost = <XidachHost xidach={xidach} arrival={chair.arrival} />;
+  const xidachHost = <XidachHost xidach={xidach} arrival={chair.arrival} panelIn={panelIn} />;
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -1069,6 +1077,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
           }
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
+          panelSlot={<div ref={setMapSlot} />}
           notice={
             <>
               {mover.errorCode ? (
@@ -1095,6 +1104,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
     <>
       <CheckinView
         state={state}
+        panelSlot={<div ref={setColumnSlot} />}
         button={<CheckinButton {...flow.button} />}
         sidePanel={
           <CheckinSidePanel

@@ -306,6 +306,8 @@ type Props = {
   topRight?: ReactNode;
   /** Drawn over the map's bottom-right corner, above the cover (the lights button, D211). */
   bottomRight?: ReactNode;
+  /** The place of the xì dách panel over the map (GAM-16), after the lightbulb in tab order; gone under the cover. */
+  panelSlot?: ReactNode;
   /** Covers the scroll area while set (the fake terminal, D211); the map stays mounted and `inert`. */
   cover?: ReactNode;
 };
@@ -334,6 +336,7 @@ export function RoomMap({
   mapActions,
   topRight,
   bottomRight,
+  panelSlot,
   cover,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
@@ -1591,7 +1594,7 @@ export function RoomMap({
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {(onZoom && corner) || topRight || bottomRight || cover ? (
+      {(onZoom && corner) || topRight || bottomRight || panelSlot || cover ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
           {cover && <div className="absolute inset-0 z-20">{cover}</div>}
@@ -1615,6 +1618,7 @@ export function RoomMap({
             </div>
           )}
           {bottomRight && <div className="absolute bottom-3 right-3 z-30">{bottomRight}</div>}
+          {panelSlot && <div hidden={!!cover}>{panelSlot}</div>}
         </div>
       ) : (
         scroll

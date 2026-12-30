@@ -18,6 +18,8 @@ export function waitingView(p: {
   failure: BattleFailure | null;
   /** Closing the sheet now cancels the round. */
   closeCancels: boolean;
+  /** In the panel; folded it shows only a failure and what closing does. */
+  panel?: "open" | "folded";
   onDeal: () => void;
   onCancel: () => void;
 }): ViewParts {
@@ -35,6 +37,25 @@ export function waitingView(p: {
   const alert = (
     <Alert text={p.failure && xidachRefusalText(p.failure, { name: round.players.at(-1)?.name })} />
   );
+  const closing = !banker
+    ? copy.betStays
+    : !p.closeCancels
+      ? copy.goesOn
+      : p.panel
+        ? copy.closingOrLeaving
+        : copy.closingCancels;
+  const closingLine = <p className="text-caption text-text-secondary">{closing}</p>;
+  if (p.panel === "folded") {
+    return {
+      body: null,
+      footer: (
+        <>
+          {alert}
+          {closingLine}
+        </>
+      ),
+    };
+  }
   const list = (items: React.ReactNode) => (
     <ul className="flex flex-col gap-1 text-body break-words text-text-primary">{items}</ul>
   );
@@ -61,7 +82,7 @@ export function waitingView(p: {
       footer: (
         <>
           {alert}
-          <p className="text-caption text-text-secondary">{copy.betStays}</p>
+          {closingLine}
         </>
       ),
     };
@@ -115,9 +136,7 @@ export function waitingView(p: {
             {p.busy === "deal" ? copy.dealing : copy.deal}
           </Button>
         </div>
-        <p className="text-caption text-text-secondary">
-          {p.closeCancels ? copy.closingCancels : copy.goesOn}
-        </p>
+        {closingLine}
       </>
     ),
   };

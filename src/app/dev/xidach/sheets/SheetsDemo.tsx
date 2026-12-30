@@ -90,9 +90,10 @@ function startRecord(state: string): RoundRecord | null {
 
 /**
  * A made-up server for one demo state. Every write is listed on `window.xidachCalls`; `window.xidachJoin()` makes
- * another member bet and `window.xidachStart()` deals the round.
+ * another member bet, `window.xidachStart()` deals the round and `window.xidachTurn()` starts the banker's turn (the
+ * last two only move the made-up server).
  */
-function demoApi(state: string, signal: () => void) {
+export function demoApi(state: string, signal: () => void) {
   const viewer = viewerOf(state);
   const startedAt = performance.now();
   const clock = () => Date.parse(fx.FIXTURE_NOW) + (performance.now() - startedAt);
@@ -244,6 +245,14 @@ function demoApi(state: string, signal: () => void) {
     join: (bet = 10) => add({ ...fx.BINH, bet }),
     start: () => {
       record = { ...record!, status: "players" };
+    },
+    turn: () => {
+      record = {
+        ...record!,
+        status: "banker",
+        deadlineAt: clock() + 30_000,
+        hands: record!.hands.map((h) => ({ ...h, ended: true })),
+      };
     },
   };
 }
