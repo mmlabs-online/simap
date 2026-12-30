@@ -48,14 +48,19 @@ export function quickChat({
   };
 }
 
-/** Sends to `roomId`; `apply` runs only if that room is still the shown one when the answer comes. */
-export async function postToRoom<R extends { ok: boolean }>(
+/**
+ * Sends to `roomId`; `apply` runs only if that room is still the shown one when the answer comes. `muted` runs when the
+ * post is refused for a mute, whatever the room: a mute covers them all.
+ */
+export async function postToRoom<R extends { ok: boolean; code?: string }>(
   roomId: string,
   send: () => Promise<R>,
   shownRoomId: () => string | null,
   apply: (answer: Extract<R, { ok: true }>) => void,
+  muted: () => void,
 ): Promise<R> {
   const r = await send();
+  if (!r.ok && r.code === "chat_muted") muted();
   if (r.ok && shownRoomId() === roomId) apply(r as Extract<R, { ok: true }>);
   return r;
 }

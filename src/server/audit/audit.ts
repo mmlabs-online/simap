@@ -7,6 +7,7 @@ import {
   type AuditFilter,
   type AuditPage,
 } from "@/lib/audit/types";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -31,6 +32,36 @@ const toDto = (r: Row): AuditEntryDto => ({
   meta: r.meta,
   at: r.at,
 });
+
+/** The member ids a chat mute row names: its person, and the vote's starter and voters. */
+function mutePeople(r: Row): string[] {
+  if (!r.action.startsWith("chat.mute")) return [];
+  const voters = r.meta?.voters;
+  return [r.entity_id, r.meta?.startedBy, ...(Array.isArray(voters) ? voters : [])].filter(
+    isCanonicalUuid,
+  );
+}
+
+/** Adds `people` to the page's chat mute rows, with one query for all of them and none without such a row. */
+async function withPeople(db: Db, scope: OrgScope, rows: Row[]): Promise<AuditEntryDto[]> {
+  const ids = [...new Set(rows.flatMap(mutePeople))];
+  if (ids.length === 0) return rows.map(toDto);
+  const { rows: members } = await orgQuery<{ id: string; display_name: string }>(
+    db,
+    scope,
+    "select id, display_name from members where org_id = $1 and id = any($2::uuid[])",
+    [ids],
+  );
+  const names = new Map(members.map((m) => [m.id, m.display_name]));
+  return rows.map((r) => {
+    const own = mutePeople(r);
+    if (own.length === 0) return toDto(r);
+    const people = Object.fromEntries(
+      own.flatMap((id) => (names.has(id) ? [[id, names.get(id)!]] : [])),
+    );
+    return { ...toDto(r), people };
+  });
+}
 
 /** SYS-03: newest first, keyset-paged on (created_at, id). Predicates are added only for present filters. */
 export async function listAudit(db: Db, scope: OrgScope, f: AuditFilter): Promise<AuditPage> {
@@ -66,7 +97,7 @@ export async function listAudit(db: Db, scope: OrgScope, f: AuditFilter): Promis
   const last = page[page.length - 1];
   const nextCursor =
     rows.length > f.limit && last !== undefined ? encodeCursor({ at: last.at, id: last.id }) : null;
-  return { items: page.map(toDto), nextCursor };
+  return { items: await withPeople(db, scope, page), nextCursor };
 }
 
 export async function listAuditFacets(db: Db, scope: OrgScope): Promise<AuditFacets> {

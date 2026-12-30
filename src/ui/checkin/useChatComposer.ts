@@ -27,6 +27,7 @@ export function useChatComposer({
   postImage,
   onNotCheckedIn,
   tokens,
+  muted = false,
 }: {
   roomId: string | null;
   post: (
@@ -44,6 +45,8 @@ export function useChatComposer({
   ) => Promise<ChatResult<unknown>>;
   onNotCheckedIn: () => void;
   tokens: PostTokenSource;
+  /** A voted mute (PRE-08): nothing is sent and no security token is asked for. */
+  muted?: boolean;
 }) {
   const [draft, setDraftState] = useState("");
   const [sending, setSending] = useState(false);
@@ -85,14 +88,17 @@ export function useChatComposer({
   // Get a token while the member is still typing, so Send rarely waits for one.
   const sendable = composerSendable(composerCheck(draft), image.attachment ? "ready" : "none");
   useEffect(() => {
-    if (sendable) tokens.warm();
-  }, [sendable, tokens]);
+    if (sendable && !muted) tokens.warm();
+  }, [sendable, muted, tokens]);
+
+  // A refusal of before the mute, or of a post under way when it landed, does not come back after it.
+  useEffect(() => setErrorCode(null), [muted]);
 
   const send = useCallback(async (): Promise<void> => {
     const id = roomId;
     const sent = draftRef.current;
     const att = attachmentRef.current;
-    if (id === null || preparingRef.current) return;
+    if (id === null || muted || preparingRef.current) return;
     const check = composerCheck(sent);
     if (!composerSendable(check, att ? "ready" : "none")) return;
     if (lockRef.current !== null && Date.now() < lockRef.current) return;
@@ -138,7 +144,8 @@ export function useChatComposer({
         lockRef.current = until;
         setLockedUntil(until);
       }
-      if (o.error.code === "not_checked_in_here") onNotCheckedIn();
+      // Either refusal means the list answer is out of date.
+      if (o.error.code === "not_checked_in_here" || o.error.code === "chat_muted") onNotCheckedIn();
     });
   }, [
     roomId,
@@ -147,6 +154,7 @@ export function useChatComposer({
     postImage,
     onNotCheckedIn,
     tokens,
+    muted,
     setDraft,
     attachmentRef,
     preparingRef,

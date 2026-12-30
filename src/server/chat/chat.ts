@@ -18,6 +18,7 @@ import {
 import { writeNotifications } from "@/server/notifications/write";
 import { notifyRoom } from "@/server/realtime/notify";
 import { visibleRoomSql } from "@/server/rooms/visibility";
+import { isMuted, readMuteState } from "./mute-state";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -33,7 +34,11 @@ export type Refusal = {
     | "too_many_images"
     | "chat_images_full"
     | "room_disabled"
-    | "invalid_mention";
+    | "invalid_mention"
+    | "chat_muted"
+    | "already_muted"
+    | "mute_vote_closed"
+    | "mute_vote_recent";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
@@ -165,6 +170,8 @@ export function postMessage(
     // Any member of the org posts in any open room, checked in or not, seat or not (D100). No member row (the D86
     // super-admin grant) cannot post.
     if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
+    // D275: authoritative. A mute is written under this member's row lock, so it is seen here once committed.
+    if (await isMuted(c, scope, sub, now)) throw new Abort(refusal(422, "chat_muted"));
     // D106: every mentioned id is an active member of this org; one code for unknown, other-org and deactivated.
     const distinct = [...new Set(mentions.map((m) => m.memberId))];
     if (distinct.length > 0) {
@@ -323,6 +330,9 @@ export async function listMessages(
       deletedCursor,
       unread: read.unread,
       lastReadId: read.lastReadId,
+      ...(q.before === undefined
+        ? { mute: await readMuteState(db, scope, memberId, tier, roomId, now) }
+        : {}),
     },
   };
 }

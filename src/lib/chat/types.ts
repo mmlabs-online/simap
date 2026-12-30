@@ -1,4 +1,5 @@
 import type { ChatMention } from "./mentions";
+import type { ChatMuteState } from "./mute";
 import type { MemberPhotoDto } from "@/lib/members/photo";
 import type { CharacterLook } from "@/lib/sprites/character";
 
@@ -35,6 +36,8 @@ export type ChatListResponse = {
   lastReadId: string | null;
   /** Turnstile site key of the post check (D272); absent when the server uses none. */
   postCheckSiteKey?: string;
+  /** Mute votes and mutes (D275); absent on `before` pages. Optional, so either side can be older. */
+  mute?: ChatMuteState;
 };
 
 export type ChatPostResponse = { message: ChatMessageDto };

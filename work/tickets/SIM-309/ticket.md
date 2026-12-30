@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | DONE |
 | Priority | P2 |
 | Size | L (the plan proposes a split) |
 | Areas | db, api, ui, ux, security |
 | Gate | plan-approval |
 | Depends on | SIM-305 |
 | Needs Ming | M-309 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-30 |
 | Claimed by | — |
 | PR | — |
@@ -56,11 +56,18 @@ PRE-08 with a decision.
 ## Notes / answers from Ming
 - 2026-12-30 — Ming: "thêm nút mute 15 phút trên kênh chat. Cho phép tất cả user bấm và hiện 1 cái vote nếu được 3 người
   đồng ý user đó sẽ bị mute chat 15phut"
+- 2026-12-30 — Ming, asked to approve the plan with G1-G6 and all three slices: "G1: vote chỉ mở 60s / G5 không set tối đa".
+  Read as: plan approved (2026-12-30) with two changes, the other defaults and all three slices as proposed. G1: a vote stays
+  open 60 seconds. G5: no maximum number of votes a member can start; the 10-minute pause after a failed vote about the same
+  person in the same room stays, because the answer names only the maximum.
+- 2026-12-30 — Ming, asked who waits 10 minutes after a failed vote (A: everyone, B: only those who agreed to it): "B".
 
 ## Handoff
-Waiting for Ming: plan approval (High tier)
 
 ### 2026-12-30 — claude — BLOCKED
 - Agent calls: 1 (planner, 271k tokens). No consultants: the planner covered every area.
 - Done: ticket and plan, split into SIM-309 (server), SIM-309.1 (UI), SIM-309.2 (Admin ends a mute). No product code.
 - In progress / next: Ming answers G1-G6 (M-309).
+
+### 2026-12-30 — claude — REVIEW (attempt 3)
+- Not a rework of a defect: Ming changed the pause rule (B), and plan.md's G5 row is superseded by the note above.

@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { groupByDay, type DayLabel } from "@/lib/chat/days";
 import { mentionSegments, mentionsMember } from "@/lib/chat/mentions";
+import { muteButtonState } from "@/lib/chat/mute-view";
 import { markRuns } from "@/lib/chat/runs";
 import { toggleReveal, type DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
@@ -15,7 +16,11 @@ import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { MessageActions } from "./MessageActions";
 import { ChatAvatar } from "./ChatAvatar";
 import { ImageMessage } from "./ImageMessage";
+import { MuteVoteButton } from "./MuteVoteButton";
+import { MuteVoteCards } from "./MuteVoteCards";
+import { MuteVoteDialog } from "./MuteVoteDialog";
 import type { ChatImages } from "./useChatImages";
+import type { RoomChatMute } from "./useChatMute";
 import type { ChatScroll } from "./useChatScroll";
 
 function dayText(day: DayLabel): string {
@@ -75,6 +80,7 @@ function MessageRow({
   actions,
   thank,
   gift,
+  mute,
   revealed,
   onReveal,
   images,
@@ -91,6 +97,7 @@ function MessageRow({
   actions?: RoomChatActions;
   thank?: ThanksControl;
   gift?: GiftControl;
+  mute?: RoomChatMute;
   revealed: boolean;
   onReveal: (id: string) => void;
 }) {
@@ -101,6 +108,7 @@ function MessageRow({
       ? presenceCopy.unnamed
       : author.displayName;
   const forViewer = mentionsMember(message, viewerId);
+  const muting = mute ? muteButtonState(mute.view, author.memberId, mute.ownId) : "hidden";
   const deletable = actions?.canDelete(message) === true;
   const confirming =
     actions !== undefined && actions.state.kind !== "idle" && actions.state.id === message.id;
@@ -157,6 +165,15 @@ function MessageRow({
                 variant="inline"
                 name={name}
                 onClick={() => gift.open({ id: author.memberId, displayName: name })}
+              />
+            )}
+            {!own && muting !== "hidden" && (
+              <MuteVoteButton
+                state={muting}
+                name={name}
+                onClick={() =>
+                  mute!.onAsk({ messageId: message.id, memberId: author.memberId, name })
+                }
               />
             )}
           </p>
@@ -238,6 +255,7 @@ export function RoomChat({
   actions,
   thank,
   gift,
+  mute,
   photoUrl,
   images,
   onRetry,
@@ -266,6 +284,8 @@ export function RoomChat({
   thank?: ThanksControl;
   /** Gift cookies (PTS-16): a Gift button after the Thank button. */
   gift?: GiftControl;
+  /** Vote to mute (PRE-08): the button, the cards and the confirm. Absent = none of them. */
+  mute?: RoomChatMute;
   /** The author's photo URL, or null; absent = the pixel head everywhere. */
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   /** Blob URLs of image messages; absent = placeholders only. */
@@ -352,6 +372,7 @@ export function RoomChat({
                   actions={actions}
                   thank={thank}
                   gift={gift}
+                  mute={mute}
                   images={images}
                   lobby={lobby}
                   revealed={revealedId === m.id}
@@ -370,8 +391,12 @@ export function RoomChat({
       <p role="status" className="sr-only">
         {announce}
       </p>
+      {mute && <MuteVoteCards mute={mute} list={scroll.ref} />}
       {hint}
       {composer}
+      {mute?.dialog && (
+        <MuteVoteDialog dialog={mute.dialog} onClose={mute.onClose} onStart={mute.onStart} />
+      )}
     </div>
   );
 }

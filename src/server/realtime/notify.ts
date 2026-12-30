@@ -21,3 +21,19 @@ export async function notifyRoom(
     [ROOM_EVENTS_CHANNEL, buildRoomSignal(scope.orgId, roomId, kind)],
   );
 }
+
+/** `notifyRoom` for many rooms of the org, in one statement. */
+export async function notifyRooms(
+  c: Query,
+  scope: OrgScope,
+  roomIds: readonly string[],
+  kind: RoomSignalKind,
+): Promise<void> {
+  await orgQuery(
+    c,
+    scope,
+    `select pg_notify($2, p.payload) from (select $1::uuid as org_id) o, unnest($3::text[]) as p(payload)
+     where o.org_id = $1::uuid`,
+    [ROOM_EVENTS_CHANNEL, roomIds.map((id) => buildRoomSignal(scope.orgId, id, kind))],
+  );
+}

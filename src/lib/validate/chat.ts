@@ -77,6 +77,15 @@ export function parseMarkRead(json: unknown): { ok: true; lastReadId: string } |
   return typeof v === "string" && isMessageId(v) ? { ok: true, lastReadId: v } : { ok: false };
 }
 
+/** Shape of POST /api/rooms/[id]/chat/mute-votes: a plain object with exactly the key `messageId` (a message id). */
+export function parseMuteVoteStart(json: unknown): { ok: true; messageId: string } | { ok: false } {
+  if (typeof json !== "object" || json === null || Array.isArray(json)) return { ok: false };
+  const keys = Object.keys(json);
+  if (keys.length !== 1 || keys[0] !== "messageId") return { ok: false };
+  const v = (json as { messageId: unknown }).messageId;
+  return typeof v === "string" && isMessageId(v) ? { ok: true, messageId: v } : { ok: false };
+}
+
 // Control characters other than "\n", lone surrogates, line/paragraph separators, and format characters other than
 // ZWJ (U+200D) and the emoji tag characters (U+E0020-U+E007F). VS16 (Mn) and keycap (Me) need no exception.
 const REFUSED = /(?!\n)\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}|(?![‍\u{E0020}-\u{E007F}])\p{Cf}/u;

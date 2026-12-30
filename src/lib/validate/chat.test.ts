@@ -4,6 +4,7 @@ import {
   normalizeChatBody,
   parseChatPost,
   parseMarkRead,
+  parseMuteVoteStart,
   prepareChatBody,
 } from "./chat";
 
@@ -188,5 +189,24 @@ describe("prepareChatBody", () => {
     expect(prepareChatBody("a\r\nb\rc")).toBe("a\nb\nc");
     expect(prepareChatBody("Nguye\u0302\u0303n")).toBe("Nguy\u1ec5n");
     expect(prepareChatBody("  hi \n ")).toBe("hi");
+  });
+});
+
+describe("parseMuteVoteStart", () => {
+  it("takes exactly a message id", () => {
+    expect(parseMuteVoteStart({ messageId: "7" })).toEqual({ ok: true, messageId: "7" });
+  });
+  it("refuses a missing, non-string, 0, too big or extra key", () => {
+    for (const v of [
+      null,
+      [],
+      {},
+      { messageId: 7 },
+      { messageId: "0" },
+      { messageId: "99999999999999999999" },
+      { messageId: "7", x: 1 },
+    ]) {
+      expect(parseMuteVoteStart(v)).toEqual({ ok: false });
+    }
   });
 });

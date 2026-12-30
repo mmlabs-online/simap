@@ -1,5 +1,6 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import { parseRetryAfter } from "@/lib/chat/composer";
+import type { ChatMuteState } from "@/lib/chat/mute";
 import { CHAT_CHECK_HEADER } from "@/lib/chat/post-token";
 import type { MentionRange } from "@/lib/chat/mentions";
 import type {
@@ -61,6 +62,16 @@ function listOf(b: unknown): ChatResult<ChatListResponse> {
     typeof b.unread === "number" &&
     (b.lastReadId === null || typeof b.lastReadId === "string")
     ? { ok: true, value: b as unknown as ChatListResponse }
+    : fail("internal");
+}
+
+function muteOf(b: unknown): ChatResult<{ mute: ChatMuteState }> {
+  const m = isObject(b) ? b.mute : null;
+  return isObject(m) &&
+    Array.isArray(m.votes) &&
+    Array.isArray(m.muted) &&
+    (m.mine === null || isObject(m.mine))
+    ? { ok: true, value: { mute: m as unknown as ChatMuteState } }
     : fail("internal");
 }
 
@@ -202,6 +213,33 @@ export function createChatApi(fetcher: ApiFetch) {
         `/api/rooms/${encodeURIComponent(roomId)}/chat/${encodeURIComponent(messageId)}`,
         { method: "DELETE" },
         messageOf,
+      ),
+    /** Starts a vote to mute the author of a message, or agrees to the open one (PRE-08). A repeat changes nothing. */
+    startMuteVote: (roomId: string, messageId: string) =>
+      call(
+        `/api/rooms/${encodeURIComponent(roomId)}/chat/mute-votes`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messageId }),
+        },
+        muteOf,
+      ),
+    agreeMuteVote: (roomId: string, voteId: string) =>
+      call(
+        `/api/rooms/${encodeURIComponent(roomId)}/chat/mute-votes/${encodeURIComponent(voteId)}/agree`,
+        { method: "POST" },
+        muteOf,
+      ),
+    /** An Admin ends a member's mute, in every room (SIM-309.2). `ended: false` = there was none. */
+    endMute: (memberId: string) =>
+      call<{ ended: boolean }>(
+        `/api/chat/mutes/${encodeURIComponent(memberId)}`,
+        { method: "DELETE" },
+        (b) =>
+          isObject(b) && typeof b.ended === "boolean"
+            ? { ok: true, value: { ended: b.ended } }
+            : fail("internal"),
       ),
   };
 }
