@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T06:23:50Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,3 +51,4 @@ A player sees at a glance whether they won, lost or drew, how everyone else did,
 
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: three mockups on branch `claude/eloquent-gauss-sh9mba`, `work/tickets/SIM-310/mockups/` (A colour banner, B green table, C scoreboard), all six quick lines in two rows within 360 x 440. Next: Ming picks one, then consult and plan.
+- 2026-12-30 — Claude Code — PLANNING. Done: look B chosen, both consults and `plan.md` (READY, no blocking questions, tier medium) on branch `claude/eloquent-gauss-sh9mba`. Agent calls: 3. Next: Ming approves the plan, then implement; the decision entry D276 is written on `main` then.
