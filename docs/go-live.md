@@ -131,8 +131,10 @@ Runbooks (this checklist links to them and does not repeat their steps):
 
 ## Chat security check (D272, SIM-305)
 
-Env names: `TURNSTILE_CHAT_SITE_KEY` and `TURNSTILE_CHAT_SECRET` (both unset = chat posts are not checked). Wherever the
-deployment repo lists env names, add both. Ming only, in this order:
+Env names: `TURNSTILE_CHAT_SITE_KEY` and `TURNSTILE_CHAT_SECRET` (both unset = chat posts are not checked). They come from
+the `mmlabs-online/deployment` repository secrets `SIMAP_TURNSTILE_CHAT_SITE_KEY` and `SIMAP_TURNSTILE_CHAT_SECRET`, which
+`deploy-simap` copies to the host env file (mmlabs-online/deployment#212); "deploy" below means running `deploy-simap`
+by hand from `main` after changing a secret. Ming only, in this order:
 
 1. Release with neither value set. Chat works as before.
 2. In Cloudflare, create a Turnstile widget for simap chat (not the shared sign-in widget): mode Managed, hostname

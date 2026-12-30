@@ -6418,6 +6418,7 @@ New questions get the next free number (OQ-402).
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
 | 2026-12-30 | SIM-306 (plan approved by Ming: "Duyệt plan, mặc định"): GAM-16 *Chatting while playing* says what the panel does with the lights off, on a low window, at the result when folded and with the focus at narrowing. |
 | 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults and accepted the same day (Ming: "Duyệt, mở PR & plan"); SIM-306, SIM-307. |
 | 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
