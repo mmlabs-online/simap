@@ -44,5 +44,6 @@ Players react to the round with one press, also on a phone, where the sheet cove
 
 ## Notes / answers from Ming
 2026-12-30, Ming, after a first test on production ("làm sao user có thể vừa chơi vừa chat được?") and three options: "làm A và C".
+2026-12-30, Ming, after reading the spec: "Duyệt, mở PR & plan". OQ-398 to OQ-401 at their defaults.
 
 ## Handoff
