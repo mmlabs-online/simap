@@ -66,8 +66,8 @@ function Face({ card }: { card: Card }) {
 }
 
 /**
- * A card face, or the back for `null`, `width` CSS px wide (`CARD_SHEET_W`, or `CARD_SHEET_SMALL_W` for other
- * hands). With `label` it is an image for screen readers, else it is decoration.
+ * A card face, or the back for `null`, `width` CSS px wide (`CARD_SHEET_W` unless the caller sizes the
+ * hand). With `label` it is an image for screen readers, else it is decoration.
  */
 export function PlayingCard({
   card,

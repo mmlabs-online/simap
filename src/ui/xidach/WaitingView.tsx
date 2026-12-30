@@ -3,7 +3,7 @@ import type { RoundView } from "@/lib/xidach/view";
 import { Button } from "../Button";
 import { xidachRefusalText, xidachSheetCopy } from "../copy/xidach";
 import type { BattleFailure } from "../pet-battle/battle-api";
-import type { ViewParts } from "../pet-battle/StakeViews";
+import type { XidachParts } from "./Felt";
 import type { FlowState } from "./round-flow";
 import { Alert } from "./sheet-parts";
 
@@ -22,7 +22,7 @@ export function waitingView(p: {
   panel?: "open" | "folded";
   onDeal: () => void;
   onCancel: () => void;
-}): ViewParts {
+}): XidachParts {
   const { round, seconds } = p;
   const banker = round.you === "banker";
   const count = round.players.length;
@@ -30,7 +30,7 @@ export function waitingView(p: {
   const own = banker ? undefined : round.players.find((h) => h.bet !== undefined);
   const others = round.players.filter((h) => h !== own);
   const timer = seconds !== null && (
-    <p role="timer" className="text-subtitle text-text-primary">
+    <p role="timer" className="text-label font-semibold">
       {count > 0 ? copy.dealingIn(seconds) : copy.closingIn(seconds)}
     </p>
   );
@@ -57,26 +57,35 @@ export function waitingView(p: {
     };
   }
   const list = (items: React.ReactNode) => (
-    <ul className="flex flex-col gap-1 text-body break-words text-text-primary">{items}</ul>
+    <ul className="flex flex-wrap gap-1 text-label break-words text-text-primary">{items}</ul>
   );
+  const chip = "max-w-full min-w-0 rounded-lg bg-ink-tint px-2 py-1";
 
   if (!banker) {
     return {
+      header: (
+        <div className="flex flex-col gap-1">
+          {own?.bet !== undefined && (
+            <p className="text-subtitle">{copy.yourBet(own.bet, HOLD_MULTIPLIER * own.bet)}</p>
+          )}
+          {timer}
+        </div>
+      ),
       body: (
         <>
           <p className="text-body text-text-secondary">{copy.others(round.banker.name)}</p>
-          {own?.bet !== undefined && (
-            <p className="text-subtitle text-text-primary">
-              {copy.yourBet(own.bet, HOLD_MULTIPLIER * own.bet)}
-            </p>
-          )}
           {others.length > 0 && (
             <div className="flex flex-col gap-1">
               <h3 className="text-label text-text-secondary">{copy.otherPlayers}</h3>
-              {list(others.map((h) => <li key={h.seat}>{h.name}</li>))}
+              {list(
+                others.map((h) => (
+                  <li key={h.seat} className={chip}>
+                    {h.name}
+                  </li>
+                )),
+              )}
             </div>
           )}
-          {timer}
         </>
       ),
       footer: (
@@ -90,25 +99,38 @@ export function waitingView(p: {
 
   const dealOff = count === 0 || p.busy !== null;
   return {
+    header: (
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-x-4 text-label">
+          <h3 className="font-semibold">{copy.players(count, MAX_PLAYERS)}</h3>
+          {round.banker.bank !== undefined && <p>{copy.bankHeld(round.banker.bank)}</p>}
+        </div>
+        {timer}
+      </div>
+    ),
     body: (
       <>
-        <h3 className="text-label text-text-secondary">{copy.players(count, MAX_PLAYERS)}</h3>
         {count === 0 ? (
           <p className="text-body text-text-primary">{copy.nobody}</p>
         ) : (
-          list(round.players.map((h) => <li key={h.seat}>{copy.playerBet(h.name, h.bet ?? 0)}</li>))
+          list(
+            round.players.map((h) => (
+              <li key={h.seat} className={chip}>
+                {copy.playerBet(h.name, h.bet ?? 0)}
+              </li>
+            )),
+          )
         )}
-        {round.banker.bank !== undefined && (
-          <p className="text-body text-text-secondary">{copy.bankHeld(round.banker.bank)}</p>
-        )}
-        {timer}
       </>
     ),
     footer: (
       <>
         {alert}
         {count === 0 && (
-          <p id="xidach-deal-reason" className="text-caption text-text-secondary">
+          <p
+            id="xidach-deal-reason"
+            className={`text-caption text-text-secondary ${p.failure ? "short:sr-only" : ""}`}
+          >
             {copy.needsBet}
           </p>
         )}

@@ -21,11 +21,33 @@ function render(
   });
   return renderToStaticMarkup(
     <>
+      {v.lead}
+      {v.header}
       {v.body}
       {v.footer}
     </>,
   ).replaceAll("&#x27;", "'");
 }
+type Part = "lead" | "header" | "body" | "footer";
+function part(name: Part, o: Fixture = {}, viewer: string = fx.MINH.memberId) {
+  const v = revealView({
+    round: fx.viewFixture(viewer, fx.dealtFixture({ status: "finished", ...o })),
+    seconds: 6,
+    button: null,
+    timedOut: false,
+    onNext: () => {},
+    onClose: () => {},
+  });
+  return renderToStaticMarkup(<>{v[name]}</>).replaceAll("&#x27;", "'");
+}
+/** Each other person's row, by name. */
+const rows = (html: string) =>
+  new Map(
+    [...html.matchAll(/<li class="flex flex-col[^"]*">(.*?)<\/li>/g)].map((m) => [
+      /break-words">([^<]+)</.exec(m[1]!)![1]!,
+      m[1]!,
+    ]),
+  );
 const minh = (o?: Fixture, p?: Partial<Parameters<typeof revealView>[0]>) =>
   render(fx.MINH.memberId, o, p);
 const lan = (o?: Fixture) => render(fx.LAN.memberId, o);
@@ -37,9 +59,9 @@ describe("reveal", () => {
     for (const name of ["Lan", "Bình", "Đặng Thị Phương Thảo", "An", "Khôi", "Nguyễn Hoàng Yến"]) {
       expect(html).toContain(`>${name}</span>`);
     }
-    expect(html).toContain('<span lang="vi">Ngũ linh</span> · Won');
-    expect(html).toContain('<span lang="vi">Quắc</span> · Lost');
-    expect(html).toContain("18 points · Tie");
+    expect(html).toMatch(/>Won<\/span>.*?<span lang="vi">Ngũ linh<\/span>/);
+    expect(html).toMatch(/>Lost<\/span>.*?<span lang="vi">Quắc<\/span>/);
+    expect(html).toMatch(/>Tie<\/span>.*?18 points/);
     expect(html).toContain('aria-label="ten of clubs, eight of diamonds"');
   });
 
@@ -60,11 +82,11 @@ describe("reveal", () => {
     expect(html).toContain("You lost 40 cookies overall");
     expect(html).toContain("160 returned to your balance");
     expect(html).toContain("bet 20");
-    expect(html).toContain("Won · +40");
-    expect(html).toContain("Lost · −15");
-    const player = minh({ players: 6 });
-    expect(player).not.toContain("bet ");
-    expect(player).not.toMatch(/[+−]\d/);
+    expect(html).toContain('>Won</span><span class="tabular-nums">+40</span>');
+    expect(html).toContain('>Lost</span><span class="tabular-nums">−15</span>');
+    expect(minh({ players: 6 })).not.toContain("bet ");
+    // The viewer's own amount is on the felt; no one else's is anywhere.
+    expect(part("body", { players: 6 })).not.toMatch(/[+−]\d/);
   });
 
   it("explains a special hand of the banker", () => {
@@ -89,5 +111,83 @@ describe("reveal", () => {
     expect(free.indexOf(">Open a new round<")).toBeLessThan(free.indexOf(">Close<"));
     expect(free).toMatch(/role="timer" class="[^"]*invisible"/);
     expect(minh()).not.toContain("invisible");
+  });
+
+  it("marks and words: each player's row has both, the banker's neither", () => {
+    const all = rows(part("body", { players: 6 }));
+    for (const [name, word, colour] of [
+      ["Bình", "Won", "text-success"],
+      ["Khôi", "Lost", "text-danger"],
+      ["An", "Tie", "text-text-secondary"],
+    ] as const) {
+      expect(all.get(name)).toContain(colour);
+      expect(all.get(name)).toContain(`<span>${word}</span>`);
+      expect(all.get(name)).toMatch(/<svg aria-hidden="true"[^>]*><circle/);
+    }
+    // A banker over 21 is a hand, not a result.
+    const lanRow = rows(part("body", { banker: ["10C", "8D", "KS"] })).get("Lan")!;
+    expect(lanRow).toContain("Quắc");
+    expect(lanRow).not.toContain("<circle");
+    expect(lanRow).not.toMatch(/>(Won|Lost|Tie)</);
+  });
+
+  it("own result is on the felt, not in the body", () => {
+    const o: Fixture = { players: 6, mine: ["10S", "KH"] };
+    expect(part("lead", o)).toMatch(/data-xidach-tape="" class="[^"]*bg-tape-win[^"]*">You won</);
+    const header = part("header", o);
+    expect(header).toMatch(/data-xidach-amount=""[^>]*>\+10<img/);
+    expect(header).toContain('data-card="10S"');
+    const body = part("body", o);
+    expect(body).not.toContain('data-card="10S"');
+    expect(body).not.toContain("data-xidach-amount");
+    expect([...rows(body).keys()]).not.toContain("Minh");
+  });
+
+  it.each<[Fixture, string, string]>([
+    [{ mine: ["9S", "7H"] }, "You lost", "bg-felt-alert"],
+    [{ mine: ["10S", "8H"] }, "Tie", "bg-tape-tie"],
+  ])("tapes a loss and a tie (%#)", (o, word, colour) => {
+    expect(part("lead", o)).toContain(colour);
+    expect(part("lead", o)).toContain(`>${word}</p>`);
+  });
+
+  it("a banker at 0 is Even, and theirs says (banker)", () => {
+    expect(part("lead", { mine: ["10S", "8H"] }, fx.LAN.memberId)).toContain(">Even</p>");
+    expect(part("header", {}, fx.LAN.memberId)).toContain("18 points (banker)");
+  });
+
+  it("read once: the heading says it, the tape and the big amount are unseen by a reader", () => {
+    const header = part("header", { mine: ["10S", "KH"] });
+    expect(header).toMatch(
+      /<h3 data-xidach-first="" tabindex="-1" class="[^"]*sr-only">You won 10 cookies<\/h3>/,
+    );
+    expect(header).toMatch(/<p aria-hidden="true" data-xidach-amount=""/);
+    expect(part("lead", { mine: ["10S", "KH"] })).toContain('<p aria-hidden="true"');
+  });
+
+  it("quắc against quắc is a tie", () => {
+    const o: Fixture = { mine: ["9S", "7H", "KD"], banker: ["10C", "8D", "KS"] };
+    expect(part("lead", o)).toContain(">Tie</p>");
+    expect(part("header", o)).toContain("Tie. You keep your cookies.");
+  });
+
+  it("keeps a long name whole, and a large amount", () => {
+    const record = fx.dealtFixture({ status: "finished", players: 6 });
+    const big = {
+      ...record,
+      hands: record.hands.map((h) => ({ ...h, amount: h.amount && h.amount * 100_000 })),
+    };
+    const v = revealView({
+      round: fx.viewFixture(fx.LAN.memberId, big),
+      seconds: 6,
+      button: null,
+      timedOut: false,
+      onNext: () => {},
+      onClose: () => {},
+    });
+    const row = rows(renderToStaticMarkup(<>{v.body}</>)).get("Đặng Thị Phương Thảo")!;
+    expect(row).not.toContain("truncate");
+    expect(row).toContain("+4,000,000");
+    expect(row).toMatch(/<p class="flex shrink-0 [^"]*whitespace-nowrap/);
   });
 });

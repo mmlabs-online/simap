@@ -11,7 +11,7 @@ const render = (p: Props = {}) =>
   renderToStaticMarkup(
     <XidachPanel
       heading="Your turn"
-      turn
+      tone="table"
       seconds={32}
       folded={false}
       onFold={() => {}}
@@ -32,7 +32,7 @@ const play = (o: Parameters<typeof fx.dealtFixture>[0], folded: boolean) => {
     onDraw: () => {},
     onStand: () => {},
   });
-  return render({ folded, body: parts.body, footer: parts.footer });
+  return render({ folded, header: parts.header, body: parts.body, footer: parts.footer });
 };
 
 describe("XidachPanel", () => {
@@ -60,7 +60,7 @@ describe("XidachPanel", () => {
     const html = play({}, false);
     expect(html.match(/role="timer"/g)).toHaveLength(1);
     expect(html).not.toContain("Players are drawing");
-    expect(html).not.toContain("sm:grid-cols-3");
+    expect(html).toContain('data-card="AS"');
   });
 
   it("folded: the countdown, and Draw and Stand only on the turn", () => {
@@ -96,5 +96,24 @@ describe("XidachPanel", () => {
     expect(html).toContain("Closing this or leaving the page cancels the round.");
     expect(html).not.toContain("Deal now");
     expect(html.match(/role="timer"/g)).toHaveLength(1);
+  });
+
+  it("last seconds pill: white with a clock, else dark; no felt, the plain header", () => {
+    expect(render({ last: true })).toMatch(/role="timer" class="[^"]*bg-on-action/);
+    expect(render({ last: true })).toContain(">schedule</span>");
+    expect(render()).toMatch(/role="timer" class="[^"]*bg-felt-pill/);
+    expect(render()).not.toContain(">schedule</span>");
+    const plain = render({ tone: null });
+    expect(plain).not.toContain("felt");
+    expect(plain).toMatch(
+      /<h2 class="min-w-20 flex-1 text-label font-semibold text-text-primary">/,
+    );
+    expect(plain).toMatch(/role="timer" class="flex-none text-label/);
+  });
+
+  it("with a lead the heading is unseen; folded there is no header", () => {
+    expect(render({ lead: <b>tape</b> })).toContain('<h2 class="sr-only">Your turn</h2>');
+    expect(render({ header: <b>mine</b> })).toContain("<b>mine</b>");
+    expect(render({ header: <b>mine</b>, folded: true })).not.toContain("<b>mine</b>");
   });
 });

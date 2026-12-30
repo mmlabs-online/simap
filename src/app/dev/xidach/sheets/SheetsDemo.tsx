@@ -34,6 +34,7 @@ const BANKER_STATES = [
   "play-banker",
   "banker-turn",
   "banker-win",
+  "banker-even",
   "last",
 ];
 const viewerOf = (state: string): string =>
@@ -56,6 +57,9 @@ const DEALT: Record<string, Parameters<typeof fx.dealtFixture>[0]> = {
   tie: { status: "finished", mine: ["10S", "8H"] },
   "banker-win": { status: "finished", players: 6 },
   "reveal-7": { status: "finished", players: 6, mine: ["2S", "3H", "4D", "5C", "AS"] },
+  "last-seconds": { left: 10 },
+  "lose-5": { status: "finished", mine: ["2S", "3H", "4D", "5C", "KS"] },
+  "banker-even": { status: "finished", mine: ["10S", "8H"] },
   "nobody-drew": { status: "finished", players: 6, banker: ["AD", "KC"], mine: ["9S", "7H"] },
 };
 

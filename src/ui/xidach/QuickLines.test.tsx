@@ -70,4 +70,10 @@ describe("QuickLines", () => {
     expect(html(waiting, true, "dialogCancels")).toContain("Closing now cancels the round");
     expect(html({}, true)).not.toContain("security check");
   });
+
+  it("is compact beside the map with a mouse, and not in either dialog", () => {
+    expect(html()).toContain("pointer-fine:min-h-8!");
+    expect(html({}, false, "dialog")).not.toContain("pointer-fine:");
+    expect(html({}, false, "dialogCancels")).not.toContain("pointer-fine:");
+  });
 });

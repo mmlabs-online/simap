@@ -4402,6 +4402,15 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   **Draw** and **Stand** (disabled under 16, with the reason). The banker's sheet is the same and also shows each
   player's bet. The reveal shows all hands, each result by name ("Xì dách", "Ngũ linh", "Quắc") and the viewer's own cookies
   won, lost or returned.
+- [ ] **The look** (D276). The top of the waiting, play and result sheets, as panel and as dialog, is a card table:
+      green while betting is open, on the viewer's turn and when they won; dimmed while others play; grey when they
+      lost; blue for a tie. It holds the phase, the time left and the viewer's own cards; at the result a tape ("You
+      won", "You lost", "Tie", or "Even" for a banker whose net is 0), their cookies and their hand. It does not scroll
+      away on the panel, and the viewer's result, **Draw** and **Stand** are always in view. In the last 10 s of the
+      viewer's own turn the countdown is white with dark red text and a clock. Each other player has two lines at the
+      result: name, a tick, cross or equals sign with the word (and the amount, for the banker), then the hand, the bet
+      (for the banker) and the cards. A banker over 21 is a hand, not a result. The colours are the same in both themes;
+      nothing moves.
 - [ ] **On the map.** Every viewer of the room sees the banker, the bet range while betting is open, the players, face-down
   cards, and at the reveal all hands and who won. Each bet is shown only to its player and the banker, the bank only to the
   banker. Nothing lists rounds, wins or losses later.
@@ -4430,7 +4439,7 @@ Admin turns the game on. Not in P1: see *Out of scope*.
   lost or sent twice. A dialog takes the focus, so at narrowing it goes to the dialog's text, never to a button, and
   widening gives it back.
 - [ ] **Quick lines** (OQ-399, OQ-400). The waiting, play and result sheets, as panel and as dialog, show a group of six
-  buttons, all visible and wrapped over as many rows as they need (about three, no sideways scroll), that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
+  buttons, all visible and wrapped over as many rows as they need (two in the panel with a mouse, about three otherwise; no sideways scroll), that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
   shown as a bubble, can be unsent, same access, checks and rate limit). The lines are Vietnamese in the English UI, as
   the game's own words are, and fixed in `src/ui/copy/xidach.ts`: "Hên quá!", "Xui ghê!", "Rút nữa đi!", "Dằn thôi!",
   "Nhanh lên nào!", "Ván nữa không?". None says anything about the sender's cards by itself. A folded panel has none,
@@ -6456,6 +6465,7 @@ New questions get the next free number (OQ-402).
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | D276 (Ming, after three mockups: "chọn B"; plan approved: "Duyệt plan SIM-310"): GAM-16 new *The look* (the card table on top of the waiting, play and result sheets); *Quick lines* takes two rows in the panel with a mouse. Ticket SIM-310. |
 | 2026-12-30 | D275 (Ming: "thêm nút mute 15 phút trên kênh chat", "vote chỉ mở 60s", "không set tối đa", "B": after a failed vote only those who agreed to it wait): vote to mute in the room chat. PRE-08 new *Vote to mute* and amended *Channel and access*, SYS-03 and §4 (ChatMuteVote, ChatMuteAgreement, ChatMute) amended. Ticket SIM-309. |
 | 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
 | 2026-12-30 | SIM-307 (plan approved by Ming: "Duyệt theo đề xuất"): GAM-16 *Quick lines*: the six buttons wrap with no sideways scroll; a folded panel and a page without the chat have none; a lost line may have arrived; a line waiting for a security check is sent once when it is answered. |

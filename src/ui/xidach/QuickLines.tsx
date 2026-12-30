@@ -45,7 +45,7 @@ export function QuickLines(p: {
           {status}
         </span>
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className={`flex flex-wrap gap-2 ${p.place === "panel" ? "pointer-fine:gap-1" : ""}`}>
         {copy.lines.map((line) => (
           <Button
             key={line}
@@ -57,7 +57,8 @@ export function QuickLines(p: {
             onClick={() => {
               if (!off) p.onPress(line);
             }}
-            className={`px-3! ${off ? "opacity-50" : ""}`}
+            // Smaller beside the map with a mouse, so the six take two rows; a finger keeps 44 px.
+            className={`px-3! ${p.place === "panel" ? "pointer-fine:min-h-8! pointer-fine:px-2! pointer-fine:text-caption" : ""} ${off ? "opacity-50" : ""}`}
           >
             {line}
           </Button>

@@ -18,6 +18,8 @@ function render(viewer: string, o: Fixture = {}, p: Partial<Parameters<typeof pl
   });
   return renderToStaticMarkup(
     <>
+      {v.lead}
+      {v.header}
       {v.body}
       {v.footer}
     </>,
@@ -34,8 +36,8 @@ describe("play sheet", () => {
     expect(shown(html)).toEqual(["AS", "7H"]);
     expect(html).toContain('aria-label="ace of spades"');
     expect(html).toContain("18 points");
-    expect(html).toContain("Players are drawing");
-    expect(html).toMatch(/role="timer"[^>]*>32 s left</);
+    // The phase and the countdown are the shell's.
+    expect(html).not.toContain('role="timer"');
     expect(html).toContain("If time runs out, simap draws to 16 and stands for you.");
     expect(html).toContain("(banker)");
     expect(html).toContain("5 cards");
@@ -44,7 +46,7 @@ describe("play sheet", () => {
 
   it("shows the bets to the banker only, who waits for the players", () => {
     const html = lan({ players: 6 });
-    expect(html).toContain("2 cards · bet 20");
+    expect(html).toContain("Minh</span> 2 cards · bet 10");
     expect(html).toContain("You draw after the players.");
     expect(html).not.toContain("<button");
   });
@@ -53,7 +55,6 @@ describe("play sheet", () => {
     expect(minh({ ended: true })).toContain("You stood. Waiting for the others.");
     expect(minh({ ended: true })).not.toContain("<button");
     expect(minh({ status: "banker" })).toContain("Lan is drawing.");
-    expect(minh({ status: "banker" })).toContain("Banker is drawing");
     expect(lan({ status: "banker" }).match(/<button/g)).toHaveLength(2);
   });
 
@@ -183,12 +184,23 @@ describe("hidden cards", () => {
     expect(lan({ players: 6 })).not.toMatch(/stood/i);
   });
 
-  it("in the panel leaves the phase and the countdown to the header", () => {
-    expect(minh({}, { panel: "open" })).not.toContain('role="timer"');
-    expect(minh({}, { panel: "open" })).not.toContain("Players are drawing");
-    expect(minh({}, { panel: "open" })).toContain("18 points");
-    expect(minh()).toContain("sm:grid-cols-3");
-    expect(minh({}, { panel: "folded" })).not.toContain("Others at the table");
-    expect(minh({}, { panel: "folded" })).toContain(">Stand</button>");
+  it("puts the own cards and their value on the felt, Draw and Stand below", () => {
+    const parts = (panel?: "folded") =>
+      playView({
+        round: fx.viewFixture(fx.MINH.memberId, fx.dealtFixture()),
+        seconds: 32,
+        play: IDLE_PLAY,
+        panel,
+        onDraw: () => {},
+        onStand: () => {},
+      });
+    const header = renderToStaticMarkup(<>{parts().header}</>);
+    expect(header).toContain('data-card="AS"');
+    expect(header).toContain("18 points");
+    expect(renderToStaticMarkup(<>{parts().body}</>)).not.toContain("data-card=");
+    expect(renderToStaticMarkup(<>{parts().footer}</>)).toContain(">Draw</button>");
+    expect(parts("folded").header).toBeNull();
+    expect(parts("folded").body).toBeNull();
+    expect(renderToStaticMarkup(<>{parts("folded").footer}</>)).toContain(">Stand</button>");
   });
 });
