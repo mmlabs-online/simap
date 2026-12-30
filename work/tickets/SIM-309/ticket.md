@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | REVIEW |
 | Priority | P2 |
 | Size | L (the plan proposes a split) |
 | Areas | db, api, ui, ux, security |

@@ -111,6 +111,7 @@ export const API_ERROR_CODES = [
   "already_muted",
   "mute_vote_closed",
   "mute_vote_recent",
+  "too_many_mute_requests",
   "push_disabled",
   "invalid_subscription",
   "push_service_not_allowed",

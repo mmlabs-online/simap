@@ -66,3 +66,49 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: +1520 / -4 lines, tests included (tracked +343 / -4; new files 1177).
+
+## Attempt 2 — 2026-12-30
+
+REWORK of `review.md` issue 1 and its nit, and `security-review.md` #2 to #4. #1 (who the 10-minute pause applies to) is
+unchanged: Ming has not answered.
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/server/chat/mute-vote.ts` | review 1: `inVoteTx` retries both vote transactions through `withBattleTx`; `inTx` unchanged. #2: inactive caller refused 422 `not_allowed` |
+| `src/server/rooms/rooms.ts` | review 1: the retry in the lock-order note |
+| `src/server/chat/mute-limit.ts` (new), both `mute-votes` routes | #3: 30 requests a minute per org and member, shared by the two routes, own `createCheckLimiter` instance |
+| `src/lib/api/error.ts`, `src/ui/copy/api.ts` | #3: new code `too_many_mute_requests`; no existing code's text fits |
+| `src/server/chat/mute-state.ts` | #4: the list leaves out votes of a disabled room |
+| `mute-vote.db.test.ts`, `mute-votes/routes.test.ts` | tests |
+| `docs/spec-v1.md` | #3: the limit is on requests, not votes; ending a mute early is worded as coming with SIM-309.2 (also in SYS-03) |
+
+### Tests added / changed
+- DB: the member sync's lock order aborts one attempt and the retry mutes once (1 mute, 1 `chat.mute` audit row, 3
+  agreements); inactive caller; disabled room not listed; the `target_muted` branch.
+- Route: 30 then 429 with `Retry-After`, shared by both routes, service not called, post-check budget untouched.
+- The `target_muted` branch is reachable: a vote in another room that has ended by the time of the mute is not cancelled,
+  and an agreement whose clock was read before that end still finds it open.
+- Each of the four new DB tests fails with its fix removed (retry: `deadlock detected`). With the retry in place, "opposite
+  votes" still fails when the caller is locked before the target (15 s timeout).
+
+### Checks (actual output summary)
+- format:check: exit 0.
+- typecheck: exit 0 (first run failed on a type error in the new deadlock test; fixed, then everything re-run).
+  check:layers: 3077 files, no violations.
+- test: 1211 files passed, 1 skipped; 13534 passed, 7 skipped.
+- build: exit 0.
+- schema:check: exit 0. test:db (full): 120 files, 2144 passed.
+
+### Out-of-plan files
+`src/server/chat/mute-limit.ts` — the request limit of security finding #3, shared by two routes.
+
+### Correction to Attempt 1
+`mute-vote.db.test.ts` had 19 tests, not 20.
+
+### Follow-ups (noticed, not done)
+- `src/server/identity/sync.ts` locks members without `order by` (review).
+- The two post transactions do not check that the caller is active (security review, older than this ticket).
+
+### Scope self-check
+- Could the diff be smaller? No.

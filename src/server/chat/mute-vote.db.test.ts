@@ -528,4 +528,65 @@ describe("mute vote (db)", () => {
     ]);
     expect(await mutes(o.orgId)).toBe(1);
   });
+
+  it("deadlock with a lock in no order (member sync): the retry still mutes, once", async () => {
+    const w = await world();
+    const [a, b, c, t] = w.people as Person[];
+    const id = await open(w, a!, t!);
+    expect(await agree(w, b!, id)).toMatchObject({ ok: true });
+    const [low, high] = [c!, t!].sort((x, y) => (x.id < y.id ? -1 : 1));
+    const sync = await other.connect();
+    const lock = (p: Person) =>
+      sync.query("select 1 from members where id = $1 for update", [p.id]);
+    try {
+      await sync.query("begin");
+      await lock(high!);
+      const third = agree(w, c!, id);
+      third.catch(() => {});
+      await waiting(1);
+      // The agreement holds `low` and waits for `high`; this closes the cycle and it, waiting longer, is the victim.
+      await lock(low!);
+      await sync.query("commit");
+      expect(await third).toMatchObject({ ok: true });
+    } finally {
+      await sync.query("rollback").catch(() => {});
+      sync.release();
+    }
+    expect(await mutes(w.orgId)).toBe(1);
+    expect(await audits(w.orgId, "chat.mute")).toBe(1);
+    expect(await agrees(w.orgId)).toBe(3);
+  });
+
+  it("an inactive caller cannot start or agree, nothing written", async () => {
+    const w = await world();
+    const [a, b, t, u] = w.people as Person[];
+    const id = await open(w, a!, t!);
+    const msg = await say(w, u!);
+    await pool.query("update members set status = 'deactivated' where id = $1", [b!.id]);
+    expect(await agree(w, b!, id)).toEqual(refusedWith(422, "not_allowed"));
+    expect(await start(w, b!, msg)).toEqual(refusedWith(422, "not_allowed"));
+    expect(await votes(w.orgId)).toBe(1);
+    expect(await agrees(w.orgId)).toBe(1);
+  });
+
+  it("the list leaves out the vote of a disabled room", async () => {
+    const w = await world();
+    const [a, b, t] = w.people as Person[];
+    await open(w, a!, t!);
+    expect(await disableRoom(pool, w.scope, a!.sub, w.r1)).toMatchObject({ ok: true });
+    expect((await stateOf(w, b!, NOW, w.r1, "admin")).votes).toEqual([]);
+    expect(await votes(w.orgId)).toBe(1);
+  });
+
+  it("an agreement timed before a mute that another room's lapsed vote missed is closed", async () => {
+    const w = await world();
+    const [a, b, c, t, d] = w.people as Person[];
+    const stale = await open(w, a!, t!, NOW, w.r2);
+    // The mute lands after that vote's end, so it is not cancelled; this request's clock was read before the end.
+    await mute(w, t!, [a!, b!, c!], at(61 * S));
+    expect(await agree(w, d!, stale, at(59 * S), w.r2)).toEqual(
+      refusedWith(409, "mute_vote_closed"),
+    );
+    expect(await count("chat_mute_agree where vote_id = $1", [stale])).toBe(1);
+  });
 });

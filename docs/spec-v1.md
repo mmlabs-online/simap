@@ -1427,8 +1427,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Every change writes an audit row in the same transaction: actor `sub`, action, entity, id, small meta. The row
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
-  hash or the image's size, D192). Starting a mute vote, a mute and its early end are audited; a single agreement is not,
-  and the mute's row lists who agreed (D275). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
+  hash or the image's size, D192). Starting a mute vote and a mute are audited (and the early end of a mute,
+  once SIM-309.2 ships); a single agreement is not, and the mute's row lists who agreed (D275). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
   points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
@@ -2246,9 +2246,12 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
 - [ ] The third agreement mutes the person for 15 minutes in the chat of every room. The server refuses their text and image
   posts with 422 `chat_muted`, before the security check, so no token is used. They can read, unsend and use everything else in
   simap; they cannot start or agree to a vote. They see that they are muted and until when. The mute ends by itself.
-- [ ] Members of every tier can be muted: another member's role is not known reliably (D127). An Admin can end a mute early.
+- [ ] Members of every tier can be muted: another member's role is not known reliably (D127). Ending a mute
+  early, by an Admin, comes with SIM-309.2; until it ships a mute only ends by itself.
 - [ ] A vote that does not reach 3 ends by itself. For 10 minutes after that nobody can start another about that person
   in that room (409 `mute_vote_recent`). There is no maximum number of votes a member can start, and no pause after a mute.
+- [ ] Starting and agreeing share a limit of 30 requests a minute per member and org (429 `too_many_mute_requests`, counted
+  in memory). It limits requests, not votes: there is still no maximum number of votes a member can start.
 - [ ] Members see counts, never who started or agreed. The audit log keeps who started each vote and who agreed to each mute.
 - [ ] Votes are kept 7 days and deleted when a later vote starts (bounded, no cron). Deleting a room deletes its votes, not a
   running mute. Another org's room, message or vote is 404 (R6).

@@ -2,14 +2,28 @@ import "server-only";
 import type { Tier } from "@/lib/auth/tier";
 import { MUTE_LIMITS, type ChatMuteState } from "@/lib/chat/mute";
 import { writeAudit } from "@/server/audit/write";
+import { withBattleTx } from "@/server/pet-battle/tx";
 import type { TxClient } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { notifyRoom, notifyRooms } from "@/server/realtime/notify";
-import { Abort, inTx, refusal, type Db, type Result } from "./chat";
+import { Abort, refusal, type Db, type Result } from "./chat";
 import { isMuted, readMuteState } from "./mute-state";
 import { windowWhere } from "./sql";
 
 type Caller = { scope: OrgScope; sub: string; tier: Tier; roomId: string; now: Date };
+
+/**
+ * `inTx` that runs `fn` again when Postgres aborts it as a deadlock victim: a vote locks two member rows by id, and the
+ * member sync locks them in no order. `fn` reads everything again, under its new locks, with the request's `now`.
+ */
+async function inVoteTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Result<T>> {
+  try {
+    return { ok: true, value: await withBattleTx(pool, fn) };
+  } catch (err) {
+    if (err instanceof Abort) return err.refusal;
+    throw err;
+  }
+}
 
 /**
  * D275 lock order (rooms.ts): caller's and target's member rows by id `for no key update` -> room `for share` -> vote
@@ -38,7 +52,9 @@ async function lockVoter(
   if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
   const me = access === "super_admin" ? undefined : members.find((m) => m.caller);
   const target = members.find((m) => m.id === targetId);
-  if (!me || me.id === targetId || !target?.active) throw new Abort(refusal(422, "not_allowed"));
+  // The caller too: they can be deactivated between the request's auth check and this lock.
+  if (!me?.active || me.id === targetId || !target?.active)
+    throw new Abort(refusal(422, "not_allowed"));
   return me.id;
 }
 
@@ -198,7 +214,7 @@ export function startMuteVote(
   messageId: string,
   now: Date = new Date(),
 ): Promise<Result<ChatMuteState>> {
-  return inTx(db, async (c) => {
+  return inVoteTx(db, async (c) => {
     const caller = { scope, sub, tier, roomId, now };
     const nowIso = now.toISOString();
     const { rows: msg } = await orgQuery<{ author_id: string }>(
@@ -285,7 +301,7 @@ export function agreeMuteVote(
   voteId: string,
   now: Date = new Date(),
 ): Promise<Result<ChatMuteState>> {
-  return inTx(db, async (c) => {
+  return inVoteTx(db, async (c) => {
     const caller = { scope, sub, tier, roomId, now };
     const { rows } = await orgQuery<{ target_id: string }>(
       c,

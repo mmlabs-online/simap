@@ -21,6 +21,7 @@ beforeEach(() => {
   getPool.mockImplementation(() => ({}));
   startMuteVote.mockReset();
   agreeMuteVote.mockReset();
+  globalThis.__simapMuteVoteLimiter = undefined;
   vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
   globalThis.__simapAuth = {
     issuer: ISSUER,
@@ -105,6 +106,31 @@ describe("mute vote routes", () => {
         expect(res.status).toBe(status);
         expect(await res.json()).toEqual({ error: { code } });
       }
+    }
+  });
+
+  it("30 requests a minute per member, shared by both: then 429 with Retry-After, service not called", async () => {
+    startMuteVote.mockResolvedValue({ ok: true, value: STATE });
+    agreeMuteVote.mockResolvedValue({ ok: true, value: STATE });
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 15; i++) {
+        expect((await postStart({ messageId: "7" })).status).toBe(200);
+        expect((await postAgree()).status).toBe(200);
+      }
+      for (const res of [await postStart({ messageId: "7" }), await postAgree()]) {
+        expect(res.status).toBe(429);
+        expect(res.headers.get("retry-after")).toBe("60");
+        expect(await res.json()).toEqual({ error: { code: "too_many_mute_requests" } });
+      }
+      expect(startMuteVote).toHaveBeenCalledTimes(15);
+      expect(agreeMuteVote).toHaveBeenCalledTimes(15);
+      // The security check of chat posts keeps its own budget.
+      expect(globalThis.__simapChatCheckLimiter).toBeUndefined();
+      vi.advanceTimersByTime(60_000);
+      expect((await postStart({ messageId: "7" })).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

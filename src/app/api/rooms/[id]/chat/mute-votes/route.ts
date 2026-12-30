@@ -1,5 +1,6 @@
 import { parseMuteVoteStart } from "@/lib/validate/chat";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { limitMuteVotes } from "@/server/chat/mute-limit";
 import { startMuteVote } from "@/server/chat/mute-vote";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
@@ -19,6 +20,8 @@ export const POST = withAuth<{ id: string }>(
     if (!p.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    const limited = limitMuteVotes(ctx.scope.orgId, ctx.sub);
+    if (limited) return limited;
     const r = await startMuteVote(pool, ctx.scope, ctx.sub, ctx.access, ctx.tier, id, p.messageId);
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json({ mute: r.value }, { headers: { "Cache-Control": "no-store" } });

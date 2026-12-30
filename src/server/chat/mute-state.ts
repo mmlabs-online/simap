@@ -48,6 +48,7 @@ export async function readMuteState(
             coalesce(bool_or(a.member_id = $4::uuid), false) as voted
      from chat_mute_vote v
      join members t on t.org_id = v.org_id and t.id = v.target_id and t.status = 'active'
+     join rooms r on r.org_id = v.org_id and r.id = v.room_id and r.disabled_at is null
      join chat_mute_agree a on a.org_id = v.org_id and a.vote_id = v.id
      where v.org_id = $1 and v.room_id = $2 and v.outcome is null and v.ends_at > $3::timestamptz
      group by v.id, v.target_id, t.display_name, v.ends_at, v.created_at
