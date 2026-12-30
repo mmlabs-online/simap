@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -50,3 +50,4 @@ Plan approved (2026-12-30): "Duyệt theo đề xuất": choices 1 and 3 at the 
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: plan.md READY (branch `claude/eloquent-gauss-sh9mba`), medium, size S. Next: Ming answers its three choices, then build. Usage: 1 agent call, about 169k tokens.
 - 2026-12-30 — Claude Code — DONE, PR [#649](https://github.com/mmlabs-online/simap/pull/649). Done: six quick lines, room guard for posts, demo stub; review PASS (attempt 1). Next: Ming looks at the pictures and approves the merge; after the release, one line with the real security check on a phone. Follow-up: `src/lib/chat/post-token.ts` ends all waits when one times out. Usage: 2 agent calls, about 280k tokens (implementer 164k, reviewer 116k); ticket total about 450k.
+- 2026-12-30 — Claude Code — MERGED (#649) by Ming. Next: after the release Ming sends one quick line on a phone with the real security check. SIM-310 is free to start.
