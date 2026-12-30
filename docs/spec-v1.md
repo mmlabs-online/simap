@@ -6401,7 +6401,7 @@ New questions get the next free number (OQ-402).
 
 | Date | Change |
 |---|---|
-| 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults; SIM-306, SIM-307. |
+| 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults and accepted the same day (Ming: "Duyệt, mở PR & plan"); SIM-306, SIM-307. |
 | 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
 | 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |
