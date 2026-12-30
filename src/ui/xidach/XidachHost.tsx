@@ -371,7 +371,13 @@ export function XidachHost({
             sheet.kind === "result" ? (
               parts.lead
             ) : (
-              <p className="text-body font-bold">{heading(title)}</p>
+              // While waiting, the dialog's hidden title says the same words.
+              <p
+                aria-hidden={sheet.kind === "waiting" || undefined}
+                className="text-body font-bold"
+              >
+                {heading(title)}
+              </p>
             ),
           aside: sheet.kind === "play" && seconds !== null && (
             <TimerPill seconds={seconds} last={lastSeconds} />

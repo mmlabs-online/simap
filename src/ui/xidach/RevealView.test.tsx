@@ -107,9 +107,10 @@ describe("reveal", () => {
 
   it("keeps Close where it was when the next button comes", () => {
     const free = minh({}, { seconds: 0, button: "open" });
-    // Close stays last in its row, and the countdown keeps its line, unseen.
+    // Close stays last in its row. The spent countdown keeps its line until the button takes its place.
     expect(free.indexOf(">Open a new round<")).toBeLessThan(free.indexOf(">Close<"));
-    expect(free).toMatch(/role="timer" class="[^"]*invisible"/);
+    expect(free).not.toContain('role="timer"');
+    expect(minh({}, { seconds: 0 })).toMatch(/role="timer" class="[^"]*invisible"/);
     expect(minh()).not.toContain("invisible");
   });
 

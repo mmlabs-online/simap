@@ -70,7 +70,7 @@ over X, no sideways overflow.
 SiLoteri Buy and pet battle Challenge dialogs open with the default header.
 
 ### Seen, for the reviewer
-- On a panel result, little of the other rows shows without scrolling (at 1440 x 900: 140-168 px of body): 65 px own cards and two-line rows, as planned. The mockup drew 42 px cards.
+- On a panel result, little of the other rows shows without scrolling (at 1440 x 900: 140-168 px of body): two-line rows, as planned (own cards 45 px since the orchestrator pass below). The mockup drew 42 px cards.
 - The demo state `banker-win` shows Lan losing 40, so `1440-banker-win-light.png` says "You lost".
 - A waiting dialog at 844 x 390 scrolls as a whole, so its buttons are below the fold (as before this ticket).
 
@@ -92,3 +92,7 @@ SiLoteri Buy and pet battle Challenge dialogs open with the default header.
 - `RevealView.tsx`, `HandRow.tsx`: the result uses 45 px own cards at every size, "points" and "returned" share a line where they fit, and the footer is one wrapping row. Reason: at 1440 x 900 a round of two hid the quick lines; now both show without scrolling (body 196/196). With more players the list still scrolls.
 - `card-art.ts`: removed `CARD_SHEET_SMALL_W`, no longer used.
 - Screenshots taken again after this change; `1440-banker-win-light` renamed to `1440-banker-lost-light` (the demo's banker loses), `1440-win-light` and `1440-reveal-7-light` added. No clipped element in any of the 20.
+
+### After review
+- `XidachHost.tsx`: the visible title of the waiting dialog is `aria-hidden`, the hidden `h2` says it.
+- `RevealView.tsx`: the spent timer goes once the next button shows, so both buttons take one row.

@@ -156,13 +156,15 @@ export function revealView(p: {
     footer: (
       // One row where it fits, so more of the hands show.
       <div className="flex flex-wrap items-center gap-2">
-        {/* Keeps its line when the time is up, so nothing below or above it moves. */}
-        <p
-          role="timer"
-          className={`text-label text-text-secondary ${p.seconds !== null && p.seconds > 0 ? "" : "invisible"}`}
-        >
-          {copy.tableFree(p.seconds ?? 0)}
-        </p>
+        {/* Keeps its line when the time is up, so nothing moves; the next button then takes that place. */}
+        {(!p.button || (p.seconds !== null && p.seconds > 0)) && (
+          <p
+            role="timer"
+            className={`text-label text-text-secondary ${p.seconds !== null && p.seconds > 0 ? "" : "invisible"}`}
+          >
+            {copy.tableFree(p.seconds ?? 0)}
+          </p>
+        )}
         {/* Close stays at the end; the button that comes later takes a place where nothing was. */}
         <div className="flex flex-wrap justify-end gap-2 ml-auto">
           {p.button && (

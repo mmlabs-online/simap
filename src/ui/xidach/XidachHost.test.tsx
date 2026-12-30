@@ -114,6 +114,12 @@ describe("XidachHost quick lines", () => {
     expect(html).toContain(seen);
   });
 
+  it("says the title of the waiting dialog once", () => {
+    const html = render("waiting");
+    expect(html.match(/<p aria-hidden="true"[^>]*>Waiting for the deal<\/p>/g)).toHaveLength(1);
+    expect(html.match(/Waiting for the deal/g)).toHaveLength(2);
+  });
+
   it("in the dialog the phase and one countdown are on the felt", () => {
     const at = (round: typeof play) =>
       render("play", {
