@@ -95,3 +95,61 @@ None (no trigger matches: no server path in the diff).
 ### Ming verification after merge
 - Three real accounts in one room: start, agree, agree; the muted composer changes within seconds and opens after 15 minutes.
 - Turnstile in production: no check while muted, and the first post after the mute passes.
+
+## Attempt 2 — 2026-12-30
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0 / exit 0
+- `pnpm test` — exit 0; 1218 files passed, 1 skipped; 13610 tests passed, 7 skipped (same as impl-log)
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run: no server, schema or API change
+- Demo drive — `/dev/chat-mute`, Playwright, Chromium, 1280 x 800, once with React Strict Mode on (dev default) and once with it off;
+  list answers held and room id changed in the browser. No file changed.
+
+### Acceptance criteria
+- [x] 1. Mute button and confirm — attempt 1; that code is unchanged
+- [x] 2. Vote card — attempt 1; an ended vote no longer comes back (below)
+- [x] 3. Agreed state, own vote — attempt 1; two votes in a row now work (Issue 3)
+- [x] 4. Muted composer — attempt 1; stays read-only when an older list answer arrives late (Issue 1)
+- [x] 5. Keyboard, screen reader, 320 px — attempt 1; Issues 2 and 3 fixed
+
+### Issues of attempt 1
+- **Issue 1, older list answer** — fixed. Held poll answered after the refetch: the field stays read-only, only "You are muted in chat
+  until" is announced. Numbers only grow and are not reset by a room change; a failed request never counts as applied. A list held
+  over a room change is dropped, and going back shows that room's vote. Test: `mute-view.test.ts`.
+- **Issue 2, focus** — fixed. Send, emoji button and an emoji inside the panel: focus goes to the field. Focus on Remove image, the message
+  list, a mute button or nowhere is not moved, nor when the mute ends with focus on the list. The check while rendering only
+  sets a ref, so a repeated render is harmless. The ref cannot stay set and steal focus later: once muted, the field is the only
+  focusable element left in that box.
+- **Issue 3, two votes** — fixed. While one is sending, the other Agree is `aria-disabled`, dimmed and not busy, then usable again; each is
+  described by its own card's line. Tests: `MuteVoteCards.test.tsx`.
+- **Issue 4, quick line refetch** — fixed. `useChatPanel.ts` passes `() => void refreshNow()` to `postToRoom`, and the quick lines use that
+  `post` (`CheckinPage.tsx` 1286). Checked in the page through the message field, which uses the same `post`, with the composer's own
+  refetch patched out in the browser: the composer turned muted within 0.3 s. No quick line was pressed.
+
+### Nits of attempt 1
+- Ended vote coming back — fixed: a held answer brings no card and no announcement; a new vote about the same person shows at the next poll.
+- Two votes ending together — fixed: "The vote to mute Lan has ended. The vote to mute you has ended."
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. `quick-chat.ts` is outside the plan and justified (Issue 4). No High path.
+
+### Blockers from review agents
+None (no trigger matches).
+
+### Nits (do not block)
+- A typed message refused with `chat_muted` now refetches twice (`postToRoom` and `useChatComposer`). Harmless, answers are ordered.
+- Start vote and Agree share one send guard, so Start vote pressed while an agreement is under way, or Agree in a new room while the old
+  room's call is under way, is ignored without a word. Needs a very slow answer. From reading, not driven.
+
+### Follow-ups (out of scope)
+- Attempt 1 follow-ups 1 (focus when the quick-line row leaves) and 3 (re-pin after attaching an image).
+
+### Ming verification after merge
+- Three real accounts in one room: start, agree, agree; the muted composer changes within seconds and opens after 15 minutes.
+- Turnstile in production: no check while muted, and the first post after the mute passes.
