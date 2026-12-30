@@ -11,8 +11,8 @@
 | Needs Ming | M-308 |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T02:14:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/647 |
 
 ## Goal
 An Admin can place several scenes, such as the Tết corner and the Tết bamboo bench, in one room or lobby. Each scene works on its own: its places, its texts, its takeover and its picture.
@@ -66,3 +66,9 @@ Plan approved (2026-12-30, Ming: "Duyệt plan SIM-308"), with the defaults G1 t
 - Done: consult and plan (READY); six choices with defaults, G1 to G6.
 - In progress / next: Ming approves the plan; then write the decision row on `main` and implement.
 - Gotchas: SIM-306 is in progress and may also change `RoomMap.tsx`; after a rollback the old image refuses layout saves in rooms with several scenes.
+
+### 2026-12-30 — claude — DONE
+- Agent calls: 3, about 401k tokens (implementer ×1 158k, reviewer ×1 129k, security ×1 114k; default models)
+- Done: attempt 1, review PASS, security without blockers, checks green after merging SIM-306; PR https://github.com/mmlabs-online/simap/pull/647.
+- In progress / next: Ming merges, then tries two scenes with two accounts.
+- Gotchas: after a rollback the old image refuses layout saves in rooms with several scenes.
