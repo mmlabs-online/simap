@@ -4,13 +4,24 @@ import { jpegOf, pngChunk, pngOf } from "@/test/photo-fixtures";
 const getPool = vi.fn<() => unknown>(() => ({}));
 const postImageMessage = vi.fn();
 const after = vi.fn();
+const verifyChatToken = vi.fn();
+vi.mock("@/server/turnstile/verify", () => ({
+  verifyChatToken: (...a: unknown[]) => verifyChatToken(...a),
+}));
 vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
+const postMessage = vi.fn();
+vi.mock("@/server/chat/chat", () => ({
+  listMessages: vi.fn(),
+  postMessage: (...a: unknown[]) => postMessage(...a),
+}));
+vi.mock("@/server/push/send", () => ({ sendMentionPushes: vi.fn() }));
 vi.mock("@/server/chat/images", () => ({
   postImageMessage: (...a: unknown[]) => postImageMessage(...a),
 }));
 
 const { POST } = await import("./route");
+const { POST: postText } = await import("../route");
 
 const ISSUER = "https://api.mmlabs.online";
 const ID = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
@@ -63,6 +74,8 @@ beforeEach(() => {
   getPool.mockImplementation(() => ({}));
   postImageMessage.mockReset();
   after.mockReset();
+  verifyChatToken.mockReset();
+  globalThis.__simapChatCheckLimiter = undefined;
   fakeAuth();
 });
 afterEach(() => {
@@ -213,5 +226,68 @@ describe("POST /api/rooms/[id]/chat/images", () => {
     postImageMessage.mockResolvedValueOnce({ ok: true, value: { message: {}, replay: false } });
     await post(body(pngOf(8, 8)));
     expect(after).not.toHaveBeenCalled();
+  });
+});
+
+describe("security check (D272)", () => {
+  const enforce = () => {
+    vi.stubEnv("TURNSTILE_CHAT_SITE_KEY", "0x4AAAAAAAsitekey000001");
+    vi.stubEnv("TURNSTILE_CHAT_SECRET", "0x4AAAAAAAsecret00000000000001");
+  };
+  const tokened = (token: string, b = pngOf(8, 8)) =>
+    post(body(b), { headers: { "x-turnstile-token": token } });
+
+  it("a refused check never reaches postImageMessage", async () => {
+    enforce();
+    const missing = await post(body(pngOf(8, 8)));
+    expect(missing.status).toBe(422);
+    expect(await code(missing)).toBe("chat_check_required");
+    verifyChatToken.mockResolvedValueOnce("unavailable");
+    const down = await tokened("t1");
+    expect(down.status).toBe(503);
+    expect(await code(down)).toBe("chat_check_unavailable");
+    expect(postImageMessage).not.toHaveBeenCalled();
+  });
+  it("an invalid image is refused before the check", async () => {
+    enforce();
+    expect((await tokened("t1", new Uint8Array([1, 2, 3]))).status).toBe(422);
+    expect(verifyChatToken).not.toHaveBeenCalled();
+  });
+  it("a replay with a new token is 200", async () => {
+    enforce();
+    verifyChatToken.mockResolvedValue("ok");
+    postImageMessage.mockResolvedValue({ ok: true, value: { message: { id: "7" }, replay: true } });
+    expect((await tokened("t2")).status).toBe(200);
+  });
+  it("a replay with a used token is 422 chat_check_failed", async () => {
+    enforce();
+    verifyChatToken.mockResolvedValue("failed");
+    const r = await tokened("t1");
+    expect(r.status).toBe(422);
+    expect(await code(r)).toBe("chat_check_failed");
+    expect(postImageMessage).not.toHaveBeenCalled();
+  });
+  it("one token sent to the text and image routes at once posts once", async () => {
+    enforce();
+    verifyChatToken.mockResolvedValue("ok");
+    postImageMessage.mockResolvedValue({ ok: true, value: { message: {}, replay: false } });
+    postMessage.mockReset();
+    postMessage.mockResolvedValue({ ok: true, value: { id: "8", mentions: [] } });
+    const text = new Request(`http://x/api/rooms/${ID}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ body: "hi" }),
+      headers: {
+        authorization: "Bearer t",
+        "content-type": "application/json",
+        "x-turnstile-token": "t1",
+      },
+    });
+    const both = await Promise.all([
+      tokened("t1"),
+      postText(text, { params: Promise.resolve({ id: ID }) }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 422]);
+    expect(postImageMessage.mock.calls.length + postMessage.mock.calls.length).toBe(1);
+    expect(verifyChatToken).toHaveBeenCalledTimes(1);
   });
 });

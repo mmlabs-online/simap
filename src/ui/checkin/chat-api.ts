@@ -1,5 +1,6 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import { parseRetryAfter } from "@/lib/chat/composer";
+import { CHAT_CHECK_HEADER } from "@/lib/chat/post-token";
 import type { MentionRange } from "@/lib/chat/mentions";
 import type {
   ChatListResponse,
@@ -26,6 +27,8 @@ const fail = (code: string): { ok: false; code: string; retryAfterS?: number } =
   ok: false,
   code,
 });
+const checkHeader = (token: string | null): Record<string, string> =>
+  token === null ? {} : { [CHAT_CHECK_HEADER]: token };
 const isObject = (b: unknown): b is Record<string, unknown> => typeof b === "object" && b !== null;
 
 async function failure(res: Response) {
@@ -128,12 +131,17 @@ export function createChatApi(fetcher: ApiFetch) {
             ? { ok: true, value: b as unknown as ChatMarkReadResponse }
             : fail("internal"),
       ),
-    post: (roomId: string, body: string, mentions: readonly MentionRange[] = []) =>
+    post: (
+      roomId: string,
+      body: string,
+      mentions: readonly MentionRange[] = [],
+      token: string | null = null,
+    ) =>
       call(
         `/api/rooms/${encodeURIComponent(roomId)}/chat`,
         {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...checkHeader(token) },
           body: JSON.stringify(mentions.length > 0 ? { body, mentions } : { body }),
         },
         messageOf,
@@ -143,12 +151,18 @@ export function createChatApi(fetcher: ApiFetch) {
      * The `apiFetch` re-send on 401/403 repeats the same body and request id, which is safe by R7 (auth codes come from
      * `withAuth` before any write).
      */
-    postImage: (roomId: string, bytes: Uint8Array, mime: string, requestId: string) =>
+    postImage: (
+      roomId: string,
+      bytes: Uint8Array,
+      mime: string,
+      requestId: string,
+      token: string | null = null,
+    ) =>
       call(
         `/api/rooms/${encodeURIComponent(roomId)}/chat/images?requestId=${encodeURIComponent(requestId)}`,
         {
           method: "POST",
-          headers: { "content-type": mime },
+          headers: { "content-type": mime, ...checkHeader(token) },
           body: bytes as Uint8Array<ArrayBuffer>,
         },
         messageOf,

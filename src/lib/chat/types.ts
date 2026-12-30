@@ -33,6 +33,8 @@ export type ChatListResponse = {
   deletedCursor: string;
   unread: number;
   lastReadId: string | null;
+  /** Turnstile site key of the post check (D272); absent when the server uses none. */
+  postCheckSiteKey?: string;
 };
 
 export type ChatPostResponse = { message: ChatMessageDto };

@@ -6,6 +6,10 @@ const getPool = vi.fn<() => unknown>(() => ({}));
 const listMessages = vi.fn();
 const postMessage = vi.fn();
 const after = vi.fn<(cb: () => unknown) => void>();
+const verifyChatToken = vi.fn();
+vi.mock("@/server/turnstile/verify", () => ({
+  verifyChatToken: (...a: unknown[]) => verifyChatToken(...a),
+}));
 const sendMentionPushes = vi.fn<(...a: unknown[]) => Promise<void>>();
 vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
 vi.mock("@/server/push/send", () => ({
@@ -75,6 +79,8 @@ beforeEach(() => {
   after.mockReset();
   sendMentionPushes.mockReset();
   sendMentionPushes.mockResolvedValue(undefined);
+  verifyChatToken.mockReset();
+  globalThis.__simapChatCheckLimiter = undefined;
   fakeAuth();
 });
 afterEach(() => {
@@ -283,5 +289,98 @@ describe("POST /api/rooms/[id]/chat", () => {
       expect((await post({ body: "hi" })).status).toBe(201);
       expect(sendMentionPushes).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("security check (D272)", () => {
+  const SITE = "0x4AAAAAAAsitekey000001";
+  const SECRET = "0x4AAAAAAAsecretcanary0000000000001";
+  const configure = (site: string, secret: string) => {
+    vi.stubEnv("TURNSTILE_CHAT_SITE_KEY", site);
+    vi.stubEnv("TURNSTILE_CHAT_SECRET", secret);
+  };
+  const postWith = (body: unknown, headers: Record<string, string>) =>
+    POST(
+      new Request(`http://x/api/rooms/${ID}/chat`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json", ...headers },
+      }),
+      { params: Promise.resolve({ id: ID }) },
+    );
+  let sent = 0;
+  const tokened = (body: unknown) =>
+    postWith(body, { ...authz, "x-turnstile-token": `tok${++sent}` });
+  const list = {
+    roomId: ID,
+    messages: [],
+    hasMore: false,
+    canPost: true,
+    deletedIds: [],
+    deletedCursor: "0",
+    unread: 0,
+    lastReadId: null,
+  };
+
+  it("a refused check never reaches postMessage", async () => {
+    configure(SITE, SECRET);
+    for (const [result, status, code] of [
+      [null, 422, "chat_check_required"],
+      ["failed", 422, "chat_check_failed"],
+      ["unavailable", 503, "chat_check_unavailable"],
+    ] as const) {
+      verifyChatToken.mockResolvedValue(result);
+      const r = await (result === null ? post({ body: "hi" }) : tokened({ body: "hi" }));
+      expect(r.status).toBe(status);
+      expect(await r.json()).toEqual({ error: { code } });
+    }
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+  it("invalid body is refused before the check", async () => {
+    configure(SITE, SECRET);
+    expect((await tokened({ body: "   " })).status).toBe(422);
+    expect((await tokened({ x: 1 })).status).toBe(400);
+    expect(verifyChatToken).not.toHaveBeenCalled();
+  });
+  it("a passed check posts once", async () => {
+    configure(SITE, SECRET);
+    verifyChatToken.mockResolvedValue("ok");
+    postMessage.mockResolvedValue({ ok: true, value: DTO });
+    expect((await tokened({ body: "hi" })).status).toBe(201);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(verifyChatToken).toHaveBeenCalledWith(
+      expect.objectContaining({ token: expect.stringMatching(/^tok\d+$/) }),
+    );
+  });
+  it("no 401/403 from the check, and Retry-After on its 429", async () => {
+    configure(SITE, SECRET);
+    verifyChatToken.mockResolvedValue("failed");
+    for (let i = 0; i < 30; i++) expect((await tokened({ body: "hi" })).status).toBe(422);
+    const r = await tokened({ body: "hi" });
+    expect(r.status).toBe(429);
+    expect(Number(r.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+  it("without a bearer the check does not run", async () => {
+    configure(SITE, SECRET);
+    // The fake verifier of this file accepts any header; here it refuses, as the real one does without a bearer.
+    globalThis.__simapAuth!.deps.verifier.verify = async () => ({ ok: false, code: "missing" });
+    const r = await postWith({ body: "hi" }, { "x-turnstile-token": "tok" });
+    expect(r.status).toBe(401);
+    expect(verifyChatToken).not.toHaveBeenCalled();
+  });
+  it("GET adds postCheckSiteKey in collect and enforce, omits it when off, never the secret", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    listMessages.mockResolvedValue({ ok: true, value: list });
+    configure("", "");
+    expect(await (await get(ID)).json()).toEqual(list);
+    configure("", SECRET);
+    expect(await (await get(ID)).json()).toEqual(list);
+    for (const secret of ["", SECRET]) {
+      configure(SITE, secret);
+      const text = await (await get(ID)).text();
+      expect(JSON.parse(text)).toEqual({ ...list, postCheckSiteKey: SITE });
+      expect(text).not.toContain(SECRET);
+    }
+    vi.restoreAllMocks();
   });
 });

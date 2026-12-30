@@ -34,6 +34,8 @@ export const chatCopy = {
   emojiButton: "Insert emoji",
   emojiPickerLabel: "Emoji picker",
   send: "Send",
+  checkLabel: "Security check",
+  checkPrompt: "Complete the security check to send your message.",
   sending: "Sending",
   counter: (n: number, max: number) => `${n} / ${max}`,
   overLimitSr: (max: number) => `Message is over ${max} characters`,

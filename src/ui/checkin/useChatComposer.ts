@@ -9,6 +9,7 @@ import {
   type MentionPick,
   type MentionRange,
 } from "@/lib/chat/mentions";
+import type { PostTokenSource } from "@/lib/chat/post-token";
 import { createSendGuard, draftAfterSend } from "@/lib/chat/sender";
 import type { ChatResult } from "./chat-api";
 import { useChatImage } from "./useChatImage";
@@ -25,16 +26,24 @@ export function useChatComposer({
   post,
   postImage,
   onNotCheckedIn,
+  tokens,
 }: {
   roomId: string | null;
-  post: (roomId: string, body: string, mentions: MentionRange[]) => Promise<ChatResult<unknown>>;
+  post: (
+    roomId: string,
+    body: string,
+    mentions: MentionRange[],
+    token: string | null,
+  ) => Promise<ChatResult<unknown>>;
   postImage: (
     roomId: string,
     bytes: Uint8Array,
     mime: string,
     requestId: string,
+    token: string | null,
   ) => Promise<ChatResult<unknown>>;
   onNotCheckedIn: () => void;
+  tokens: PostTokenSource;
 }) {
   const [draft, setDraftState] = useState("");
   const [sending, setSending] = useState(false);
@@ -73,6 +82,12 @@ export function useChatComposer({
     setSending(false);
   }, [roomId]);
 
+  // Get a token while the member is still typing, so Send rarely waits for one.
+  const sendable = composerSendable(composerCheck(draft), image.attachment ? "ready" : "none");
+  useEffect(() => {
+    if (sendable) tokens.warm();
+  }, [sendable, tokens]);
+
   const send = useCallback(async (): Promise<void> => {
     const id = roomId;
     const sent = draftRef.current;
@@ -85,11 +100,17 @@ export function useChatComposer({
       setErrorCode(null);
       clearError();
       setSending(true);
+      // Read now: the field stays editable while the token is awaited.
+      const { mentions } = buildMentionPost(sent, picksRef.current);
       const o = await sendComposed({
         hasImage: att !== null,
         hasText: check.canSend,
-        postImage: () => postImage(id, att!.bytes, att!.mime, att!.requestId),
-        postText: () => post(id, sent, buildMentionPost(sent, picksRef.current).mentions),
+        takeToken: tokens.take,
+        postImage: (token) => {
+          if (check.canSend) tokens.warm(); // the text needs the next one
+          return postImage(id, att!.bytes, att!.mime, att!.requestId, token);
+        },
+        postText: (token) => post(id, sent, mentions, token),
         sleep,
         cancelled: () => roomRef.current !== id,
         onImagePosted: () => {
@@ -125,6 +146,7 @@ export function useChatComposer({
     post,
     postImage,
     onNotCheckedIn,
+    tokens,
     setDraft,
     attachmentRef,
     preparingRef,
