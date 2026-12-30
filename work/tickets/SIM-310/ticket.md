@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T06:57:48Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -53,3 +53,4 @@ Plan approved (2026-12-30, Ming: "Duyệt plan SIM-310").
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: three mockups on branch `claude/eloquent-gauss-sh9mba`, `work/tickets/SIM-310/mockups/` (A colour banner, B green table, C scoreboard), all six quick lines in two rows within 360 x 440. Next: Ming picks one, then consult and plan.
 - 2026-12-30 — Claude Code — PLANNING. Done: look B chosen, both consults and `plan.md` (READY, no blocking questions, tier medium) on branch `claude/eloquent-gauss-sh9mba`. Agent calls: 3. Next: Ming approves the plan, then implement; the decision entry D276 is written on `main` then.
+- 2026-12-30 — Claude Code — DONE. Built from plan.md, review PASS, both should-fixes fixed, PR https://github.com/mmlabs-online/simap/pull/651 (tier medium). Agent calls: 5. Next: Ming looks at the screenshots and approves the merge.
