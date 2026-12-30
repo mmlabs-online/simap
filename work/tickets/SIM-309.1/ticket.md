@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -42,3 +42,5 @@ Members can start, see and join a mute vote in the room chat, and a muted person
 - 2026-12-30 — see SIM-309 (G1 to G6). Release together with SIM-309.
 
 ## Handoff
+### 2026-12-30 — claude — BLOCKED
+- Plan READY, no High path. Waits for SIM-307 to merge (same chat files) before the code starts; then hide its quick lines while muted.
