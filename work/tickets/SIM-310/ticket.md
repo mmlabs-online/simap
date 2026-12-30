@@ -49,8 +49,10 @@ A player sees at a glance whether they won, lost or drew, how everyone else did,
 2026-12-30, Ming, with a screenshot of the result panel: "ghi nhận thêm 1 ticket UI của Trận đấu xấu quá chưa làm nổi bật thắng thua, trạng thái trong trận".
 2026-12-30, Ming, after three mockups (A colour banner, B green table, C scoreboard): "chọn B".
 Plan approved (2026-12-30, Ming: "Duyệt plan SIM-310").
+Merge approved (2026-12-30, Ming: "Hình được, cho merge").
 
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: three mockups on branch `claude/eloquent-gauss-sh9mba`, `work/tickets/SIM-310/mockups/` (A colour banner, B green table, C scoreboard), all six quick lines in two rows within 360 x 440. Next: Ming picks one, then consult and plan.
 - 2026-12-30 — Claude Code — PLANNING. Done: look B chosen, both consults and `plan.md` (READY, no blocking questions, tier medium) on branch `claude/eloquent-gauss-sh9mba`. Agent calls: 3. Next: Ming approves the plan, then implement; the decision entry D276 is written on `main` then.
 - 2026-12-30 — Claude Code — DONE. Built from plan.md, review PASS, both should-fixes fixed, PR https://github.com/mmlabs-online/simap/pull/651 (tier medium). Agent calls: 5. Next: Ming looks at the screenshots and approves the merge.
+- 2026-12-30 — Claude Code — MERGED. PR #651 squash-merged by the agent as `10e46715` with Ming's approval; ci, image and tier green on the same head. Next: Ming plays one round on a laptop and one on a phone after the release.
