@@ -859,36 +859,13 @@ describe("catalog footprints and hidden items (db)", () => {
     expect((await save(o, val({ fixtures: [fx("arena.pet", 0, 0)] }), roomB)).ok).toBe(true);
   });
 
-  it("SIM-297: two Tết corners in one room: 422 scene_limit, nothing changed; one per room saves, lobby included", async () => {
+  it("SIM-308: several scenes, of one kind or two, save in a room and in a lobby", async () => {
     const o = await room();
-    const before = await snapshotOf(o.orgId);
-    const two = [fx("scene.tet", 0, 0), fx("scene.tet", 4, 0)];
-    expect(await save(o, val({ fixtures: two }))).toEqual(refused("scene_limit"));
-    expect(await snapshotOf(o.orgId)).toBe(before);
-    expect((await save(o, val({ fixtures: [two[0]!] }))).ok).toBe(true);
-    const roomB = await addRoom(pool, o.orgId, "C401", { seatCounter: 0 });
-    await run("update rooms set grid_w = 12, grid_h = 8 where id = $1", [roomB]);
-    expect((await save(o, val({ fixtures: [two[0]!] }), roomB)).ok).toBe(true);
+    const scenes = [fx("scene.tet", 0, 0), fx("scene.tet", 4, 0), fx("scene.tet.bench", 8, 0)];
+    expect((await save(o, val({ fixtures: scenes }))).ok).toBe(true);
     const lobby = await addRoom(pool, o.orgId, "Lobby", { seatCounter: 0 });
     await run("update rooms set grid_w = 12, grid_h = 8, lobby = true where id = $1", [lobby]);
-    expect((await save(o, val({ fixtures: [two[0]!] }), lobby)).ok).toBe(true);
-  });
-
-  it("SIM-300: the Tết corner with the bamboo bench is refused with nothing changed; the bench saves in a room and a lobby", async () => {
-    const o = await room();
-    const before = await snapshotOf(o.orgId);
-    const bench = fx("scene.tet.bench", 0, 0);
-    for (const two of [
-      [fx("scene.tet", 4, 0), bench],
-      [bench, fx("scene.tet", 4, 0)],
-    ]) {
-      expect(await save(o, val({ fixtures: two }))).toEqual(refused("scene_limit"));
-      expect(await snapshotOf(o.orgId)).toBe(before);
-    }
-    expect((await save(o, val({ fixtures: [bench] }))).ok).toBe(true);
-    const lobby = await addRoom(pool, o.orgId, "Lobby", { seatCounter: 0 });
-    await run("update rooms set grid_w = 12, grid_h = 8, lobby = true where id = $1", [lobby]);
-    expect((await save(o, val({ fixtures: [bench] }), lobby)).ok).toBe(true);
+    expect((await save(o, val({ fixtures: scenes }), lobby)).ok).toBe(true);
   });
 
   it("SIM-292: eleven tug-of-war machines: 422, nothing changed; ten in each of two rooms save; a room with eleven saves with one removed", async () => {

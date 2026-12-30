@@ -625,6 +625,45 @@ describe("positions (db)", () => {
       clock = NOW.getTime();
     });
 
+    it("with two scenes, a full one takes over only its own places, and each keeps its holders (SIM-308)", async () => {
+      const s = await sceneWorld("scene.tet", 5);
+      const d = newDeps();
+      const a = { sprite: "scene.tet", x: 3, y: 4, rotation: 0 };
+      const b = { sprite: "scene.tet", x: 6, y: 4, rotation: 0 };
+      await s.save(1, [a, b]);
+      // Member 3 takes a place of B first, so B's holder is the oldest of the room.
+      expect(await tileOf(post(s, d, 3, 6))).toBe(6);
+      for (const i of [0, 1, 2]) {
+        clock = NOW.getTime() + (i + 1) * 1000;
+        expect(await tileOf(post(s, d, i, 3 + i))).toBe(3 + i);
+      }
+      // A full, B with two free places: exactly 10 minutes is still 409, and nothing goes to B.
+      clock = NOW.getTime() + LIMIT + 1000;
+      expect(await tileOf(post(s, d, 4, 3, true))).toBe("spot_taken");
+      clock += 1;
+      expect(await tileOf(post(s, d, 4, 4, true))).toBe(3);
+      expect(stored(s, d).map((e) => [e[0], e[1]])).toEqual([
+        [1, 4],
+        [2, 5],
+        [3, 6],
+        [4, 3],
+      ]);
+      // From A to B: the place in A is free again.
+      expect(await tileOf(post(s, d, 1, 7))).toBe(7);
+      expect(await tileOf(post(s, d, 0, 4))).toBe(4);
+      const held = () => stored(s, d).filter((e) => e[1]! >= 6);
+      const inB = held();
+      // Moving, then removing A keeps B's holders and their held times.
+      await s.save(2, [{ ...a, x: 0 }, b]);
+      await list(s.w, d);
+      expect(held()).toEqual(inB);
+      expect(stored(s, d)).toEqual(inB);
+      await s.save(3, [b]);
+      await list(s.w, d);
+      expect(stored(s, d)).toEqual(inB);
+      clock = NOW.getTime();
+    });
+
     it("anySpot never takes a sofa or a public chair, however long they are held", async () => {
       const s = await sceneWorld("scene.tet");
       const d = newDeps();

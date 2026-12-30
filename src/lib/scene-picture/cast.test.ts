@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registrySpecs } from "../sprites/item-spec";
 import type { RoomLayout } from "../sprites/layout";
 import { atLobby, type Motion } from "../sprites/move";
-import { sceneOf } from "../sprites/scene-spots";
+import { scenesOf } from "../sprites/scene-spots";
 import type { ActiveWalk } from "../sprites/walk";
 import { walkGrid } from "../sprites/walk-path";
 import { ownPlaceKey, sceneCast } from "./cast";
@@ -15,7 +15,8 @@ const layout = (sprite = "scene.tet", x = 3): RoomLayout => ({
   fixtures: [{ id: "t", sprite, x, y: 3, rotation: 0 }],
 });
 const grid = walkGrid(layout(), registrySpecs);
-const scene = sceneOf(layout().fixtures, registrySpecs);
+const sceneOf = (l: RoomLayout) => scenesOf(l.fixtures, registrySpecs)[0]!;
+const scene = sceneOf(layout());
 
 const base = (seed: string): Motion =>
   atLobby({ seed, look: null, pet: "pet.shiba" }, { x: 0, y: 7 });
@@ -87,8 +88,8 @@ describe("ownPlaceKey", () => {
     const key = ownPlaceKey("r", scene, on("me", 4), grid);
     expect(key).not.toBeNull();
     expect(ownPlaceKey("r", scene, on("me", 4), grid)).toBe(key);
-    const bench = sceneOf(layout("scene.tet.bench").fixtures, registrySpecs);
-    const moved = sceneOf(layout("scene.tet", 4).fixtures, registrySpecs);
+    const bench = sceneOf(layout("scene.tet.bench"));
+    const moved = sceneOf(layout("scene.tet", 4));
     const others = [
       ownPlaceKey("other", scene, on("me", 4), grid),
       ownPlaceKey("r", bench, on("me", 4), grid),
@@ -96,5 +97,17 @@ describe("ownPlaceKey", () => {
       ownPlaceKey("r", scene, on("me", 5), grid),
     ];
     for (const other of others) expect(other).not.toBe(key);
+  });
+
+  it("differs between two scenes of the same kind (SIM-308)", () => {
+    const two: RoomLayout = {
+      ...layout(),
+      fixtures: [...layout().fixtures, { id: "u", sprite: "scene.tet", x: 6, y: 3, rotation: 0 }],
+    };
+    const both = walkGrid(two, registrySpecs);
+    const [left, right] = scenesOf(two.fixtures, registrySpecs);
+    expect(ownPlaceKey("r", left!, on("me", 3), both)).not.toBe(
+      ownPlaceKey("r", right!, on("me", 6), both),
+    );
   });
 });

@@ -469,10 +469,6 @@ describe("compilePlan: Tết corner (SIM-297)", () => {
       expect(r.result.fixtures.some((f) => f.sprite === "scene.tet")).toBe(false);
     }
   });
-
-  it("maps scene_limit to limit", () => {
-    expect(ruleCode({ ok: false, code: "scene_limit" })).toBe("limit");
-  });
 });
 
 describe("compilePlan: Tết bamboo bench (SIM-300)", () => {

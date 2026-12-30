@@ -4,7 +4,7 @@ import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { LayoutItem, RoomLayout } from "@/lib/sprites/layout";
 import { atLobby, type Motion } from "@/lib/sprites/move";
 import { offSeatRests } from "@/lib/sprites/pet-follow";
-import { sceneOf } from "@/lib/sprites/scene-spots";
+import { scenesOf } from "@/lib/sprites/scene-spots";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { Atlas } from "./loadAtlas";
 import { readSceneCast, type SceneCastInput } from "./useSceneCast";
@@ -39,14 +39,14 @@ function input(sprite = "scene.tet") {
       ...(sprite === "scene.tet" ? { pose: "stand" as const } : {}),
     },
   };
-  const scene = sceneOf(layout.fixtures, registrySpecs);
+  const scenes = scenesOf(layout.fixtures, registrySpecs);
   const o: SceneCastInput = {
     roomId: "r",
     layout,
     specs: registrySpecs,
     atlas,
     grid,
-    scene,
+    scenes,
     canMove: true,
     own: me,
     others: [],
@@ -117,10 +117,49 @@ describe("readSceneCast", () => {
   it("is null without the art, the scene, its frame or anyone on it", () => {
     const o = input();
     expect(readSceneCast({ ...o, atlas: null }, 0)).toBeNull();
-    expect(readSceneCast({ ...o, scene: null }, 0)).toBeNull();
+    expect(readSceneCast({ ...o, scenes: [] }, 0)).toBeNull();
     expect(readSceneCast({ ...o, own: null }, 0)).toBeNull();
     const { "scene.tet": _, ...frames } = manifest.frames;
     const bare = { ...atlas, manifest: { ...manifest, frames } };
     expect(readSceneCast({ ...o, atlas: bare }, 0)).toBeNull();
   });
+
+  it.each(["scene.tet", "scene.tet.bench"])(
+    "with a second scene (%s), has only the own scene's art, people, pets and name (SIM-308)",
+    (second) => {
+      const o = input();
+      const layout = { ...o.layout, fixtures: [...o.layout.fixtures, at(second, 6, 3)] };
+      const grid = walkGrid(layout, registrySpecs);
+      const there: Motion = {
+        ...atLobby({ seed: "m2", look: null, pet: "pet.dino" }, { x: 0, y: 7 }),
+        rest: {
+          kind: "sit",
+          tile: { x: 7, y: 4 },
+          dir: "s",
+          ...(second === "scene.tet" ? { pose: "stand" as const } : {}),
+        },
+      };
+      const both = {
+        ...o,
+        layout,
+        grid,
+        scenes: scenesOf(layout.fixtures, registrySpecs),
+        others: [there],
+        offSeat: offSeatRests([o.own!, there], grid, undefined),
+        lobby: [...o.lobby!, { memberId: "m2", name: "Lê" }],
+      };
+      const mine = readSceneCast(both, 0)!;
+      expect(mine.scene.ops).toHaveLength(1);
+      expect(mine.members).toEqual([{ x: 144, name: "Trần Đức Anh" }]);
+      expect(mine.people).toHaveLength(2);
+      expect(mine.itemName).toBe("Tết corner");
+      const theirs = readSceneCast({ ...both, own: there, others: [o.own!] }, 0)!;
+      expect(theirs.members).toEqual([{ x: 240, name: "Lê" }]);
+      expect(theirs.people).toHaveLength(2);
+      expect(theirs.itemName).toBe(second === "scene.tet" ? "Tết corner" : "Tết bamboo bench");
+      expect(theirs.place).not.toBe(mine.place);
+      // In neither scene, there is no picture to choose.
+      expect(readSceneCast({ ...both, own: null }, 0)).toBeNull();
+    },
+  );
 });

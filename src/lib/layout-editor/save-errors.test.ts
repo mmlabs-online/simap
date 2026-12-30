@@ -71,12 +71,6 @@ describe("tug_machine_limit", () => {
   });
 });
 
-describe("scene_limit", () => {
-  it("scene_limit is invalid", () => {
-    expect(saveErrorKind("scene_limit")).toBe("invalid");
-  });
-});
-
 describe("jukebox_limit", () => {
   it("jukebox_limit is invalid", () => {
     expect(saveErrorKind("jukebox_limit")).toBe("invalid");

@@ -111,8 +111,8 @@ import { KioskDisplay, type KioskDisplayData } from "./KioskDisplay";
 import { KioskOverlay, kioskBuyLift } from "./KioskOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { SceneOverlay } from "./SceneOverlay";
-import { sceneCopy } from "../copy/scene";
-import { sceneOf } from "@/lib/sprites/scene-spots";
+import { sceneCopy, sceneLabels } from "../copy/scene";
+import { scenesOf } from "@/lib/sprites/scene-spots";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { applyPetBoxes, newPetStore, PetHearts } from "./PetHearts";
 import { petHitBox, staticPetTargets, type PetTarget } from "@/lib/sprites/pet-hit";
@@ -380,13 +380,13 @@ export function RoomMap({
     [layout, specs, seatShapes, presenceView !== undefined],
   );
   const move = presenceView?.move;
-  // PRE-17: the room's scene item, on the check-in map only.
-  const place = useMemo(
-    () => (presenceView ? sceneOf(layout.fixtures, specs) : null),
+  // PRE-17: the room's scene items, on the check-in map only.
+  const scenes = useMemo(
+    () => (presenceView ? scenesOf(layout.fixtures, specs) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layout, specs, presenceView !== undefined],
   );
-  const sceneText = place ? sceneCopy[place.key] : undefined;
+  const labels = useMemo(() => sceneLabels(scenes), [scenes]);
   // PRE-16: the lobby members by member id; none before the catalog items are read (no spawn from a different grid).
   const lobbyKey = JSON.stringify((lobby ?? []).map((m) => [m.memberId, m.who]));
   const lobbyMap = useMemo(
@@ -541,9 +541,13 @@ export function RoomMap({
     getPetRests,
     getPetOwners,
   });
-  const [sceneMessage, setSceneMessage] = useState<{ text: string; n: number } | null>(null);
+  const [sceneMessage, setSceneMessage] = useState<{
+    scene: string;
+    text: string;
+    n: number;
+  } | null>(null);
   const saySceneText = useCallback(
-    (text: string) => setSceneMessage((m) => ({ text, n: (m?.n ?? 0) + 1 })),
+    (scene: string, text: string) => setSceneMessage((m) => ({ scene, text, n: (m?.n ?? 0) + 1 })),
     [],
   );
   useEffect(() => {
@@ -564,7 +568,10 @@ export function RoomMap({
     taken: move?.takenSitSpots,
     onAsk: move?.onAsk,
     onStay: move?.onStay,
-    text: sceneText,
+    textOf: (id) => {
+      const scene = scenes.find((s) => s.id === id);
+      return scene && sceneCopy[scene.key];
+    },
   };
   const sceneMove = useMemo(
     () =>
@@ -748,7 +755,7 @@ export function RoomMap({
     atlas,
     images: catalogImages,
     grid,
-    scene: place,
+    scenes,
     canMove: move !== undefined,
     own: ownMotion,
     others: remoteList,
@@ -1040,10 +1047,10 @@ export function RoomMap({
     }
   }
   // **Play** stays off what the other things hold; the machines' words and the table stay off it. Where there is room
-  // it also keeps off the press areas of the kiosk and the scene item, which move nothing else.
+  // it also keeps off the press areas of the kiosk and the scene items, which move nothing else.
   const playSoft: Box[] = [];
   if (play) {
-    for (const r of [presenceView?.kiosk && list.kiosk, place]) {
+    for (const r of [presenceView?.kiosk && list.kiosk, ...scenes]) {
       if (!r) continue;
       const at = screenRect(r, list.bounds, effective);
       playSoft.push({ x: at.left, y: at.top, w: at.width, h: at.height });
@@ -1233,8 +1240,9 @@ export function RoomMap({
       effective,
     );
     const insideControl = (e.target as Element).closest("button, a, [role=button]") !== null;
-    const target = stageTarget({ insideControl, scene: place, tile, canMove: move !== undefined });
-    if (target === "scene") return sceneMove.activate(tile);
+    const canMove = move !== undefined;
+    const target = stageTarget({ insideControl, scenes, grid, tile, canMove });
+    if (typeof target === "object") return sceneMove.activate(target.id, tile);
     if (!move || target === "none") return;
     sayChair(null);
     // GAM-16: the chairs come first. The own one is a way back; another's moves nobody, unless they sit on it.
@@ -1336,7 +1344,7 @@ export function RoomMap({
           ref={stageRef}
           className="relative"
           style={{ width, height }}
-          onClick={move || place ? onStageClick : undefined}
+          onClick={move || scenes.length > 0 ? onStageClick : undefined}
         >
           <canvas
             ref={canvasRef}
@@ -1474,15 +1482,16 @@ export function RoomMap({
             <TugMachines key={`tug:${presenceView!.roomId}`} scene={tugScene} places={tugShown} />
           )}
           {/* After the machines' words: the scene's short message stays on top of them. */}
-          {place && sceneText && (
+          {scenes.map((scene) => (
             <SceneOverlay
-              rect={screenRect(place, list.bounds, effective)}
+              key={scene.id}
+              rect={screenRect(scene, list.bounds, effective)}
               mapWidth={width}
-              label={sceneText.label}
-              message={sceneMessage}
-              onActivate={() => sceneMove.activate(null)}
+              label={labels[scene.id]!}
+              message={sceneMessage?.scene === scene.id ? sceneMessage : null}
+              onActivate={() => sceneMove.activate(scene.id, null)}
             />
-          )}
+          ))}
           <SeatOverlay
             obstacles={obstacles.length > 0 ? obstacles : undefined}
             tableObstacles={tableObstacles.length > 0 ? tableObstacles : undefined}
