@@ -59,6 +59,8 @@ export function playView(p: {
   /** The seconds left of the phase; null while unknown. */
   seconds: number | null;
   play: PlayState;
+  /** In the panel, whose header has the phase and the countdown; folded it shows only Draw and Stand. */
+  panel?: "open" | "folded";
   onDraw: (cardCount: number) => void;
   onStand: () => void;
 }): ViewParts {
@@ -86,27 +88,35 @@ export function playView(p: {
   const standOff = !actions?.stand || timeUp || play.busy !== null;
   const reason = timeUp ? copy.timeUp : actions?.reason ? reasonText(actions.reason) : null;
 
+  const folded = p.panel === "folded";
+  const auto = (turn === "act" || turn === "banker_later") && (
+    <p className="text-caption text-text-secondary tight:hidden">{copy.auto}</p>
+  );
+
   return {
-    body: (
+    body: folded ? null : (
       <>
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="text-subtitle text-text-primary">
-              {round.status === "players" ? copy.playersDrawing : copy.bankerDrawing}
-            </p>
-            {seconds !== null && (
-              <p role="timer" className="text-subtitle text-text-primary tabular-nums">
-                {copy.timeLeft(seconds)}
+        {p.panel ? (
+          auto
+        ) : (
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p className="text-subtitle text-text-primary">
+                {round.status === "players" ? copy.playersDrawing : copy.bankerDrawing}
               </p>
-            )}
+              {seconds !== null && (
+                <p role="timer" className="text-subtitle text-text-primary tabular-nums">
+                  {copy.timeLeft(seconds)}
+                </p>
+              )}
+            </div>
+            {auto}
           </div>
-          {(turn === "act" || turn === "banker_later") && (
-            <p className="text-caption text-text-secondary tight:hidden">{copy.auto}</p>
-          )}
-        </div>
+        )}
         <ul
           aria-label={copy.others}
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 tight:order-1"
+          // The viewport says nothing about the panel's width: two columns there, one when it is very narrow.
+          className={`grid gap-2 tight:order-1 ${p.panel ? "grid-cols-[repeat(auto-fill,minmax(--spacing(32),1fr))]" : "grid-cols-2 sm:grid-cols-3"}`}
         >
           {others.map((h) => (
             <li key={h.key} className="min-w-0 rounded-lg border border-border px-2 py-1">
@@ -151,7 +161,7 @@ export function playView(p: {
         {actions ? (
           <>
             {reason && (
-              <p id={REASON_ID} className="text-label text-text-secondary">
+              <p id={REASON_ID} className={folded ? "sr-only" : "text-label text-text-secondary"}>
                 {reason}
               </p>
             )}
@@ -185,7 +195,7 @@ export function playView(p: {
               </Button>
             </div>
           </>
-        ) : (
+        ) : folded ? null : (
           <p className="text-body text-text-primary">
             {turn === "stood"
               ? copy.stood

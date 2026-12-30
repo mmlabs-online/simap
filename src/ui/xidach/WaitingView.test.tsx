@@ -79,4 +79,16 @@ describe("waiting sheet", () => {
       ">Dealing…<",
     );
   });
+
+  it("in the panel warns that leaving cancels too; folded it keeps only that line", () => {
+    expect(render({ closeCancels: true })).not.toContain("leaving the page");
+    const open = render({ closeCancels: true, panel: "open" });
+    expect(open).toContain("Closing this or leaving the page cancels the round.");
+    expect(open).toContain("Players 0 of 6");
+    const folded = render({ closeCancels: true, panel: "folded" });
+    expect(folded).toContain("Closing this or leaving the page cancels the round.");
+    expect(folded).not.toContain("Players 0 of 6");
+    expect(folded).not.toContain("<button");
+    expect(folded).not.toContain('role="timer"');
+  });
 });

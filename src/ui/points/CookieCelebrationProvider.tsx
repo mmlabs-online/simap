@@ -132,7 +132,9 @@ export function CookieCelebrationProvider({
     const gate = celebrationGate({
       pointsOn: l.pointsOn,
       visible: document.visibilityState === "visible",
-      modalOpen: s.open === null && document.querySelector("dialog[open]") !== null,
+      // The xì dách panel is no modal, but a celebration must not open over the game either.
+      modalOpen:
+        s.open === null && document.querySelector("dialog[open], [data-xidach-panel]") !== null,
       whatsNewOpen: l.whatsNewOpen,
       editableFocused: isEditableTarget(document.activeElement as HTMLElement | null),
       celebrationOpen: s.open !== null,

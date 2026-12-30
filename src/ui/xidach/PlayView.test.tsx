@@ -182,4 +182,13 @@ describe("hidden cards", () => {
     expect(lan({ players: 6, ended: true })).toBe(lan({ players: 6 }));
     expect(lan({ players: 6 })).not.toMatch(/stood/i);
   });
+
+  it("in the panel leaves the phase and the countdown to the header", () => {
+    expect(minh({}, { panel: "open" })).not.toContain('role="timer"');
+    expect(minh({}, { panel: "open" })).not.toContain("Players are drawing");
+    expect(minh({}, { panel: "open" })).toContain("18 points");
+    expect(minh()).toContain("sm:grid-cols-3");
+    expect(minh({}, { panel: "folded" })).not.toContain("Others at the table");
+    expect(minh({}, { panel: "folded" })).toContain(">Stand</button>");
+  });
 });

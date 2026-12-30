@@ -14,6 +14,11 @@ export default async function DevXidachMapPage({
       const { XidachSittersDemo } = await import("./XidachSittersDemo");
       return <XidachSittersDemo zoom={Number(query.zoom ?? 2)} />;
     }
+    // SIM-306: the check-in page round the panel, with a chat.
+    if (query.panel === "1") {
+      const { XidachPanelDemo } = await import("./XidachPanelDemo");
+      return <XidachPanelDemo query={query} />;
+    }
     // SIM-304: bet, walk to the chair and sit.
     if (query.walk === "1") {
       const { XidachWalkDemo } = await import("./XidachWalkDemo");
