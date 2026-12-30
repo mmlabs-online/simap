@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, ux, security |
 | Gate | plan-approval |
 | Depends on | SIM-309 |
-| Needs Ming | — |
+| Needs Ming | M-311 |
 | Attempts | 0 |
 | Created | 2026-12-30 |
 | Claimed by | — |
@@ -42,3 +42,4 @@ Members who think a mute is unfair can say so: three declines end the vote befor
   agreement off / only hides the card): "3 từ chối thì hủy vote".
 
 ## Handoff
+Waiting for Ming: plan approval (High tier)
