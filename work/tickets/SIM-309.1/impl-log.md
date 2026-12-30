@@ -78,3 +78,53 @@ Pause rule: settled (B, D275). The `mute_vote_recent` text is unchanged and noth
 ### Scope self-check
 - Could the diff be smaller? no
 - Diff size: about +1650 / -39 lines (tests and demo included, screenshots not)
+
+## Attempt 2 — 2026-12-30 (rework of review attempt 1)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/chat/mute-view.ts` | Issue 1: list tickets are numbered, an older answer is not applied after a newer one. Nit: a vote ended here is not brought back by a request made before its end. Nit: `ended` carries the name |
+| `src/ui/checkin/ChatComposer.tsx` | Issue 2: focus on Send, the emoji button or panel goes to the field when a mute lands. It is read while rendering, because a layout effect of the composer runs after those elements have left |
+| `src/ui/checkin/MuteVoteCards.tsx` | Issue 3: other Agree buttons unavailable and dimmed while one is sending; `aria-describedby` to the card's line |
+| `src/ui/checkin/quick-chat.ts`, `useChatPanel.ts` | Issue 4: `postToRoom` calls `refreshNow` on `chat_muted`, whatever the room |
+| `src/ui/checkin/useChatMute.ts`, `src/ui/copy/chat.ts` | Nit: "The vote to mute Lan has ended." / "The vote to mute you has ended." replaces "This vote has ended." in the announcement (the refusal text is unchanged) |
+
+### Tests added / changed
+- `mute-view.test.ts` › older answer after a newer one; ended vote not brought back; `ended` with name
+- `MuteVoteCards.test.tsx` › other buttons unavailable while sending; each Agree described by its own line
+- `quick-chat.test.ts` › `chat_muted` asks for the list again, also for another room
+- Issue 2 has no unit test (the node tests have no DOM); checked in the demo
+
+### Demo, before and after (Chromium, temporary demo hooks, removed afterwards)
+| Case | Before | After |
+|---|---|---|
+| 1: held poll answered after the refetch | field opens, "You can post in chat again." | stays read-only, "muted until" only |
+| 2: mute lands with focus on Send / emoji button / emoji panel | body | message field (all three) |
+| 2: focus on the message list | stays | stays |
+| 3: second Agree while the first is sending | looks normal, no description | `aria-disabled`, dimmed, no `aria-busy`; usable again after; 1 POST |
+| Nit: held answer released after a vote's end | card back, vote announced again | no card |
+| Nit: two votes end together | "This vote has ended." twice | each named |
+
+### Checks (actual output summary)
+- typecheck + check:layers: exit 0; no violations
+- format:check: exit 0
+- test: exit 0; 1218 files passed, 1 skipped; 13610 tests passed, 7 skipped
+- build: exit 0
+- test:db: not run (no server, schema or API change)
+
+Screenshots: none retaken; no captured state changes (the only visual change is the dimmed button while sending).
+
+### Out-of-plan files
+`src/ui/checkin/quick-chat.ts` — Issue 4; `postToRoom` is where a test can see the call.
+
+### Follow-ups (noticed, not done)
+- Attempt 1 follow-ups 1 and 3 stay.
+
+### Not verified
+- Issue 4 in the running page (unit test of `postToRoom` only; the wiring line in `useChatPanel` has none).
+- Issue 2 in browsers other than Chromium, and with a screen reader.
+
+### Scope self-check
+- Could the diff be smaller? no
+- Diff size: +125 / -14 lines, plus this log

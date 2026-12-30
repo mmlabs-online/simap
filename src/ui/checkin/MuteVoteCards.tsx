@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, type RefObject } from "react";
 import { untilTime, type MuteView } from "@/lib/chat/mute-view";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
@@ -27,29 +27,36 @@ const shownName = (displayName: string) =>
 function AgreeButton({
   voted,
   busy,
+  waiting,
+  describedBy,
   list,
   onAgree,
 }: {
   voted: boolean;
   busy: boolean;
+  /** Another card's agreement is being sent: one at a time. */
+  waiting: boolean;
+  /** The card's line, which says whom the button is about. */
+  describedBy: string;
   list: ListRef;
   onAgree: () => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   useFocusHandOff(ref, list);
-  const off = voted || busy;
+  const off = voted || busy || waiting;
   return (
     <button
       ref={ref}
       type="button"
       aria-disabled={off || undefined}
       aria-busy={busy || undefined}
+      aria-describedby={describedBy}
       onClick={off ? undefined : onAgree}
       className={`min-h-control shrink-0 rounded-lg border px-4 text-label font-semibold ${
         voted
           ? "cursor-default border-border bg-disabled-bg text-text-secondary"
           : "cursor-pointer border-transparent bg-workspace-action text-on-action"
-      } ${busy ? "opacity-50" : ""}`}
+      } ${busy || (waiting && !voted) ? "opacity-50" : ""}`}
     >
       {voted ? chatCopy.mute.agreed : chatCopy.mute.agree}
     </button>
@@ -67,6 +74,7 @@ function VoteCard({
 }) {
   const copy = chatCopy.mute;
   const left = useSecondsLeft(vote.until);
+  const lineId = useId();
   const aboutYou = vote.target.memberId === mute.ownId;
   const muted = mute.view.mine !== null;
   const error = mute.agreeError?.voteId === vote.id ? mute.agreeError.code : null;
@@ -74,7 +82,7 @@ function VoteCard({
     <li className="flex flex-col gap-1 rounded-lg border border-border-strong bg-surface p-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          <p className="text-label font-normal">
+          <p id={lineId} className="text-label font-normal">
             {aboutYou ? (
               copy.aboutYou
             ) : (
@@ -97,6 +105,8 @@ function VoteCard({
           <AgreeButton
             voted={vote.voted}
             busy={mute.agreeingId === vote.id}
+            waiting={mute.agreeingId !== null && mute.agreeingId !== vote.id}
+            describedBy={lineId}
             list={list}
             onAgree={() => mute.onAgree(vote.id)}
           />

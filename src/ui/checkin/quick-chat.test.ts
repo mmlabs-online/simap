@@ -75,10 +75,29 @@ describe("postToRoom", () => {
       },
       () => shown,
       apply,
+      () => {},
     );
     expect(r).toBe(answer);
     return apply.mock.calls.length;
   };
+
+  it.each([
+    ["chat_muted", 1],
+    ["room_disabled", 0],
+  ])(
+    "a refusal %s asks for the list again %i time(s), also for another room",
+    async (code, times) => {
+      const muted = vi.fn();
+      await postToRoom(
+        "room-b",
+        async () => ({ ok: false as const, code }),
+        () => "room-a",
+        () => {},
+        muted,
+      );
+      expect(muted).toHaveBeenCalledTimes(times);
+    },
+  );
 
   it("applies an answer only when its room is the shown one by then", async () => {
     expect(await run("room-b")).toBe(1);

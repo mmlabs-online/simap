@@ -90,6 +90,27 @@ describe("createMuteStore", () => {
     expect(store.listAnswered(older, state({ votes: [vote()] }))!.votes).toEqual([]);
   });
 
+  it("an older list answer that arrives after a newer one is ignored", () => {
+    const { store } = make();
+    list(store, state());
+    const older = store.listStarted();
+    const newer = store.listStarted();
+    store.listAnswered(newer, state({ mine: { endsAt: END, endsInS: 60 } }));
+    expect(store.listAnswered(older, state())!.mine).not.toBeNull();
+    expect(store.listAnswered(older, undefined)).not.toBeNull();
+  });
+
+  it("a vote that ended here does not come back with an answer asked before that", () => {
+    const { store, clock } = make();
+    list(store, state({ votes: [vote({ endsInS: 2 })] }));
+    const late = store.listStarted();
+    clock.t += 2_000;
+    store.expire();
+    expect(store.listAnswered(late, state({ votes: [vote({ endsInS: 1 })] }))!.votes).toEqual([]);
+    // A later request is believed: the browser clock may have been moved forward.
+    expect(list(store, state({ votes: [vote({ endsInS: 30 })] }))!.votes).toHaveLength(1);
+  });
+
   it("removes votes, muted lines and the own mute at their deadline, not 1 ms before", () => {
     const { store, clock } = make();
     const first = list(
@@ -158,7 +179,13 @@ describe("muteNews", () => {
     ).toEqual([{ kind: "agreed", count: 2 }]);
   });
   it("tells an ended vote, or the mute it made", () => {
-    expect(kinds(view({ votes: [open()] }), view())).toEqual(["ended"]);
+    expect(muteNews(view({ votes: [open()] }), view(), "me")).toEqual([
+      { kind: "ended", name: "Lan" },
+    ]);
+    const me = { memberId: "me", displayName: "Me" };
+    expect(muteNews(view({ votes: [open({ target: me })] }), view(), "me")).toEqual([
+      { kind: "ended", name: null },
+    ]);
     expect(kinds(view({ votes: [open()] }), view({ muted: [gone] }))).toEqual(["muted"]);
     // A mute never seen as a vote here (an Admin's other rooms) is silent.
     expect(kinds(view(), view({ muted: [gone] }))).toEqual([]);

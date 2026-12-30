@@ -16,6 +16,11 @@ export function createMuteStore(now: () => number = Date.now) {
   let view: MuteView | null = null;
   // Grows with every answer that is newer than the list requests already under way.
   let era = 0;
+  // List requests may answer out of order: each has its number, and an older one is not applied after a newer one.
+  let asked = 0;
+  let applied = 0;
+  // Votes that ended here, with the number of the last list request made before that.
+  const ended = new Map<string, number>();
 
   const read = (state: ChatMuteState): MuteView => {
     const at = now();
@@ -53,9 +58,16 @@ export function createMuteStore(now: () => number = Date.now) {
       return view;
     },
     /** Call before a list request; give the ticket back with its answer. */
-    listStarted: (): number => era,
-    listAnswered(ticket: number, state: ChatMuteState | undefined): MuteView | null {
-      if (ticket === era) view = state ? read(state) : null;
+    listStarted: () => ({ era, n: ++asked }),
+    listAnswered(
+      ticket: { era: number; n: number },
+      state: ChatMuteState | undefined,
+    ): MuteView | null {
+      if (ticket.era !== era || ticket.n < applied) return view;
+      applied = ticket.n;
+      // A request made before a vote ended here may still list it.
+      const votes = state?.votes.filter((v) => ticket.n > (ended.get(v.id) ?? 0));
+      view = state ? read({ ...state, votes: votes! }) : null;
       return view;
     },
     voteAnswered(state: ChatMuteState): MuteView {
@@ -79,6 +91,7 @@ export function createMuteStore(now: () => number = Date.now) {
         votes.length === view.votes.length &&
         muted.length === view.muted.length &&
         mine === view.mine;
+      for (const v of view.votes) if (v.until <= at) ended.set(v.id, asked);
       if (!same) view = { votes, muted, mine };
       return view;
     },
@@ -110,7 +123,8 @@ export type MuteNews =
   | { kind: "vote"; name: string; count: number; until: number }
   | { kind: "voteAboutYou"; until: number }
   | { kind: "agreed"; count: number }
-  | { kind: "ended" }
+  /** `name` is null for a vote about the viewer. */
+  | { kind: "ended"; name: string | null }
   | { kind: "muted"; name: string; endsAt: string }
   | { kind: "selfMuted"; endsAt: string }
   | { kind: "selfEnded" };
@@ -144,7 +158,9 @@ export function muteNews(
     if (v.target.memberId === ownId && next.mine) continue;
     const muted = next.muted.find((m) => m.memberId === v.target.memberId);
     news.push(
-      muted ? { kind: "muted", name: muted.displayName, endsAt: muted.endsAt } : { kind: "ended" },
+      muted
+        ? { kind: "muted", name: muted.displayName, endsAt: muted.endsAt }
+        : { kind: "ended", name: v.target.memberId === ownId ? null : v.target.displayName },
     );
   }
   return news;

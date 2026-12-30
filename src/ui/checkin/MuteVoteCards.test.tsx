@@ -59,6 +59,25 @@ describe("MuteVoteCards", () => {
     expect(html).toMatch(/<button[^>]*aria-busy="true"[^>]*>Agree<\/button>/);
   });
 
+  it("while one agreement is sent, the other cards' buttons are unavailable but not busy", () => {
+    const html = render({ votes: [vote(), vote({ id: "v2" })] }, { agreeingId: "v1" });
+    const [first, second] = html.match(/<button[^>]*>/g)!;
+    expect(first).toContain('aria-busy="true"');
+    expect(second).toContain('aria-disabled="true"');
+    expect(second).toContain("opacity-50");
+    expect(second).not.toContain("aria-busy");
+  });
+
+  it("each Agree is described by its own card's line", () => {
+    const minh = { memberId: "minh", displayName: "Minh" };
+    const html = render({ votes: [vote(), vote({ id: "v2", target: minh })] });
+    const ids = [...html.matchAll(/<button[^>]*aria-describedby="([^"]+)"/g)].map((m) => m[1]!);
+    expect(new Set(ids).size).toBe(2);
+    const line = (id: string) => html.split(`<p id="${id}"`)[1]!.split("</p>")[0];
+    expect(line(ids[0]!)).toContain("Lan");
+    expect(line(ids[1]!)).toContain("Minh");
+  });
+
   it("the person voted on, a muted viewer and a super-admin have no Agree", () => {
     const own = render({
       votes: [vote({ target: { memberId: "me", displayName: "Me" } })],

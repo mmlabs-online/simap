@@ -150,6 +150,19 @@ export function ChatComposer({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [emojiOpen]);
 
+  // A mute disables Send and removes the emoji button and panel: focus on one of them goes to the field. Read while
+  // rendering, the last moment before they leave; the same box holds the field.
+  const takeFocus = useRef(false);
+  if (mode === "muted" && typeof document !== "undefined") {
+    const focused = document.activeElement;
+    if (focused !== field.current && box.current?.contains(focused)) takeFocus.current = true;
+  }
+  useLayoutEffect(() => {
+    if (!takeFocus.current) return;
+    takeFocus.current = false;
+    field.current?.focus();
+  }, [mode]);
+
   useEffect(() => {
     if (mode === "compose") return;
     setEmojiOpen(false);

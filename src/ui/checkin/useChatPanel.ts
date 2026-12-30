@@ -147,6 +147,7 @@ export function useChatPanel(
           setOwnArrival((cur) => ({ seq: cur.seq + 1, messages: [r.value.message] }));
           void refreshNow();
         },
+        () => void refreshNow(),
       ),
     [api, scroll, applyMessage, refreshNow],
   );

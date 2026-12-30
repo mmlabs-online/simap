@@ -57,7 +57,7 @@ function newsText(n: MuteNews, now: number): string {
     case "agreed":
       return copy.newsAgreed(n.count);
     case "ended":
-      return copy.newsEnded;
+      return n.name === null ? copy.newsEndedAboutYou : copy.newsEnded(name(n.name));
     case "muted":
       return copy.newsMuted(name(n.name), untilTime(n.endsAt));
     case "selfMuted":
