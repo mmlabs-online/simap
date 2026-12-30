@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, type RefObject } from "react";
 import { untilTime, type MuteView } from "@/lib/chat/mute-view";
+import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
@@ -34,7 +35,7 @@ function AgreeButton({
 }: {
   voted: boolean;
   busy: boolean;
-  /** Another card's agreement is being sent: one at a time. */
+  /** Another card's agreement or an end of a mute is being sent: one at a time. */
   waiting: boolean;
   /** The card's line, which says whom the button is about. */
   describedBy: string;
@@ -105,7 +106,10 @@ function VoteCard({
           <AgreeButton
             voted={vote.voted}
             busy={mute.agreeingId === vote.id}
-            waiting={mute.agreeingId !== null && mute.agreeingId !== vote.id}
+            waiting={
+              (mute.agreeingId !== null && mute.agreeingId !== vote.id) ||
+              (mute.end !== undefined && mute.end.busyId !== null)
+            }
             describedBy={lineId}
             list={list}
             onAgree={() => mute.onAgree(vote.id)}
@@ -121,11 +125,70 @@ function VoteCard({
   );
 }
 
+/** One muted person, with **End mute** for an Admin. */
+function MutedRow({
+  muted,
+  mute,
+  list,
+}: {
+  muted: MuteView["muted"][number];
+  mute: RoomChatMute;
+  list: ListRef;
+}) {
+  const copy = chatCopy.mute;
+  const ref = useRef<HTMLLIElement>(null);
+  useFocusHandOff(ref, list);
+  const { end } = mute;
+  const own = muted.memberId === mute.ownId;
+  const name = shownName(muted.displayName);
+  const time = untilTime(muted.endsAt);
+  const busy = end?.busyId === muted.memberId;
+  const off = end !== undefined && (end.busyId !== null || mute.agreeingId !== null);
+  const error = end?.error?.memberId === muted.memberId ? end.error.code : null;
+  return (
+    <li ref={ref} className="flex flex-col gap-1 px-1">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <p className="min-w-40 flex-1 text-caption text-text-secondary [overflow-wrap:anywhere]">
+          {own ? (
+            copy.newsSelfMuted(time).replace(/\.$/, "")
+          ) : (
+            <>
+              <bdi className="font-semibold">{name}</bdi> {copy.mutedUntil(time)}
+            </>
+          )}
+        </p>
+        {end && (
+          <Button
+            variant="tonal"
+            size="sm"
+            aria-label={copy.endLabel(own ? copy.endYou : name)}
+            // `aria-disabled`, never `disabled`: the focus stays on the button.
+            aria-disabled={off || undefined}
+            aria-busy={busy || undefined}
+            onClick={off ? undefined : () => end.onEnd(muted.memberId, muted.displayName)}
+            className={`shrink-0 ${off ? "opacity-50" : ""}`}
+          >
+            {copy.end}
+          </Button>
+        )}
+      </div>
+      {error !== null && (
+        <p role="alert" className="text-label font-semibold text-danger">
+          {apiErrorMessage(error)}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** An Admin also sees the own mute in the list, to end it; everyone else only other people's. */
+const shownMutes = ({ view, ownId, end }: RoomChatMute) =>
+  view.muted.filter((m) => end !== undefined || m.memberId !== ownId);
+
 /** At most two cards tall, then it scrolls. */
 function CardBox({ mute, list }: { mute: RoomChatMute; list: ListRef }) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusHandOff(ref, list);
-  const muted = mute.view.muted.filter((m) => m.memberId !== mute.ownId);
   return (
     <div
       ref={ref}
@@ -138,14 +201,8 @@ function CardBox({ mute, list }: { mute: RoomChatMute; list: ListRef }) {
         {mute.view.votes.map((vote) => (
           <VoteCard key={vote.id} vote={vote} mute={mute} list={list} />
         ))}
-        {muted.map((m) => (
-          <li
-            key={m.memberId}
-            className="px-1 text-caption text-text-secondary [overflow-wrap:anywhere]"
-          >
-            <bdi className="font-semibold">{shownName(m.displayName)}</bdi>{" "}
-            {chatCopy.mute.mutedUntil(untilTime(m.endsAt))}
-          </li>
+        {shownMutes(mute).map((m) => (
+          <MutedRow key={m.memberId} muted={m} mute={mute} list={list} />
         ))}
       </ul>
     </div>
@@ -154,8 +211,7 @@ function CardBox({ mute, list }: { mute: RoomChatMute; list: ListRef }) {
 
 /** The open votes and mutes of the room (PRE-08), under the messages. Counts only, never who agreed. */
 export function MuteVoteCards({ mute, list }: { mute: RoomChatMute; list: ListRef }) {
-  const { view, ownId } = mute;
-  const any = view.votes.length > 0 || view.muted.some((m) => m.memberId !== ownId);
+  const any = mute.view.votes.length > 0 || shownMutes(mute).length > 0;
   return (
     <>
       {any && <CardBox mute={mute} list={list} />}

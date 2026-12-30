@@ -231,6 +231,16 @@ export function createChatApi(fetcher: ApiFetch) {
         { method: "POST" },
         muteOf,
       ),
+    /** An Admin ends a member's mute, in every room (SIM-309.2). `ended: false` = there was none. */
+    endMute: (memberId: string) =>
+      call<{ ended: boolean }>(
+        `/api/chat/mutes/${encodeURIComponent(memberId)}`,
+        { method: "DELETE" },
+        (b) =>
+          isObject(b) && typeof b.ended === "boolean"
+            ? { ok: true, value: { ended: b.ended } }
+            : fail("internal"),
+      ),
   };
 }
 

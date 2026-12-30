@@ -32,6 +32,12 @@ export type RoomChatMute = {
   onAgree: (voteId: string) => void;
   /** Text for the polite status region; null = silent. */
   announce: string | null;
+  /** Ending a mute early (SIM-309.2); only for an Admin. */
+  end?: {
+    busyId: string | null;
+    error: { memberId: string; code: string } | null;
+    onEnd: (memberId: string, name: string) => void;
+  };
 };
 
 /** Refusals that show this browser's list is out of date. */
@@ -77,20 +83,25 @@ export function useChatMute({
   view,
   applyMuteVote,
   dropMuteVote,
+  dropMuted,
   expireMute,
   refreshNow,
   ownId,
   chatOpen,
+  canEnd,
 }: {
   api: ChatApi;
   roomId: string | null;
   view: MuteView | null;
   applyMuteVote: (state: ChatMuteState) => void;
   dropMuteVote: (id: string) => void;
+  dropMuted: (memberId: string, own: boolean) => void;
   expireMute: () => MuteView | null;
   refreshNow: () => unknown;
   ownId: string | null;
   chatOpen: boolean;
+  /** An Admin, who may end a mute. The server decides. */
+  canEnd: boolean;
 }): RoomChatMute | undefined {
   const [target, setTarget] = useState<MuteTarget | null>(null);
   const [sending, setSending] = useState(false);
@@ -98,6 +109,10 @@ export function useChatMute({
   const [agreeingId, setAgreeingId] = useState<string | null>(null);
   const [agreeError, setAgreeError] = useState<{ voteId: string; code: string } | null>(null);
   const [announce, setAnnounce] = useState<string | null>(null);
+  const [endingId, setEndingId] = useState<string | null>(null);
+  const [endError, setEndError] = useState<{ memberId: string; code: string } | null>(null);
+  const open = useRef(chatOpen);
+  open.current = chatOpen;
   const guard = useMemo(() => createSendGuard(), []);
   const room = useRef(roomId);
   room.current = roomId;
@@ -109,6 +124,8 @@ export function useChatMute({
     setAgreeingId(null);
     setAgreeError(null);
     setAnnounce(null);
+    setEndingId(null);
+    setEndError(null);
   }, [roomId]);
 
   // One timer to the next deadline. Only the end of the own mute asks the server again, so a lapsed vote does not make
@@ -187,6 +204,31 @@ export function useChatMute({
     [api, roomId, guard, applyMuteVote, dropMuteVote, refreshNow],
   );
 
+  const onEnd = useCallback(
+    (memberId: string, displayName: string) => {
+      if (roomId === null) return;
+      void guard.run(async () => {
+        setEndingId(memberId);
+        setEndError(null);
+        const r = await api.endMute(memberId);
+        if (room.current !== roomId) return;
+        setEndingId(null);
+        // `ended: false` and an unknown member leave the same: no mute here.
+        if (r.ok || r.code === "not_found") {
+          const own = memberId === ownId;
+          dropMuted(memberId, own);
+          // The end of the own mute is told by the view's news.
+          if (r.ok && !own && open.current)
+            setAnnounce(chatCopy.mute.newsUnmuted(name(displayName)));
+          void refreshNow();
+        } else {
+          setEndError({ memberId, code: r.code });
+        }
+      });
+    },
+    [api, roomId, ownId, guard, dropMuted, refreshNow],
+  );
+
   const onAsk = useCallback((next: MuteTarget) => {
     setStartError(null);
     setTarget(next);
@@ -205,5 +247,6 @@ export function useChatMute({
     agreeError,
     onAgree,
     announce,
+    end: canEnd ? { busyId: endingId, error: endError, onEnd } : undefined,
   };
 }

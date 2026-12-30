@@ -292,3 +292,18 @@ describe("chat-api mute votes (PRE-08)", () => {
     });
   });
 });
+
+describe("chat-api endMute (SIM-309.2)", () => {
+  it("sends DELETE to the encoded id and parses `ended`", async () => {
+    const a = fake(() => jsonRes({ ended: false }));
+    expect(await a.api.endMute("m/1")).toEqual({ ok: true, value: { ended: false } });
+    expect([a.calls[0]![0], a.calls[0]![1]?.method]).toEqual(["/api/chat/mutes/m%2F1", "DELETE"]);
+  });
+
+  it("a malformed body gives internal", async () => {
+    expect(await fake(() => jsonRes({ ended: "yes" })).api.endMute("m1")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+  });
+});

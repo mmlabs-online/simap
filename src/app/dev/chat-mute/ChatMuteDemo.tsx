@@ -11,6 +11,8 @@ import { ChatDropZone } from "@/ui/checkin/ChatDropZone";
 import { RoomChat } from "@/ui/checkin/RoomChat";
 import { useChatPanel } from "@/ui/checkin/useChatPanel";
 import { useAtlas } from "@/ui/roomlayout/useAtlas";
+import { AuditView } from "@/ui/audit/AuditView";
+import { EMPTY_FILTERS } from "@/ui/audit/audit-state";
 import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
 
 // Cloudflare's published "force an interactive challenge" test key.
@@ -37,7 +39,7 @@ const author = (memberId: string, displayName: string) => ({
   photoVersion: 0,
 });
 
-/** A made-up room of the chat routes. `state`: button (default), vote, agreed, target or muted. */
+/** A made-up room of the chat routes. `state`: button (default), vote, agreed, target, muted or othermuted. */
 function demoServer(q: Query) {
   const state = q.state ?? "button";
   const lan = q.long === "1" ? { ...LAN, displayName: LONG } : LAN;
@@ -74,13 +76,27 @@ function demoServer(q: Query) {
   if (state === "agreed") open(lan, 2, true, voteS);
   if (state === "target") open({ memberId: ME, displayName: "Me" }, 2, false, voteS);
   if (state === "muted") muteMe(left || MUTE_LIMITS.muteMin * 60);
+  if (state === "othermuted") {
+    for (const who of [lan, { memberId: "m3", displayName: "Minh" }]) {
+      muted.push({ ...who, ends: Date.now() + (left || MUTE_LIMITS.muteMin * 60) * 1000 });
+    }
+  }
 
   const secondsTo = (ends: number) => Math.ceil((ends - Date.now()) / 1000);
   const mute = (): ChatMuteState => ({
     votes: votes
       .filter((v) => secondsTo(v.ends) > 0)
       .map(({ ends, ...v }) => ({ ...v, endsInS: secondsTo(ends) })),
-    muted: muted
+    // An Admin also gets the own mute in the list.
+    muted: [
+      ...muted,
+      ...(q.admin === "1" ? [{ memberId: ME, displayName: "Me", ...mineEnds }] : []),
+    ]
+      .map((m) => ({
+        memberId: m.memberId,
+        displayName: m.displayName,
+        ends: "at" in m ? m.at : m.ends,
+      }))
       .filter((m) => secondsTo(m.ends) > 0)
       .map(({ ends, ...m }) => ({
         ...m,
@@ -114,6 +130,15 @@ function demoServer(q: Query) {
     if (url.pathname === "/api/me") return json({ access: "member", member: { id: ME } });
     if (url.pathname.endsWith("/mentionable")) return json({ members: [] });
     if (url.pathname.endsWith("/read")) return json({ unread: 0, lastReadId: "8" });
+    if (url.pathname.startsWith("/api/chat/mutes/")) {
+      await new Promise((r) => setTimeout(r, 300));
+      if (q.refuse) return refuse(q.refuse);
+      const memberId = url.pathname.split("/").pop()!;
+      const i = muted.findIndex((m) => m.memberId === memberId);
+      if (i >= 0) muted.splice(i, 1);
+      if (memberId === ME) mineEnds.at = 0;
+      return json({ ended: true });
+    }
     if (url.pathname.includes("/mute-votes")) {
       // Slow enough to see the sending state.
       await new Promise((r) => setTimeout(r, 300));
@@ -180,7 +205,8 @@ async function demoImage(): Promise<Blob> {
 
 /**
  * The real chat panel of one room over the made-up server. Query: `state`, `left=<seconds>`, `count=2`, `draft=1`,
- * `image=1`, `long=1`, `admin=1` (Unsend on other people's messages), `refuse=<code>`, `check=1`. From the console:
+ * `image=1`, `long=1`, `admin=1` (Unsend on other people's messages, End mute, the own mute in the list),
+ * `refuse=<code>` (votes and End mute), `check=1`, `audit=1` (the audit screen instead). From the console:
  * `demoMuteMe(seconds)` mutes the viewer, `demoCalls` lists the writes.
  */
 export function DemoMuteChat({ query: q }: { query: Query }) {
@@ -232,7 +258,63 @@ export function DemoMuteChat({ query: q }: { query: Query }) {
   );
 }
 
+/** The audit screen with one made-up row of each chat mute action. */
+function DemoAudit() {
+  const [an, binh, chi, lan] = ["1", "2", "3", "4"].map(
+    (n) => `${n.repeat(8)}-0000-4000-8000-000000000000`,
+  ) as [string, string, string, string];
+  const people = { [an]: "An", [binh]: "Bình", [chi]: "Chi", [lan]: "Lan" };
+  const room = { voteId: "9b1c7f0e-2d4a-4c55-8f1e-3a6b9d0c2e11", roomId: "R1" };
+  const endsAt = "2026-12-30T07:32:00.000Z";
+  const row = (
+    id: string,
+    action: string,
+    by: string,
+    meta: Record<string, unknown>,
+    at: string,
+  ) => ({
+    id,
+    actor: { sub: by, displayName: people[by]! },
+    action,
+    entity: "member",
+    entityId: lan,
+    meta,
+    people,
+    at,
+  });
+  const noop = () => {};
+  return (
+    <main data-demo-fixture={DEMO_FIXTURE_MARKER} className="bg-canvas py-4 text-text-primary">
+      <AuditView
+        status="ready"
+        items={[
+          row("3", "chat.mute.end", an, { ...room, endsAt }, "2026-12-30T07:20:00.000000Z"),
+          row(
+            "2",
+            "chat.mute",
+            chi,
+            { ...room, startedBy: an, voters: [an, binh, chi], endsAt },
+            "2026-12-30T07:17:00.000000Z",
+          ),
+          row("1", "chat.mute_vote.start", an, room, "2026-12-30T07:16:40.000000Z"),
+        ]}
+        facets={{ actors: [], entities: ["member"] }}
+        filters={EMPTY_FILTERS}
+        rangeInvalid={false}
+        hasMore={false}
+        loadingMore={false}
+        errorCode={null}
+        onFilters={noop}
+        onReset={noop}
+        onRetry={noop}
+        onLoadMore={noop}
+      />
+    </main>
+  );
+}
+
 export function ChatMuteDemo({ query }: { query: Query }) {
+  if (query.audit === "1") return <DemoAudit />;
   return (
     <main
       data-demo-fixture={DEMO_FIXTURE_MARKER}

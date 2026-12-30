@@ -90,6 +90,10 @@ export const chatCopy = {
     agreed: "You agreed",
     cannotAgree: "You cannot agree while you are muted",
     mutedUntil: (time: string) => `is muted in chat until ${time}`,
+    end: "End mute",
+    endLabel: (name: string) => `End mute: ${name}`,
+    endYou: "you",
+    newsUnmuted: (name: string) => `${name} can post in chat again.`,
     note: (time: string) =>
       `You are muted in chat until ${time}. You can still read and unsend messages.`,
     newsVote: (name: string, count: number, s: number) =>

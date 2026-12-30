@@ -116,6 +116,44 @@ describe("listAudit", () => {
   });
 });
 
+describe("listAudit chat mute names (SIM-309.2)", () => {
+  const T = "44444444-4444-4444-8444-444444444444";
+  const V = "55555555-5555-4555-8555-555555555555";
+  const mute = row(2, {
+    action: "chat.mute",
+    entity: "member",
+    entity_id: T,
+    meta: { startedBy: V, voters: [V, "not-a-uuid", 7], voteId: ID },
+  });
+
+  it("one extra org-scoped query; only chat mute rows get `people`, with their own ids", async () => {
+    const end = row(1, { action: "chat.mute.end", entity: "member", entity_id: V, meta: null });
+    const { db, calls } = fakeDb((n) =>
+      n === 1
+        ? [mute, row(3), end]
+        : [
+            { id: T, display_name: "An" },
+            { id: V, display_name: "Bình" },
+          ],
+    );
+    const { items } = await listAudit(db, scope, { limit: 5 });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual([
+      "select id, display_name from members where org_id = $1 and id = any($2::uuid[])",
+      [ORG, [T, V]],
+    ]);
+    expect(items[0]!.people).toEqual({ [T]: "An", [V]: "Bình" });
+    expect(items[1]).not.toHaveProperty("people");
+    expect(items[2]!.people).toEqual({ [V]: "Bình" });
+  });
+
+  it("no extra query for a page without chat mute rows", async () => {
+    const { db, calls } = fakeDb([row(1)]);
+    await listAudit(db, scope, { limit: 5 });
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe("listAuditFacets", () => {
   it("queries scoped by org_id = $1, bounded by limit", async () => {
     const { db, calls } = fakeDb((n) =>

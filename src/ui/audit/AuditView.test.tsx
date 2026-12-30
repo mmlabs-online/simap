@@ -134,3 +134,27 @@ describe("AuditView", () => {
     expect(html).toContain('value="2026-03-05"');
   });
 });
+
+describe("AuditView chat mute rows (SIM-309.2)", () => {
+  it.each([
+    ["chat.mute_vote.start", "Started a vote to mute a member"],
+    ["chat.mute", "Muted a member in chat by vote"],
+    ["chat.mute.end", "Ended a chat mute early"],
+  ])("%s is labelled and names the person above the id", (action, label) => {
+    const id = "44444444-4444-4444-8444-444444444444";
+    const html = render({
+      items: [
+        entry({
+          id: "1",
+          action,
+          entity: "member",
+          entityId: id,
+          meta: {},
+          people: { [id]: "An" },
+        }),
+      ],
+    });
+    expect(html).toContain(label);
+    expect(html).toMatch(new RegExp(`<bdi>An</bdi></span><span[^>]*>${id}<`));
+  });
+});

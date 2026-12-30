@@ -111,6 +111,21 @@ describe("createMuteStore", () => {
     expect(list(store, state({ votes: [vote({ endsInS: 30 })] }))!.votes).toHaveLength(1);
   });
 
+  it("dropMuted removes the row, the own mute only with `own`, and an older answer does not restore it", () => {
+    const { store } = make();
+    const both = state({
+      muted: [muted(), { ...muted(), memberId: "me" }],
+      mine: { endsAt: END, endsInS: 900 },
+    });
+    list(store, both);
+    const older = store.listStarted();
+    const other = store.dropMuted("lan", false)!;
+    expect(other.muted.map((m) => m.memberId)).toEqual(["me"]);
+    expect(other.mine).not.toBeNull();
+    expect(store.listAnswered(older, both)!.muted).toHaveLength(1);
+    expect(store.dropMuted("me", true)).toMatchObject({ muted: [], mine: null });
+  });
+
   it("removes votes, muted lines and the own mute at their deadline, not 1 ms before", () => {
     const { store, clock } = make();
     const first = list(

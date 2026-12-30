@@ -229,6 +229,11 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     (id: string) => commit({ ...ref.current, mute: mutes.dropVote(id) }),
     [commit, mutes],
   );
+  const dropMuted = useCallback(
+    (memberId: string, own: boolean) =>
+      commit({ ...ref.current, mute: mutes.dropMuted(memberId, own) }),
+    [commit, mutes],
+  );
   const expireMute = useCallback(() => {
     const mute = mutes.expire();
     if (mute !== ref.current.mute) commit({ ...ref.current, mute });
@@ -244,6 +249,7 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     applyMessage,
     applyMuteVote,
     dropMuteVote,
+    dropMuted,
     expireMute,
   };
 }

@@ -14,6 +14,8 @@ export type AuditEntryDto = {
   entity: string;
   entityId: string | null;
   meta: Record<string, unknown> | null;
+  /** On `chat.mute*` rows: today's display names of the member ids in the row. */
+  people?: Record<string, string>;
   /** UTC instant with microseconds, `YYYY-MM-DDTHH:mm:ss.ssssssZ`. */
   at: string;
 };

@@ -191,10 +191,12 @@ export function useChatPanel(
     view: chat.mute,
     applyMuteVote: chat.applyMuteVote,
     dropMuteVote: chat.dropMuteVote,
+    dropMuted: chat.dropMuted,
     expireMute: chat.expireMute,
     refreshNow,
     ownId,
     chatOpen,
+    canEnd: tier === "admin",
   });
 
   // Delete: confirm inline, one request at a time.

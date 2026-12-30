@@ -73,3 +73,32 @@ describe("audit-state", () => {
     expect(actionLabel("room.update", { source: "floor_plan" })).toBe("Updated a room");
   });
 });
+
+describe("audit chat mute rows (SIM-309.2)", () => {
+  const ids = ["a", "b", "c"].map((c) => `${c.repeat(8)}-0000-4000-8000-000000000000`);
+  const long = "Nguyễn Thị Phương Thảo Trần Hoàng Bảo Ngọc Quỳnh";
+  const people = { [ids[0]!]: long, [ids[1]!]: long };
+  const meta = {
+    voteId: "v",
+    startedBy: ids[0],
+    voters: ids,
+    endsAt: "2026-12-30T07:32:00.000Z",
+  };
+
+  it("names the starter and voters, never cut, and reads the end time", () => {
+    expect(metaEntries(meta, "chat.mute", people)).toEqual([
+      ["voteId", "v"],
+      ["Started by", long],
+      ["Agreed", `${long}, ${long}, Unknown member cccccccc`],
+      ["Mute ends", "30 Dec 2026, 14:32"],
+    ]);
+  });
+  it("an end row says when it would have ended", () => {
+    expect(metaEntries({ endsAt: meta.endsAt }, "chat.mute.end")).toEqual([
+      ["Would have ended", "30 Dec 2026, 14:32"],
+    ]);
+  });
+  it("other actions are unchanged", () => {
+    expect(metaEntries({ startedBy: "x" }, "room.update", people)).toEqual([["startedBy", "x"]]);
+  });
+});

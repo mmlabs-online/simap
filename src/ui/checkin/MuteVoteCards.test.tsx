@@ -118,3 +118,63 @@ describe("MuteVoteCards", () => {
     expect(html.match(/is muted in chat until 14:33/g)).toHaveLength(1);
   });
 });
+
+describe("MuteVoteCards End mute (SIM-309.2)", () => {
+  const until = () => ({ endsAt: "2026-12-30T07:32:10.000Z", until: Date.now() + 1000 });
+  const people = () => [
+    { memberId: "lan", displayName: "Lan", ...until() },
+    { memberId: "me", displayName: "Me", ...until() },
+  ];
+  const end = (over: Partial<NonNullable<RoomChatMute["end"]>> = {}) => ({
+    busyId: null,
+    error: null,
+    onEnd: () => {},
+    ...over,
+  });
+
+  it("without `end`: no button and no own row", () => {
+    const html = render({ muted: people() });
+    expect(html).not.toContain("End mute");
+    expect(html).not.toContain("You are muted");
+  });
+
+  it("with `end`: a button per row named after the person, the own row included", () => {
+    const html = render({ muted: people() }, { end: end() });
+    expect(html).toContain('aria-label="End mute: Lan"');
+    expect(html).toContain('aria-label="End mute: you"');
+    expect(html).toContain("You are muted in chat until 14:33<");
+    expect(html.match(/>End mute<\/button>/g)).toHaveLength(2);
+    expect(html).not.toContain("aria-disabled");
+  });
+
+  it("the own row alone still shows the box", () => {
+    const html = render({ muted: people().slice(1) }, { end: end() });
+    expect(html).toContain('role="region"');
+  });
+
+  it("while one is ending: it is busy, the others and Agree are unavailable", () => {
+    const html = render({ votes: [vote()], muted: people() }, { end: end({ busyId: "lan" }) });
+    const buttons = html.match(/<button[^>]*>/g)!;
+    expect(buttons).toHaveLength(3);
+    for (const b of buttons) expect(b).toContain('aria-disabled="true"');
+    expect(buttons.filter((b) => b.includes("aria-busy"))).toHaveLength(1);
+    expect(buttons[1]).toContain('aria-busy="true"');
+  });
+
+  it("End mute is unavailable while an agreement is sent", () => {
+    const html = render({ muted: people() }, { end: end(), agreeingId: "v1" });
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(html).not.toContain("aria-busy");
+  });
+
+  it("an error shows under its row only", () => {
+    const html = render(
+      { muted: people() },
+      { end: end({ error: { memberId: "me", code: "unavailable" } }) },
+    );
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html.indexOf(apiErrorMessage("unavailable"))).toBeGreaterThan(
+      html.indexOf("You are muted"),
+    );
+  });
+});

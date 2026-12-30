@@ -11,6 +11,7 @@ import {
   aiRunImageNote,
   formatAuditTime,
   metaEntries,
+  personLabel,
   type AuditFilterState,
 } from "./audit-state";
 
@@ -158,7 +159,7 @@ export function AuditView({
             </thead>
             <tbody>
               {items.map((it) => {
-                const meta = metaEntries(it.meta, it.action);
+                const meta = metaEntries(it.meta, it.action, it.people);
                 const imageNote = aiRunImageNote(it.action, it.meta);
                 return (
                   <tr key={it.id} className={TABLE_ROW}>
@@ -167,6 +168,11 @@ export function AuditView({
                     <td className={TABLE_CELL}>{actionLabel(it.action, it.meta)}</td>
                     <td className={TABLE_CELL}>
                       {it.entity}
+                      {it.people !== undefined && it.entityId !== null && (
+                        <span className="block [overflow-wrap:anywhere]">
+                          <bdi>{personLabel(it.entityId, it.people)}</bdi>
+                        </span>
+                      )}
                       {it.entityId !== null && (
                         <span className="block break-all text-caption text-text-secondary">
                           {it.entityId}

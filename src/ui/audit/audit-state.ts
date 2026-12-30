@@ -48,6 +48,33 @@ export function actorLabel(actor: AuditActor): string {
   return actor.displayName ?? `${auditCopy.unknownMember} ${actor.sub.slice(0, 8)}`;
 }
 
+const isMuteRow = (action: string | undefined) => action?.startsWith("chat.mute") === true;
+
+/** A member named in a chat mute row; without a name, "Unknown member" and the first 8 chars of the id. */
+export function personLabel(id: string, people: Record<string, string> = {}): string {
+  return Object.hasOwn(people, id) && people[id]!.trim() !== ""
+    ? people[id]!
+    : `${auditCopy.unknownMember} ${id.slice(0, 8)}`;
+}
+
+/** The readable form of a chat mute detail, names never cut; null = show as any other detail. */
+function muteEntry(
+  k: string,
+  v: unknown,
+  action: string,
+  people?: Record<string, string>,
+): [string, string] | null {
+  const copy = auditCopy.muteDetails;
+  if (k === "startedBy" && typeof v === "string") return [copy.startedBy, personLabel(v, people)];
+  if (k === "voters" && Array.isArray(v)) {
+    return [copy.voters, v.map((id) => personLabel(String(id), people)).join(", ")];
+  }
+  if (k === "endsAt" && typeof v === "string") {
+    return [action === "chat.mute.end" ? copy.wouldEnd : copy.endsAt, formatAuditTime(v)];
+  }
+  return null;
+}
+
 function show(v: unknown): string {
   const s = typeof v === "string" ? v : (JSON.stringify(v) ?? String(v));
   return s.length > META_VALUE_MAX ? `${s.slice(0, META_VALUE_MAX - 1)}…` : s;
@@ -70,10 +97,11 @@ export function aiRunImageNote(
 export function metaEntries(
   meta: Record<string, unknown> | null,
   action?: string,
+  people?: Record<string, string>,
 ): [string, string][] {
   if (meta === null || typeof meta !== "object") return [];
   const hideImage = action !== undefined && isAiRun(action);
   return Object.entries(meta)
     .filter(([k]) => !(hideImage && k === "image"))
-    .map(([k, v]) => [k, show(v)]);
+    .map(([k, v]) => (isMuteRow(action) && muteEntry(k, v, action!, people)) || [k, show(v)]);
 }

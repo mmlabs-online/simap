@@ -142,6 +142,12 @@ async function agree(
       endsAt,
     },
   });
+  await notifyEveryRoom(c, scope);
+  return state();
+}
+
+/** A mute starts or ends in every room. */
+async function notifyEveryRoom(c: TxClient, scope: OrgScope): Promise<void> {
   const { rows: rooms } = await orgQuery<{ id: string }>(
     c,
     scope,
@@ -153,7 +159,6 @@ async function agree(
     rooms.map((r) => r.id),
     "chat",
   );
-  return state();
 }
 
 async function insertAgreement(
@@ -315,5 +320,49 @@ export function agreeMuteVote(
     if (!rows[0]) throw new Abort(refusal(404, "not_found"));
     const memberId = await lockVoter(c, caller, access, rows[0].target_id);
     return agree(c, caller, memberId, voteId);
+  });
+}
+
+/**
+ * SIM-309.2: an Admin ends a running mute of anyone in the org, also their own; the route checks the tier. The row is
+ * deleted (its check allows no shorter mute) and the audit log keeps what happened. Votes stay as they are, so there is
+ * no pause. Lock order: the target's member row, which posts and votes about them hold too -> mute row.
+ */
+export function endMute(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  memberId: string,
+  now: Date = new Date(),
+): Promise<Result<{ ended: boolean }>> {
+  return inVoteTx(db, async (c) => {
+    const { rows: member } = await orgQuery(
+      c,
+      scope,
+      "select id from members where org_id = $1 and id = $2::uuid for no key update",
+      [memberId],
+    );
+    if (!member[0]) throw new Abort(refusal(404, "not_found"));
+    const { rows: gone } = await orgQuery<{ room_id: string; vote_id: string; ends_at: Date }>(
+      c,
+      scope,
+      `delete from chat_mute where org_id = $1 and member_id = $2::uuid and ends_at > $3::timestamptz
+       returning room_id, vote_id, ends_at`,
+      [memberId, now.toISOString()],
+    );
+    if (!gone[0]) return { ended: false };
+    await writeAudit(c, scope, {
+      actorSub: sub,
+      action: "chat.mute.end",
+      entity: "member",
+      entityId: memberId,
+      meta: {
+        voteId: gone[0].vote_id,
+        roomId: gone[0].room_id,
+        endsAt: gone[0].ends_at.toISOString(),
+      },
+    });
+    await notifyEveryRoom(c, scope);
+    return { ended: true };
   });
 }

@@ -164,7 +164,7 @@ needs to show.
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | ChatMuteVote (PRE-08 *Vote to mute*, D275) | org, room, target (member), started by (member), created at, ends at (60 seconds later), outcome (empty, `muted`, `lapsed` or `cancelled`) | At most one without an outcome per (org, room, target). Deleted with its room; kept 7 days, swept when a later vote starts. |
 | ChatMuteAgreement (D275) | org, vote, target, member, created at | Unique (org, vote, member); never the target. The starter is the first. Deleted with its vote. Member ids never reach members; the audit log keeps them. |
-| ChatMute (D275) | org, member, room of the vote, vote, started at, ends at (15 minutes later) | At most one per (org, member). Room and vote are plain values, so deleting them does not lift the mute. Ended rows are swept after a day, when a later vote starts. |
+| ChatMute (D275) | org, member, room of the vote, vote, started at, ends at (15 minutes later) | At most one per (org, member). Room and vote are plain values, so deleting them does not lift the mute. Ended rows are swept after a day, when a later vote starts. An Admin's early end deletes the row. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it, and so is a scene's standing spot (one member per spot, PRE-17). Who may sit on a xì dách chair is read from the round (its banker or a XidachHand seat; GAM-16, D269), never stored with the position. |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 2 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
@@ -1427,8 +1427,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Every change writes an audit row in the same transaction: actor `sub`, action, entity, id, small meta. The row
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
-  hash or the image's size, D192). Starting a mute vote and a mute are audited (and the early end of a mute,
-  once SIM-309.2 ships); a single agreement is not, and the mute's row lists who agreed (D275). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
+  hash or the image's size, D192). Starting a mute vote, a mute and its early end by an Admin are
+  audited; a single agreement is not, and the mute's row lists who agreed (D275). The audit screen shows the names of the
+  people in these rows. Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
   points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
@@ -2246,8 +2247,9 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
 - [ ] The third agreement mutes the person for 15 minutes in the chat of every room. The server refuses their text and image
   posts with 422 `chat_muted`, before the security check, so no token is used. They can read, unsend and use everything else in
   simap; they cannot start or agree to a vote. They see that they are muted and until when. The mute ends by itself.
-- [ ] Members of every tier can be muted: another member's role is not known reliably (D127). Ending a mute
-  early, by an Admin, comes with SIM-309.2; until it ships a mute only ends by itself.
+- [ ] Members of every tier can be muted: another member's role is not known reliably (D127). An Admin can end
+  a running mute early, also their own, from the chat of any room; the person can post again at once. There is no pause
+  after it.
 - [ ] A vote that does not reach 3 ends by itself. For 10 minutes after that, those who agreed to it (the starter
   included) cannot start another about that person in that room (409 `mute_vote_recent`); anyone else can, so nobody can
   shield a flooder with a vote that fails. There is no maximum number of votes a member can start, and no pause after a mute.

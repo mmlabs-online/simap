@@ -80,6 +80,15 @@ export function createMuteStore(now: () => number = Date.now) {
       if (view) view = { ...view, votes: view.votes.filter((v) => v.id !== id) };
       return view;
     },
+    /** An Admin ended a mute: its line goes, and the viewer's own mute with `own`. Newer than any list request. */
+    dropMuted(memberId: string, own: boolean): MuteView | null {
+      era++;
+      if (view) {
+        const muted = view.muted.filter((m) => m.memberId !== memberId);
+        view = { ...view, muted, mine: own ? null : view.mine };
+      }
+      return view;
+    },
     /** Removes what has reached its deadline; the same object when nothing has. */
     expire(): MuteView | null {
       if (!view) return view;
