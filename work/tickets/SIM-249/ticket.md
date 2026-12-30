@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-17 |
-| Claimed by | claude@2026-12-30T00:15:30Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/644 |
 
 ## Goal
 When a lobby member sends the wave emote, their character waves on the map as a seated character does, instead of showing the emote only in the follow tag.
@@ -41,3 +41,9 @@ docs/spec-v1.md PRE-16 *On the map* ("emotes (PRE-11) … work as in any room");
 - 2026-12-17 — Ming: "Create follow-up tickets" (lobby epic follow-ups).
 
 ## Handoff
+
+### 2026-12-30 — claude — DONE
+- Agent calls: 3, tokens as reported: planner×1 sonnet 179k, implementer×1 128k, reviewer×1 (not reported yet when written)
+- Done: lobby characters wave; seated drawing unchanged; review PASS on attempt 1.
+- In progress / next: Ming merges; wave art for outfits is a question for Ming.
+- Gotchas: wave frames exist only for the base body and base shirt.
