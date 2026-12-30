@@ -27,7 +27,7 @@ import { seatArtBySeat } from "@/lib/sprites/item-art";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
-import { wavesFrom, type Wave } from "@/lib/sprites/wave";
+import { waveEmotes, wavesFrom, type Wave } from "@/lib/sprites/wave";
 import { centreScroll, followScroll } from "@/lib/sprites/camera-follow";
 import type { LobbyMember } from "@/lib/presence/home";
 import type { SeatEmote } from "@/lib/realtime/emotes";
@@ -670,22 +670,28 @@ export function RoomMap({
     failed: ambientFailed,
   });
 
-  // SIM-090.2: live `wave` emotes by seat id; the start is latched per `seq` so a re-read does not restart the wave.
+  // SIM-090.2: live `wave` emotes by seat id, or member id in a lobby (SIM-249); the start is latched per `seq` so a re-read does not restart the wave.
   const waveRef = useRef<Map<string, Wave>>(new Map());
   const emotes = presenceView?.emotes;
   const waves = useMemo(
     () =>
       (waveRef.current = wavesFrom(
-        emotes,
+        waveEmotes(emotes, lobby),
         waveRef.current,
         reduced,
         Date.now(),
         performance.now(),
       )),
-    [emotes, reduced],
+    [emotes, lobby, reduced],
   );
   // Only the static layer draws a still wave frame (idle overlay off); the key keeps the draw list stable otherwise.
-  const wavingKey = idleEnabled ? "" : [...waves.keys()].sort().join("|");
+  // Seats only: a lobby character is never in the static layer.
+  const wavingKey = idleEnabled
+    ? ""
+    : [...waves.keys()]
+        .filter((k) => emotes?.[k])
+        .sort()
+        .join("|");
   const waving = useMemo(
     () => (wavingKey === "" ? undefined : new Set(wavingKey.split("|"))),
     [wavingKey],

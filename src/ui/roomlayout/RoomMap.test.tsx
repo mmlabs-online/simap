@@ -5,6 +5,7 @@ import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMap, RoomMapStatus, type PresenceMapProps } from "./RoomMap";
 import { FollowTags } from "./FollowTags";
 import { XidachNames } from "./XidachNames";
+import { WalkLayer } from "./WalkLayer";
 import { atLobby } from "@/lib/sprites/move";
 import { XIDACH_CHAIRS } from "@/lib/sprites/xidach";
 import { chairTags, chairTagSlots } from "@/lib/xidach/name-places";
@@ -55,6 +56,10 @@ vi.mock("./remoteMove", async (importOriginal) => {
 vi.mock("./XidachNames", async (importOriginal) => {
   const m = await importOriginal<typeof import("./XidachNames")>();
   return { ...m, XidachNames: vi.fn(m.XidachNames) };
+});
+vi.mock("./WalkLayer", async (importOriginal) => {
+  const m = await importOriginal<typeof import("./WalkLayer")>();
+  return { ...m, WalkLayer: vi.fn(m.WalkLayer) };
 });
 vi.mock("./FollowTags", async (importOriginal) => {
   const m = await importOriginal<typeof import("./FollowTags")>();
@@ -272,6 +277,31 @@ describe("RoomMap lobby characters (PRE-16)", () => {
     expect(html).toContain('data-follow-tag="m2"');
     expect(html).toContain("Nguyễn Thị Hằng");
     expect(render(undefined)).not.toContain("data-follow-tag");
+  });
+
+  it("gives the walk layer a lobby wave under the member id, and no other emote (SIM-249)", () => {
+    loaded.on = true;
+    vi.mocked(WalkLayer).mockClear();
+    const emote = (e: "wave" | "heart") => ({ emote: e, seq: 1, startedAt: Date.now() });
+    renderToStaticMarkup(
+      <RoomMap
+        layout={layout}
+        seatViews={{}}
+        zoom={1}
+        items={[]}
+        presenceView={{
+          ...presenceView,
+          lobby: [
+            { ...lobby[0]!, emote: emote("wave") },
+            { ...lobby[1]!, emote: emote("heart") },
+          ],
+          // A walk keeps the overlay layer mounted.
+          positions: { m2: { x: 1, y: 1, sit: false } },
+        }}
+      />,
+    );
+    const waves = vi.mocked(WalkLayer).mock.calls.at(-1)![0].waves!;
+    expect([...waves.keys()]).toEqual(["m1"]);
   });
 });
 

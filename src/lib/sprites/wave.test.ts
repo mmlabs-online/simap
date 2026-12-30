@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { fromAvatarLook, type CharacterLook, type Pose } from "./character";
 import type { SpriteManifest } from "./types";
-import { WAVE_MS, waveFrame, waveFrameKey, wavesFrom, wavingPose, type Wave } from "./wave";
+import {
+  WAVE_MS,
+  waveEmotes,
+  waveFrame,
+  waveFrameKey,
+  wavesFrom,
+  wavingPose,
+  type Wave,
+} from "./wave";
 
 const W: Wave = { seq: 1, start: 1000, reduced: false };
 const look: CharacterLook = fromAvatarLook({ skin: "#s", hair: "#h", style: 1, shirt: "#t" });
@@ -141,6 +149,21 @@ describe("wavesFrom", () => {
     expect(wavesFrom({ a: e("wave", 1, 9000) }, prev, false, 10000, 500).get("a")?.start).toBe(100);
     expect(wavesFrom({ a: e("wave", 2, 9900) }, prev, false, 10000, 500).get("a")?.start).toBe(400);
     expect(wavesFrom(undefined, prev, true, 0, 0).size).toBe(0);
+  });
+});
+
+describe("waveEmotes", () => {
+  const e = { emote: "wave" as const, seq: 1, startedAt: 0 };
+
+  it("keeps seat entries and adds lobby members with an emote by member id", () => {
+    expect(waveEmotes({ s1: e }, [{ memberId: "m1", emote: e }, { memberId: "m2" }])).toEqual({
+      s1: e,
+      m1: e,
+    });
+  });
+
+  it("is empty without seats and lobby", () => {
+    expect(waveEmotes(undefined, undefined)).toEqual({});
   });
 });
 

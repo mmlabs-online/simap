@@ -241,7 +241,7 @@ describe("layerPainters", () => {
       const own = (resting: boolean) => ({
         who,
         frame: stand(2, 3),
-        seatId: "s1",
+        motion: atSeat("s1", who),
         resting,
       });
       expect(hasWave(keysOf({ own: own(true), waves, now: 0 }, "own"))).toBe(true);
@@ -251,6 +251,67 @@ describe("layerPainters", () => {
         expect(keysOf({ own: own(true), waves: reduced, now }, "own")).toContain(
           "avatar.body.wave.s.0",
         );
+    });
+
+    // SIM-249: a member with a seat who is away keeps `seatId`, so the seat-keyed wave finds them.
+    it("a seated member at a scene spot or a xì dách chair waves under the seat id", () => {
+      const tile = { x: 2, y: 3 };
+      const spot = m({ kind: "sit", tile, dir: "s", pose: "stand" });
+      const chair = m({ kind: "sit", tile, dir: "s", chair: 0 });
+      expect(keysOf({ remote: [spot], waves, now: 0 }, "remote:s1")).toContain(
+        "avatar.body.wave.s.0",
+      );
+      expect(keysOf({ remote: [chair], waves, now: 0 }, "remote:s1")).toContain(
+        "avatar.body.sitwave.s.0",
+      );
+    });
+
+    describe("lobby characters (SIM-249)", () => {
+      const spawn = { x: 2, y: 3 };
+      const home = atLobby(who, spawn);
+      const mine = (start = 0, reduced = false) =>
+        new Map<string, Wave>([[home.memberId, { seq: 1, start, reduced }]]);
+      const own = (resting: boolean) => ({
+        who,
+        frame: stand(2, 3),
+        motion: home,
+        resting,
+      });
+      const remote = (rest: Motion["rest"]) => ({ ...home, rest });
+      const id = `remote:${home.memberId}`;
+
+      it("at the spawn tile waves frames 0 and 1, then stands after 1.2 s", () => {
+        const at = (now: number) => keysOf({ remote: [home], waves: mine(), now }, id);
+        expect(at(0)).toContain("avatar.body.wave.s.0");
+        expect(at(300)).toContain("avatar.body.wave.s.1");
+        expect(at(1200).some((k) => k.includes("wave"))).toBe(false);
+      });
+
+      it("standing east turns to the viewer; sitting s draws sitwave, sitting n none", () => {
+        const at = (rest: Motion["rest"]) =>
+          keysOf({ remote: [remote(rest)], waves: mine(), now: 0 }, id);
+        expect(at({ kind: "stand", tile: spawn, dir: "e" })).toContain("avatar.body.wave.s.0");
+        expect(at({ kind: "sit", tile: spawn, dir: "s" })).toContain("avatar.body.sitwave.s.0");
+        expect(at({ kind: "sit", tile: spawn, dir: "n" }).some((k) => k.includes("wave"))).toBe(
+          false,
+        );
+      });
+
+      it("the own one waves at rest, not while walking, and shows the rest of the wave after", () => {
+        const waves = mine();
+        expect(hasWave(keysOf({ own: own(true), waves, now: 0 }, "own"))).toBe(true);
+        expect(hasWave(keysOf({ own: own(false), waves, now: 300 }, "own"))).toBe(false);
+        expect(keysOf({ own: own(true), waves, now: 900 }, "own")).toContain(
+          "avatar.body.wave.s.1",
+        );
+      });
+
+      it("reduced motion is the still frame 0 at 0, 300 and 4999 ms", () => {
+        for (const now of [0, 300, 4999])
+          expect(keysOf({ remote: [home], waves: mine(0, true), now }, id)).toContain(
+            "avatar.body.wave.s.0",
+          );
+      });
     });
   });
 });
@@ -425,7 +486,7 @@ describe("walking and standing pets (GAME-041)", () => {
     const out = layerPainters({
       ...base,
       walkers: [],
-      own: { who: pwho, frame, seatId: "a", resting: true, motion: m },
+      own: { who: pwho, frame, resting: true, motion: m },
     });
     const pet = out.find((p) => p.id === "petw:own")!;
     expect(pet.baseY).toBe((3 + 1) * TILE);
@@ -463,7 +524,7 @@ describe("walking and standing pets (GAME-041)", () => {
       ...base,
       now: 10 * 60_000,
       walkers: [],
-      own: { who: pwho, frame, seatId: "a", resting: true, motion: m },
+      own: { who: pwho, frame, resting: true, motion: m },
     });
     expect(out.map((p) => p.id).sort()).toEqual(["own", "petw:own"]);
     expect(out.every((p) => p.kind !== "ambient")).toBe(true);
@@ -730,7 +791,7 @@ describe("fliers (GAME-046)", () => {
       layerPainters({
         ...base,
         idle: [],
-        own: { who: bwho, frame, seatId: "a", resting: true, motion: m },
+        own: { who: bwho, frame, resting: true, motion: m },
         fly: { clock, still: true },
       });
     const pet = run(0).find((p) => p.id === "petw:own")!;
@@ -767,7 +828,7 @@ describe("fliers (GAME-046)", () => {
       ...base,
       idle: [],
       walkers: [{ id: "w1", who: bwho, frame: walker, walk: w }],
-      own: { who: bwho, frame: stand(3, 3), seatId: "a", resting: true, motion: m("a") },
+      own: { who: bwho, frame: stand(3, 3), resting: true, motion: m("a") },
       remote: [m("r")],
       fly: { clock: 250, still: false },
     });
@@ -794,7 +855,7 @@ describe("fliers (GAME-046)", () => {
       pets: [rest({ prefix: "pet.shiba" })],
       since,
       now: PET_SLEEP_MS * 2,
-      own: { who: swho, frame, seatId: "a", resting: true, motion: m },
+      own: { who: swho, frame, resting: true, motion: m },
     };
     const plain = layerPainters(input);
     expect(layerPainters({ ...input, fly: { clock: 123, still: false } })).toEqual(plain);
