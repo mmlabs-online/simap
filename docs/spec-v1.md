@@ -4359,6 +4359,31 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 - [ ] Reduced motion: cards appear without dealing or flipping. Suits differ by shape, not colour alone. The sheet is
   keyboard-operable, reads each new own card and the result once, and works at 390 px. The VIS-05 performance bar holds.
 
+*Chatting while playing* (D273; both tables)
+- [ ] **Playing does not block the page.** On a wide screen (from the `lg` width, 1024 px, where the chat stands beside the
+  map) the waiting, play and result sheets are a panel in the lower right corner of the map area, not a modal dialog: the
+  chat, the map, the zoom and the page's other controls stay usable, and nothing is dimmed. The open sheet and the bet
+  sheet stay modal, because they ask for cookies. Below that width every sheet stays modal, as today; closing it leaves
+  the **Back to xì dách** chip and the round goes on.
+- [ ] **The panel never takes the typing.** When it opens or changes by itself (the deal, the banker's turn, the result) the
+  focus stays where it is; Enter, Space and other keys typed in the chat never press **Draw** or **Stand**. What
+  changed is announced politely. The panel comes next to the map in the tab order, and Escape closes it only while the
+  focus is inside it.
+- [ ] **What it covers.** The panel keeps clear of the chat, the zoom control and the page's fixed buttons, and is at most
+  360 px wide (OQ-398). It can be folded to one line with the phase, the countdown and, while the viewer acts,
+  **Draw** and **Stand**; folding is remembered until the round ends. **X** closes it to the chip, with the same rules as
+  today: closing the waiting sheet before the first bet cancels the banker's round, and the panel says so beforehand.
+- [ ] Making the window narrower or wider during a round moves the same round between panel and dialog: nothing sent is
+  lost or sent twice.
+- [ ] **Quick lines** (OQ-399, OQ-400). The waiting, play and result sheets, as panel and as dialog, show one row of six
+  buttons that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
+  shown as a bubble, can be unsent, same access, checks and rate limit). The lines are Vietnamese in the English UI, as
+  the game's own words are, and fixed in `src/ui/copy/xidach.ts`: "Hên quá!", "Xui ghê!", "Rút nữa đi!", "Dằn thôi!",
+  "Nhanh lên nào!", "Ván nữa không?". None says anything about the sender's cards by itself.
+- [ ] After a press the row waits 3 s before the next one (OQ-401). A refused or lost line says so beside the row and is
+  not sent again by itself; it never delays or blocks **Draw** and **Stand**. A member who may not post in the room sees
+  no row.
+
 *Sitting at the table* (D269; the new table only; PRE-09 rules unless stated; which chair: GAM-13 *Chairs*)
 - [ ] **Walking to the chair.** When the server has accepted an open or a bet, the member's character walks by itself from
   where it is to its own chair by the shortest path and sits; a walk already running is re-routed. The browser tab that
@@ -6361,12 +6386,22 @@ other default accepted 2026-12-29 (D255, Ming: "Duyệt & tạo 10 ticket"); the
   editor warns and still saves; the game works, but the banker does not sit. Alternative: refuse the save, so every banker
   can sit, but fewer rooms can fit the table. *Blocks: the table ticket.*
 
-New questions get the next free number (OQ-398).
+- **OQ-398 Where the xì dách panel stands.** Default: lower right corner of the map area, at most 360 px wide, can be
+  folded. Alternative: inside the chat column, above the messages; then the chat is shorter while playing.
+- **OQ-399 Which quick lines.** Default: the six in GAM-16 *Quick lines*, the same for every org. Alternative: each org's
+  Admin edits them (needs a setting and a migration).
+- **OQ-400 Do quick lines stay in the chat?** Default: yes, they are ordinary messages, so people who are not playing can
+  answer. Alternative: only a bubble over the character for a few seconds, never stored; that needs a new endpoint.
+- **OQ-401 Waiting time between quick lines.** Default: 3 s for each member, in the browser; the server's chat limit
+  (1 per second, 20 per minute) holds as for typed messages.
+
+New questions get the next free number (OQ-402).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults and accepted the same day (Ming: "Duyệt, mở PR & plan"); SIM-306, SIM-307. |
 | 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
 | 2026-12-29 | SIM-302.1 (Ming: "Duyệt 2 plan, mặc định"): GAM-16 *Cards and names*: below zoom 0.5 the names are hidden on the map; the list beside it shows them. |

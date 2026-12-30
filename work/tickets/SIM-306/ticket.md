@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-304.1 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T01:25:15Z |
-| PR | — |
+| Claimed by | — |
+| PR | [#646](https://github.com/mmlabs-online/simap/pull/646) |
 
 ## Goal
 On a wide screen a member can chat, look at the map and play xì dách at the same time.
@@ -51,3 +51,4 @@ Plan approved (2026-12-30): "Duyệt plan, mặc định"; the four choices at t
 
 ## Handoff
 - 2026-12-30 — Claude Code — PLANNING. Done: UI and UX consults, plan.md READY (branch `claude/eloquent-gauss-sh9mba`, PR #645), medium, upper end of M. Next: Ming approves the plan and answers its four choices, then build. PR #630 does not touch `CheckinPage.tsx`. Usage: 3 agent calls, about 433k tokens (UX 85k, UI 132k, planner 216k).
+- 2026-12-30 — Claude Code — DONE, PR [#646](https://github.com/mmlabs-online/simap/pull/646). Done: panel, folding, focus rules, demo `/dev/xidach/map?panel=1`; review PASS (attempt 1), its should-fix fixed. Next: Ming looks at the pictures and approves the merge; then a real round in two browsers. Follow-ups: a test for the celebration wait. Usage: 2 agent calls, about 379k tokens (implementer 248k, reviewer 131k); ticket total about 812k.

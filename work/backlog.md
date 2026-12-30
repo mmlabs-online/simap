@@ -547,13 +547,13 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-298 | Standing spots: step into the Tết corner (PRE-17) | MERGED | P1 | M | api, ui, ux, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
 | SIM-299 | Take a picture in the Tết corner (PRE-17) | MERGED | P1 | M | ui, ux | SIM-298 | plan-approval | 0 | 2026-12-29 |
 | SIM-300 | Tết bamboo bench scene for the room map (LAY-07) | MERGED | P1 | M | db, ui, security | SIM-297 | plan-approval | 1 | 2026-12-29 |
-| SIM-308 | Allow several scenes in one room (LAY-07, PRE-17) | BACKLOG | P1 | M | ui, ux, api, security | SIM-298, SIM-299, SIM-300 | plan-approval | 0 | 2026-12-30 |
+| SIM-308 | Allow several scenes in one room (LAY-07, PRE-17) | BLOCKED | P1 | M | ui, ux, api, security | SIM-298, SIM-299, SIM-300 | plan-approval | 0 | 2026-12-30 |
 | SIM-302 | Bigger xì dách table with chairs: item, art and placement (GAM-13, LAY-07) | MERGED | P2 | M | db, ui, ux, security | SIM-288, SIM-300 | plan-approval | 0 | 2026-12-29 |
 | SIM-302.1 | Draw the bigger xì dách table, its chairs and seven places for cards and names (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-302 | none | 0 | 2026-12-29 |
 | SIM-303 | Xì dách chairs belong to the people in the round (GAM-16, PRE-09) | MERGED | P2 | S | api, security, architecture | SIM-302, SIM-298 | plan-approval | 1 | 2026-12-29 |
 | SIM-304 | Walk to the chair and sit at the xì dách table (GAM-16) | MERGED | P2 | M | ui, ux | SIM-302.1, SIM-303 | none | 2 | 2026-12-29 |
 | SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-304 | none | 1 | 2026-12-30 |
-| SIM-306 | Play xì dách in a panel that leaves the chat usable (GAM-16) | IN_PROGRESS | P2 | M | ui, ux | SIM-304.1 | none | 0 | 2026-12-30 |
+| SIM-306 | Play xì dách in a panel that leaves the chat usable (GAM-16) | DONE | P2 | M | ui, ux | SIM-304.1 | none | 1 | 2026-12-30 |
 | SIM-307 | Quick lines in the xì dách sheets (GAM-16) | BACKLOG | P2 | S | ui, ux | SIM-306, SIM-305 | none | 0 | 2026-12-30 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
