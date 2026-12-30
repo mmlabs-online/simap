@@ -79,3 +79,60 @@ None recorded here; the orchestrator adds `security-review.md` findings.
 ### Follow-ups (out of scope)
 - `src/server/identity/sync.ts:124`: adding `order by id` would remove this hazard for every path that locks members by id.
 - The spec says an Admin can end a mute early; that is only true after slice 3 (SIM-309.2).
+
+## Attempt 2 — 2026-12-30
+Verdict: PASS
+
+Slice 1 only, on the branch rebased onto `origin/main`. The rebase left the attempt 1 commit unchanged (`git range-diff`).
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, 3077 files, no violations.
+- `pnpm test` — exit 0; 13534 passed, 7 skipped.
+- `pnpm build` — exit 0.
+- `pnpm test:db` — exit 0; 120 files, 2144 tests passed.
+- `pnpm migrate` — up to date; `pnpm schema:check` — exit 0.
+- All agree with impl-log.md. The migration is still the last file in `db/migrations`.
+
+### Acceptance criteria
+- [x] 1, 2, 4, 5, 6, 7 (server part) — evidence as in attempt 1; the same tests pass again.
+- [x] 3 The third agreement mutes for exactly 15 minutes, once, also in parallel — `parallel agreements`, and now `deadlock with
+  a lock in no order (member sync): the retry still mutes, once`.
+- Button, vote card and muted composer: slice 2.
+
+Ming verification after merge (not reviewed; the PR carries it): on production with three accounts after slice 2, vote within
+60 seconds, mute, composer back after 15 minutes. Release slices 1 and 2 together.
+
+### Issues
+None.
+
+### What was verified
+- **Attempt 1, issue 1: fixed.** The attempt 1 reproduction, run again against `agreeMuteVote`, now returns 200 state and writes
+  one mute (it gave `40P01` and no mute before).
+- **The retry is safe.** Each attempt is a new transaction; the message or vote, the members, the room and all counts are read
+  again under new locks. All side effects are SQL in that transaction (audit and `pg_notify` too), so they roll back. Only the
+  request's inputs and its `now` are reused: a retry judges the vote at the time the person pressed, and a mute that landed
+  meanwhile is still seen. A refusal is not retried; other errors still surface.
+- **Request limiter.** Runs after auth and validation and before any database work. 30 a minute per org and member, shared by
+  both routes, in its own instance, so chat posts keep their budget. A refused request is not counted. At most 30 timestamps
+  per active member, idle members removed each minute. Answers 429 with `Retry-After`, never 401/403 (R7).
+- **Inactive caller**: refused 422 `not_allowed` under the member lock, nothing written; tested for start and agree.
+- **Disabled room**: its votes leave the list; tested. The added join is on the one room by key.
+- **Spec**: an Admin ending a mute early is now worded as coming with SIM-309.2, in PRE-08 and SYS-03. The request limit is
+  stated as a limit on requests, not votes, which keeps Ming's G5 answer.
+- **Scope**: `src/server/chat/mute-limit.ts` is the only out-of-plan file and is justified in impl-log.md.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None. `security-review.md` #2 to #4 are fixed. #1 (who the 10-minute pause applies to) waits for Ming and is not a defect of
+this attempt; the PR should name it as open.
+
+### Nits (do not block)
+- 💭 `mute-limit.ts` takes its 30 a minute from `createCheckLimiter` in `post-check.ts`: changing the limit for chat posts would
+  silently change this one and the spec text. The route test would catch it.
+
+### Follow-ups (out of scope)
+- `src/server/identity/sync.ts`: `order by id` on the member lock.
+- The two post transactions do not check that the caller is active (security review, older than this ticket).
