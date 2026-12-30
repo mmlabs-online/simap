@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-308 |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-30T02:14:39Z |
 | PR | — |
 
 ## Goal
@@ -58,7 +58,7 @@ An Admin can place several scenes, such as the Tết corner and the Tết bamboo
 - Manual: two scenes in one room with two accounts, on a phone too; screenshots in the PR.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (P1 gate; `plan.md`, G1 to G6).
+Plan approved (2026-12-30, Ming: "Duyệt plan SIM-308"), with the defaults G1 to G6 and the spec wording. Decision: D274.
 
 ## Handoff
 ### 2026-12-30 — claude — BLOCKED (plan approval)
