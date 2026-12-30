@@ -88,6 +88,13 @@ describe("MuteVoteCards", () => {
     }
   });
 
+  it("stacks by the card's width, not the window's", () => {
+    const html = render({ votes: [vote()] });
+    expect(html).toContain("@container");
+    expect(html).toContain("flex-col gap-2 @md:flex-row");
+    expect(html).not.toContain("sm:flex-row");
+  });
+
   it("a vote that declines ended is one line, without a button", () => {
     const line = (memberId: string) => ({
       id: "v1",

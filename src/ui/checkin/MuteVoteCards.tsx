@@ -109,8 +109,9 @@ function VoteCard({
     );
   };
   return (
-    <li className="flex flex-col gap-1 rounded-lg border border-border-strong bg-surface p-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <li className="@container flex flex-col gap-1 rounded-lg border border-border-strong bg-surface p-2">
+      {/* By the card's width, not the window's: the chat column of the check-in page is narrow on a desktop too. */}
+      <div className="flex flex-col gap-2 @md:flex-row @md:items-center">
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <p id={lineId} className="text-label font-normal">
             {aboutYou ? (
@@ -243,7 +244,7 @@ function CardBox({ mute, list }: { mute: RoomChatMute; list: ListRef }) {
       role="region"
       aria-label={chatCopy.mute.cardsLabel}
       tabIndex={0}
-      className="max-h-60 shrink-0 overflow-y-auto overscroll-contain rounded-lg sm:max-h-44"
+      className="max-h-60 shrink-0 overflow-y-auto overscroll-contain rounded-lg"
     >
       <ul className="flex flex-col gap-2">
         {mute.view.votes.map((vote) => (

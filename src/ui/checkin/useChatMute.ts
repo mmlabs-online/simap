@@ -53,6 +53,22 @@ const STALE_AFTER = new Set([
   "room_disabled",
 ]);
 
+/** How long a refused press waits for the list to say how the vote ended. */
+export const SETTLE_MS = 8000;
+
+/** True when `load` worked within `SETTLE_MS`; false when it fails or does not answer. */
+function loaded(load: () => Promise<boolean>): Promise<boolean> {
+  return new Promise((done) => {
+    const t = window.setTimeout(() => done(false), SETTLE_MS);
+    void load()
+      .catch(() => false)
+      .then((ok) => {
+        window.clearTimeout(t);
+        done(ok);
+      });
+  });
+}
+
 const name = (displayName: string) =>
   displayName.trim() === "" ? presenceCopy.unnamed : displayName.trim();
 
@@ -93,6 +109,7 @@ export function useChatMute({
   dropMuted,
   expireMute,
   refreshNow,
+  reload,
   ownId,
   chatOpen,
   canEnd,
@@ -105,6 +122,11 @@ export function useChatMute({
   dropMuted: (memberId: string, own: boolean) => void;
   expireMute: () => MuteView | null;
   refreshNow: () => unknown;
+  /**
+   * A list request of its own, resolved once its answer is applied; false when it failed. Not `refreshNow`, which
+   * during a poll resolves with the older load.
+   */
+  reload: () => Promise<boolean>;
   ownId: string | null;
   chatOpen: boolean;
   /** An Admin, who may end a mute. The server decides. */
@@ -123,8 +145,11 @@ export function useChatMute({
   const guard = useMemo(() => createSendGuard(), []);
   const room = useRef(roomId);
   room.current = roomId;
+  /** A press was refused because the vote is over: nothing is told until it is known how it ended. */
+  const held = useRef(false);
 
   useEffect(() => {
+    held.current = false;
     setTarget(null);
     setSending(false);
     setStartError(null);
@@ -157,6 +182,8 @@ export function useChatMute({
 
   const before = useRef<{ roomId: string | null; view: MuteView | null }>({ roomId, view });
   useEffect(() => {
+    // The earlier view is kept, so the news after the wait is from before the refusal.
+    if (held.current) return;
     const prev = before.current.roomId === roomId ? before.current.view : null;
     before.current = { roomId, view };
     const news = muteNews(prev, view, ownId);
@@ -164,7 +191,7 @@ export function useChatMute({
       const now = Date.now();
       setAnnounce(news.map((n) => newsText(n, now)).join(" "));
     }
-  }, [roomId, view, ownId, chatOpen]);
+  }, [roomId, view, ownId, chatOpen, voting]);
   useEffect(() => {
     if (!chatOpen) setAnnounce(null);
   }, [chatOpen]);
@@ -197,10 +224,22 @@ export function useChatMute({
         const send = side === "agree" ? api.agreeMuteVote : api.declineMuteVote;
         const r = await send(roomId, voteId);
         if (room.current !== roomId) return;
+        // The vote is over, or its person has left. The card stays, its buttons unavailable, until the list has
+        // answered; it is dropped here only when no answer comes.
+        if (!r.ok && (r.code === "mute_vote_closed" || r.code === "not_found")) {
+          held.current = true;
+          const ok = await loaded(reload);
+          if (room.current !== roomId) return;
+          held.current = false;
+          setVoting(null);
+          if (!ok) {
+            dropMuteVote(voteId);
+            void refreshNow();
+          }
+          return;
+        }
         setVoting(null);
         if (r.ok) applyMuteVote(r.value.mute);
-        // The vote is over, or its person has left.
-        else if (r.code === "mute_vote_closed" || r.code === "not_found") dropMuteVote(voteId);
         // The refetch turns the composer muted, which says it.
         else if (r.code !== "chat_muted") {
           setVoteError({ voteId, code: r.code });
@@ -209,7 +248,7 @@ export function useChatMute({
         void refreshNow();
       });
     },
-    [api, roomId, guard, applyMuteVote, dropMuteVote, refreshNow],
+    [api, roomId, guard, applyMuteVote, dropMuteVote, refreshNow, reload],
   );
 
   const onEnd = useCallback(

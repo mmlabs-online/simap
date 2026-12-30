@@ -58,3 +58,60 @@ person 5 times in parallel, 4 declines in parallel, third agree against third de
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: +676 / -166 lines in changed files, plus 460 lines in three new files (415 of them DB tests).
+
+## Attempt 2 — 2026-12-30
+
+Fixes the two issues of review attempt 1. No server, schema or API change. (The attempt 1 line saying `work/decisions.md`
+has no D277 row is out of date: the orchestrator added it.)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/checkin/MuteVoteCards.tsx` | Issue 1: the card's layout follows its own width (`@container`, row only from `@md` = 28 rem); the box is `max-h-60` at every window width (was `sm:max-h-44`, sized for the row layout) |
+| `src/ui/checkin/useChatMute.ts` | Issue 2: on `mute_vote_closed` / `not_found` wait for a list answer, buttons unavailable and nothing announced, then tell the change since before the refusal; drop the card only if the request fails or has not answered in 8 s |
+| `src/ui/checkin/useChatPanel.ts` | Passes `chat.refresh` as `reload` |
+| `src/ui/checkin/useChatMute.test.ts` (new), `MuteVoteCards.test.tsx` | Tests |
+| `src/app/dev/xidach/map/XidachPanelDemo.tsx`, `src/app/dev/chat-mute/ChatMuteDemo.tsx` | Demo query for the real panel: long name, two votes, muted and declined lines, `outcome=declined|muted` for the two races |
+| `work/tickets/SIM-311/screenshots/` | `panel-{vote,long,two,pair,muted,ended}-1280.png` new; `vote-1280.png`, `declined-1280.png` retaken |
+
+### Tests added / changed
+- `useChatMute.test.ts` (6, the real hook over a real mute store): declined, muted and ended, for both codes (card stays,
+  nothing told until the answer, then one message); a card that runs out in the browser during the wait; a failed request;
+  a request that never answers. With attempt 1's hook, 5 of the 6 fail; without the hold on the news, 1 fails.
+- `MuteVoteCards.test.tsx` › the layout follows the card's width.
+
+### Deviation from the review's fix instruction
+It says to wait for `refreshNow()`. During a poll, `refreshNow()` resolves with the load already under way (older than
+the refusal) and runs the new one afterwards, so the card would be dropped before the reason arrived. The hook calls
+`chat.refresh` instead: a request of its own, resolved after its answer is applied; `createMuteStore` already ignores
+answers that arrive out of order.
+
+### Checks (actual output summary)
+- format:check: All matched files use the correct format.
+- typecheck: exit 0; check:layers: 3106 files, no violations.
+- test: 1223 files passed, 1 skipped; 13685 tests passed, 7 skipped. (A first run failed 3 `check-tokens` tests on an
+  arbitrary `[28rem]` class; replaced by `@md`.)
+- build: exit 0.
+- migrate:smoke: migrate smoke ok.
+- test:db, schema:check: not run (not asked; no server or schema change).
+
+### Real panel (`/dev/xidach/map?panel=1&chat=mute`, box 282 px at 1024 to 1920)
+- One vote: box 110 px, long name 170 px, both buttons shown, 128 x 44 px.
+- Two short names: 228 px, all four buttons shown. A long and a short name: 288 px of content in 240 px, so the second
+  card's buttons need scrolling inside the box.
+- Two muted lines with End mute (long name): 152 px; declined line (long name): 80 px. No sideways scroll.
+- At 1280 x 720 the message list keeps 199 px in the tallest case (two votes).
+- A card 862 px wide (window 1000 px) uses the row layout.
+- Races driven in the demo, one announcement each: "3 people declined. The vote to mute Lan has ended." and "Lan is muted
+  in chat until <time>."
+
+### Out-of-plan files
+`src/app/dev/xidach/map/XidachPanelDemo.tsx`: asked for by the review's screenshots.
+
+### Follow-ups (noticed, not done)
+- If the list request fails or takes over 8 s, the card goes with "The vote to mute Lan has ended.", and a later answer
+  can add the reason as a second message; a mute by the third agreement is then not announced.
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: about +81 / -11 lines in changed files, plus 177 lines of new tests.

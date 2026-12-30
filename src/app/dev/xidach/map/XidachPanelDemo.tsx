@@ -184,7 +184,19 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
         <>
           {q.chat === "mute" ? (
             <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-surface p-2">
-              <DemoMuteChat query={{ state: "vote", count: "2" }} />
+              <DemoMuteChat
+                query={{
+                  state: q.mute ?? "vote",
+                  count: q.count ?? "2",
+                  declines: q.declines,
+                  left: q.left,
+                  long: q.long,
+                  admin: q.admin,
+                  two: q.two,
+                  refuse: q.refuse,
+                  outcome: q.outcome,
+                }}
+              />
             </div>
           ) : (
             <Chat lines={lines} onSend={addLine} />
@@ -199,7 +211,8 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
 /**
  * Dev-only (`?panel=1`): the check-in page round the panel, with the real shell, map and controls, a chat and a
  * made-up server (SIM-306). `state` as on `/dev/xidach/sheets` (default `play`), `slow=ms` answers each write late,
- * `music=1` adds the queue button, `map=loading`, `chat=mute` shows the mute demo chat with a vote open.
+ * `music=1` adds the queue button, `map=loading`, `chat=mute` shows the mute demo chat with a vote open; `mute` is
+ * that chat's `state`, and `count`, `declines`, `left`, `long`, `admin`, `two`, `refuse` and `outcome` are passed on to it.
  */
 export function XidachPanelDemo({ query }: { query: Record<string, string | undefined> }) {
   return (

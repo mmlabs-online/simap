@@ -194,6 +194,7 @@ export function useChatPanel(
     dropMuted: chat.dropMuted,
     expireMute: chat.expireMute,
     refreshNow,
+    reload: chat.refresh,
     ownId,
     chatOpen,
     canEnd: tier === "admin",

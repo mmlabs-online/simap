@@ -99,6 +99,7 @@ function demoServer(q: Query) {
     votes[0]!.declined = true;
     votes[0]!.declines = Math.max(1, votes[0]!.declines);
   }
+  if (q.two === "1") open({ memberId: "m3", displayName: "Minh" }, 1, false, voteS);
   if (state === "ended") endByDeclines(`v${lan.memberId}`, lan, Date.now() + voteS * 1000);
   if (state === "agreed") open(lan, 2, true, voteS);
   if (state === "target") open({ memberId: ME, displayName: "Me" }, 2, false, voteS);
@@ -182,6 +183,13 @@ function demoServer(q: Query) {
     if (url.pathname.includes("/mute-votes")) {
       // Slow enough to see the sending state.
       await new Promise((r) => setTimeout(r, 300));
+      // `outcome`: someone else's vote decided it just before this press.
+      if (q.outcome && votes[0]) {
+        const v = votes.shift()!;
+        if (q.outcome === "declined") endByDeclines(v.id, v.target, v.ends);
+        else muted.push({ ...v.target, ends: Date.now() + MUTE_LIMITS.muteMin * 60_000 });
+        return refuse("mute_vote_closed");
+      }
       // A vote the server calls closed is no longer in its list either.
       if (q.refuse === "mute_vote_closed") votes.length = 0;
       if (q.refuse) return refuse(q.refuse);
@@ -245,9 +253,10 @@ async function demoImage(): Promise<Blob> {
 
 /**
  * The real chat panel of one room over the made-up server. Query: `state`, `left=<seconds>`, `count=2`,
- * `declines=<0-2>`, `draft=1`,
+ * `declines=<0-2>`, `two=1` (a second vote), `draft=1`,
  * `image=1`, `long=1`, `admin=1` (Unsend on other people's messages, End mute, the own mute in the list),
- * `refuse=<code>` (votes and End mute), `check=1`, `audit=1` (the audit screen instead). From the console:
+ * `refuse=<code>` (votes and End mute), `outcome=<declined|muted>` (the first press finds the vote decided),
+ * `check=1`, `audit=1` (the audit screen instead). From the console:
  * `demoMuteMe(seconds)` mutes the viewer, `demoCalls` lists the writes.
  */
 export function DemoMuteChat({ query: q }: { query: Query }) {
