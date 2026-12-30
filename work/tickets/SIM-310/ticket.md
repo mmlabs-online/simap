@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -49,3 +49,4 @@ A player sees at a glance whether they won, lost or drew, how everyone else did,
 2026-12-30, Ming, with a screenshot of the result panel: "ghi nhận thêm 1 ticket UI của Trận đấu xấu quá chưa làm nổi bật thắng thua, trạng thái trong trận".
 
 ## Handoff
+- 2026-12-30 — Claude Code — PLANNING. Done: three mockups on branch `claude/eloquent-gauss-sh9mba`, `work/tickets/SIM-310/mockups/` (A colour banner, B green table, C scoreboard), all six quick lines in two rows within 360 x 440. Next: Ming picks one, then consult and plan.
