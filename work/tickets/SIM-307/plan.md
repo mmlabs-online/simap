@@ -142,3 +142,9 @@ None.
 
 ## Split proposal
 None.
+
+## Ming's answers (2026-12-30, "Duyệt theo đề xuất")
+These replace what the plan says above where they differ.
+1. Security check: the default (the sheet says where to answer; no second widget).
+2. **All six lines are visible and wrap over as many rows as they need (about three); no sideways scroll.** Decision 5 changes: `flex flex-wrap gap-2`, no `overflow-x-auto`. The block is about 175 px high at the end of the scrolling body. The spec text "one row of six buttons" becomes a group of six buttons that wraps, and "The row may scroll sideways" is dropped from the corrections.
+3. Low windows: the default (below the cards, reached by scrolling).
