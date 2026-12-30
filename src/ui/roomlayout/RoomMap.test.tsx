@@ -1331,6 +1331,30 @@ describe("RoomMap scene control (SIM-298)", () => {
     );
   });
 
+  it("has one control per scene, numbered by kind, top to bottom (SIM-308)", () => {
+    const at = (id: string, sprite: string, x: number, y: number) => ({
+      id,
+      sprite,
+      x,
+      y,
+      rotation: 0 as const,
+    });
+    const several: RoomLayout = {
+      ...room("scene.tet"),
+      fixtures: [
+        at("low", "scene.tet", 0, 5),
+        at("bench", "scene.tet.bench", 4, 3),
+        at("high", "scene.tet", 0, 1),
+      ],
+    };
+    const labels = [...html(several, view).matchAll(/aria-label="([^"]*Tết[^"]*)"/g)];
+    expect(labels.map((m) => m[1])).toEqual([
+      "Step into the Tết corner 1",
+      "Sit on the Tết bamboo bench",
+      "Step into the Tết corner 2",
+    ]);
+  });
+
   it("is not on the room page or without a scene", () => {
     expect(html(room("scene.tet"))).not.toContain("Tết corner");
     expect(html(room("bin.trash"), view)).not.toContain("Tết");

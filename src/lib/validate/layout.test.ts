@@ -1114,15 +1114,19 @@ describe("large xì dách set (SIM-302)", () => {
   });
 });
 
-describe("scene limit (SIM-297)", () => {
+describe("the Tết corner (SIM-297, SIM-308)", () => {
   const scene = (x: number, y: number) => fx("scene.tet", x, y);
 
-  it("one scene is ok; two give scene_limit (rules and save)", () => {
+  it("one scene or several are ok (rules and save); two that overlap are not", () => {
     expect(rules({ fixtures: [scene(0, 0)] }).ok).toBe(true);
     expect(code(save({ fixtures: [scene(0, 0)] }))).toBe("ok");
     const two = [scene(0, 0), scene(4, 0)];
-    expect(rules({ fixtures: two })).toEqual({ ok: false, code: "scene_limit" });
-    expect(code(save({ fixtures: two }))).toBe("scene_limit");
+    expect(rules({ fixtures: two }).ok).toBe(true);
+    expect(code(save({ fixtures: two }))).toBe("ok");
+    expect(rules({ fixtures: [scene(0, 0), scene(2, 1)] })).toEqual({
+      ok: false,
+      code: "layout_overlap",
+    });
   });
 
   it("an item on any of its six tiles overlaps", () => {
@@ -1148,7 +1152,7 @@ describe("scene limit (SIM-297)", () => {
   });
 });
 
-describe("scene limit with the Tết bamboo bench (SIM-300)", () => {
+describe("the Tết bamboo bench (SIM-300, SIM-308)", () => {
   const corner = (x: number, y: number) => fx("scene.tet", x, y);
   const bench = (x: number, y: number) => fx("scene.tet.bench", x, y);
 
@@ -1157,14 +1161,14 @@ describe("scene limit with the Tết bamboo bench (SIM-300)", () => {
     expect(code(save({ fixtures: [bench(0, 0)] }))).toBe("ok");
   });
 
-  it("the Tết corner and the bench, in either order, and two benches give scene_limit", () => {
+  it("the Tết corner and the bench, in either order, and two benches are ok", () => {
     for (const two of [
       [corner(0, 0), bench(4, 0)],
       [bench(0, 0), corner(4, 0)],
       [bench(0, 0), bench(4, 0)],
     ]) {
-      expect(rules({ fixtures: two })).toEqual({ ok: false, code: "scene_limit" });
-      expect(code(save({ fixtures: two }))).toBe("scene_limit");
+      expect(rules({ fixtures: two }).ok).toBe(true);
+      expect(code(save({ fixtures: two }))).toBe("ok");
     }
   });
 

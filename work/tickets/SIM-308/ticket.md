@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-298, SIM-299, SIM-300 |
-| Needs Ming | — |
+| Needs Ming | M-308 |
 | Attempts | 0 |
 | Created | 2026-12-30 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/647 |
 
 ## Goal
 An Admin can place several scenes, such as the Tết corner and the Tết bamboo bench, in one room or lobby. Each scene works on its own: its places, its texts, its takeover and its picture.
@@ -49,7 +49,7 @@ An Admin can place several scenes, such as the Tết corner and the Tết bamboo
   - `src/lib/scene-picture/cast.ts` (`sceneCast`) and `src/ui/roomlayout/useSceneCast.ts` (`readSceneCast` takes the first scene fixture).
   - `src/ui/roomlayout/sceneMove.ts` and `RoomMap.tsx` (one `place`, one text, one `SceneOverlay`).
 - Places need to know which placed scene they belong to, not only its kind.
-- Risks: a page still open with the old code during a deploy asks for "any place"; the server must keep it in the scene of the tile it sent. A scene's backdrop reaches 4 tiles up and can hide the people in a scene right behind it; the Admin sees this in the editor.
+- Risks: a page still open with the old code during a deploy asks for "any place"; the server must keep it in the scene of the tile it sent. A scene's backdrop reaches 2 tiles above its footprint and can hide the people in a scene right behind it; the Admin sees this in the editor.
 - Assumption to confirm at plan approval: no maximum number, because Ming asked for several without a limit.
 
 ## Test plan
@@ -58,5 +58,17 @@ An Admin can place several scenes, such as the Tết corner and the Tết bamboo
 - Manual: two scenes in one room with two accounts, on a phone too; screenshots in the PR.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-30, Ming: "Duyệt plan SIM-308"), with the defaults G1 to G6 and the spec wording. Decision: D274.
 
 ## Handoff
+### 2026-12-30 — claude — BLOCKED (plan approval)
+- Agent calls: 3, about 399k tokens (ux-architect ×1 80k, frontend-developer ×1 123k, planner ×1 196k; default models)
+- Done: consult and plan (READY); six choices with defaults, G1 to G6.
+- In progress / next: Ming approves the plan; then write the decision row on `main` and implement.
+- Gotchas: SIM-306 is in progress and may also change `RoomMap.tsx`; after a rollback the old image refuses layout saves in rooms with several scenes.
+
+### 2026-12-30 — claude — DONE
+- Agent calls: 3, about 401k tokens (implementer ×1 158k, reviewer ×1 129k, security ×1 114k; default models)
+- Done: attempt 1, review PASS, security without blockers, checks green after merging SIM-306; PR https://github.com/mmlabs-online/simap/pull/647.
+- In progress / next: Ming merges, then tries two scenes with two accounts.
+- Gotchas: after a rollback the old image refuses layout saves in rooms with several scenes.

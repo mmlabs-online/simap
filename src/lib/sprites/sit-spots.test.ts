@@ -71,7 +71,7 @@ describe("sitSpotsOf", () => {
       expect(sitSpotsOf("chair.public", 4, 2, 1, 1, r)).toEqual([{ x: 4, y: 2, dir }]);
   });
   it("SIM-300: scene.tet.bench at (3,4) has three spots on its front row, all facing s", () => {
-    const bench = { dir: "s", scene: true };
+    const bench = { dir: "s", scene: "3,4" };
     expect(sitSpotsOf("scene.tet.bench", 3, 4, 3, 2, 0)).toEqual([
       { x: 3, y: 5, ...bench },
       { x: 4, y: 5, ...bench },
@@ -79,7 +79,7 @@ describe("sitSpotsOf", () => {
     ]);
   });
   it("SIM-298: scene.tet has three standing spots on its front row, facing s", () => {
-    const stand = { dir: "s", pose: "stand", scene: true };
+    const stand = { dir: "s", pose: "stand", scene: "3,4" };
     expect(sitSpotsOf("scene.tet", 3, 4, 3, 2, 0)).toEqual([
       { x: 3, y: 5, ...stand },
       { x: 4, y: 5, ...stand },

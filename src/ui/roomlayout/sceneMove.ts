@@ -1,18 +1,12 @@
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { MoveHandle } from "@/lib/sprites/move-input";
-import {
-  inScene,
-  isScenePlace,
-  sceneAsk,
-  sceneSpotOf,
-  type Scene,
-} from "@/lib/sprites/scene-spots";
+import { sceneAsk, sceneAt, sceneIdAt, sceneSpotOf, type Scene } from "@/lib/sprites/scene-spots";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import type { Tile, WalkGrid } from "@/lib/sprites/walk-path";
 import { movementCopy } from "../copy/movement";
 import type { OwnMove } from "./ownMove";
 
-/** What the map shows now, as far as the scene's places depend on it (PRE-17). Read per call. */
+/** What the map shows now, as far as the scenes' places depend on it (PRE-17). Read per call. */
 export type SceneWorld = {
   grid: WalkGrid | null;
   /** The member is checked in to the shown room: the map walks. */
@@ -21,18 +15,20 @@ export type SceneWorld = {
   taken?: ReadonlySet<string>;
   onAsk?: (tile: Tile, any: boolean) => void;
   onStay?: (w: PositionWrite) => void;
-  /** The scene's texts; undefined without a scene. */
-  text?: { full: string; checkIn: string };
+  /** The texts of a scene by its id; undefined for no such scene. */
+  textOf?: (scene: string) => { full: string; checkIn: string } | undefined;
 };
 
-/** What a click on the stage is for: a control keeps its click, then the scene, then the normal tile action. */
+/** What a click on the stage is for: a control keeps its click, then a scene, then the normal tile action. */
 export function stageTarget(a: {
   insideControl: boolean;
-  scene: Scene | null;
+  scenes: readonly Scene[];
+  grid: WalkGrid;
   tile: Tile;
   canMove: boolean;
-}): "scene" | "tile" | "none" {
-  if (!a.insideControl && a.scene && inScene(a.scene, a.tile)) return "scene";
+}): Scene | "tile" | "none" {
+  const scene = a.insideControl ? null : sceneAt(a.scenes, a.grid, a.tile);
+  if (scene) return scene;
   return a.canMove && !a.insideControl ? "tile" : "none";
 }
 
@@ -50,15 +46,23 @@ export function createSceneMove(o: {
   now: () => number;
   /** The "can't reach" cue on a tile, or another short cue. */
   cue: (tile: Tile, label?: string) => void;
-  say: (text: string) => void;
+  say: (scene: string, text: string) => void;
 }) {
+  // The scene last asked for.
+  let asked: string | null = null;
+  // The own place: "stay here", so an ask still waiting must not move the character away.
+  const stay = (scene: string, on: Tile) => {
+    asked = scene;
+    o.read().onStay?.({ kind: "move", ...on, sit: true });
+  };
   // `refused`: the place the server has just refused.
-  const ask = (clicked: Tile | null, refused?: Tile) => {
+  const ask = (scene: string, clicked: Tile | null, refused?: Tile) => {
     const w = o.read();
     const motion = o.store.get().motion;
     if (!w.grid || !motion) return;
     const a = sceneAsk({
       grid: w.grid,
+      scene,
       motion,
       now: o.now(),
       ownSeatId: w.ownSeatId,
@@ -66,24 +70,28 @@ export function createSceneMove(o: {
       clicked,
       refused,
     });
-    if (a.kind === "ask") w.onAsk?.(a.tile, a.any);
-    else if (a.kind === "unreachable") o.cue(a.tile);
+    if (a.kind === "ask") {
+      asked = scene;
+      w.onAsk?.(a.tile, a.any);
+    } else if (a.kind === "unreachable") o.cue(a.tile);
+    else if (asked !== null && asked !== scene) {
+      // The last click wins: back on the own scene while another one is being asked for.
+      const on = sceneSpotOf(motion, w.grid);
+      if (on && sceneIdAt(w.grid, on) === scene) stay(scene, on);
+    }
   };
   return {
-    /** A click in the scene's area or on its keyboard control; `clicked` is null from the keyboard. */
-    activate(clicked: Tile | null) {
+    /** A click in a scene's area or on its keyboard control; `clicked` is null from the keyboard. */
+    activate(scene: string, clicked: Tile | null) {
       const w = o.read();
       if (!w.canMove) {
-        if (w.text) o.say(w.text.checkIn);
+        const text = w.textOf?.(scene);
+        if (text) o.say(scene, text.checkIn);
         return;
       }
       const on = w.grid ? sceneSpotOf(o.store.get().motion, w.grid) : null;
-      // The own place: "stay here", so an ask still waiting must not move the character away.
-      if (on && clicked && on.x === clicked.x && on.y === clicked.y) {
-        w.onStay?.({ kind: "move", ...on, sit: true });
-        return;
-      }
-      ask(clicked);
+      if (on && clicked && on.x === clicked.x && on.y === clicked.y) return stay(scene, on);
+      ask(scene, clicked);
     },
     // GAME-033: a sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
     spotTaken(spot: Tile) {
@@ -94,7 +102,8 @@ export function createSceneMove(o: {
       if (!out.ok) o.store.intent({ kind: "seat" });
       o.cue(spot, movementCopy.spotTaken);
       // PRE-17: an arrow step onto a place held after all, so ask for the next one.
-      if (isScenePlace(w.grid, spot)) ask(null, spot);
+      const scene = sceneIdAt(w.grid, spot);
+      if (scene !== null) ask(scene, null, spot);
     },
     // GAM-16: a chair write was refused (`not_your_chair`): off the chair, unless the member has moved on already.
     chairRefused(spot: Tile) {
@@ -109,9 +118,13 @@ export function createSceneMove(o: {
     sceneAccepted: ((tile) => o.store.enter(tile)) as MoveHandle["sceneAccepted"],
     sceneRefused: ((spot, any, code) => {
       const w = o.read();
-      if (code !== "spot_taken") o.cue(spot);
-      else if (!any) ask(null, spot);
-      else if (w.text) o.say(w.text.full);
+      if (code !== "spot_taken") return o.cue(spot);
+      // A layout saved meanwhile may have no scene there any more.
+      const scene = w.grid ? sceneIdAt(w.grid, spot) : null;
+      if (scene === null) return;
+      if (!any) return ask(scene, null, spot);
+      const text = w.textOf?.(scene);
+      if (text) o.say(scene, text.full);
     }) as MoveHandle["sceneRefused"],
   };
 }

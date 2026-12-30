@@ -11,13 +11,13 @@ import { followKey, type Motion } from "@/lib/sprites/move";
 import { isFlyingPet, type PetRest } from "@/lib/sprites/pet";
 import { buildDrawList, TILE, type DrawList } from "@/lib/sprites/placement";
 import { isSceneKey } from "@/lib/sprites/scene";
-import { sceneSpotOf, type Scene } from "@/lib/sprites/scene-spots";
+import { sceneIdAt, sceneSpotOf, type Scene } from "@/lib/sprites/scene-spots";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { CatalogImages } from "./catalog-images";
 import type { Atlas } from "./loadAtlas";
 
-/** What the map shows of its scene at one instant: the scene alone, the characters on its places and their pets. */
+/** What the map shows of one scene at one instant: the scene alone, the characters on its places and their pets. */
 export type SceneCast = {
   /** The own place (`ownPlaceKey`). */
   place: string | null;
@@ -42,7 +42,7 @@ export type SceneCastInput = {
   atlas: Atlas | null;
   images?: Pick<CatalogImages, "source" | "itemSize">;
   grid: WalkGrid | null;
-  scene: Scene | null;
+  scenes: readonly Scene[];
   /** The viewer can move here; without it there is no own place. */
   canMove: boolean;
   own: Motion | null;
@@ -74,18 +74,29 @@ function liftFliers(painters: DepthPainter[], cast: readonly Motion[]): DepthPai
   );
 }
 
-const placeOf = (o: SceneCastInput) =>
-  o.canMove ? ownPlaceKey(o.roomId, o.scene, o.own, o.grid) : null;
+/** The scene the own character is in or walking to; else the only one of the room. */
+function sceneOfViewer(o: SceneCastInput): Scene | null {
+  const spot = o.grid ? sceneSpotOf(o.own, o.grid) : null;
+  if (!spot) return o.scenes.length === 1 ? o.scenes[0]! : null;
+  const id = sceneIdAt(o.grid!, spot);
+  return o.scenes.find((s) => s.id === id) ?? null;
+}
 
-/** The scene and who is on it at `now`; null without the art, the scene or anyone on it. */
+const placeOf = (o: SceneCastInput) =>
+  o.canMove ? ownPlaceKey(o.roomId, sceneOfViewer(o), o.own, o.grid) : null;
+
+/** The viewer's scene and who is on it at `now`; null without the art, the scene or anyone on it. */
 export function readSceneCast(o: SceneCastInput, now: number): SceneCast | null {
   const { atlas, grid, specs } = o;
-  if (!atlas || !grid || !o.scene) return null;
+  const own = sceneOfViewer(o);
+  if (!atlas || !grid || !own) return null;
   const fixture = o.layout.fixtures.find((f) => {
     const key = specs(f.sprite)?.libraryKey;
-    return !!key && isSceneKey(key);
+    return !!key && isSceneKey(key) && `${f.x},${f.y}` === own.id;
   });
-  const cast = sceneCast(o.own, o.others, grid, now);
+  const cast = sceneCast(o.own, o.others, grid, now).filter(
+    (m) => sceneIdAt(grid, sceneSpotOf(m, grid)!) === own.id,
+  );
   if (!fixture || cast.length === 0) return null;
   const scene = buildDrawList(
     { ...o.layout, floors: [], seats: [], fixtures: [fixture] },
@@ -130,7 +141,7 @@ export function readSceneCast(o: SceneCastInput, now: number): SceneCast | null 
     scene,
     people,
     members,
-    itemName: row?.name ?? libraryItem(o.scene.key)?.name ?? mapItemName(o.scene.key),
+    itemName: row?.name ?? libraryItem(own.key)?.name ?? mapItemName(own.key),
   };
 }
 

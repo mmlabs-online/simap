@@ -264,23 +264,17 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).not.toHaveBeenCalled();
   });
 
-  it("PUT with two Tết corners gives 422 scene_limit, saveRoomLayout not called", async () => {
+  it.each([
+    ["two Tết corners", "scene.tet"],
+    ["the Tết corner and the Tết bamboo bench", "scene.tet.bench"],
+  ])("PUT with %s reaches saveRoomLayout (SIM-308)", async (_name, second) => {
     fakeAuth("simap:admin");
-    const s = (x: number) => ({ sprite: "scene.tet", x, y: 0, rotation: 0 });
-    const res = await PUT(put({ ...SAVE, w: 12, h: 8, fixtures: [s(0), s(4)] }), route(ID));
-    expect(res.status).toBe(422);
-    expect(await res.json()).toMatchObject({ error: { code: "scene_limit" } });
-    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
-  });
-
-  it("PUT with the Tết corner and the Tết bamboo bench gives 422 scene_limit, saveRoomLayout not called", async () => {
-    fakeAuth("simap:admin");
+    svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });
     const s = (sprite: string, x: number) => ({ sprite, x, y: 0, rotation: 0 });
-    const fixtures = [s("scene.tet", 0), s("scene.tet.bench", 4)];
+    const fixtures = [s("scene.tet", 0), s(second, 4)];
     const res = await PUT(put({ ...SAVE, w: 12, h: 8, fixtures }), route(ID));
-    expect(res.status).toBe(422);
-    expect(await res.json()).toMatchObject({ error: { code: "scene_limit" } });
-    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(svc.saveRoomLayout).toHaveBeenCalledOnce();
   });
 
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {

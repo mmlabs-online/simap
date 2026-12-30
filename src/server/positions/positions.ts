@@ -6,7 +6,7 @@ import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { OwnPositionResponse, RoomPositionsResponse } from "@/lib/realtime/positions";
 import { decideSceneSpot } from "@/lib/realtime/scene-hold";
 import { decideSit } from "@/lib/realtime/sit-spots";
-import { isScenePlace, scenePlaces } from "@/lib/sprites/scene-spots";
+import { sceneIdAt, scenePlaces } from "@/lib/sprites/scene-spots";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { walkGrid, walkTarget, type WalkGrid } from "@/lib/sprites/walk-path";
@@ -151,8 +151,8 @@ async function activeInRoom(db: Db, scope: OrgScope, roomId: string, today: stri
  * (422), destination valid on the saved layout (422), xì dách chair owned (409 `not_your_chair`, GAM-16), sit spot
  * free (409 `spot_taken`). Validate, arbitrate and store happen in one synchronous block, so of two writes to one spot
  * the first accepted wins; the chair owner is read just before it. Occupancy is derived from the stored positions
- * (memory only). With `anySpot` on a scene place (PRE-17) the server may give another place of the
- * scene, or take over one held too long, and answers with the tile given.
+ * (memory only). With `anySpot` on a scene place (PRE-17) the server may give another place of that
+ * tile's scene, or take over one held too long, and answers with the tile given.
  */
 export async function setOwnPosition(
   db: Db,
@@ -281,14 +281,16 @@ export async function setOwnPosition(
     const entries = deps.store.list(scope.orgId, roomId);
     const probe = { x, y, memberId };
     let clear: string[] = [];
+    // Only the scene of the tile sent: a full scene never gives a place of another one.
+    const scene = sceneIdAt(g.grid, probe);
     if (chair !== undefined) {
       for (const e of entries) {
         if (e.memberId === memberId || !e.sit || e.x !== x || e.y !== y) continue;
         if (isStale(e)) clear.push(e.memberId);
         else freeChair(deps, scope.orgId, roomId, g.grid, e, now.getTime());
       }
-    } else if (input.anySpot && isScenePlace(g.grid, probe)) {
-      const places = scenePlaces(g.grid);
+    } else if (input.anySpot && scene !== null) {
+      const places = scenePlaces(g.grid, scene);
       const d = decideSceneSpot(entries, probe, places, now.getTime(), isStale);
       if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
       ({ x, y, clear } = d);
