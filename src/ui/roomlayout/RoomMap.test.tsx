@@ -1365,3 +1365,31 @@ describe("RoomMap scene control (SIM-298)", () => {
     expect(html(room("scene.tet"), { ...view, ...fields })).toBe(html(room("scene.tet"), view));
   });
 });
+
+describe("RoomMap panel slot (GAM-16)", () => {
+  const render = (p: { panelSlot?: React.ReactNode; cover?: React.ReactNode }) => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap
+        layout={{ w: 4, h: 3, floors: [], seats: [], fixtures: [] }}
+        seatViews={{}}
+        zoom={2}
+        bottomRight={<b>light-marker</b>}
+        {...p}
+      />,
+    );
+    loaded.on = false;
+    return html;
+  };
+  const slot = <i>slot-marker</i>;
+
+  it("comes after the lightbulb in tab order, and is hidden under the cover", () => {
+    const html = render({ panelSlot: slot });
+    expect(html.indexOf("slot-marker")).toBeGreaterThan(html.indexOf("light-marker"));
+    expect(html).toContain("<div><i>slot-marker</i></div>");
+    expect(render({ panelSlot: slot, cover: <u /> })).toContain(
+      '<div hidden=""><i>slot-marker</i></div>',
+    );
+    expect(render({})).not.toContain("slot-marker");
+  });
+});

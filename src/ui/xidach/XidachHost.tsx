@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { announce } from "@/lib/xidach/announce";
-import { openDefaults, turnOf } from "@/lib/xidach/sheet";
+import { openDefaults, ownHand, turnOf } from "@/lib/xidach/sheet";
 import { Button } from "../Button";
 import { xidachPlayCopy, xidachSaidText, xidachSheetCopy } from "../copy/xidach";
-import { LotteryDialog } from "../gaming/LotteryDialog";
+import { focusTarget, LotteryDialog } from "../gaming/LotteryDialog";
 import { useServerNow } from "../gaming/useServerNow";
 import type { ViewParts } from "../pet-battle/StakeViews";
 import { betView } from "./BetView";
 import { EMPTY_DRAFT, nextDraft } from "./form-draft";
 import { openView } from "./OpenView";
-import { playView } from "./PlayView";
+import { focusMove, type Shell } from "./panel-rules";
+import { HandValueText, playView } from "./PlayView";
 import { revealView } from "./RevealView";
 import { endedView, loadingView } from "./sheet-parts";
 import type { Xidach } from "./useXidach";
 import { waitingView } from "./WaitingView";
+import { XidachPanel } from "./XidachPanel";
 
 const copy = xidachSheetCopy;
 
@@ -31,14 +34,17 @@ const secondsUntil = (deadlineAt: string | null, now: number | null): number | n
     ? null
     : Math.max(0, Math.ceil((Date.parse(deadlineAt) - now) / 1000));
 
-/** The one xì dách dialog of the check-in page, and the chip that returns to an own round (GAM-16). */
+/** The one xì dách sheet of the check-in page, dialog or panel, and the chip that returns to an own round (GAM-16). */
 export function XidachHost({
   xidach: x,
   arrival = "",
+  panelIn = null,
 }: {
   xidach: Xidach;
   /** The arrival at the own chair while the sheet is open: the map behind it cannot be heard (GAM-16). */
   arrival?: string;
+  /** Where the panel of a wide screen goes (`useXidach`'s `panel`); null on a narrow one. */
+  panelIn?: HTMLElement | null;
 }) {
   const { sheet, chip } = x;
   const open = sheet.kind !== "closed";
@@ -59,6 +65,11 @@ export function XidachHost({
   const seconds = secondsUntil(deadlineAt, now);
 
   const bodyRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [news, setNews] = useState("");
+  const [said, setSaid] = useState("");
+  const shell: Shell = !open ? "closed" : x.asPanel ? "panel" : "dialog";
+  const wide = panelIn !== null;
   // What the focus follows: the view, and in play also whose turn it is. A read never moves it.
   const viewKey =
     sheet.kind === "play"
@@ -66,12 +77,49 @@ export function XidachHost({
       : sheet.kind === "result"
         ? `result:${sheet.round.id}`
         : sheet.kind;
+
+  /* The focus of the panel, and at its changes to and from the dialog. A change of the round moves none of it. */
+  const inside = useRef(false);
+  const last = useRef({ shell, byHand: x.byHand });
+  const tookOutside = useRef(false);
+  /** The view that moved from the panel into the dialog: its text takes the focus, not a control. */
+  const swappedView = useRef<string | null>(null);
+  useEffect(() => {
+    const was = last.current;
+    last.current = { shell, byHand: x.byHand };
+    const move = focusMove({
+      was: was.shell,
+      now: shell,
+      byHand: was.byHand !== x.byHand,
+      inside: inside.current,
+      lost: document.activeElement === document.body,
+      narrowed: !wide,
+      tookOutside: tookOutside.current,
+    });
+    if (was.shell !== shell) {
+      tookOutside.current = move === "body" && !inside.current;
+      swappedView.current = move === "body" ? viewKey : null;
+      if (shell !== "panel") inside.current = false;
+    }
+    if (move === "section") sectionRef.current?.focus();
+    if (move === "opener") focusTarget(null, XIDACH_FOCUS, document)?.focus();
+  });
+  // Old lines are not read again from the other place.
+  useEffect(() => {
+    setSaid("");
+    setNews("");
+  }, [wide]);
   // A new view moves the focus to its first control. Keyed on the view alone, so React's second run of the effects
   // in development comes after the dialog's and lands on the same control.
   useEffect(() => {
     const el = bodyRef.current;
     const dialog = el?.closest("dialog");
     if (!el || !dialog) return;
+    if (swappedView.current === viewKey) {
+      el.setAttribute("autofocus", "");
+      return el.focus();
+    }
+    swappedView.current = null;
     const first = dialog.querySelector<HTMLElement>("[data-xidach-first]");
     if (first) {
       // For a dialog that opens again (React's second effect run in development): `showModal` looks for this.
@@ -79,7 +127,7 @@ export function XidachHost({
       return first.focus();
     }
     if (viewKey.startsWith("play:") || !dialog.contains(document.activeElement)) el.focus();
-  }, [viewKey]);
+  }, [viewKey, shell]);
   // A focused control that leaves with its view hands the focus to the body.
   useEffect(() => {
     const el = bodyRef.current;
@@ -90,7 +138,6 @@ export function XidachHost({
 
   /* Each new own card, the banker's turn, the last seconds and the result are said once. */
   const heard = useRef(new Set<string>());
-  const [news, setNews] = useState("");
   const played = sheet.kind === "play" || sheet.kind === "result" ? sheet.round : null;
   const serverDrew = played !== null && x.play.timedOut === played.id;
   useEffect(() => {
@@ -105,7 +152,6 @@ export function XidachHost({
   }, [played, seconds, serverDrew]);
 
   /* The banker hears of each new player once. */
-  const [said, setSaid] = useState("");
   const seen = useRef<{ roundId: string; count: number } | null>(null);
   const waiting = sheet.kind === "waiting" && sheet.round.you === "banker" ? sheet.round : null;
   useEffect(() => {
@@ -124,6 +170,7 @@ export function XidachHost({
 
   const view = (): { title: string; parts: ViewParts } => {
     const { busy, failure, locked, pending, blocked } = x.flow;
+    const panel = x.asPanel ? (x.folded ? "folded" : "open") : undefined;
     switch (sheet.kind) {
       case "open": {
         const sent = pending?.kind === "open" ? pending.body : null;
@@ -183,6 +230,7 @@ export function XidachHost({
             busy: busy ?? (blocked ? "open" : null),
             failure,
             closeCancels: x.closeCancels,
+            panel,
             onDeal: x.deal,
             onCancel: x.cancel,
           }),
@@ -190,7 +238,7 @@ export function XidachHost({
       case "ended":
         return {
           title: copy.titles.ended,
-          parts: endedView({ reason: sheet.reason, onClose: x.close }),
+          parts: endedView({ reason: sheet.reason, onClose: x.close, quiet: x.asPanel }),
         };
       case "play":
         return {
@@ -199,6 +247,7 @@ export function XidachHost({
             round: sheet.round,
             seconds,
             play: x.play,
+            panel,
             onDraw: x.draw,
             onStand: x.stand,
           }),
@@ -224,11 +273,46 @@ export function XidachHost({
   };
   const shown = open ? view() : null;
 
+  /** The panel's one line at the top: the phase, or the viewer's turn and, folded, their points. */
+  const heading = (title: string) => {
+    if (sheet.kind !== "play") return title;
+    if (turnOf(sheet.round) !== "act") {
+      return sheet.round.status === "players"
+        ? xidachPlayCopy.playersDrawing
+        : xidachPlayCopy.bankerDrawing;
+    }
+    const cards = ownHand(sheet.round)?.cards ?? [];
+    return (
+      <>
+        {copy.panel.yourTurn}
+        {x.folded && cards.length > 0 && (
+          <>
+            {" · "}
+            <HandValueText cards={cards} />
+          </>
+        )}
+      </>
+    );
+  };
+
   return (
     <>
       {/* Outside the dialog, and always there, so a change is heard. */}
       <p aria-live="polite" className="sr-only">
         {x.missed ? xidachPlayCopy.notOpened[x.missed] : ""}
+      </p>
+      {/* The panel's changes are said from here: it may be folded, and it mounts with its text. */}
+      <p aria-live="polite" className="sr-only">
+        {x.asPanel ? said : ""}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {x.asPanel ? news : ""}
+      </p>
+      <p aria-live="polite" data-xidach-arrival="" className="sr-only">
+        {x.asPanel ? arrival : ""}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {x.asPanel && sheet.kind === "ended" ? copy.ended[sheet.reason] : ""}
       </p>
       {chip && (
         // Above the place of the pet battle chip, so the two never overlap.
@@ -236,7 +320,8 @@ export function XidachHost({
           variant="pixel"
           data-xidach-chip=""
           onClick={chip.press}
-          className="fixed bottom-[calc(--spacing(50)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:bottom-20"
+          // With the lights off the panel would be hidden with the map, so a press would show nothing.
+          className="fixed bottom-[calc(--spacing(50)+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:bottom-20 lg:[body:has([data-map-top-right][data-covered])_&]:hidden"
         >
           <span>
             {chip.result ? (
@@ -250,7 +335,27 @@ export function XidachHost({
           </span>
         </Button>
       )}
-      {shown && (
+      {shown &&
+        x.asPanel &&
+        panelIn &&
+        createPortal(
+          <XidachPanel
+            ref={sectionRef}
+            heading={heading(shown.title)}
+            turn={sheet.kind === "play" && turnOf(sheet.round) === "act"}
+            // The open waiting view has its own line with the countdown.
+            seconds={sheet.kind === "play" || x.folded ? seconds : null}
+            folded={sheet.kind === "waiting" || sheet.kind === "play" ? x.folded : null}
+            onFold={x.setFolded}
+            onClose={x.close}
+            closeCancels={x.closeCancels}
+            onInside={(on) => (inside.current = on)}
+            body={shown.parts.body}
+            footer={shown.parts.footer}
+          />,
+          panelIn,
+        )}
+      {shown && !x.asPanel && (
         <LotteryDialog
           open
           title={shown.title}

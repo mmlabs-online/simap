@@ -63,7 +63,11 @@ export function useXidachChair(o: {
     /** For the map's `move` props. */
     move: {
       ownChair: tile,
-      onChairAway: setAway,
+      onChairAway: (next: boolean) => {
+        setAway(next);
+        // The panel leaves the map usable: coming back to the chair is said again (the same text would not be heard).
+        if (next) setArrival("");
+      },
       onChairArrival: () => {
         if (!sheetOpen.current) return false;
         setArrival(movementCopy.youAreAtTable);

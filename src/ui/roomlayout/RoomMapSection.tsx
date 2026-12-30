@@ -43,6 +43,8 @@ type Props = {
   mapActions?: ReactNode;
   /** Drawn over the map's top-right corner (check-in: the mute button). */
   topRight?: ReactNode;
+  /** Passed to `RoomMap`: where the xì dách panel goes (GAM-16). */
+  panelSlot?: ReactNode;
   /** The lights-off button and fake terminal over the map (check-in only, D211). */
   lights?: boolean;
 };
@@ -73,6 +75,7 @@ export function RoomMapSection({
   exportName,
   mapActions,
   topRight,
+  panelSlot,
   lights = false,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
@@ -134,6 +137,7 @@ export function RoomMapSection({
         exportName={exportName}
         mapActions={mapActions}
         topRight={topRight}
+        panelSlot={panelSlot}
         bottomRight={lightsOn ? <LightsButton off={off} onToggle={toggleLights} /> : undefined}
         cover={lightsOn && off ? <FakeTerminal /> : undefined}
         {...fitProps}

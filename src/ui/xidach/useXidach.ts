@@ -24,6 +24,7 @@ import type { MyXidachState, RoundView, XidachAnswer } from "@/lib/xidach/view";
 import type { Timed } from "../pet-battle/battle-api";
 import { createBattleSync, ownPollMs } from "../pet-battle/battle-sync";
 import { createRoundFlow, flowFor, IDLE_FLOW, isEmptyOwnRound, type FlowState } from "./round-flow";
+import { isBusy, isPanel } from "./panel-rules";
 import { createRoundPlay, IDLE_PLAY, type PlayState } from "./round-play";
 import type { XidachApi } from "./table-api";
 import type { RoomXidachSnapshot } from "./useRoomXidach";
@@ -42,13 +43,14 @@ const clockOf = (t: Timed<{ serverNow: string }>): ServerClock | null =>
     receivedAtPerf: t.receivedAtPerf,
   });
 
-/** A dialog is open or the member is typing: the sheet must not open over it. */
-function isBusyHere(): boolean {
+/** A dialog is open, or the member is typing and the sheet would be one: it must not open over that. */
+function isBusyHere(panel: boolean): boolean {
   const field = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-  return (
-    document.querySelector("dialog[open]") !== null ||
-    document.activeElement?.matches(field) === true
-  );
+  return isBusy({
+    modal: document.querySelector("dialog[open]") !== null,
+    field: document.activeElement?.matches(field) === true,
+    panel,
+  });
 }
 
 /** A moment at which the sheet would have opened by itself. */
@@ -71,6 +73,8 @@ export function useXidach(
     room: RoomXidachSnapshot | null;
     /** The own character is by the table of the room it is checked in to. */
     near: boolean;
+    /** The page has a place for the panel: a wide screen. An own round is then no dialog. */
+    panel?: boolean;
     /** Returns the number of the first room read sent from now on. */
     refreshRoom: () => number;
     /** This tab's open or bet was accepted and the member has a chair (GAM-16). Once per round. */
@@ -86,6 +90,12 @@ export function useXidach(
   /** Results the member has closed: they have no chip any more. */
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set<string>());
   const [missed, setMissed] = useState<Missed | null>(null);
+  /** Counts what the member opened: the panel then takes the focus. */
+  const [byHand, setByHand] = useState(0);
+  /** The round whose panel is folded. */
+  const [foldedId, setFoldedId] = useState<string | null>(null);
+  const panelRef = useRef(false);
+  panelRef.current = o.panel === true;
   const opened = useRef(new Set<string>());
   const mineClock = useRef<ServerClock | null>(null);
   const followedRef = useRef<Followed | null>(null);
@@ -295,7 +305,7 @@ export function useXidach(
     const key = autoOpen(known, opened.current);
     if (!known || !key) return;
     opened.current.add(key);
-    const how = opening(intentRef.current, known, isBusyHere());
+    const how = opening(intentRef.current, known, isBusyHere(panelRef.current));
     if (how === "none") return;
     if (how === "tell") {
       const moment = key.slice(key.lastIndexOf(":") + 1) as Missed["moment"];
@@ -369,6 +379,7 @@ export function useXidach(
     flow.reset();
     leaveResult();
     setMissed(null);
+    setByHand((n) => n + 1);
     setIntent(next);
     own.refresh();
   };
@@ -392,8 +403,18 @@ export function useXidach(
     show({ kind: "round", roundId: last.id });
   };
 
+  // The result is shown in full: the fold ends where the round does (GAM-15).
+  const folds = sheet.kind === "waiting" || sheet.kind === "play";
+
   return {
     sheet,
+    /** The sheet is the panel, not a dialog. */
+    asPanel: isPanel(o.panel === true, intent?.kind, sheet.kind),
+    folded: folds && foldedId === sheet.round.id,
+    setFolded: (folded: boolean) => {
+      if (folds) setFoldedId(folded ? sheet.round.id : null);
+    },
+    byHand,
     flow: shownFlow,
     play: {
       ...playState,

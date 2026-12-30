@@ -42,12 +42,15 @@ export function CheckinView({
   switcher,
   button,
   sidePanel,
+  panelSlot,
 }: {
   state: CheckinViewState;
   switcher: ReactNode;
   button?: ReactNode;
   /** The Chat / Online side panel (SIM-082); without it the card shows the placeholder. */
   sidePanel?: ReactNode;
+  /** The place of the xì dách panel while there is no map to hold it (GAM-16). */
+  panelSlot?: ReactNode;
 }) {
   const headingId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -103,6 +106,7 @@ export function CheckinView({
           />
         )}
         {body}
+        {panelSlot}
       </div>
       {room && (
         <section

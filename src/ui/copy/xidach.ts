@@ -75,6 +75,14 @@ export const xidachSheetCopy = {
     ended: "Round closed",
   },
   close: "Close",
+  /** The panel of an own round on a wide screen. */
+  panel: {
+    name: (game: string): string => `Your ${game} round`,
+    yourTurn: "Your turn",
+    fold: "Fold the panel",
+    unfold: "Unfold the panel",
+    cancelClose: "Cancel round and close",
+  },
   tableButton: { open: "Open a round", join: "Join the round" },
   fun: "Just for fun. Cookies have no cash value.",
   balance: (n: number): string => `Your balance: ${cookies(n)}`,
@@ -133,6 +141,7 @@ export const xidachSheetCopy = {
     cancel: "Cancel round",
     cancelling: "Cancelling…",
     closingCancels: "Closing this cancels the round.",
+    closingOrLeaving: "Closing this or leaving the page cancels the round.",
     goesOn: "The round goes on if you close this.",
     betStays: "Closing this does not take your bet back.",
     joined: (name: string, n: number): string => `${name} joined. ${players(n)}.`,

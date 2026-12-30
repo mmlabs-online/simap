@@ -15,6 +15,7 @@ const seen: {
   mapActions?: unknown;
   topRight?: unknown;
   bottomRight?: unknown;
+  panelSlot?: unknown;
   cover?: unknown;
 }[] = [];
 // The sheet store needs the signed-in provider; these tests draw the base atlas.
@@ -33,6 +34,7 @@ vi.mock("./RoomMap", async (orig) => {
         mapActions: p.mapActions,
         topRight: p.topRight,
         bottomRight: p.bottomRight,
+        panelSlot: p.panelSlot,
         cover: p.cover,
       });
       return actual.RoomMap(p);
@@ -243,5 +245,21 @@ describe("RoomMapSection lights (D211)", () => {
 
   it("renders no map, so no lights button, on an empty map", () => {
     expect(run(ready(view({ empty: true })), true)).toBeUndefined();
+  });
+
+  it("passes the panel's place to RoomMap, and none without it", () => {
+    const slot = <div />;
+    seen.length = 0;
+    renderToStaticMarkup(
+      <RoomMapSection
+        state={ready(view())}
+        onRetry={() => {}}
+        onSelect={() => {}}
+        panelSlot={slot}
+      />,
+    );
+    expect(seen.at(-1)?.panelSlot).toBe(slot);
+    render(ready(view()));
+    expect(seen.at(-1)?.panelSlot).toBeUndefined();
   });
 });

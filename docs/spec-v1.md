@@ -4377,13 +4377,16 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 - [ ] **The panel never takes the typing.** When it opens or changes by itself (the deal, the banker's turn, the result) the
   focus stays where it is; Enter, Space and other keys typed in the chat never press **Draw** or **Stand**. What
   changed is announced politely. The panel comes next to the map in the tab order, and Escape closes it only while the
-  focus is inside it.
+  focus is inside it. With the lights off (LAY *Room view*) the panel is hidden with the map, and on a wide screen so is
+  the chip.
 - [ ] **What it covers.** The panel keeps clear of the chat, the zoom control and the page's fixed buttons, and is at most
-  360 px wide (OQ-398). It can be folded to one line with the phase, the countdown and, while the viewer acts,
-  **Draw** and **Stand**; folding is remembered until the round ends. **X** closes it to the chip, with the same rules as
+  360 px wide (OQ-398). On a low window (below about 650 px of height) it may cover the music controls at the top right
+  of the map. It can be folded to one line with the phase, the countdown and, while the viewer acts, **Draw** and
+  **Stand** (in a row under that line); folding is remembered until the round ends, so the result shows in full. **X** closes it to the chip, with the same rules as
   today: closing the waiting sheet before the first bet cancels the banker's round, and the panel says so beforehand.
 - [ ] Making the window narrower or wider during a round moves the same round between panel and dialog: nothing sent is
-  lost or sent twice.
+  lost or sent twice. A dialog takes the focus, so at narrowing it goes to the dialog's text, never to a button, and
+  widening gives it back.
 - [ ] **Quick lines** (OQ-399, OQ-400). The waiting, play and result sheets, as panel and as dialog, show one row of six
   buttons that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
   shown as a bubble, can be unsent, same access, checks and rate limit). The lines are Vietnamese in the English UI, as
@@ -6410,6 +6413,7 @@ New questions get the next free number (OQ-402).
 | Date | Change |
 |---|---|
 | 2026-12-30 | D274 (Ming: "Tạo ticket cho phép đặt cả nhiều cảnh"): several scenes per room. LAY-07 *Scene items*, §4 MapItem and OQ-392 amended, new PRE-17 *Several scenes in one room*; the code `scene_limit` is gone. Ticket SIM-308. |
+| 2026-12-30 | SIM-306 (plan approved by Ming: "Duyệt plan, mặc định"): GAM-16 *Chatting while playing* says what the panel does with the lights off, on a low window, at the result when folded and with the focus at narrowing. |
 | 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults and accepted the same day (Ming: "Duyệt, mở PR & plan"); SIM-306, SIM-307. |
 | 2026-12-29 | SIM-303 (plan approved by Ming): GAM-16 *One owner per chair*: a repeated position of the chair's sitter is accepted and changes nothing; "beside it" means one of the chair's four neighbours reachable from the sitter's own seat. |
 | 2026-12-29 | D270 (Ming: "Duyệt plan SIM-299"): PRE-17 *Taking the picture* says the backdrop is plain cream, names sit under each person on up to two lines, and a hidden tab stops the countdown. Also: a floor strip, and a Butterfly drawn higher than on the map. |
