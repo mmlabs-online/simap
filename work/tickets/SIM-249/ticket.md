@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -27,8 +27,8 @@ docs/spec-v1.md PRE-16 *On the map* ("emotes (PRE-11) … work as in any room");
 - New emotes or poses.
 
 ## Acceptance criteria
-- [ ] A lobby character plays the wave pose when its member sends the wave emote; reduced motion shows the emote without the animation, as for seats.
-- [ ] Seated characters wave exactly as before (golden snapshot unchanged).
+- [x] A lobby character plays the wave pose when its member sends the wave emote; reduced motion shows the emote without the animation, as for seats.
+- [x] Seated characters wave exactly as before (golden snapshot unchanged).
 
 ## Technical notes
 - Files: `src/lib/sprites/wave.ts` (or the `waves` map), `src/ui/roomlayout/WalkLayer.tsx`, `src/ui/roomlayout/RoomMap.tsx`
