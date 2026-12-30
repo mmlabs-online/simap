@@ -335,22 +335,36 @@ describe("mute vote (db)", () => {
     ]);
   });
 
-  it("pause: 10 minutes after a failed vote, that person and room only", async () => {
+  it("pause: 10 minutes after a failed vote, only for those who agreed to it, that person and room", async () => {
     const w = await world();
     const [a, b, c, t, u] = w.people as Person[];
-    await open(w, a!, t!);
+    const id = await open(w, a!, t!);
+    expect(await agree(w, b!, id)).toMatchObject({ ok: true });
     const msg = await say(w, t!);
     const end = 60 * S;
+    const recent = refusedWith(409, "mute_vote_recent");
     for (const who of [a!, b!]) {
-      expect(await start(w, who, msg, at(end))).toEqual(refusedWith(409, "mute_vote_recent"));
+      expect(await start(w, who, msg, at(end))).toEqual(recent);
+      expect(await start(w, who, msg, at(end + 10 * MIN - 1))).toEqual(recent);
     }
-    expect(await start(w, b!, msg, at(end + 10 * MIN - 1))).toEqual(
-      refusedWith(409, "mute_vote_recent"),
-    );
     expect(await votes(w.orgId)).toBe(1);
     expect(await start(w, b!, await say(w, u!), at(end))).toMatchObject({ ok: true });
     expect(await start(w, b!, await say(w, t!, w.r2), at(end), w.r2)).toMatchObject({ ok: true });
-    expect(await start(w, c!, msg, at(end + 10 * MIN))).toMatchObject({ ok: true });
+    expect(await start(w, b!, msg, at(end + 10 * MIN))).toMatchObject({ ok: true });
+  });
+
+  it("pause: anyone else starts again at once, and those who wait can still agree", async () => {
+    const w = await world();
+    const [a, , c, t] = w.people as Person[];
+    await open(w, a!, t!);
+    const msg = await say(w, t!);
+    const again = at(60 * S);
+    expect(await start(w, c!, msg, again)).toMatchObject({ ok: true });
+    // With a vote open, a start is an agreement to it, also for someone who waits.
+    expect(await start(w, a!, msg, again)).toMatchObject({
+      ok: true,
+      value: { votes: [{ count: 2, voted: true }] },
+    });
   });
 
   it("no pause after a mute ends or for a cancelled vote", async () => {

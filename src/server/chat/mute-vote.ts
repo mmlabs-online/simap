@@ -252,13 +252,16 @@ export function startMuteVote(
          and ends_at <= $4::timestamptz`,
       [roomId, targetId, nowIso],
     );
+    // Only those who agreed to the failed vote wait, so a friend cannot shield someone with a vote that fails.
     const { rows: recent } = await orgQuery(
       c,
       scope,
-      `select 1 from chat_mute_vote
+      `select 1 from chat_mute_vote v
        where org_id = $1 and room_id = $2 and target_id = $3::uuid and outcome = 'lapsed'
-         and ends_at > $4::timestamptz - interval '${MUTE_LIMITS.pauseMin} minutes' limit 1`,
-      [roomId, targetId, nowIso],
+         and ends_at > $4::timestamptz - interval '${MUTE_LIMITS.pauseMin} minutes'
+         and exists (select 1 from chat_mute_agree a
+                     where a.org_id = v.org_id and a.vote_id = v.id and a.member_id = $5::uuid) limit 1`,
+      [roomId, targetId, nowIso, memberId],
     );
     if (recent.length > 0) throw new Abort(refusal(409, "mute_vote_recent"));
     const { rows: ins } = await orgQuery<{ id: string }>(

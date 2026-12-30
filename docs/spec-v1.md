@@ -2248,8 +2248,9 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
   simap; they cannot start or agree to a vote. They see that they are muted and until when. The mute ends by itself.
 - [ ] Members of every tier can be muted: another member's role is not known reliably (D127). Ending a mute
   early, by an Admin, comes with SIM-309.2; until it ships a mute only ends by itself.
-- [ ] A vote that does not reach 3 ends by itself. For 10 minutes after that nobody can start another about that person
-  in that room (409 `mute_vote_recent`). There is no maximum number of votes a member can start, and no pause after a mute.
+- [ ] A vote that does not reach 3 ends by itself. For 10 minutes after that, those who agreed to it (the starter
+  included) cannot start another about that person in that room (409 `mute_vote_recent`); anyone else can, so nobody can
+  shield a flooder with a vote that fails. There is no maximum number of votes a member can start, and no pause after a mute.
 - [ ] Starting and agreeing share a limit of 30 requests a minute per member and org (429 `too_many_mute_requests`, counted
   in memory). It limits requests, not votes: there is still no maximum number of votes a member can start.
 - [ ] Members see counts, never who started or agreed. The audit log keeps who started each vote and who agreed to each mute.
@@ -6451,7 +6452,7 @@ New questions get the next free number (OQ-402).
 
 | Date | Change |
 |---|---|
-| 2026-12-30 | D275 (Ming: "thêm nút mute 15 phút trên kênh chat", "vote chỉ mở 60s", "không set tối đa"): vote to mute in the room chat. PRE-08 new *Vote to mute* and amended *Channel and access*, SYS-03 and §4 (ChatMuteVote, ChatMuteAgreement, ChatMute) amended. Ticket SIM-309. |
+| 2026-12-30 | D275 (Ming: "thêm nút mute 15 phút trên kênh chat", "vote chỉ mở 60s", "không set tối đa", "B": after a failed vote only those who agreed to it wait): vote to mute in the room chat. PRE-08 new *Vote to mute* and amended *Channel and access*, SYS-03 and §4 (ChatMuteVote, ChatMuteAgreement, ChatMute) amended. Ticket SIM-309. |
 | 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
 | 2026-12-30 | D274 (Ming: "Tạo ticket cho phép đặt cả nhiều cảnh"): several scenes per room. LAY-07 *Scene items*, §4 MapItem and OQ-392 amended, new PRE-17 *Several scenes in one room*; the code `scene_limit` is gone. Ticket SIM-308. |
 | 2026-12-30 | SIM-306 (plan approved by Ming: "Duyệt plan, mặc định"): GAM-16 *Chatting while playing* says what the panel does with the lights off, on a low window, at the result when folded and with the focus at narrowing. |

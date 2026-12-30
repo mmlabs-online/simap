@@ -60,6 +60,7 @@ PRE-08 with a decision.
   Read as: plan approved (2026-12-30) with two changes, the other defaults and all three slices as proposed. G1: a vote stays
   open 60 seconds. G5: no maximum number of votes a member can start; the 10-minute pause after a failed vote about the same
   person in the same room stays, because the answer names only the maximum.
+- 2026-12-30 — Ming, asked who waits 10 minutes after a failed vote (A: everyone, B: only those who agreed to it): "B".
 
 ## Handoff
 
@@ -67,3 +68,6 @@ PRE-08 with a decision.
 - Agent calls: 1 (planner, 271k tokens). No consultants: the planner covered every area.
 - Done: ticket and plan, split into SIM-309 (server), SIM-309.1 (UI), SIM-309.2 (Admin ends a mute). No product code.
 - In progress / next: Ming answers G1-G6 (M-309).
+
+### 2026-12-30 — claude — REVIEW (attempt 3)
+- Not a rework of a defect: Ming changed the pause rule (B), and plan.md's G5 row is superseded by the note above.

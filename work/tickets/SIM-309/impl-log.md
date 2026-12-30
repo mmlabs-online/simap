@@ -112,3 +112,7 @@ unchanged: Ming has not answered.
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Attempt 3 (2026-12-30) — Ming's answer "B"
+- `src/server/chat/mute-vote.ts`: the 10-minute pause refuses only a starter who agreed to the failed vote.
+- `src/server/chat/mute-vote.db.test.ts`: `pause` cases for both sides of the rule. `docs/spec-v1.md`: PRE-08 and the D275 row.
