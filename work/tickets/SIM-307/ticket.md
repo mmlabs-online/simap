@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-30 |
-| Claimed by | claude@2026-12-30T03:21:37Z |
+| Claimed by | claude@2026-12-30T03:41:09Z |
 | PR | — |
 
 ## Goal
@@ -45,5 +45,7 @@ Players react to the round with one press, also on a phone, where the sheet cove
 ## Notes / answers from Ming
 2026-12-30, Ming, after a first test on production ("làm sao user có thể vừa chơi vừa chat được?") and three options: "làm A và C".
 2026-12-30, Ming, after reading the spec: "Duyệt, mở PR & plan". OQ-398 to OQ-401 at their defaults.
+Plan approved (2026-12-30): "Duyệt theo đề xuất": choices 1 and 3 at the default; choice 2: all six lines visible, wrapped over about three rows, no sideways scroll.
 
 ## Handoff
+- 2026-12-30 — Claude Code — PLANNING. Done: plan.md READY (branch `claude/eloquent-gauss-sh9mba`), medium, size S. Next: Ming answers its three choices, then build. Usage: 1 agent call, about 169k tokens.
