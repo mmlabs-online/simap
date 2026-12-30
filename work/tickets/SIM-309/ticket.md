@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REVIEW |
 | Priority | P2 |
 | Size | L (the plan proposes a split) |
 | Areas | db, api, ui, ux, security |

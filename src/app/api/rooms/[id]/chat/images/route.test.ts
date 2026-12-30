@@ -9,6 +9,8 @@ vi.mock("@/server/turnstile/verify", () => ({
   verifyChatToken: (...a: unknown[]) => verifyChatToken(...a),
 }));
 vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
+const isMuted = vi.fn<(...a: unknown[]) => Promise<boolean>>();
+vi.mock("@/server/chat/mute-state", () => ({ isMuted: (...a: unknown[]) => isMuted(...a) }));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 const postMessage = vi.fn();
 vi.mock("@/server/chat/chat", () => ({
@@ -75,6 +77,8 @@ beforeEach(() => {
   postImageMessage.mockReset();
   after.mockReset();
   verifyChatToken.mockReset();
+  isMuted.mockReset();
+  isMuted.mockResolvedValue(false);
   globalThis.__simapChatCheckLimiter = undefined;
   fakeAuth();
 });
@@ -289,5 +293,23 @@ describe("security check (D272)", () => {
     expect(both.map((r) => r.status).sort()).toEqual([201, 422]);
     expect(postImageMessage.mock.calls.length + postMessage.mock.calls.length).toBe(1);
     expect(verifyChatToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("muted (D275)", () => {
+  it("422 chat_muted: no token checked or used, no post; the same token works afterwards", async () => {
+    vi.stubEnv("TURNSTILE_CHAT_SITE_KEY", "0x4AAAAAAAsitekey000001");
+    vi.stubEnv("TURNSTILE_CHAT_SECRET", "0x4AAAAAAAsecretcanary0000000000001");
+    verifyChatToken.mockResolvedValue("ok");
+    postImageMessage.mockResolvedValue({ ok: true, value: { message: {}, replay: false } });
+    const headers = { "x-turnstile-token": "muted-image-token" };
+    isMuted.mockResolvedValue(true);
+    const r = await post(body(pngOf(8, 8)), { headers });
+    expect(r.status).toBe(422);
+    expect(await code(r)).toBe("chat_muted");
+    expect(verifyChatToken).not.toHaveBeenCalled();
+    expect(postImageMessage).not.toHaveBeenCalled();
+    isMuted.mockResolvedValue(false);
+    expect((await post(body(pngOf(8, 8)), { headers })).status).toBe(201);
   });
 });

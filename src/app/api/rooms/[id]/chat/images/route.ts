@@ -7,6 +7,7 @@ import {
 } from "@/lib/validate/chat-image";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { postImageMessage } from "@/server/chat/images";
+import { isMuted } from "@/server/chat/mute-state";
 import { checkChatPost } from "@/server/chat/post-check";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
@@ -32,6 +33,10 @@ export const POST = withAuth<{ id: string }>(
     if (!v.ok) return apiError(422, v.code);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    // D275: before the security check, so a muted post claims no token; the post transaction checks again.
+    if (ctx.access !== "super_admin" && (await isMuted(pool, ctx.scope, ctx.sub, new Date()))) {
+      return apiError(422, "chat_muted");
+    }
     const refusal = await checkChatPost(req, ctx.scope.orgId, ctx.sub);
     if (refusal) {
       const res = apiError(refusal.status, refusal.code);

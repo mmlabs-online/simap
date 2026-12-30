@@ -18,6 +18,7 @@ import {
   type MessageRow,
   type Result,
 } from "./chat";
+import { isMuted } from "./mute-state";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -87,6 +88,8 @@ export function postImageMessage(
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
     if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
     if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
+    // D275: before the replay, so a muted re-send is refused too.
+    if (await isMuted(c, scope, sub, now)) throw new Abort(refusal(422, "chat_muted"));
     await lockRoom(c, scope, roomId);
     await orgQuery(
       c,
