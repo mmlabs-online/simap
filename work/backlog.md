@@ -554,7 +554,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-304 | Walk to the chair and sit at the xì dách table (GAM-16) | MERGED | P2 | M | ui, ux | SIM-302.1, SIM-303 | none | 2 | 2026-12-29 |
 | SIM-304.1 | Seated people, names and cards at the xì dách table; offer the table to Admins (GAM-13, GAM-16) | MERGED | P2 | M | ui, ux | SIM-304 | none | 1 | 2026-12-30 |
 | SIM-306 | Play xì dách in a panel that leaves the chat usable (GAM-16) | MERGED | P2 | M | ui, ux | SIM-304.1 | none | 1 | 2026-12-30 |
-| SIM-307 | Quick lines in the xì dách sheets (GAM-16) | BACKLOG | P2 | S | ui, ux | SIM-306, SIM-305 | none | 0 | 2026-12-30 |
+| SIM-307 | Quick lines in the xì dách sheets (GAM-16) | PLANNING | P2 | S | ui, ux | SIM-306, SIM-305 | none | 0 | 2026-12-30 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
