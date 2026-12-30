@@ -461,7 +461,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-229.2 | Lobby entry points: cards, switcher, room edit, editor, dashboard (PRE-16) | MERGED | P1 | M | ui, ux | SIM-229.1 | plan-approval | 0 | 2026-12-17 |
 | SIM-230 | Lobby contract migration: presence.room_id not null, drop the trigger (PRE-16) | MERGED | P2 | S | db | SIM-228 | plan-approval | 0 | 2026-12-17 |
 | SIM-248 | Pets follow lobby members on the map (PRE-16) | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-17 |
-| SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | DONE | P2 | S | ui | — | none | 0 | 2026-12-30 |
+| SIM-249 | Draw the wave pose for lobby characters (PRE-16, PRE-11) | MERGED | P2 | S | ui | — | none | 0 | 2026-12-30 |
 | SIM-248.1 | Lobby door walks carry the pet to and from its rest tile (FU-1 of SIM-248) | MERGED | P2 | S | ui | SIM-248 | none | 0 | 2026-12-17 |
 | BUG-039 | A character's name tag is clipped at the map's left or right edge | MERGED | P2 | S | ui | — | none | 0 | 2026-12-23 |
 | BUG-040 | /dev/roommap returns 500: RoomMap needs an ApiFetchProvider | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-29 |
