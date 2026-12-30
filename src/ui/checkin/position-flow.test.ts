@@ -26,6 +26,7 @@ const layout: RoomLayout = {
   fixtures: [{ id: "t", sprite: "scene.tet", x: 3, y: 3, rotation: 0 }],
 };
 const grid = walkGrid(layout, registrySpecs);
+const SCENE = "3,3";
 // The same lobby with a tug-of-war machine (GAM-21) on (7,6) and (8,6).
 const withMachine = walkGrid(
   {
@@ -119,12 +120,12 @@ function world(answers: readonly Answer[], on = grid) {
       ownSeatId: null,
       onAsk: (t, any) => sync.write({ kind: "move", ...t, sit: true, ask: any ? "any" : "spot" }),
       onStay: sync.stay,
-      text: { full: "full", checkIn: "check in" },
+      textOf: () => ({ full: "full", checkIn: "check in" }),
     }),
     store,
     now: () => now,
     cue: (t) => cues.push(t),
-    say: (t) => said.push(t),
+    say: (_scene, t) => said.push(t),
   });
   handle = {
     intent: store.intent,
@@ -180,8 +181,8 @@ function world(answers: readonly Answer[], on = grid) {
 
   let walks = 0;
   const act = async (a: Action) => {
-    if (a === "ask") scene.activate(null);
-    else if (a === "askRight") scene.activate({ x: 5, y: 4 });
+    if (a === "ask") scene.activate(SCENE, null);
+    else if (a === "askRight") scene.activate(SCENE, { x: 5, y: 4 });
     else if (a === "walk") store.intent({ kind: "goto", tile: { x: walks++ % 2, y: 7 } });
     else if (a === "seat") store.intent({ kind: "seat" });
     else if (a === "step") {
@@ -331,7 +332,7 @@ describe("walking to the tug-of-war machine while a scene place is asked for (SI
     const w = world([], withMachine);
     await tick();
     w.store.intent({ kind: "goto", tile: { x: 0, y: 7 } });
-    w.scene.activate(null);
+    w.scene.activate(SCENE, null);
     expect(w.store.intent(atMachine).ok).toBe(true);
     await w.drain();
     expect(asks(w)).toEqual([]);
@@ -342,7 +343,7 @@ describe("walking to the tug-of-war machine while a scene place is asked for (SI
   it.each(ANSWERS)("is not pulled away by the answer (%s) of an ask already sent", async (a) => {
     const w = world([a], withMachine);
     await tick();
-    w.scene.activate(null);
+    w.scene.activate(SCENE, null);
     w.store.intent(atMachine);
     await w.drain();
     expect(w.dest()).toEqual(there);
@@ -355,11 +356,62 @@ describe("walking to the tug-of-war machine while a scene place is asked for (SI
     const w = world([], withMachine);
     await tick();
     w.store.intent(atMachine);
-    w.scene.activate(null);
+    w.scene.activate(SCENE, null);
     w.store.intent(atMachine);
     await w.drain();
     expect(asks(w)).toEqual([]);
     expect(w.dest()).toEqual(there);
     expect(w.server()).toEqual(there);
+  });
+});
+
+describe("two scenes (SIM-308)", () => {
+  // A: places on (0..2,4). B: places on (6..8,4).
+  const A = "0,3";
+  const B = "6,3";
+  const two = walkGrid(
+    {
+      ...layout,
+      fixtures: [
+        { id: "a", sprite: "scene.tet", x: 0, y: 3, rotation: 0 },
+        { id: "b", sprite: "scene.tet", x: 6, y: 3, rotation: 0 },
+      ],
+    },
+    registrySpecs,
+  );
+  const inA = (d: Dest) => d !== null && d.sit && d.y === 4 && d.x <= 2;
+  async function onA(answers: readonly Answer[]) {
+    const w = world(["ok", ...answers], two);
+    await tick();
+    w.scene.activate(A, null);
+    await w.drain();
+    expect(inA(w.dest())).toBe(true);
+    return w;
+  }
+
+  it.each(ANSWERS)("from A to B, first answer %s: map and server agree", async (first) => {
+    for (const second of ANSWERS) {
+      const w = await onA([first, second]);
+      w.scene.activate(B, null);
+      await w.drain();
+      expect(w.server(), second).toEqual(w.dest());
+      if (first === "ok") expect(w.dest()!.x).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it.each(ANSWERS)("on A, ask B, back to A, first answer %s: both stay on A", async (first) => {
+    for (const second of ANSWERS) {
+      const w = await onA([first, second]);
+      w.scene.activate(B, null);
+      w.scene.activate(A, null);
+      await w.drain();
+      expect(w.server(), second).toEqual(w.dest());
+      // The server moved to B unheard and then never got "stay": the map follows it, as after any such pair.
+      if (first === "lost" && second === "failed") {
+        expect(w.dest()!.x, second).toBeGreaterThanOrEqual(6);
+        continue;
+      }
+      expect(inA(w.dest()), second).toBe(true);
+    }
   });
 });

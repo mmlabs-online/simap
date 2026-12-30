@@ -293,15 +293,11 @@ describe("xì dách table placement (SIM-282)", () => {
 describe("Tết corner placement (SIM-297)", () => {
   const scene: Tool = { kind: "fixture", sprite: "scene.tet" };
 
-  it("placing a second scene is refused scene_limit; placing after removing the first works", () => {
+  it("a second scene can be placed beside the first (SIM-308)", () => {
     const first = tryPlace(room(0, 12, 8), scene, 0, 0);
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    expect(tryPlace(first.draft, scene, 5, 5)).toEqual({ ok: false, code: "scene_limit" });
-    const removed = deleteItems(first.draft, [first.key]);
-    expect(removed.ok).toBe(true);
-    if (!removed.ok) return;
-    expect(tryPlace(removed.draft, scene, 5, 5).ok).toBe(true);
+    expect(tryPlace(first.draft, scene, 5, 5).ok).toBe(true);
   });
 });
 
@@ -309,7 +305,7 @@ describe("Tết bamboo bench placement (SIM-300)", () => {
   const corner: Tool = { kind: "fixture", sprite: "scene.tet" };
   const bench: Tool = { kind: "fixture", sprite: "scene.tet.bench" };
 
-  it("is refused scene_limit beside the Tết corner, and the reverse", () => {
+  it("can be placed beside the Tết corner, and the reverse (SIM-308)", () => {
     for (const [first, second] of [
       [corner, bench],
       [bench, corner],
@@ -317,7 +313,7 @@ describe("Tết bamboo bench placement (SIM-300)", () => {
       const placed = tryPlace(room(0, 12, 8), first, 0, 0);
       expect(placed.ok).toBe(true);
       if (!placed.ok) return;
-      expect(tryPlace(placed.draft, second, 5, 5)).toEqual({ ok: false, code: "scene_limit" });
+      expect(tryPlace(placed.draft, second, 5, 5).ok).toBe(true);
     }
   });
 });

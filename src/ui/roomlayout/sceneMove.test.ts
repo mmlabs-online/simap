@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
-import { sceneOf } from "@/lib/sprites/scene-spots";
+import { scenesOf } from "@/lib/sprites/scene-spots";
 import { walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import { createOwnMove } from "./ownMove";
 import { createSceneMove, stageTarget, type SceneWorld } from "./sceneMove";
@@ -47,13 +47,13 @@ function setup(over: Partial<SceneWorld> = {}) {
       ownSeatId: null,
       onAsk: (tile, any) => asks.push({ tile, any }),
       onStay: (w) => stays.push(w),
-      text: { full: "full", checkIn: "check in" },
+      textOf: () => ({ full: "full", checkIn: "check in" }),
       ...over,
     }),
     store,
     now: () => 0,
     cue: (tile, label) => cues.push({ tile, label }),
-    say: (t) => said.push(t),
+    say: (_scene, t) => said.push(t),
   });
   const rest = () => store.get().motion!.rest;
   return { scene, store, asks, writes, stays, cues, said, rest };
@@ -69,7 +69,7 @@ describe("createSceneMove (PRE-17)", () => {
     ["the keyboard control", null],
   ])("%s asks exactly once and walks only after the answer", (_name, clicked) => {
     const s = setup();
-    s.scene.activate(clicked);
+    s.scene.activate("3,3", clicked);
     expect(s.asks).toHaveLength(1);
     expect(s.asks[0].any).toBe(false);
     expect(s.rest()).toEqual(home);
@@ -82,7 +82,7 @@ describe("createSceneMove (PRE-17)", () => {
 
   it("409, then a second ask for any place; a final 409 says full and nobody moves", () => {
     const s = setup();
-    s.scene.activate(place(5));
+    s.scene.activate("3,3", place(5));
     s.scene.sceneRefused(place(5), false, "spot_taken");
     expect(s.asks).toHaveLength(2);
     expect(s.asks[1]).toMatchObject({ any: true });
@@ -97,7 +97,7 @@ describe("createSceneMove (PRE-17)", () => {
 
   it("another refusal shows the cue and does not ask again", () => {
     const s = setup();
-    s.scene.activate(place(4));
+    s.scene.activate("3,3", place(4));
     s.scene.sceneRefused(place(4), false, "unavailable");
     expect(s.asks).toHaveLength(1);
     expect(s.cues).toEqual([{ tile: place(4), label: undefined }]);
@@ -107,8 +107,8 @@ describe("createSceneMove (PRE-17)", () => {
 
   it("not checked in: the text, and no ask", () => {
     const s = setup({ canMove: false });
-    s.scene.activate(place(4));
-    s.scene.activate(null);
+    s.scene.activate("3,3", place(4));
+    s.scene.activate("3,3", null);
     expect(s.said).toEqual(["check in", "check in"]);
     expect(s.asks).toEqual([]);
     expect(s.rest()).toEqual(home);
@@ -131,9 +131,9 @@ describe("createSceneMove (PRE-17)", () => {
   it("on a place: another free place asks; the own place says stay, so a waiting ask goes", () => {
     const s = setup();
     s.scene.sceneAccepted(place(3));
-    s.scene.activate(place(5));
+    s.scene.activate("3,3", place(5));
     expect(s.asks).toEqual([{ tile: place(5), any: false }]);
-    s.scene.activate(place(3));
+    s.scene.activate("3,3", place(3));
     expect(s.asks).toHaveLength(1);
     expect(s.stays).toEqual([{ kind: "move", x: 3, y: 4, sit: true }]);
   });
@@ -175,17 +175,141 @@ describe("createOwnMove stays (PRE-17)", () => {
 });
 
 describe("stageTarget", () => {
-  const scene = sceneOf(layout.fixtures, registrySpecs);
+  const scenes = scenesOf(layout.fixtures, registrySpecs);
   const at = (over: Partial<Parameters<typeof stageTarget>[0]>) =>
-    stageTarget({ insideControl: false, scene, tile: { x: 4, y: 2 }, canMove: true, ...over });
+    stageTarget({
+      insideControl: false,
+      scenes,
+      grid,
+      tile: { x: 4, y: 2 },
+      canMove: true,
+      ...over,
+    });
 
-  it("a control behind the backdrop keeps its click; the scene comes before the tile action", () => {
-    expect(at({})).toBe("scene");
-    expect(at({ canMove: false })).toBe("scene");
+  it("a control behind the backdrop keeps its click; a scene comes before the tile action", () => {
+    expect(at({})).toBe(scenes[0]);
+    expect(at({ canMove: false })).toBe(scenes[0]);
     expect(at({ insideControl: true })).toBe("none");
     expect(at({ tile: { x: 4, y: 5 } })).toBe("tile");
     expect(at({ tile: { x: 4, y: 5 }, canMove: false })).toBe("none");
-    expect(at({ scene: null })).toBe("tile");
+    expect(at({ scenes: [] })).toBe("tile");
+  });
+});
+
+describe("two scenes (SIM-308)", () => {
+  // A: the Tết corner with places on (0..2,4); B: a second one with places on (6..8,4).
+  const two: RoomLayout = {
+    ...layout,
+    fixtures: [
+      { id: "a", sprite: "scene.tet", x: 0, y: 3, rotation: 0 },
+      { id: "b", sprite: "scene.tet", x: 6, y: 3, rotation: 0 },
+    ],
+  };
+  const both = walkGrid(two, registrySpecs);
+  const A = "0,3";
+  const B = "6,3";
+  const textOf = (id: string) => ({ full: `full ${id}`, checkIn: `check in ${id}` });
+
+  function world(over: Partial<SceneWorld> = {}) {
+    const asks: { tile: Tile; any: boolean }[] = [];
+    const stays: PositionWrite[] = [];
+    const cues: Tile[] = [];
+    const said: [string, string][] = [];
+    const live: { grid: SceneWorld["grid"] } = { grid: both };
+    const store = createOwnMove({ now: () => 0, onAway: () => {}, onDestination: () => {} });
+    store.sync({
+      roomId: "r1",
+      ownSeatId: null,
+      ownMemberId: "me",
+      lobbyWho: { seed: "me", look: null },
+      views: {},
+      presence: {},
+      grid: both,
+      reduced: true,
+      transition: false,
+      codes: {},
+    });
+    const scene = createSceneMove({
+      read: () => ({
+        grid: live.grid,
+        canMove: true,
+        ownSeatId: null,
+        onAsk: (tile, any) => asks.push({ tile, any }),
+        onStay: (w) => stays.push(w),
+        textOf,
+        ...over,
+      }),
+      store,
+      now: () => 0,
+      cue: (tile) => cues.push(tile),
+      say: (id, t) => said.push([id, t]),
+    });
+    const onA = () => {
+      scene.sceneAccepted({ x: 1, y: 4 });
+    };
+    const rest = () => store.get().motion!.rest;
+    return { scene, store, asks, stays, cues, said, live, onA, rest };
+  }
+  const inB = (t: Tile) => t.y === 4 && t.x >= 6;
+
+  it("a full scene says its own text; no other scene is asked for and the member stays", () => {
+    const s = world();
+    s.onA();
+    s.scene.activate(B, null);
+    s.scene.sceneRefused(s.asks[0]!.tile, false, "spot_taken");
+    s.scene.sceneRefused(s.asks[1]!.tile, true, "spot_taken");
+    expect(s.asks).toHaveLength(2);
+    expect(s.asks.every((a) => inB(a.tile))).toBe(true);
+    expect(s.said).toEqual([[B, `full ${B}`]]);
+    expect(s.rest()).toMatchObject({ kind: "sit", tile: { x: 1, y: 4 } });
+  });
+
+  it("an arrow step refused on a place asks again in that scene", () => {
+    const s = world();
+    s.scene.spotTaken({ x: 7, y: 4 });
+    expect(s.asks).toHaveLength(1);
+    expect(inB(s.asks[0]!.tile)).toBe(true);
+  });
+
+  it("not checked in: the text of the scene clicked", () => {
+    const s = world({ canMove: false });
+    s.scene.activate(B, null);
+    expect(s.said).toEqual([[B, `check in ${B}`]]);
+  });
+
+  it("a spot no longer in a scene: no new ask and no text", () => {
+    const s = world();
+    s.scene.activate(B, null);
+    s.live.grid = walkGrid(layout, registrySpecs);
+    s.scene.sceneRefused(s.asks[0]!.tile, false, "spot_taken");
+    s.scene.sceneRefused(s.asks[0]!.tile, true, "spot_taken");
+    expect(s.asks).toHaveLength(1);
+    expect(s.said).toEqual([]);
+  });
+
+  describe("the last click wins", () => {
+    it.each([
+      ["its backdrop", { x: 1, y: 2 }, undefined],
+      ["its keyboard control", null, undefined],
+      ["a taken place of it", { x: 0, y: 4 }, new Set(["0,4"])],
+    ])("on A with B asked last, a click on %s says stay once", (_name, clicked, taken) => {
+      const s = world({ taken });
+      s.onA();
+      s.scene.activate(B, null);
+      s.scene.activate(A, clicked);
+      s.scene.activate(A, clicked);
+      expect(s.stays).toEqual([{ kind: "move", x: 1, y: 4, sit: true }]);
+      expect(s.asks).toHaveLength(1);
+    });
+
+    it("with the last ask for the own scene, nothing", () => {
+      const s = world();
+      s.onA();
+      s.scene.activate(A, { x: 2, y: 4 });
+      s.scene.activate(A, null);
+      expect(s.asks).toHaveLength(1);
+      expect(s.stays).toEqual([]);
+    });
   });
 });
 
