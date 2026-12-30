@@ -18,7 +18,7 @@ import { useXidach } from "@/ui/xidach/useXidach";
 import * as fx from "@/ui/xidach/xidach-fixtures";
 import { XidachHost } from "@/ui/xidach/XidachHost";
 import { DEMO_FIXTURE_MARKER } from "../../roommap/fixture";
-import { demoApi } from "../sheets/SheetsDemo";
+import { demoApi, useDemoQuick } from "../sheets/SheetsDemo";
 
 const ROOM = fx.FIXTURE_ROOM_ID;
 const ROOM_NAME = "Demo room";
@@ -60,10 +60,7 @@ function slowApi(api: XidachApi, ms: number): XidachApi {
   return slow as unknown as XidachApi;
 }
 
-function Chat() {
-  const [lines, setLines] = useState(() =>
-    Array.from({ length: 30 }, (_, i) => `Message ${i + 1}`),
-  );
+function Chat({ lines, onSend }: { lines: string[]; onSend: (line: string) => void }) {
   const [draft, setDraft] = useState("");
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-surface p-2 lg:h-full">
@@ -76,7 +73,7 @@ function Chat() {
         onSubmit={(e) => {
           e.preventDefault();
           if (draft === "") return;
-          setLines((all) => [...all, draft]);
+          onSend(draft);
           setDraft("");
         }}
       >
@@ -133,6 +130,11 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
     go();
   });
   const [volume, setVolume] = useState(50);
+  const [lines, setLines] = useState(() =>
+    Array.from({ length: 30 }, (_, i) => `Message ${i + 1}`),
+  );
+  const addLine = (line: string) => setLines((all) => [...all, line]);
+  const quick = useDemoQuick(addLine);
 
   return (
     <CheckinView
@@ -179,8 +181,8 @@ function Demo({ query: q }: { query: Record<string, string | undefined> }) {
       panelSlot={<div ref={setColumnSlot} />}
       sidePanel={
         <>
-          <Chat />
-          <XidachHost xidach={xidach} panelIn={panelIn} />
+          <Chat lines={lines} onSend={addLine} />
+          <XidachHost xidach={xidach} panelIn={panelIn} quick={quick} />
         </>
       }
     />

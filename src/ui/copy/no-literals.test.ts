@@ -59,6 +59,13 @@ const XIDACH_STRINGS: Record<string, string[]> = {
     "Ngũ linh",
     "Quắc",
     "xì dách",
+    // GAM-16 *Quick lines*: the six fixed lines.
+    "Hên quá!",
+    "Xui ghê!",
+    "Rút nữa đi!",
+    "Dằn thôi!",
+    "Nhanh lên nào!",
+    "Ván nữa không?",
   ],
 };
 

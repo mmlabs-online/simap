@@ -151,6 +151,21 @@ export const xidachSheetCopy = {
     started: "Betting is closed for this round.",
     gone: "This round is no longer open.",
   } satisfies Record<EndedReason, string>,
+  /** The fixed lines that post to the chat of the round's room; Vietnamese, as the game's own words are. */
+  quick: {
+    lines: ["Hên quá!", "Xui ghê!", "Rút nữa đi!", "Dằn thôi!", "Nhanh lên nào!", "Ván nữa không?"],
+    group: "Quick lines to the room chat",
+    caption: "Say it in the room chat",
+    sent: (line: string): string => `Sent to the chat: ${line}`,
+    lost: "No answer. It may have arrived: check the chat before you press again.",
+    noToken: "The security check did not finish. Your line was not sent.",
+    check: {
+      panel: "Answer the security check under the message field.",
+      dialog: "Close this, then answer the security check under the message field.",
+      dialogCancels:
+        "The chat asks for a security check. Closing now cancels the round: answer it after someone has bet.",
+    },
+  },
   /** The button that returns to an own round; `s` = the seconds left of its phase. */
   chip: {
     result: "See the result",

@@ -14,6 +14,8 @@ import { EMPTY_DRAFT, nextDraft } from "./form-draft";
 import { openView } from "./OpenView";
 import { focusMove, type Shell } from "./panel-rules";
 import { HandValueText, playView } from "./PlayView";
+import { createQuickLines, type QuickChat } from "./quick-lines";
+import { QuickLines } from "./QuickLines";
 import { revealView } from "./RevealView";
 import { endedView, loadingView } from "./sheet-parts";
 import type { Xidach } from "./useXidach";
@@ -39,12 +41,15 @@ export function XidachHost({
   xidach: x,
   arrival = "",
   panelIn = null,
+  quick = null,
 }: {
   xidach: Xidach;
   /** The arrival at the own chair while the sheet is open: the map behind it cannot be heard (GAM-16). */
   arrival?: string;
   /** Where the panel of a wide screen goes (`useXidach`'s `panel`); null on a narrow one. */
   panelIn?: HTMLElement | null;
+  /** The chat of the quick lines; null = no row. */
+  quick?: QuickChat | null;
 }) {
   const { sheet, chip } = x;
   const open = sheet.kind !== "closed";
@@ -273,6 +278,42 @@ export function XidachHost({
   };
   const shown = open ? view() : null;
 
+  /* The quick lines (GAM-16). Their state lives here, so it outlasts the change between panel and dialog. */
+  const [, setQuickTick] = useState(0);
+  const [quickLines] = useState(() => createQuickLines(() => setQuickTick((n) => n + 1)));
+  const quickRef = useRef(quick);
+  quickRef.current = quick;
+  const quickRound =
+    sheet.kind === "waiting" || sheet.kind === "play" || sheet.kind === "result"
+      ? sheet.round
+      : null;
+  const lastRound = useRef<string | null>(null);
+  useEffect(() => {
+    if (!quickRound?.id) return;
+    if (lastRound.current !== null && lastRound.current !== quickRound.id) quickLines.clear();
+    lastRound.current = quickRound.id;
+  }, [quickRound?.id, quickLines]);
+  const quickState = quickLines.state();
+  const quickRow = quick !== null && quickRound !== null && !!shown?.parts.body;
+  const warm = quickRow && !quickState.locked && !quick.busy && quick.warm !== null;
+  useEffect(() => {
+    if (warm) quickRef.current?.warm?.();
+  }, [warm]);
+  const body = quickRow ? (
+    <>
+      {shown.parts.body}
+      <QuickLines
+        state={quickState}
+        challenge={quick.challenge}
+        busy={quick.busy}
+        place={x.asPanel ? "panel" : x.closeCancels ? "dialogCancels" : "dialog"}
+        onPress={(line) => void quickLines.press(() => quickRef.current, quickRound.roomId, line)}
+      />
+    </>
+  ) : (
+    shown?.parts.body
+  );
+
   /** The panel's one line at the top: the phase, or the viewer's turn and, folded, their points. */
   const heading = (title: string) => {
     if (sheet.kind !== "play") return title;
@@ -350,7 +391,7 @@ export function XidachHost({
             onClose={x.close}
             closeCancels={x.closeCancels}
             onInside={(on) => (inside.current = on)}
-            body={shown.parts.body}
+            body={body}
             footer={shown.parts.footer}
           />,
           panelIn,
@@ -380,7 +421,7 @@ export function XidachHost({
             <p aria-live="polite" data-xidach-arrival="" className="sr-only">
               {arrival}
             </p>
-            {shown.parts.body}
+            {body}
           </div>
         </LotteryDialog>
       )}

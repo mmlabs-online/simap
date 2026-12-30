@@ -16,6 +16,7 @@ import { useChatComposer } from "./useChatComposer";
 import { useChatImages } from "./useChatImages";
 import { useChatPoll } from "./useChatPoll";
 import { useChatScroll } from "./useChatScroll";
+import { postToRoom } from "./quick-chat";
 import { useRoomChat } from "./useRoomChat";
 
 /**
@@ -127,17 +128,22 @@ export function useChatPanel(
     seq: 0,
     messages: [],
   });
+  // A quick line of a round goes to the round's room, which may not be the shown one.
+  const shownRoom = useRef(roomId);
+  shownRoom.current = roomId;
   const post = useCallback(
-    async (id: string, body: string, mentions: readonly MentionRange[], token: string | null) => {
-      const r = await api.post(id, body, mentions, token);
-      if (r.ok) {
-        scroll.pinNext();
-        applyMessage(r.value.message);
-        setOwnArrival((cur) => ({ seq: cur.seq + 1, messages: [r.value.message] }));
-        void refreshNow();
-      }
-      return r;
-    },
+    (id: string, body: string, mentions: readonly MentionRange[], token: string | null) =>
+      postToRoom(
+        id,
+        () => api.post(id, body, mentions, token),
+        () => shownRoom.current,
+        (r) => {
+          scroll.pinNext();
+          applyMessage(r.value.message);
+          setOwnArrival((cur) => ({ seq: cur.seq + 1, messages: [r.value.message] }));
+          void refreshNow();
+        },
+      ),
     [api, scroll, applyMessage, refreshNow],
   );
   const postImage = useCallback(
@@ -209,6 +215,8 @@ export function useChatPanel(
     arrival: chat.arrival,
     /** The caller's own posts, one per send, for their own map bubble (D101). */
     ownArrival,
+    /** A text post to any room (the quick lines of GAM-16). */
+    post,
     /** Props of `ChatComposer`, minus `checkIn`. */
     composer,
     view: {
