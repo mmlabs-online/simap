@@ -4401,14 +4401,16 @@ Admin turns the game on. Not in P1: see *Out of scope*.
 - [ ] Making the window narrower or wider during a round moves the same round between panel and dialog: nothing sent is
   lost or sent twice. A dialog takes the focus, so at narrowing it goes to the dialog's text, never to a button, and
   widening gives it back.
-- [ ] **Quick lines** (OQ-399, OQ-400). The waiting, play and result sheets, as panel and as dialog, show one row of six
-  buttons that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
+- [ ] **Quick lines** (OQ-399, OQ-400). The waiting, play and result sheets, as panel and as dialog, show a group of six
+  buttons, all visible and wrapped over as many rows as they need (about three, no sideways scroll), that post a fixed line to the chat of the round's room, as an ordinary message of the member (PRE-08: stored,
   shown as a bubble, can be unsent, same access, checks and rate limit). The lines are Vietnamese in the English UI, as
   the game's own words are, and fixed in `src/ui/copy/xidach.ts`: "Hên quá!", "Xui ghê!", "Rút nữa đi!", "Dằn thôi!",
-  "Nhanh lên nào!", "Ván nữa không?". None says anything about the sender's cards by itself.
+  "Nhanh lên nào!", "Ván nữa không?". None says anything about the sender's cards by itself. A folded panel has none,
+  and there is none while the chat is not on the page (loading, failed, the welcome and request-seat views).
 - [ ] After a press the row waits 3 s before the next one (OQ-401). A refused or lost line says so beside the row and is
-  not sent again by itself; it never delays or blocks **Draw** and **Stand**. A member who may not post in the room sees
-  no row.
+  not sent again by itself; a lost one says that it may have arrived. A line waiting for a security check (PRE-08) is
+  sent once when the check is answered. It never delays or blocks **Draw** and **Stand**. A member who may not post in
+  the room sees no row.
 
 *Sitting at the table* (D269; the new table only; PRE-09 rules unless stated; which chair: GAM-13 *Chairs*)
 - [ ] **Walking to the chair.** When the server has accepted an open or a bet, the member's character walks by itself from
@@ -6427,6 +6429,7 @@ New questions get the next free number (OQ-402).
 | Date | Change |
 |---|---|
 | 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |
+| 2026-12-30 | SIM-307 (plan approved by Ming: "Duyệt theo đề xuất"): GAM-16 *Quick lines*: the six buttons wrap with no sideways scroll; a folded panel and a page without the chat have none; a lost line may have arrived; a line waiting for a security check is sent once when it is answered. |
 | 2026-12-30 | D274 (Ming: "Tạo ticket cho phép đặt cả nhiều cảnh"): several scenes per room. LAY-07 *Scene items*, §4 MapItem and OQ-392 amended, new PRE-17 *Several scenes in one room*; the code `scene_limit` is gone. Ticket SIM-308. |
 | 2026-12-30 | SIM-306 (plan approved by Ming: "Duyệt plan, mặc định"): GAM-16 *Chatting while playing* says what the panel does with the lights off, on a low window, at the result when folded and with the focus at narrowing. |
 | 2026-12-30 | D273 (Ming: "làm A và C"): GAM-16 new *Chatting while playing*: on wide screens the waiting, play and result sheets of xì dách are a panel that does not block the chat or the map, and a row of six quick lines posts to the room chat. OQ-398 to OQ-401 opened with defaults and accepted the same day (Ming: "Duyệt, mở PR & plan"); SIM-306, SIM-307. |

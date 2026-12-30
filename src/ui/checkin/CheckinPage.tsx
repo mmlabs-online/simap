@@ -86,6 +86,7 @@ import { createPresenceApi } from "./presence-api";
 import { RoomChat } from "./RoomChat";
 import { useChatBubbles } from "./useChatBubbles";
 import { useChatPanel } from "./useChatPanel";
+import { quickChat } from "./quick-chat";
 import { useCheckinFlow } from "./useCheckinFlow";
 import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
@@ -130,6 +131,7 @@ import { useRoomXidach } from "../xidach/useRoomXidach";
 import { useXidach } from "../xidach/useXidach";
 import { BackToChairButton } from "./BackToChairButton";
 import { useXidachChair, type XidachChair } from "./useXidachChair";
+import type { QuickChat } from "../xidach/quick-lines";
 import { XidachHost } from "../xidach/XidachHost";
 import { useIsDesktop } from "../useIsDesktop";
 import { XidachTableList } from "./XidachTableList";
@@ -722,7 +724,9 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
     layoutVersion: mapView?.version ?? null,
   });
   // One dialog and its chip, placed in each of the page's three returns.
-  const xidachHost = <XidachHost xidach={xidach} arrival={chair.arrival} panelIn={panelIn} />;
+  const xidachHost = (quick: QuickChat | null = null) => (
+    <XidachHost xidach={xidach} arrival={chair.arrival} panelIn={panelIn} quick={quick} />
+  );
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -960,7 +964,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
         />
         {pictureHost}
         {petBattleHost}
-        {xidachHost}
+        {xidachHost()}
       </>
     );
   }
@@ -985,7 +989,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
         />
         {pictureHost}
         {petBattleHost}
-        {xidachHost}
+        {xidachHost()}
       </>
     );
   }
@@ -1279,7 +1283,7 @@ function CheckinPageInner({ tug }: { tug: TugLink }) {
       )}
       {pictureHost}
       {petBattleHost}
-      {xidachHost}
+      {xidachHost(quickChat({ composer: chatPanel.composer, post: chatPanel.post, tab, setTab }))}
     </>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPostTokenSource } from "@/lib/chat/post-token";
 import { drawCard, newDeck, playTimeout, settle, type Card } from "@/lib/xidach/rules";
 import type { RoundRecord } from "@/lib/xidach/view";
 import type { BattleFailure, BattleResult } from "@/ui/pet-battle/battle-api";
 import * as fx from "@/ui/xidach/xidach-fixtures";
+import type { QuickChat } from "@/ui/xidach/quick-lines";
 import type { XidachApi } from "@/ui/xidach/table-api";
 import { useRoomXidach } from "@/ui/xidach/useRoomXidach";
 import { useXidach } from "@/ui/xidach/useXidach";
@@ -257,6 +259,44 @@ export function demoApi(state: string, signal: () => void) {
   };
 }
 
+/**
+ * A made-up chat for the quick lines. Set `window.xidachQuick` to `lost`, `429`, `refused`, `slow` or `challenge`;
+ * `window.xidachAnswer()` answers the challenge. Posts are listed on `window.xidachCalls`.
+ */
+export function useDemoQuick(onLine: (line: string) => void = () => {}): QuickChat {
+  const [challenge, setChallenge] = useState(false);
+  const mode = () => (window as unknown as { xidachQuick?: string }).xidachQuick;
+  const source = useMemo(() => {
+    const made = createPostTokenSource({ onChallenge: setChallenge });
+    made.attach({
+      start: () => {
+        if (mode() === "challenge") made.challenge(true);
+        else queueMicrotask(() => made.token("demo"));
+      },
+    });
+    return made;
+  }, []);
+  useEffect(() => {
+    (window as unknown as { xidachAnswer?: () => void }).xidachAnswer = () => source.token("demo");
+  }, [source]);
+  return {
+    post: async (roomId, body) => {
+      const w = window as unknown as { xidachCalls?: string[] };
+      (w.xidachCalls ??= []).push(`quick ${roomId} ${body}`);
+      if (mode() === "slow") await new Promise((r) => setTimeout(r, 6000));
+      if (mode() === "lost") return { ok: false, code: "unavailable" };
+      if (mode() === "refused") return { ok: false, code: "room_disabled" };
+      if (mode() === "429") return { ok: false, code: "too_many_messages", retryAfterS: 10 };
+      onLine(body);
+      return { ok: true, value: null };
+    },
+    takeToken: source.take,
+    warm: source.warm,
+    challenge,
+    busy: false,
+  };
+}
+
 function Demo({ state }: { state: string }) {
   const signalRef = useRef(() => {});
   const demo = useMemo(() => demoApi(state, () => signalRef.current()), [state]);
@@ -275,6 +315,7 @@ function Demo({ state }: { state: string }) {
     xidach.refresh();
   };
   signalRef.current = signal;
+  const quick = useDemoQuick();
   useEffect(() => {
     const w = window as unknown as { xidachJoin?: () => void; xidachStart?: () => void };
     w.xidachJoin = () => {
@@ -329,7 +370,7 @@ function Demo({ state }: { state: string }) {
           {xidachSheetCopy.tableButton[xidach.button]}
         </Button>
       )}
-      <XidachHost xidach={xidach} />
+      <XidachHost xidach={xidach} quick={quick} />
     </>
   );
 }
