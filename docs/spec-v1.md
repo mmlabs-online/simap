@@ -162,8 +162,9 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; empty for an image message, which has no caption in v1, D192; cleared on delete), has image (boolean, D192), request id (image posts only, unique per org and author, D168 precedent; the exact column is a plan choice of SIM-202), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). The body check is relaxed so a row with an image may have an empty body (expand-only migration, R2, D192). |
 | Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| ChatMuteVote (PRE-08 *Vote to mute*, D275) | org, room, target (member), started by (member), created at, ends at (60 seconds later), outcome (empty, `muted`, `lapsed` or `cancelled`) | At most one without an outcome per (org, room, target). Deleted with its room; kept 7 days, swept when a later vote starts. |
+| ChatMuteVote (PRE-08 *Vote to mute*, D275) | org, room, target (member), started by (member), created at, ends at (60 seconds later), outcome (empty, `muted`, `lapsed` = ran out or was declined, D277, or `cancelled`) | At most one without an outcome per (org, room, target). Deleted with its room; kept 7 days, swept when a later vote starts. |
 | ChatMuteAgreement (D275) | org, vote, target, member, created at | Unique (org, vote, member); never the target. The starter is the first. Deleted with its vote. Member ids never reach members; the audit log keeps them. |
+| ChatMuteDecline (D277) | org, vote, target, member, created at | Unique (org, vote, member); never the target. One side per member and vote: agreement or decline (server check). Deleted with its vote. Member ids never reach members; the audit log keeps them when declines ended the vote. |
 | ChatMute (D275) | org, member, room of the vote, vote, started at, ends at (15 minutes later) | At most one per (org, member). Room and vote are plain values, so deleting them does not lift the mute. Ended rows are swept after a day, when a later vote starts. An Admin's early end deletes the row. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, move room (PRE-16), end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it, and so is a scene's standing spot (one member per spot, PRE-17). Who may sit on a xì dách chair is read from the round (its banker or a XidachHand seat; GAM-16, D269), never stored with the position. |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 2 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
@@ -1428,7 +1429,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
   only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
   hash or the image's size, D192). Starting a mute vote, a mute and its early end by an Admin are
-  audited; a single agreement is not, and the mute's row lists who agreed (D275). The audit screen shows the names of the
+  audited; a single agreement is not, and the mute's row lists who agreed (D275). A vote ended by declines is audited with its
+  decliners; a single decline is not (D277). The audit screen shows the names of the
   people in these rows with the first 8 characters of their member id, because members choose their display name. Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
   points ledger (which carries the actor); manual grants, reversals, the Top Hoa Hậu mark (D253), mission and claim decisions, points settings and
   item prices write audit rows.
@@ -2244,22 +2246,29 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
 - [ ] Any member can start a vote to mute the author of a message in a room's chat, never themselves. The starter counts as
   the first of 3. The vote belongs to that room, is open for 60 seconds and shows the person, the count out of 3 and an agree
   button. Each person counts once. One open vote per person and room; starting again there is an agreement.
+- [ ] (D277; Ming, 2026-12-30: "thêm 1 nút từ chối mute", "3 từ chối thì hủy vote") A member can decline instead of
+  agreeing; the first choice counts and cannot be changed. The card shows both counts. Whichever side reaches 3 first
+  decides: 3 declines end the vote at once without a mute, and the room sees why. The person voted on can do neither.
+  Declining is refused like agreeing and shares the request limit.
 - [ ] The third agreement mutes the person for 15 minutes in the chat of every room. The server refuses their text and image
   posts with 422 `chat_muted`, before the security check, so no token is used. They can read, unsend and use everything else in
   simap; they cannot start or agree to a vote. They see that they are muted and until when. The mute ends by itself.
 - [ ] Members of every tier can be muted: another member's role is not known reliably (D127). An Admin can end
   a running mute early, also their own, from the chat of any room; the person can post again at once. There is no pause
   after it.
-- [ ] A vote that does not reach 3 ends by itself. For 10 minutes after that, those who agreed to it (the starter
-  included) cannot start another about that person in that room (409 `mute_vote_recent`); anyone else can, so nobody can
-  shield a flooder with a vote that fails. There is no maximum number of votes a member can start, and no pause after a mute.
+- [ ] A vote that does not reach 3 agreements ends by itself, or at once at 3 declines. Until 10 minutes after its
+  60 seconds, those who agreed to it (the starter included) cannot start another about that person in that room (409
+  `mute_vote_recent`); anyone else can, so one failed vote does not protect a flooder. There is no maximum number of votes
+  a member can start, and no pause after a mute.
 - [ ] Starting and agreeing share a limit of 30 requests a minute per member and org (429 `too_many_mute_requests`, counted
   in memory). It limits requests, not votes: there is still no maximum number of votes a member can start.
-- [ ] Members see counts, never who started or agreed. The audit log keeps who started each vote and who agreed to each mute.
+- [ ] Members see counts, never who started, agreed or declined. The audit log keeps who started each vote, who agreed to
+  each mute and who declined when declines ended a vote.
 - [ ] Votes are kept 7 days and deleted when a later vote starts (bounded, no cron). Deleting a room deletes its votes, not a
   running mute. Another org's room, message or vote is 404 (R6).
 - Known limit: three people acting together, or one person with three accounts, can mute anyone, and again as
-  soon as a mute ends. A vote reaches only people who have the room's chat open during its 60 seconds.
+  soon as a mute ends. Three people together, or one person with three accounts, can also cancel every vote about someone
+  by declining first. A vote reaches only people who have the room's chat open during its 60 seconds.
 
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
@@ -6465,6 +6474,7 @@ New questions get the next free number (OQ-402).
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | D277 (Ming: "thêm 1 nút từ chối mute", "3 từ chối thì hủy vote"; plan approved: "Duyệt plan SIM-311", with both defaults: the first choice counts, and those who agreed to a declined vote wait 10 minutes): a member can decline a mute vote; 3 declines end it. Known limit: three people, or one person with three accounts, can cancel every vote about someone by declining first. PRE-08 *Vote to mute*, SYS-03 and §4 (ChatMuteVote, new ChatMuteDecline) amended. Ticket SIM-311. |
 | 2026-12-30 | D276 (Ming, after three mockups: "chọn B"; plan approved: "Duyệt plan SIM-310"): GAM-16 new *The look* (the card table on top of the waiting, play and result sheets); *Quick lines* takes two rows in the panel with a mouse. Ticket SIM-310. |
 | 2026-12-30 | D275 (Ming: "thêm nút mute 15 phút trên kênh chat", "vote chỉ mở 60s", "không set tối đa", "B": after a failed vote only those who agreed to it wait): vote to mute in the room chat. PRE-08 new *Vote to mute* and amended *Channel and access*, SYS-03 and §4 (ChatMuteVote, ChatMuteAgreement, ChatMute) amended. Ticket SIM-309. |
 | 2026-12-29 | D272 (Ming: "làm lớp 1", "Duyệt plan SIM-305"): every room chat post needs a Cloudflare Turnstile token once the server has its site key and secret. PRE-08 *Message body and rate limit* gains *Security check*; *Images* → *Post* amended. Ticket SIM-305. |

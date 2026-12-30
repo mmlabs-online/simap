@@ -162,6 +162,8 @@ describe("mute vote (db)", () => {
             target: { memberId: t.id, displayName: "Test Member" },
             count: 1,
             voted: true,
+            declines: 0,
+            declined: false,
             endsInS: 60,
           },
         ],

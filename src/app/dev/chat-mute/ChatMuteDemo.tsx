@@ -39,7 +39,10 @@ const author = (memberId: string, displayName: string) => ({
   photoVersion: 0,
 });
 
-/** A made-up room of the chat routes. `state`: button (default), vote, agreed, target, muted or othermuted. */
+/**
+ * A made-up room of the chat routes. `state`: button (default), vote, agreed, declined, ended (by declines), target,
+ * muted or othermuted.
+ */
 function demoServer(q: Query) {
   const state = q.state ?? "button";
   const lan = q.long === "1" ? { ...LAN, displayName: LONG } : LAN;
@@ -66,13 +69,37 @@ function demoServer(q: Query) {
   const left = Number(q.left ?? 0);
   const mineEnds = { at: 0 };
   const muteMe = (s: number) => (mineEnds.at = Date.now() + s * 1000);
-  const votes: { id: string; target: typeof lan; count: number; voted: boolean; ends: number }[] =
-    [];
+  const votes: {
+    id: string;
+    target: typeof lan;
+    count: number;
+    voted: boolean;
+    declines: number;
+    declined: boolean;
+    ends: number;
+  }[] = [];
+  const declinedVotes: { id: string; target: typeof lan; ends: number }[] = [];
   const muted: { memberId: string; displayName: string; ends: number }[] = [];
   const open = (target: typeof lan, count: number, voted: boolean, s: number) =>
-    votes.push({ id: `v${target.memberId}`, target, count, voted, ends: Date.now() + s * 1000 });
+    votes.push({
+      id: `v${target.memberId}`,
+      target,
+      count,
+      voted,
+      declines: Number(q.declines ?? 0),
+      declined: false,
+      ends: Date.now() + s * 1000,
+    });
+  const endByDeclines = (id: string, target: typeof lan, ends: number) =>
+    declinedVotes.push({ id, target, ends: ends + MUTE_LIMITS.declinedShowS * 1000 });
   const voteS = left || MUTE_LIMITS.voteS;
   if (state === "vote") open(lan, Number(q.count ?? 1), false, voteS);
+  if (state === "declined") {
+    open(lan, Number(q.count ?? 1), false, voteS);
+    votes[0]!.declined = true;
+    votes[0]!.declines = Math.max(1, votes[0]!.declines);
+  }
+  if (state === "ended") endByDeclines(`v${lan.memberId}`, lan, Date.now() + voteS * 1000);
   if (state === "agreed") open(lan, 2, true, voteS);
   if (state === "target") open({ memberId: ME, displayName: "Me" }, 2, false, voteS);
   if (state === "muted") muteMe(left || MUTE_LIMITS.muteMin * 60);
@@ -85,6 +112,9 @@ function demoServer(q: Query) {
   const secondsTo = (ends: number) => Math.ceil((ends - Date.now()) / 1000);
   const mute = (): ChatMuteState => ({
     votes: votes
+      .filter((v) => secondsTo(v.ends) > 0)
+      .map(({ ends, ...v }) => ({ ...v, endsInS: secondsTo(ends) })),
+    declinedVotes: declinedVotes
       .filter((v) => secondsTo(v.ends) > 0)
       .map(({ ends, ...v }) => ({ ...v, endsInS: secondsTo(ends) })),
     // An Admin also gets the own mute in the list.
@@ -110,12 +140,22 @@ function demoServer(q: Query) {
   });
   const agree = (id: string) => {
     const v = votes.find((o) => o.id === id);
-    if (!v || v.voted || secondsTo(v.ends) <= 0) return;
+    if (!v || v.voted || v.declined || secondsTo(v.ends) <= 0) return;
     v.voted = true;
     v.count += 1;
     if (v.count < MUTE_LIMITS.needed) return;
     votes.splice(votes.indexOf(v), 1);
     muted.push({ ...v.target, ends: Date.now() + MUTE_LIMITS.muteMin * 60_000 });
+  };
+
+  const decline = (id: string) => {
+    const v = votes.find((o) => o.id === id);
+    if (!v || v.voted || v.declined || secondsTo(v.ends) <= 0) return;
+    v.declined = true;
+    v.declines += 1;
+    if (v.declines < MUTE_LIMITS.needed) return;
+    votes.splice(votes.indexOf(v), 1);
+    endByDeclines(v.id, v.target, v.ends);
   };
 
   const json = (body: unknown, status = 200) =>
@@ -146,8 +186,8 @@ function demoServer(q: Query) {
       if (q.refuse === "mute_vote_closed") votes.length = 0;
       if (q.refuse) return refuse(q.refuse);
       if (secondsTo(mineEnds.at) > 0) return refuse("chat_muted");
-      const voteId = /mute-votes\/([^/]+)\/agree/.exec(url.pathname)?.[1];
-      if (voteId) agree(voteId);
+      const [, voteId, side] = /mute-votes\/([^/]+)\/(agree|decline)/.exec(url.pathname) ?? [];
+      if (voteId) (side === "agree" ? agree : decline)(voteId);
       else {
         const { messageId } = JSON.parse(String(init?.body)) as { messageId: string };
         const who = messages.find((m) => m.id === messageId)!.author;
@@ -204,7 +244,8 @@ async function demoImage(): Promise<Blob> {
 }
 
 /**
- * The real chat panel of one room over the made-up server. Query: `state`, `left=<seconds>`, `count=2`, `draft=1`,
+ * The real chat panel of one room over the made-up server. Query: `state`, `left=<seconds>`, `count=2`,
+ * `declines=<0-2>`, `draft=1`,
  * `image=1`, `long=1`, `admin=1` (Unsend on other people's messages, End mute, the own mute in the list),
  * `refuse=<code>` (votes and End mute), `check=1`, `audit=1` (the audit screen instead). From the console:
  * `demoMuteMe(seconds)` mutes the viewer, `demoCalls` lists the writes.
@@ -260,10 +301,10 @@ export function DemoMuteChat({ query: q }: { query: Query }) {
 
 /** The audit screen with one made-up row of each chat mute action. */
 function DemoAudit() {
-  const [an, binh, chi, lan] = ["1", "2", "3", "4"].map(
+  const [an, binh, chi, lan, dung] = ["1", "2", "3", "4", "5"].map(
     (n) => `${n.repeat(8)}-0000-4000-8000-000000000000`,
-  ) as [string, string, string, string];
-  const people = { [an]: "An", [binh]: "Bình", [chi]: "Chi", [lan]: "Lan" };
+  ) as [string, string, string, string, string];
+  const people = { [an]: "An", [binh]: "Bình", [chi]: "Chi", [lan]: "Lan", [dung]: "Dũng" };
   const room = { voteId: "9b1c7f0e-2d4a-4c55-8f1e-3a6b9d0c2e11", roomId: "R1" };
   const endsAt = "2026-12-30T07:32:00.000Z";
   const row = (
@@ -288,6 +329,13 @@ function DemoAudit() {
       <AuditView
         status="ready"
         items={[
+          row(
+            "4",
+            "chat.mute_vote.declined",
+            dung,
+            { ...room, startedBy: an, decliners: [binh, chi, dung] },
+            "2026-12-30T07:25:00.000000Z",
+          ),
           row("3", "chat.mute.end", an, { ...room, endsAt }, "2026-12-30T07:20:00.000000Z"),
           row(
             "2",

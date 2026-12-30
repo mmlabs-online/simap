@@ -673,3 +673,6 @@ The app never migrates.
 - `20261230100000_chat_mute.sql` (SIM-309, PRE-08 *Vote to mute*, D275): new tables `chat_mute_vote`, `chat_mute_agree`
   and `chat_mute`; no existing table changes. Expand-only: the previous image ignores them, so after a rollback mutes are
   not enforced and nothing breaks. No downgrade; a later migration may drop the tables.
+- `20261230110000_chat_mute_decline.sql` (SIM-311, PRE-08 *Vote to mute*, D277): new table `chat_mute_decline`; no
+  existing table or constraint changes. Expand-only: the previous image ignores it and shows only agreements; a vote
+  that declines ended has outcome `lapsed`, so it stays closed there too. No downgrade; a later migration may drop it.

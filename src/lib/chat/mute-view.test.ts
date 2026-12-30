@@ -15,9 +15,12 @@ const vote = (over: Partial<ChatMuteState["votes"][number]> = {}) => ({
   target: lan,
   count: 1,
   voted: false,
+  declines: 0,
+  declined: false,
   endsInS: 60,
   ...over,
 });
+const declinedLine = (endsInS = 75) => ({ id: "v1", target: lan, endsInS });
 const END = "2026-12-30T07:32:10.000Z";
 const muted = (endsInS = 900) => ({ ...lan, endsAt: END, endsInS });
 const state = (over: Partial<ChatMuteState> = {}): ChatMuteState => ({
@@ -153,6 +156,7 @@ describe("createMuteStore", () => {
 
 const view = (over: Partial<MuteView> = {}): MuteView => ({
   votes: [],
+  declinedVotes: [],
   muted: [],
   mine: null,
   ...over,
@@ -162,11 +166,48 @@ const open = (over: Partial<MuteView["votes"][number]> = {}) => ({
   target: lan,
   count: 1,
   voted: false,
+  declines: 0,
+  declined: false,
   until: 60_000,
   ...over,
 });
 const gone = { ...lan, endsAt: END, until: 900_000 };
+const ended = { id: "v1", target: lan, until: 75_000 };
 const mine = { endsAt: END, until: 900_000 };
+
+describe("createMuteStore declined votes (D277)", () => {
+  it("a declined line leaves at its deadline and an older answer does not bring it back", () => {
+    const { store, clock } = make();
+    const first = list(store, state({ declinedVotes: [declinedLine(10)] }))!;
+    expect(first.declinedVotes).toEqual([{ id: "v1", target: lan, until: clock.t + 10_000 }]);
+    expect(nextDeadline(first)).toBe(clock.t + 10_000);
+    const late = store.listStarted();
+    clock.t += 9_999;
+    expect(store.expire()).toBe(first);
+    clock.t += 1;
+    expect(store.expire()!.declinedVotes).toEqual([]);
+    expect(
+      store.listAnswered(late, state({ declinedVotes: [declinedLine(1)] }))!.declinedVotes,
+    ).toEqual([]);
+  });
+
+  it("the line is kept when this browser's card of the same vote had already run out", () => {
+    const { store, clock } = make();
+    list(store, state({ votes: [vote({ endsInS: 2 })] }));
+    clock.t += 2_000;
+    store.expire();
+    const v = list(store, state({ declinedVotes: [declinedLine(13)] }))!;
+    expect(v.declinedVotes).toHaveLength(1);
+  });
+
+  it("an answer without the new fields reads as no declines and no line", () => {
+    const { store } = make();
+    const { declines, declined, ...old } = vote();
+    const v = list(store, state({ votes: [old as ChatMuteState["votes"][number]] }))!;
+    expect(v.votes[0]).toMatchObject({ declines: 0, declined: false });
+    expect(v.declinedVotes).toEqual([]);
+  });
+});
 
 describe("muteButtonState", () => {
   it("is hidden on own messages, for a super-admin or unknown viewer and without mute state", () => {
@@ -204,6 +245,35 @@ describe("muteNews", () => {
     expect(kinds(view({ votes: [open()] }), view({ muted: [gone] }))).toEqual(["muted"]);
     // A mute never seen as a vote here (an Admin's other rooms) is silent.
     expect(kinds(view(), view({ muted: [gone] }))).toEqual([]);
+  });
+  it("tells the own decline with its count, not another person's", () => {
+    expect(
+      muteNews(
+        view({ votes: [open()] }),
+        view({ votes: [open({ declines: 1, declined: true })] }),
+        "me",
+      ),
+    ).toEqual([{ kind: "declinedOwn", count: 1 }]);
+    expect(kinds(view({ votes: [open()] }), view({ votes: [open({ declines: 2 })] }))).toEqual([]);
+  });
+  it("tells a vote that declines ended once, with the reason", () => {
+    const after = view({ declinedVotes: [ended] });
+    expect(muteNews(view({ votes: [open()] }), after, "me")).toEqual([
+      { kind: "declinedVote", name: "Lan" },
+    ]);
+    expect(kinds(after, after)).toEqual([]);
+    expect(kinds(after, view())).toEqual([]);
+    expect(kinds(null, after)).toEqual([]);
+    // The reason may arrive after the card was dropped on a refusal.
+    expect(kinds(view(), after)).toEqual(["declinedVote"]);
+    const me = { memberId: "me", displayName: "Me" };
+    expect(
+      muteNews(
+        view({ votes: [open({ target: me })] }),
+        view({ declinedVotes: [{ ...ended, target: me }] }),
+        "me",
+      ),
+    ).toEqual([{ kind: "declinedVote", name: null }]);
   });
   it("tells the start and end of the own mute once", () => {
     const me = { memberId: "me", displayName: "Me" };

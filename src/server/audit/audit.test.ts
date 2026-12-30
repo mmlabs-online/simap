@@ -147,6 +147,19 @@ describe("listAudit chat mute names (SIM-309.2)", () => {
     expect(items[2]!.people).toEqual({ [V]: "Bình" });
   });
 
+  it("names the decliners of a vote that declines ended", async () => {
+    const declined = row(1, {
+      action: "chat.mute_vote.declined",
+      entity: "member",
+      entity_id: T,
+      meta: { startedBy: T, decliners: [V, "not-a-uuid"], voteId: ID },
+    });
+    const { db, calls } = fakeDb((n) => (n === 1 ? [declined] : [{ id: V, display_name: "Bình" }]));
+    const { items } = await listAudit(db, scope, { limit: 5 });
+    expect(calls[1]![1]).toEqual([ORG, [T, V]]);
+    expect(items[0]!.people).toEqual({ [V]: "Bình" });
+  });
+
   it("no extra query for a page without chat mute rows", async () => {
     const { db, calls } = fakeDb([row(1)]);
     await listAudit(db, scope, { limit: 5 });

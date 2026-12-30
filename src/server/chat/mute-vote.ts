@@ -58,12 +58,19 @@ async function lockVoter(
   return me.id;
 }
 
-/** Adds the caller's agreement to a vote of this room; the third one mutes. Call after `lockVoter`. */
-async function agree(
+type Side = "agree" | "decline";
+
+/**
+ * Puts the caller on one side of a vote of this room; the first choice stays (D277). The third agreement mutes, the
+ * third decline ends the vote without a mute. Call after `lockVoter`: its lock on the target's row is what gives one
+ * side per member and one winner, since the two sides are two tables.
+ */
+async function cast(
   c: TxClient,
   { scope, sub, tier, roomId, now }: Caller,
   memberId: string,
   voteId: string,
+  side: Side,
 ): Promise<ChatMuteState> {
   const nowIso = now.toISOString();
   const { rows: found } = await orgQuery<{
@@ -71,6 +78,7 @@ async function agree(
     started_by: string;
     open: boolean;
     voted: boolean;
+    declined: boolean;
     target_muted: boolean;
   }>(
     c,
@@ -78,6 +86,8 @@ async function agree(
     `select v.target_id, v.started_by, v.outcome is null and v.ends_at > $3::timestamptz as open,
             exists (select 1 from chat_mute_agree a
                     where a.org_id = v.org_id and a.vote_id = v.id and a.member_id = $4::uuid) as voted,
+            exists (select 1 from chat_mute_decline d
+                    where d.org_id = v.org_id and d.vote_id = v.id and d.member_id = $4::uuid) as declined,
             exists (select 1 from chat_mute u
                     where u.org_id = v.org_id and u.member_id = v.target_id and u.ends_at > $3::timestamptz)
               as target_muted
@@ -87,18 +97,42 @@ async function agree(
   const vote = found[0];
   if (!vote) throw new Abort(refusal(404, "not_found"));
   const state = () => readMuteState(c, scope, memberId, tier, roomId, now);
-  if (vote.voted) return state();
+  if (vote.voted || vote.declined) return state();
   if (await isMuted(c, scope, sub, now)) throw new Abort(refusal(422, "chat_muted"));
   if (!vote.open || vote.target_muted) throw new Abort(refusal(409, "mute_vote_closed"));
-  await insertAgreement(c, scope, voteId, vote.target_id, memberId, now);
-  const { rows: agreed } = await orgQuery<{ member_id: string }>(
+  await insertChoice(c, scope, side, voteId, vote.target_id, memberId, now);
+  const { rows: chosen } = await orgQuery<{ member_id: string }>(
     c,
     scope,
-    `select member_id from chat_mute_agree where org_id = $1 and vote_id = $2::uuid
+    `select member_id from ${CHOICE_TABLE[side]} where org_id = $1 and vote_id = $2::uuid
      order by created_at, member_id`,
     [voteId],
   );
-  if (agreed.length < MUTE_LIMITS.needed) {
+  if (chosen.length < MUTE_LIMITS.needed) {
+    await notifyRoom(c, scope, roomId, "chat");
+    return state();
+  }
+  if (side === "decline") {
+    // `lapsed`: failed, so those who agreed wait as after a vote that ran out.
+    await orgQuery(
+      c,
+      scope,
+      "update chat_mute_vote set outcome = 'lapsed' where org_id = $1 and id = $2::uuid",
+      [voteId],
+    );
+    await writeAudit(c, scope, {
+      actorSub: sub,
+      action: "chat.mute_vote.declined",
+      entity: "member",
+      entityId: vote.target_id,
+      meta: {
+        voteId,
+        roomId,
+        startedBy: vote.started_by,
+        decliners: chosen.map((a) => a.member_id),
+      },
+    });
+    // Only this room: nothing changes in the others.
     await notifyRoom(c, scope, roomId, "chat");
     return state();
   }
@@ -138,7 +172,7 @@ async function agree(
       voteId,
       roomId,
       startedBy: vote.started_by,
-      voters: agreed.map((a) => a.member_id),
+      voters: chosen.map((a) => a.member_id),
       endsAt,
     },
   });
@@ -161,9 +195,12 @@ async function notifyEveryRoom(c: TxClient, scope: OrgScope): Promise<void> {
   );
 }
 
-async function insertAgreement(
+const CHOICE_TABLE = { agree: "chat_mute_agree", decline: "chat_mute_decline" } as const;
+
+async function insertChoice(
   c: TxClient,
   scope: OrgScope,
+  side: Side,
   voteId: string,
   targetId: string,
   memberId: string,
@@ -172,14 +209,14 @@ async function insertAgreement(
   await orgQuery(
     c,
     scope,
-    `insert into chat_mute_agree (org_id, vote_id, target_id, member_id, created_at)
+    `insert into ${CHOICE_TABLE[side]} (org_id, vote_id, target_id, member_id, created_at)
      select o.org_id, $2::uuid, $3::uuid, $4::uuid, $5::timestamptz
      from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
     [voteId, targetId, memberId, now.toISOString()],
   );
 }
 
-/** Deletes the org's old votes (agreements by cascade) and ended mutes, a bounded batch of each. */
+/** Deletes the org's old votes (agreements and declines by cascade) and ended mutes, a bounded batch of each. */
 async function sweepMutes(c: TxClient, scope: OrgScope, now: Date): Promise<void> {
   const nowIso = now.toISOString();
   // `materialized`: a subquery in `in (…)` can be rescanned and delete past the limit (BUG-042).
@@ -248,7 +285,7 @@ export function startMuteVote(
          and ends_at > $4::timestamptz`,
       [roomId, targetId, nowIso],
     );
-    if (open[0]) return agree(c, caller, memberId, open[0].id);
+    if (open[0]) return cast(c, caller, memberId, open[0].id, "agree");
     await orgQuery(
       c,
       scope,
@@ -284,7 +321,7 @@ export function startMuteVote(
       ],
     );
     const voteId = ins[0]!.id;
-    await insertAgreement(c, scope, voteId, targetId, memberId, now);
+    await insertChoice(c, scope, "agree", voteId, targetId, memberId, now);
     await writeAudit(c, scope, {
       actorSub: sub,
       action: "chat.mute_vote.start",
@@ -298,8 +335,7 @@ export function startMuteVote(
   });
 }
 
-/** PRE-08 *Vote to mute*: agree to a vote of this room. A repeat answers the current state and writes nothing. */
-export function agreeMuteVote(
+type Answer = (
   db: Db,
   scope: OrgScope,
   sub: string,
@@ -307,21 +343,31 @@ export function agreeMuteVote(
   tier: Tier,
   roomId: string,
   voteId: string,
-  now: Date = new Date(),
-): Promise<Result<ChatMuteState>> {
-  return inVoteTx(db, async (c) => {
-    const caller = { scope, sub, tier, roomId, now };
-    const { rows } = await orgQuery<{ target_id: string }>(
-      c,
-      scope,
-      "select target_id from chat_mute_vote where org_id = $1 and room_id = $2 and id = $3::uuid",
-      [roomId, voteId],
-    );
-    if (!rows[0]) throw new Abort(refusal(404, "not_found"));
-    const memberId = await lockVoter(c, caller, access, rows[0].target_id);
-    return agree(c, caller, memberId, voteId);
-  });
+  now?: Date,
+) => Promise<Result<ChatMuteState>>;
+
+/** A member's choice on a vote of this room. A repeat, or the other side, answers the current state and writes nothing. */
+function answerVote(side: Side): Answer {
+  return (db, scope, sub, access, tier, roomId, voteId, now = new Date()) =>
+    inVoteTx(db, async (c) => {
+      const caller = { scope, sub, tier, roomId, now };
+      const { rows } = await orgQuery<{ target_id: string }>(
+        c,
+        scope,
+        "select target_id from chat_mute_vote where org_id = $1 and room_id = $2 and id = $3::uuid",
+        [roomId, voteId],
+      );
+      if (!rows[0]) throw new Abort(refusal(404, "not_found"));
+      const memberId = await lockVoter(c, caller, access, rows[0].target_id);
+      return cast(c, caller, memberId, voteId, side);
+    });
 }
+
+/** PRE-08 *Vote to mute*: agree to a vote of this room. */
+export const agreeMuteVote = answerVote("agree");
+
+/** PRE-08 *Vote to mute* (D277): decline a vote of this room. */
+export const declineMuteVote = answerVote("decline");
 
 /**
  * SIM-309.2: an Admin ends a running mute of anyone in the org, also their own; the route checks the tier. The row is
