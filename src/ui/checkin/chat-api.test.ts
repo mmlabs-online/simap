@@ -293,6 +293,29 @@ describe("chat-api mute votes (PRE-08)", () => {
   });
 });
 
+describe("chat-api declineMuteVote (D277)", () => {
+  const mute = { votes: [], muted: [], mine: null };
+
+  it("sends the call to an encoded path and parses mute", async () => {
+    const a = fake(() => jsonRes({ mute }));
+    expect(await a.api.declineMuteVote("r/1", "v/2")).toEqual({ ok: true, value: { mute } });
+    expect([a.calls[0]![0], a.calls[0]![1]?.method, a.calls[0]![1]?.body]).toEqual([
+      "/api/rooms/r%2F1/chat/mute-votes/v%2F2/decline",
+      "POST",
+      undefined,
+    ]);
+  });
+
+  it("passes a refusal on", async () => {
+    const res = () =>
+      new Response(JSON.stringify({ error: { code: "mute_vote_closed" } }), { status: 409 });
+    expect(await fake(res).api.declineMuteVote("r1", "v1")).toEqual({
+      ok: false,
+      code: "mute_vote_closed",
+    });
+  });
+});
+
 describe("chat-api endMute (SIM-309.2)", () => {
   it("sends DELETE to the encoded id and parses `ended`", async () => {
     const a = fake(() => jsonRes({ ended: false }));

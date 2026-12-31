@@ -526,15 +526,15 @@ describe("RoomChat Gift cookies (PTS-16)", () => {
 
 describe("RoomChat mute button (PRE-08)", () => {
   const mute = (over: Partial<NonNullable<Props["mute"]>> = {}): NonNullable<Props["mute"]> => ({
-    view: { votes: [], muted: [], mine: null },
+    view: { votes: [], declinedVotes: [], muted: [], mine: null },
     ownId: "m1",
     dialog: null,
     onAsk: () => {},
     onClose: () => {},
     onStart: () => {},
-    agreeingId: null,
-    agreeError: null,
-    onAgree: () => {},
+    voting: null,
+    voteError: null,
+    onVote: () => {},
     announce: null,
     ...over,
   });
@@ -561,15 +561,20 @@ describe("RoomChat mute button (PRE-08)", () => {
       target: { memberId: "m2", displayName: "Nguyễn An" },
       count: 1,
       voted: true,
+      declines: 0,
+      declined: false,
       until: Date.now() + 1000,
     };
-    const html = render({ mute: mute({ view: { votes: [vote], muted: [], mine: null } }) });
+    const html = render({
+      mute: mute({ view: { votes: [vote], declinedVotes: [], muted: [], mine: null } }),
+    });
     expect(html).toMatch(/aria-label="A vote to mute Nguyễn An is open"[^>]*aria-disabled="true"/);
   });
 
   it("shows the cards under the list and before the composer", () => {
     const view = {
       votes: [],
+      declinedVotes: [],
       muted: [{ memberId: "m2", displayName: "An", endsAt: "x", until: 1 }],
       mine: null,
     };

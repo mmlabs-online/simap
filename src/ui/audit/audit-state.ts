@@ -69,8 +69,8 @@ function muteEntry(
 ): [string, string] | null {
   const copy = auditCopy.muteDetails;
   if (k === "startedBy" && typeof v === "string") return [copy.startedBy, personLabel(v, people)];
-  if (k === "voters" && Array.isArray(v)) {
-    return [copy.voters, v.map((id) => personLabel(String(id), people)).join(", ")];
+  if ((k === "voters" || k === "decliners") && Array.isArray(v)) {
+    return [copy[k], v.map((id) => personLabel(String(id), people)).join(", ")];
   }
   if (k === "endsAt" && typeof v === "string") {
     return [action === "chat.mute.end" ? copy.wouldEnd : copy.endsAt, formatAuditTime(v)];

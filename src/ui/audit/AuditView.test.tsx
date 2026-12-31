@@ -138,6 +138,7 @@ describe("AuditView", () => {
 describe("AuditView chat mute rows (SIM-309.2)", () => {
   it.each([
     ["chat.mute_vote.start", "Started a vote to mute a member"],
+    ["chat.mute_vote.declined", "Mute vote ended by declines"],
     ["chat.mute", "Muted a member in chat by vote"],
     ["chat.mute.end", "Ended a chat mute early"],
   ])("%s is labelled and names the person above the id", (action, label) => {

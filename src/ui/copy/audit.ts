@@ -28,6 +28,7 @@ export const auditCopy = {
   muteDetails: {
     startedBy: "Started by",
     voters: "Agreed",
+    decliners: "Declined",
     endsAt: "Mute ends",
     /** On the row of an early end. */
     wouldEnd: "Would have ended",
@@ -44,6 +45,7 @@ export const auditCopy = {
     "org_settings.maintenance_set": "Changed maintenance mode",
     "access.super_admin": "Support access (mmlabs)",
     "chat.mute_vote.start": "Started a vote to mute a member",
+    "chat.mute_vote.declined": "Mute vote ended by declines",
     "chat.mute": "Muted a member in chat by vote",
     "chat.mute.end": "Ended a chat mute early",
   } as Record<string, string>,

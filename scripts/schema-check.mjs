@@ -8764,7 +8764,7 @@ try {
     }
   }
 
-  // 54 chat mute (SIM-309)
+  // 54 chat mute (SIM-309, SIM-311)
   {
     const names = (
       await rows(
@@ -8792,6 +8792,7 @@ try {
       ],
       chat_mute_agree: ["pkey", "vote_fkey", "member_fkey", "not_self_check"],
       chat_mute: ["pkey", "member_fkey", "length_check"],
+      chat_mute_decline: ["pkey", "vote_fkey", "member_fkey", "not_self_check"],
     })
       .flatMap(([table, ns]) => ns.map((n) => `${table}:${table}_${n}`))
       .sort();
@@ -8818,6 +8819,16 @@ try {
     ) =>
       c.query(
         `insert into chat_mute_agree (org_id, vote_id, target_id, member_id, created_at)
+         values ($1, $2, $3, $4, now())`,
+        [A.org, voteId, target, member],
+      );
+    const decline = (
+      /** @type {string} */ voteId,
+      /** @type {string} */ member,
+      /** @type {string} */ target = m1.id,
+    ) =>
+      c.query(
+        `insert into chat_mute_decline (org_id, vote_id, target_id, member_id, created_at)
          values ($1, $2, $3, $4, now())`,
         [A.org, voteId, target, member],
       );
@@ -8930,6 +8941,44 @@ try {
         await c.query("delete from chat_mute_vote where id = $1", [id]);
         const left = await rows("select 1 from chat_mute_agree where vote_id = $1", [id]);
         if (left.length > 0) throw new Error("agreements left");
+      }, false)) === null,
+    );
+    await refuses(
+      "a second decline of one member refused",
+      withVote(async (id) => {
+        await decline(id, m2.id);
+        await decline(id, m2.id);
+      }),
+      "23505",
+      "chat_mute_decline_pkey",
+    );
+    await refuses(
+      "the target's own decline refused",
+      withVote((id) => decline(id, m1.id)),
+      "23514",
+      "chat_mute_decline_not_self_check",
+    );
+    await refuses(
+      "a decline naming another target refused",
+      withVote((id) => decline(id, m3.id, m2.id)),
+      "23503",
+      "chat_mute_decline_vote_fkey",
+    );
+    await refuses(
+      "another org's decliner refused",
+      withVote((id) => decline(id, otherMember)),
+      "23503",
+      "chat_mute_decline_member_fkey",
+    );
+    check(
+      "54 deleting a vote deletes its declines",
+      (await tx(async () => {
+        const id = randomUUID();
+        await vote({ id });
+        await decline(id, m2.id);
+        await c.query("delete from chat_mute_vote where id = $1", [id]);
+        const left = await rows("select 1 from chat_mute_decline where vote_id = $1", [id]);
+        if (left.length > 0) throw new Error("declines left");
       }, false)) === null,
     );
     await refuses(

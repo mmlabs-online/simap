@@ -79,7 +79,7 @@ export function useChatPanel(
     hasMore: chat.hasMore,
     onNearTop: () => void chat.loadOlder(),
     layoutKey: chat.mute
-      ? `${chat.mute.votes.length}:${chat.mute.muted.length}:${chat.mute.mine !== null}`
+      ? `${chat.mute.votes.length}:${chat.mute.declinedVotes.length}:${chat.mute.muted.length}:${chat.mute.mine !== null}`
       : "",
   });
 
@@ -194,6 +194,7 @@ export function useChatPanel(
     dropMuted: chat.dropMuted,
     expireMute: chat.expireMute,
     refreshNow,
+    reload: chat.refresh,
     ownId,
     chatOpen,
     canEnd: tier === "admin",

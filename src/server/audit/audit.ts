@@ -33,13 +33,15 @@ const toDto = (r: Row): AuditEntryDto => ({
   at: r.at,
 });
 
-/** The member ids a chat mute row names: its person, and the vote's starter and voters. */
+/** The member ids a chat mute row names: its person, and the vote's starter, voters or decliners. */
 function mutePeople(r: Row): string[] {
   if (!r.action.startsWith("chat.mute")) return [];
-  const voters = r.meta?.voters;
-  return [r.entity_id, r.meta?.startedBy, ...(Array.isArray(voters) ? voters : [])].filter(
-    isCanonicalUuid,
-  );
+  const { voters, decliners } = r.meta ?? {};
+  return [
+    r.entity_id,
+    r.meta?.startedBy,
+    ...[voters, decliners].flatMap((ids) => (Array.isArray(ids) ? ids : [])),
+  ].filter(isCanonicalUuid);
 }
 
 /** Adds `people` to the page's chat mute rows, with one query for all of them and none without such a row. */

@@ -96,6 +96,14 @@ describe("audit chat mute rows (SIM-309.2)", () => {
       ["Mute ends", "30 Dec 2026, 14:32"],
     ]);
   });
+  it("names every decliner, never cut", () => {
+    expect(metaEntries({ decliners: ids }, "chat.mute_vote.declined", people)).toEqual([
+      [
+        "Declined",
+        `${long} (${ids[0]!.slice(0, 8)}), ${long} (${ids[1]!.slice(0, 8)}), Unknown member cccccccc`,
+      ],
+    ]);
+  });
   it("an end row says when it would have ended", () => {
     expect(metaEntries({ endsAt: meta.endsAt }, "chat.mute.end")).toEqual([
       ["Would have ended", "30 Dec 2026, 14:32"],
